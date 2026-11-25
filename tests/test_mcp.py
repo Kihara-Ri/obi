@@ -137,6 +137,11 @@ class McpTests(unittest.TestCase):
         self.assertIn('trading:write', text)
 
     def test_read_tools_match_http(self):
+        catalogue = self.token('目录', 'collection:list')
+        tools = self.rpc(catalogue, 'tools/list')['result']['tools']
+        self.assertEqual([t['name'] for t in tools], ['list_cd_albums'])
+        _, snapshot = self.call(catalogue, 'list_cd_albums', {})
+        self.assertEqual(snapshot, json.loads(self.http('GET', '/api/collection/cd-albums', token=catalogue)[1]))
         token = self.token('全部', *ALL)
         candidates = [{'ref': 'a', 'artist': 'Pink Floyd', 'title': 'The Dark Side of the Moon', 'format': 'CD', 'price': '120',
                        'currency': 'CNY'}]

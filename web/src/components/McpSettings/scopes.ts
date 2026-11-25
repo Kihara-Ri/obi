@@ -2,11 +2,12 @@
 export const SCOPE_LABELS: Record<string, string> = {
   'insight:read': '采购评估',
   'collection:read': '查已购',
+  'collection:list': '全库 CD 目录',
   'listing:read': '上架资料',
   'trading:write': '交易入账',
 };
 
-export const SCOPE_ORDER = ['insight:read', 'collection:read', 'listing:read', 'trading:write'];
+export const SCOPE_ORDER = ['insight:read', 'collection:read', 'collection:list', 'listing:read', 'trading:write'];
 
 export type McpClient = {name: string; scopes: string[]; createdAt?: string};
 export type McpState =

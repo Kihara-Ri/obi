@@ -51,6 +51,7 @@ codex mcp add obi --url https://your.domain/mcp --bearer-token-env-var OBI_MCP_T
 | --- | --- | --- | --- |
 | `get_purchase_profile` | `insight:read` | `GET /api/insight/profile` | 只读 |
 | `evaluate_candidates` | `insight:read` | `POST /api/insight/evaluate`（单条查询也用它） | 只读 |
+| `list_cd_albums` | `collection:list` | `GET /api/collection/cd-albums` | 只读 |
 | `find_purchases` | `collection:read` | `GET /api/collection/purchases` | 只读 |
 | `find_listing_copies` | `listing:read` | `GET /api/listing/agent/package?q=…` | 只读 |
 | `get_listing_package` | `listing:read` | `GET /api/listing/agent/package?id=…`（见下） | 只读 |

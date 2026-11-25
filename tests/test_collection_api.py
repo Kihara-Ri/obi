@@ -14,6 +14,7 @@ from unittest.mock import patch
 from app import build
 from auth_fixture import current_code, enroll_test_owner
 from server import make_handler
+from server import agent_clients
 from tools.seed_samples import seed_purchase_review
 
 
@@ -97,6 +98,36 @@ class PurchaseQueryTests(unittest.TestCase):
         self.assertEqual(self.search('Carrie & Lowell')['copies'], [])    # A sale does not prove a purchase.
         self.assertEqual(self.search('Crimson King')['copies'][0]['status'], 'held')  # Actual outlay without price.
         self.assertIsNone(self.search('Crimson King')['copies'][0]['format'])  # Mini LP Sleeve is packaging.
+
+    def test_full_cd_catalog_is_readonly_separately_scoped_and_includes_unpriced_copies(self):
+        path = '/api/collection/cd-albums'
+        self.assertEqual(self.request(path, self.tokens['collection'])[0], 404)
+        token = agent_clients.issue(self.root, 'monitor', ['collection:list'])
+        limited = agent_clients.issue(self.root, 'search', ['collection:read'])
+        self.assertEqual(self.request(path, limited)[0], 403)
+        self.assertEqual(self.request(path)[0], 401)
+        self.assertEqual(self.request('/api/state', token)[0], 401)
+        self.assertEqual(self.request(path + '?offset=20', token)[0], 400)
+        store = self.services.store
+        before = store.fingerprint()
+        status, catalog, headers = self.request(path, token)
+        self.assertEqual((status, headers['Cache-Control']), (200, 'no-store'))
+        self.assertEqual(store.fingerprint(), before)
+        self.assertEqual(self.request(path, token)[1], catalog)
+        rows = catalog['albums']
+        self.assertEqual(catalog['totalAlbums'], len({r['id'] for r in rows}))
+        self.assertEqual(catalog['totalCopies'], sum(r['copies'] for r in rows))
+        self.assertEqual(catalog['defaultedCopies'], sum(r['defaultedCopies'] for r in rows))
+        self.assertTrue(any('Minecraft' in r['title'] for r in rows))
+        self.assertTrue(any(r['title'] == 'Carrie & Lowell' for r in rows))
+        self.assertFalse(any('DEMO-LP-0001' in r['catalogNumbers'] for r in rows))
+        self.assertFalse(any(r['title'] == 'Life Continues' for r in rows))
+        self.assertEqual(set(rows[0]), {'id','artist','title','year','releaseGroupId','names','catalogNumbers',
+                                        'barcodes','copies','defaultedCopies'})
+        # Materialising the normal album entities later preserves the preview IDs.
+        stored = store.album_favorites()['albums']
+        self.assertTrue(all(r['id'] in stored for r in rows))
+        self.assertEqual(self.request(path, token)[1], catalog)
 
     def test_exact_release_search_and_response_allowlist(self):
         before = self.services.store.fingerprint()

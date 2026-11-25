@@ -7,6 +7,7 @@
 | 方法 | 路径 | 授权 | 读写 | 用途 |
 | --- | --- | --- | --- | --- |
 | GET | `/api/health` | 免登录 | 读 | 服务是否正常、构建版本、账本结构版本和运行时长。 |
+| GET | `/api/collection/cd-albums` | `collection:list` | 读 | 读取一次一致的全库 CD 目录。 [目录契约](已购唱片查询接口.md#全库-cd-目录) |
 | GET | `/api/collection/purchases` | `collection:read` | 读 | 按艺人、专辑、编号或条码查找有购买依据的副本和已录入的发行资料，覆盖持有、在途及交易历史。 [请求与 curl 示例](已购唱片查询接口.md) |
 | GET | `/api/listing/agent/package` | `listing:read`，且启用二手交易 | 读 | 查国内、海外库存。按副本打包发行资料和有序原图，可只取清单。 [资料包契约](Agent上架接口.md#查找与下载) |
 | POST | `/api/listing/agent/receipts` | `trading:write`，且启用二手交易 | 写 | 登记已核实在线的闲鱼商品，关联副本并更新上架状态。 |

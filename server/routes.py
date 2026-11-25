@@ -21,6 +21,7 @@ from .artists import SourceUnavailableError
 from .auth_setup import SetupRejected
 from .client_api import api_client_issue, api_client_revoke, api_client_rotate, api_client_scopes, api_clients
 from .collection_api import api_purchased_copies, authorize_collection_read
+from .cd_catalog import api_cd_catalog, authorize_cd_catalog
 from .insight_api import api_insight_evaluate, api_insight_profile, api_insight_release, authorize_insight
 from .state_sync import send_cached_state
 from .version import uptime, version
@@ -664,6 +665,7 @@ GET_PREFIX = {  # 带路径参数的接口
 TOKEN_GET = {
     '/api/listing/agent/package': (api_agent_package, authorize_listing_agent),
     '/api/collection/purchases': (api_purchased_copies, authorize_collection_read),
+    '/api/collection/cd-albums': (api_cd_catalog, authorize_cd_catalog),
     '/api/insight/profile': (api_insight_profile, authorize_insight),
     '/api/insight/releases': (api_insight_release, authorize_insight),
     MCP_PACKAGE: (api_mcp_package, open_access),   # 签名下载链接本身即凭据（D-051）
