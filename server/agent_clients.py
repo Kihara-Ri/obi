@@ -14,7 +14,7 @@ import secrets
 import sys
 import threading
 
-SCOPES = ('listing:read', 'trading:write', 'collection:read', 'insight:read')
+from .client_scope_storage import SCOPES, decode_clients, encode_clients
 PREFIX = 'obi_client_'
 TOKEN_RE = re.compile(re.escape(PREFIX) + r'[A-Za-z0-9_-]{43}')
 NAME_MAX = 40
@@ -55,6 +55,7 @@ def parse(raw):
     data = json.loads(raw)
     if not isinstance(data, dict) or data.get('version') != 1 or not isinstance(data.get('clients'), list):
         raise ValueError('clients.json 格式无效')
+    data['clients'] = decode_clients(data)
     names, hashes = set(), set()
     for c in data['clients']:
         if not isinstance(c, dict) or not isinstance(c.get('scopes'), list):
@@ -80,11 +81,11 @@ def write(data_dir, data):
     """原子替换，权限 0600。"""
     path = clients_path(data_dir)
     path.parent.mkdir(mode=0o700, exist_ok=True)
-    parse(json.dumps(data))
+    stored = encode_clients(parse(json.dumps(data)))
     tmp = path.with_name(f'.clients.{os.getpid()}.tmp')
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, 'w', encoding='utf-8') as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+        json.dump(stored, f, ensure_ascii=False, indent=2)
         f.write('\n')
     os.replace(tmp, path)
 

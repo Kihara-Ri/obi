@@ -1,0 +1,43 @@
+"""A single read-only snapshot of CD album identities, including unpriced copies."""
+from domain import ValidationError, release_medium
+from .agent_auth import scope_guard
+
+authorize_cd_catalog = scope_guard('collection:list', '全库 CD 目录')
+
+
+def cd_catalog(store):
+    entities, membership, records = store.album_catalog_snapshot()
+    groups = {}
+    for record in records:
+        info = record.get('releaseInfo') or {}
+        medium = release_medium(info)
+        if record['status'] == 'trash' or record.get('vinyl') or medium not in ('cd', ''):
+            continue
+        aid = membership[record['id']]
+        groups.setdefault(aid, []).append((record, info, not medium))
+    albums = []
+    for aid, copies in groups.items():
+        entity = entities[aid]
+        names = sorted({(r['artist'], r['title']) for r, _, _ in copies})
+        years = {int(r['releaseYear']) for r, _, _ in copies
+                 if str(r.get('releaseYear') or '').isascii() and str(r.get('releaseYear') or '').isdigit()
+                 and len(str(r['releaseYear'])) == 4}
+        albums.append({
+            'id': aid, 'artist': entity['artist'], 'title': entity['title'],
+            'year': next(iter(years)) if len(years) == 1 else None,
+            'releaseGroupId': entity.get('musicBrainzReleaseGroupId') or None,
+            'names': [{'artist': name, 'title': title} for name, title in names],
+            'catalogNumbers': sorted({i['catalogNumber'] for _, i, _ in copies if i.get('catalogNumber')}),
+            'barcodes': sorted({i['barcode'] for _, i, _ in copies if i.get('barcode')}),
+            'copies': len(copies), 'defaultedCopies': sum(assumed for _, _, assumed in copies),
+        })
+    albums.sort(key=lambda a: (a['artist'].casefold(), a['title'].casefold(), a['id']))
+    return {'schemaVersion': 1, 'totalAlbums': len(albums), 'totalCopies': sum(a['copies'] for a in albums),
+            'defaultedCopies': sum(a['defaultedCopies'] for a in albums), 'albums': albums}
+
+
+def api_cd_catalog(h, svc):
+    from .routes import query
+    if query(h):
+        raise ValidationError('全库 CD 目录不接受筛选参数')
+    h.send(cd_catalog(svc.store))

@@ -405,7 +405,7 @@ class Store:
             return None
         return group.lower()
 
-    def _album_catalog(self, db):
+    def _album_catalog(self, db, *, persist=True):
         """Idempotent Album entity/relation reconciliation, entirely transactional.
 
         Album IDs are permanent once assigned; editable titles are display data.
@@ -433,7 +433,11 @@ class Store:
         # Keep existing name-group associations on edits, except a newly
         # verified RG disambiguates it. Never merge two verified RGs.
         def create(record, rg=None, favorite=False):
-            aid = uid()
+            # A read-only preview and later reconciliation must assign the same ID.
+            # Copy IDs already contain independent instance-local randomness.
+            aid = uuid.uuid5(uuid.NAMESPACE_URL, f'obi:album:{record["id"]}:{rg or ""}').hex
+            while aid in entities:
+                aid = uuid.uuid5(uuid.NAMESPACE_URL, aid).hex
             entities[aid] = {'id':aid,'title':record['title'],'artist':record['artist'],
                              'musicBrainzReleaseGroupId':rg,'liked':bool(favorite),
                              'createdAt':now()}
@@ -514,7 +518,7 @@ class Store:
         for rid in list(membership):
             if rid not in by_id:
                 del membership[rid]; changed=True
-        if changed or existing_entities is None:
+        if persist and (changed or existing_entities is None):
             db.execute('INSERT OR REPLACE INTO meta(key,data) VALUES(?,?)',
                        ('album-entities-v1',dumps(entities)))
             db.execute('INSERT OR REPLACE INTO meta(key,data) VALUES(?,?)',
@@ -525,6 +529,11 @@ class Store:
             if existing_entities is None:
                 db.execute("DELETE FROM meta WHERE key='album-favorites-v1'")
         return entities,membership,records
+
+    def album_catalog_snapshot(self):
+        with closing(self.connect()) as db, db:
+            db.execute('BEGIN')
+            return self._album_catalog(db, persist=False)
 
     def album_favorites(self):
         """Compatibility view plus durable Album entities and copy relationships."""

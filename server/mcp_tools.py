@@ -6,6 +6,7 @@
 from urllib.parse import urlencode
 
 from .collection_api import api_purchased_copies
+from .cd_catalog import api_cd_catalog
 from .insight_api import api_insight_evaluate, api_insight_profile
 from .listing_agent import api_agent_package, package_preview
 from .mcp_files import link
@@ -91,6 +92,9 @@ TOOLS = [
          '没卖过时预计利润为 null，请用外部行情补。Obi 不保存候选。',
          obj({'candidates': {'type': 'array', 'minItems': 1, 'maxItems': 50, 'items': CANDIDATE},
               'halfLifeDays': HALF_LIFE}, ['candidates']), post(api_insight_evaluate), READ),
+    tool('list_cd_albums', '读取全库 CD 目录', 'collection:list',
+         '一次返回全部未移入回收站的 CD 专辑及其作品编号、名称、版次识别码与副本数，含无买价及已售唱片。',
+         obj({}), get(api_cd_catalog, '/api/collection/cd-albums'), READ),
     tool('find_purchases', '查已购唱片', 'collection:read',
          '买之前查是否已经有：按艺人/专辑名、唱片编号或条码查有买入依据的副本。status 为 held（在库）或 '
          'in_transit（在途）说明已有；sale_pending、resold、removed 是买过但已卖出或移除。不含金额。每页 20 条。',

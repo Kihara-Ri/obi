@@ -75,6 +75,21 @@ class ClientTokenTests(unittest.TestCase):
         self.cli('revoke', '采购Agent')
         self.assertEqual(self.request(PURCHASES, fresh)[0], 401)
 
+    def test_extended_grants_preserve_older_server_access(self):
+        base = self.add('previous', 'trading:write')
+        mixed = self.add('monitor', 'collection:read', 'collection:list')
+        only = self.add('catalogue', 'collection:list')
+        data = json.loads(ac.clients_path(self.root).read_text())
+        self.assertEqual({c['name']: c['scopes'] for c in data['clients']},
+                         {'previous': ['trading:write'], 'monitor': ['collection:read']})
+        self.assertEqual([c['name'] for c in data['extendedClients']], ['catalogue'])
+        registry = ac.ClientRegistry(self.root)
+        self.assertEqual(registry.lookup(mixed)[1], {'collection:read', 'collection:list'})
+        self.assertEqual(registry.lookup(only)[1], {'collection:list'})
+        self.assertEqual(registry.lookup(base)[1], {'trading:write'})
+        self.cli('revoke', 'monitor')
+        self.assertIsNone(registry.lookup(mixed))
+
     def test_file_is_hashed_private_and_fails_closed(self):
         token = self.add('采购Agent', 'collection:read')
         path = ac.clients_path(self.root)
