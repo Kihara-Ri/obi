@@ -7,7 +7,53 @@ const button = form.querySelector('button.primary');
 const spinner = button.querySelector('.spinner');
 const btnText = button.querySelector('.btn-text');
 
+// Keep one native field for the keyboard, autofill, paste and assistive technology.
+const slots = field.querySelector('.code-slots');
+const digits = Array.from(slots.children);
+slots.hidden = false;
+
+function renderDigits() {
+  const start = code.selectionStart ?? code.value.length;
+  const end = code.selectionEnd ?? start;
+  digits.forEach((slot, i) => {
+    slot.textContent = code.value[i] || '';
+    slot.classList.toggle('current', i === Math.min(start, digits.length - 1));
+    slot.classList.toggle('selected', i >= start && i < end);
+  });
+}
+
+code.addEventListener('click', event => {
+  if (!event.detail || code.selectionStart !== code.selectionEnd) return;
+  const index = digits.findIndex(slot => event.clientX < slot.getBoundingClientRect().right);
+  const position = Math.min(index < 0 ? digits.length : index, code.value.length);
+  code.setSelectionRange(position, Math.min(position + 1, code.value.length));
+  renderDigits();
+});
+document.addEventListener('selectionchange', renderDigits);
+code.addEventListener('selectionchange', renderDigits);
+code.addEventListener('focus', renderDigits);
+window.addEventListener('pageshow', renderDigits);
+renderDigits();
+
+code.addEventListener('paste', event => {
+  const pasted = event.clipboardData?.getData('text');
+  if (!pasted) return;
+  const value = pasted.normalize('NFKC').replace(/[\s-]/g, '');
+  if (!/^[0-9]{6}$/.test(value)) return;
+  event.preventDefault();
+  code.value = value;
+  code.setSelectionRange(value.length, value.length);
+  code.dispatchEvent(new Event('input', { bubbles: true }));
+});
+
 code.addEventListener('input', () => {
+  const normalized = code.value.normalize('NFKC').replace(/[^0-9]/g, '');
+  if (normalized !== code.value) {
+    const caret = code.value.slice(0, code.selectionStart).normalize('NFKC').replace(/[^0-9]/g, '').length;
+    code.value = normalized;
+    code.setSelectionRange(caret, caret);
+  }
+  renderDigits();
   error.textContent = '';
   code.removeAttribute('aria-invalid');
   field.classList.remove('shake');
