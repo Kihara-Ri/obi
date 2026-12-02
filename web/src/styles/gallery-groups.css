@@ -35,7 +35,7 @@
 .showcase-group-actions{display:flex;gap:10px;justify-content:flex-end;position:sticky;bottom:-14px;padding:10px 0;background:var(--surface);border-top:1px solid var(--border);z-index:1}
 .showcase-group-actions button{min-height:44px}
 .showcase-group-actions>.quiet{margin-right:auto}
-@media(max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .showcase-group-picked{max-height:25svh}
   .showcase-group-candidates{max-height:30svh}
 }

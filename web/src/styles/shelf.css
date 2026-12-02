@@ -60,7 +60,7 @@
 .artist-name:focus-visible{outline:2px solid var(--accent-deep);outline-offset:2px;border-radius:3px}
 .artist-meta{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
 
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
   .card .badge{font-size:10px;padding:2px 7px}
   .card-title{font-size:13.5px}
@@ -119,7 +119,7 @@
 .shelf-list .list-badges:empty{display:none}
 .shelf-list .list-badges .badge{position:static;font-size:10px;padding:1px 6px;background:var(--surface-3);border-radius:99px;box-shadow:none}
 .shelf-list .list-badges .badge.listed{background:var(--green);color:var(--surface);font-size:11px;padding:1px 8px}
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .desktop-shelf-title{display:none}
   .mobile-shelf-title{display:inline}
   /* 国内 / 海外：分段控件样式（2026-11-17 按动效样稿），选中项是一块独立滑动的浮起滑块（同 Seg / 底栏胶囊惯用法） */
@@ -141,6 +141,18 @@
   .shelf-page .toolbar.has-medium .view-seg{flex:0 0 auto}
   .shelf-page .toolbar.has-medium .view-seg button{padding:0 14px}
   .shelf-page .toolbar.has-medium .view-text{display:none}
+}
+/* 手机横屏：库存工具条整条并成一行——搜索｜全部/已上架/未上架｜排序｜列表/卡片（只留图标） */
+@media (max-height:500px) and (pointer:coarse) and (orientation:landscape){
+  .shelf-page .toolbar{flex-wrap:nowrap}
+  .shelf-page .toolbar .search{flex:1 1 160px;flex-basis:160px;min-width:140px}
+  .shelf-page .toolbar .dd{flex:0 0 auto}
+  .shelf-page .toolbar .dd-btn{width:auto;min-width:0;gap:8px}
+  .shelf-page .toolbar .view-seg{flex:0 0 auto}
+  .shelf-page .toolbar .view-seg button{padding:0 12px}
+  .shelf-page .toolbar .view-text{display:none}
+}
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   /* 「选择」在顶栏左侧：与顶栏次要操作同款玻璃文字钮（工具栏的「全选」在手机上由 BulkBar 顶栏接管） */
   .head-lead{grid-column:1;grid-row:1;justify-self:start}
   .head-lead .mobile-select-toggle{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;color:var(--text);font-size:14px;
@@ -194,7 +206,7 @@
 .shelf-cards :is(.tl-cards, .artist-group) .grid .copy-group::before{top:1px;line-height:1}
 .align-list :is(.tl-cards, .artist-group) .grid{max-width:1012px}
 .align-list .artist-group .grid{max-width:1159px}
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .shelf-cards :is(.tl-cards, .artist-group) .grid{--hcard:152px;--hgap:12px}
 }
 @media (max-width:500px){

@@ -1,0 +1,4 @@
+/* 库存艺人组的名字可换行，文字尺寸不决定分组宽度。 */
+.artist-head .artist-name{min-inline-size:0;max-inline-size:100%;white-space:normal}
+.artist-head .artist-name>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  min-inline-size:0;overflow:hidden;overflow-wrap:anywhere}

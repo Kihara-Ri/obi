@@ -8,7 +8,7 @@
 .shipment-head .actions{display:flex;gap:7px;flex-wrap:wrap}
 .shipment-items{display:flex;flex-direction:column;gap:8px;margin-bottom:13px}
 
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .shipment-card{padding:12px 14px}
   .shipment-head{gap:6px;margin-bottom:8px}
   .shipment-items{gap:6px;margin-bottom:10px}

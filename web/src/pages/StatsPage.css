@@ -26,7 +26,7 @@
 .is-tr{background:var(--purple)}
 .is-dom{background:var(--accent)}
 
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .ledger-top{grid-template-columns:minmax(0,1fr);gap:12px}
   .ledger-card{padding:16px}
   .ledger-big{font-size:32px}

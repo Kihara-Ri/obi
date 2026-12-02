@@ -6,6 +6,7 @@ import {homePage, LEGACY_MODULES, normalizeModules, pageEnabled, PRESETS} from '
 import {applyThemePref, themePref, type ThemePref} from './core/theme';
 import {ShownPage, useHashRoute} from './hooks/useHashRoute';
 import {usePageTransition} from './hooks/usePageTransition';
+import {useRotationSettle} from './hooks/useRotationSettle';
 import {usePwa} from './hooks/usePwa';
 import {AppContext} from './state/AppContext';
 import {useDigitalTwins} from './state/useDigitalTwins';
@@ -130,6 +131,7 @@ export default function App() {
     openDrawer, closeDrawer, backDrawer, closeDrawerAndGo, setDrawerDirty} = useDrawerStack();
 
   useEffect(() => installReplaceNav(), []);
+  useRotationSettle();
   const {mainRef, veil, setVeil} = usePageTransition(page, showcaseTab, state?.records, modules);
 
   const {offline, installEvt, setInstallEvt} = usePwa();

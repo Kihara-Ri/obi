@@ -1,12 +1,14 @@
 // 购买渠道的归并与品牌分组（纯函数，便于单测）。
 // 归并：同店不同写法合并（Disk union / disk union、SHIBUYA 109 / SHIBUYA109…），键为小写去空白，展示名取出现最多的写法，
-// 按归并后的总购买次数降序。分组见 groupShops 上方说明。
+// 按归并后的总购买次数降序。
+// 新分店统一存成「品牌 + 空格 + 分店」（见 branchName），这样按分店统计不会被不同写法拆开。分组见 groupShops 上方说明。
 export type Shop = {name: string; count: number};
 export type Group = {key: string; label: string; shops: Shop[]; total: number; aliases: string[]};
 
 export const normShop = (s: string) => s.toLocaleLowerCase().replace(/[\s\u3000]+/g, '');
 
-export function mergeShops(locations: string[], defaultShop: string): Shop[] {
+/** extra：默认店铺、当前选中值等不一定出现在历史里的名字，以 0 次计入，这样新分店也能归进所属品牌。 */
+export function mergeShops(locations: string[], extra: string | string[]): Shop[] {
   const groups = new Map<string, {spell: Map<string, number>; total: number}>();
   const add = (s: string, n: number) => {
     if (!s) return;
@@ -17,7 +19,9 @@ export function mergeShops(locations: string[], defaultShop: string): Shop[] {
     g.total += n;
   };
   locations.forEach(l => add((l || '').trim(), 1));
-  if (defaultShop && !groups.has(normShop(defaultShop.trim()))) add(defaultShop.trim(), 0);
+  for (const name of (Array.isArray(extra) ? extra : [extra]).map(x => (x || '').trim())) {
+    if (name && !groups.has(normShop(name))) add(name, 0);
+  }
   return [...groups.values()].map(g => {
     let name = '', best = -1;
     for (const [s, c] of g.spell) if (c > best) { name = s; best = c; }
@@ -99,3 +103,44 @@ export const branchLabel = (name: string, aliases: string[]) => {
   return [...rest].length < 2 ? name : rest;
 };
 
+
+/** 在某个品牌下新增分店时的完整店名：「BOOKOFF」+「吉祥寺店」→「BOOKOFF 吉祥寺店」；已带品牌前缀的输入不重复加。 */
+export const branchName = (label: string, branch: string, aliases: string[]) => {
+  const b = branch.trim().replace(/[\s\u3000]+/g, ' ');
+  if (!b) return '';
+  return branchLabel(b, aliases) !== b || aliases.includes(squash(b)) ? b : `${label} ${b}`;
+};
+/** 分店顺序：lead（当前选中）置首，其余保持按次数降序。 */
+export const leadFirst = (shops: Shop[], lead: string) => {
+  const k = normShop(lead);
+  const i = shops.findIndex(s => normShop(s.name) === k);
+  return i <= 0 ? shops : [shops[i], ...shops.slice(0, i), ...shops.slice(i + 1)];
+};
+/** 「＋ 新店铺」输入时的模糊匹配：压缩后包含输入即命中，最多 limit 家。 */
+export const matchShops = (groups: Group[], query: string, limit = 4) => {
+  const q = squash(query);
+  if (!q) return [];
+  const out: {group: Group; shop: Shop}[] = [];
+  for (const group of groups) for (const shop of group.shops) {
+    if (squash(shop.name).includes(q) || (group.shops.length > 1 && squash(group.label).includes(q))) out.push({group, shop});
+  }
+  return out.slice(0, limit);
+};
+
+/** 标签的估算宽度（px）：中日文约 13px / 字，其余约 7.5px / 字，加内边距与图标 / 计数。只用于两排的长短平衡。 */
+export const chipWidth = (text: string, extra = 0) =>
+  [...text].reduce((w, ch) => w + (/[⺀-鿿가-힯＀-￯]/.test(ch) ? 13 : 7.5), 26 + extra);
+
+/** 两排横滑：bottom 判定为真的项固定在下排（连锁品牌，文件夹标签只能向下延伸），其余按顺序放进当前较短的一排。
+ *  项数不超过 single 时只排一排（返回的上排为空）。 */
+export function splitLines<T>(items: T[], width: (t: T) => number, bottom: (t: T) => boolean = () => false, single = 3): [T[], T[]] {
+  if (items.length <= single) return [[], items];
+  const top: T[] = [], low: T[] = [];
+  let wt = 0, wl = 0;
+  for (const t of items) if (bottom(t)) { low.push(t); wl += width(t); }
+  for (const t of items) {
+    if (bottom(t)) continue;
+    if (wt <= wl) { top.push(t); wt += width(t); } else { low.push(t); wl += width(t); }
+  }
+  return [top, low];
+}

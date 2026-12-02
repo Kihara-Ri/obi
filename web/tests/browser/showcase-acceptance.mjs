@@ -205,14 +205,15 @@ export async function accept(page, {baseURL, expectations, screenshotDir, saveSh
       await face.click(); await settle();
       check(await face.getAttribute('aria-pressed') === 'true', 'Flip exposes the reverse accessible state');
       check(await page.locator('.album-flip-back').getAttribute('aria-hidden') === 'false', 'Back face must be accessible');
-      check(await page.locator('.album-flip-date-label').textContent() === 'Collected on', 'Collection date label is visible');
-      check((await page.locator('.album-flip-handwritten').textContent()).trim().length > 0, 'Collection date or missing-date text is visible');
-      // Regression: long release-group names must wrap inside the keepsake,
-      // stay centred, and never inherit button white-space: nowrap. This only
-      // temporarily edits DOM text in an isolated acceptance browser session.
-      const longTitleFit = await page.locator('.album-flip-album-title').evaluate(node => {
+      check(await page.locator('.album-back').isVisible(), 'Back face shows the paper back cover');
+      check(/^(入藏|珍藏)/.test((await page.locator('.album-back-stamp').textContent()).trim()), 'Collection stamp is visible');
+      check(await page.evaluate(() => window.__showcaseContexts) === 0, 'Paper back cover must not create WebGL');
+      // Long release-group names stay inside the back cover body (at most two
+      // lines, clipped, never overflowing sideways). Only temporarily edits DOM
+      // text in an isolated acceptance browser session.
+      const longTitleFit = await page.locator('.album-back-title').evaluate(node => {
         const original = node.textContent;
-        const face = node.closest('.album-flip-back');
+        const body = node.closest('.album-back-body');
         const cases = [
           'Lift Your Skinny Fists Like Antennas to Heaven',
           'A Longer Story of the Night We Learned How to Name Every Star in the Sky — Special Collector Edition 2026',
@@ -221,39 +222,31 @@ export async function accept(page, {baseURL, expectations, screenshotDir, saveSh
         const snapshots = [];
         for (const text of cases) {
           node.textContent = text;
-          const faceBox = face.getBoundingClientRect();
+          const bodyBox = body.getBoundingClientRect();
           const titleBox = node.getBoundingClientRect();
           const lineHeight = parseFloat(getComputedStyle(node).lineHeight);
           snapshots.push({
             lines: Math.round(titleBox.height / lineHeight),
-            leftOverflow: titleBox.left < faceBox.left - 1,
-            rightOverflow: titleBox.right > faceBox.right + 1,
+            leftOverflow: titleBox.left < bodyBox.left - 1,
+            rightOverflow: titleBox.right > bodyBox.right + 1,
             overflow: node.scrollWidth > node.clientWidth + 1,
-            centering: Math.abs((titleBox.left + titleBox.right - faceBox.left - faceBox.right) / 2),
           });
         }
         node.textContent = original;
         return snapshots;
       });
-      check(longTitleFit.every(item => item.lines >= 2 && !item.leftOverflow
-        && !item.rightOverflow && !item.overflow && item.centering <= 2),
-      'Long album titles must wrap and remain centered inside the flip card: ' + JSON.stringify(longTitleFit));
-      await page.locator('.album-metal-canvas[data-metal-status="rendered"]').waitFor({timeout: 30000});
-      check([...responses.keys()].some(url => url.includes('studio_small_05_1k.hdr')), 'Real studio HDR must load');
+      check(longTitleFit.every(item => item.lines <= 2 && !item.leftOverflow && !item.rightOverflow && !item.overflow),
+      'Long album titles must stay inside the back cover: ' + JSON.stringify(longTitleFit));
       check(await page.locator('#gallery-focus .album-like-toggle').count() === 0, 'Gallery cannot edit likes');
       await page.mouse.move(frontBox.x + frontBox.width * .75, frontBox.y + frontBox.height * .25);
       const tilt = await card.evaluate(node => node.style.getPropertyValue('--card-tilt-y'));
       check(tilt && tilt !== '0deg', 'Pointer tilts the whole card');
-      check(await card.evaluate(node => getComputedStyle(node.querySelector('.album-flip-back'), '::before').content) === 'none', 'No cursor spotlight pseudo-layer');
       await page.mouse.move(1, 1);
       check(await card.evaluate(node => node.style.getPropertyValue('--card-tilt-y')) === '0deg', 'Pointer leave resets tilt');
       await face.click(); await settle();
       check(await face.getAttribute('aria-pressed') === 'false', 'Reverse flip restores front');
-      const beforeMetalClose = await page.evaluate(() => window.__showcaseLosses);
       await close();
-      check(await page.evaluate(() => window.__showcaseLosses) > beforeMetalClose, 'Closing must release decorative GPU context');
-      check(await page.locator('.album-metal-canvas').count() === 0, 'Closing removes decorative GPU canvas');
-      record({check: 'card', flip: true, hdr: true, tilt: true, cleanup: true});
+      record({check: 'card', flip: true, paperBack: true, tilt: true});
       await open(first);
       const next = page.locator('.gallery-focus-next');
       const forward = await next.isEnabled();
@@ -310,7 +303,7 @@ export async function accept(page, {baseURL, expectations, screenshotDir, saveSh
       const favoriteResponse = await page.request.get(origin + '/api/album-favorites');
       check(favoriteResponse.ok(), 'Album favorite catalog must load');
       const favoriteCatalog = await favoriteResponse.json();
-      const metalColors = [];
+      const stamps = [];
       for (const liked of [false, true]) {
         const route = async request => request.fulfill({status: 200, contentType: 'application/json',
           body: JSON.stringify({...favoriteCatalog, favorites: {...favoriteCatalog.favorites, [first.recordId]: liked}})});
@@ -318,17 +311,16 @@ export async function accept(page, {baseURL, expectations, screenshotDir, saveSh
         try {
           await page.reload({waitUntil: 'networkidle'}); await open(first);
           check(await page.locator('.album-flip-card').evaluate(node => node.classList.contains('is-liked')) === liked,
-            'Gold must follow album favorite state');
+            'Card liked class must follow album favorite state');
           await page.locator('.album-flip-rotor').click(); await settle();
-          await page.locator('.album-metal-canvas[data-metal-status="rendered"]').waitFor();
-          metalColors.push(await page.locator('.album-flip-back').evaluate(node => getComputedStyle(node).backgroundImage));
-          if (screenshotDir) await shot(screenshotDir + (liked ? '/card-gold.png' : '/card-silver.png'));
+          stamps.push((await page.locator('.album-back-stamp-word').textContent()).trim());
+          if (screenshotDir) await shot(screenshotDir + (liked ? '/card-liked.png' : '/card-plain.png'));
           await close();
         } finally {await page.unroute('**/api/album-favorites', route);}
       }
-      check(metalColors[0] !== metalColors[1], 'Liked and ordinary cards must have distinct gold/silver surfaces');
+      check(stamps[0] === '入藏' && stamps[1] === '珍藏', 'Liked albums carry the 珍藏 stamp: ' + stamps.join('/'));
       await page.reload({waitUntil: 'networkidle'});
-      record({check: 'card-material-variants', silver: true, gold: true, ledgerWrites: 0});
+      record({check: 'card-like-variants', plain: true, liked: true, ledgerWrites: 0});
     }
 
     if (selected.has('mobile')) {

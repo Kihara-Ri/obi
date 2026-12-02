@@ -4,7 +4,7 @@
 .settings-section p{color:var(--muted);font-size:13px;margin-bottom:10px}
 .inline-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
 
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .settings-section{padding:15px 14px}
   .inline-actions button,.inline-actions .link-button,.inline-actions .file-label{min-height:42px}
   }

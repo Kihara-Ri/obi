@@ -20,6 +20,7 @@ export function sourceOf(candidate: ReleaseCandidate | string): ReleaseSource {
 
 const NO_IDENTITY: Partial<ReleaseInfo> = {
   musicBrainzReleaseId: '', discogsReleaseId: '', deezerId: '', itunesId: '', ndlBibId: '', manualRelease: '',
+  regionCandidates: '', alternateReleaseIds: '',
 };
 
 /** 候选 → releaseInfo 的身份字段。除此之外的字段（名称 / 曲目 / 封面）不在这里决定。 */

@@ -75,7 +75,7 @@
 @keyframes module-pop{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 @keyframes module-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .module-chooser-main{grid-template-columns:1fr}
   .module-preset{padding:10px 2px 8px}
   .module-preset[aria-pressed=true]{padding:9px 1px 7px}

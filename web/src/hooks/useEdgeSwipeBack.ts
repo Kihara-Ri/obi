@@ -5,6 +5,7 @@ import {useLayoutEffect} from 'react';
 import {BACK_TARGET} from '../core/page-back';
 import {navigate} from '../core/nav';
 import {commitsBack, installEdgeSwipe} from '../core/edge-swipe';
+import {MOBILE_QUERY} from '../core/media';
 
 export function useEdgeSwipeBack(page: string) {
   useLayoutEffect(() => {
@@ -12,7 +13,7 @@ export function useEdgeSwipeBack(page: string) {
     if (!back) return;
     const el = () => document.getElementById('main') as HTMLElement;   // 首屏加载完才有，用的时候再取
     let mobile = false;
-    try { mobile = matchMedia('(max-width:840px)').matches; } catch { /* 无 matchMedia */ }
+    try { mobile = matchMedia(MOBILE_QUERY).matches; } catch { /* 无 matchMedia */ }
     if (!mobile) return;
     // --swipe-p：手势进度（0→1），垫底的上一级页面按它从凹下恢复
     const set = (v: number) => {

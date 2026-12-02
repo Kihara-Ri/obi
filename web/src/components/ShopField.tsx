@@ -1,18 +1,24 @@
-// 购买渠道字段：手机友好的标签选择（不再用下拉）。常用店铺按购买次数排成一排标签，
-// 同一品牌的连锁店（如 Disk Union 新宿 / 渋谷）归成一组，点品牌展开第二层选分店；
-// 「＋ 其他」展开输入框录入新店名。店铺数据与同店不同写法归并见 mergeShops，品牌图标见 shopIcons.ts。
-import {Fragment, useEffect, useMemo, useState} from 'react';
+// 购买渠道字段（2026-12-02 重做）：两层横滑，每层排成上下两排一起滑（ShopLines）。上层是品牌（按购买次数），连锁品牌点开后在下面出现分店面板，
+// 被点开的品牌标签向下延伸、和面板连成文件夹标签，表示分店从属于它；单店品牌直接选中。
+// 当前值即使不在历史里（刚加的新分店）也归进所属品牌；「＋ 新店铺」输入时模糊匹配已有店铺。
+// 店铺数据与同店不同写法归并见 core/shop-groups，品牌图标见 shopIcons.ts，分店面板见 ShopBranchPanel。
+import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {flushSync} from 'react-dom';
 import type {AlbumRecord} from '../types';
 import {SHOP_ICONS} from './shopIcons';
-import {branchLabel, brandsFromKeys, groupShops, mergeShops, normShop} from '../core/shop-groups';
+import {branchName, brandsFromKeys, chipWidth, groupShops, leadFirst, matchShops, mergeShops, normShop} from '../core/shop-groups';
 import type {Group} from '../core/shop-groups';
-import {api} from '../core/api';
-import {isPlainEnter} from '../core/ime';
+import {captureRects, playFlip} from '../core/flip';
+import type {Rects} from '../core/flip';
+import {Collapse} from './ui/Collapse';
+import {ShopBranchPanel} from './ShopBranchPanel';
+import {ShopNameInput} from './ShopNameInput';
+import {ShopLines} from './ShopLines';
+import {useShopBrands} from './useShopBrands';
+import type {ShopBrand} from './useShopBrands';
 import './ShopField.css';
 
-type ShopBrand = {status: 'pending' | 'found' | 'no-icon' | 'unavailable'; name: string; icon?: string; domain?: string};
 const BRANDS = brandsFromKeys(SHOP_ICONS.map(([keys]) => keys));
-const TOP = 6; // 默认显示的品牌 / 店铺标签数，其余收进「更多」
 
 export function ShopMark({name, brands}: {name: string; brands?: Record<string, ShopBrand>}) {
   const s = (name || '').toLowerCase();
@@ -31,86 +37,136 @@ export function ShopField({value, records, defaultShop, onChange}: {
   defaultShop: string;
   onChange: (v: string) => void;
 }) {
-  const groups = useMemo(
-    () => groupShops(mergeShops(records.map(r => r.location || ''), defaultShop), BRANDS), [records, defaultShop]);
-  const [brands, setBrands] = useState<Record<string, ShopBrand>>({});
-  const [reloadKey, setReloadKey] = useState(0);
+  // shop：新店铺；branch：在打开的品牌下新增分店。输入期间不把半截店名并进分组，提交后才归位
+  const [typing, setTyping] = useState<null | 'shop' | 'branch'>(null);
+  const [draft, setDraft] = useState('');
+  const before = useRef('');
+  const groups = useMemo(() => groupShops(mergeShops(records.map(r => r.location || ''),
+    [defaultShop, typing ? '' : value]), BRANDS), [records, defaultShop, value, typing]);
   const current = normShop(value);
-  const ownGroup = groups.find(g => g.shops.some(s => normShop(s.name) === current));
-  const [open, setOpen] = useState<string | null>(ownGroup && ownGroup.shops.length > 1 ? ownGroup.key : null);
-  const [showAll, setShowAll] = useState(false);
-  const [typing, setTyping] = useState(false);
+  const groupOf = (name: string) => groups.find(g => g.shops.some(s => normShop(s.name) === normShop(name)));
+  const [open, setOpen] = useState<string | null>(() => {
+    const g = groupShops(mergeShops(records.map(r => r.location || ''), [defaultShop, value]), BRANDS)
+      .find(x => x.shops.length > 1 && x.shops.some(s => normShop(s.name) === current));
+    return g ? g.key : null;
+  });
+  const [lead, setLead] = useState(value); // 分店面板置首的店：打开时的当前值或刚加的新分店，点选分店不重排
+  const openGroup = groups.find(g => g.key === open && g.shops.length > 1) ?? null;
+  const shown = useRef<Group | null>(null); // 收起动画期间继续显示刚才的分店
+  if (openGroup) shown.current = openGroup;
+  const root = useRef<HTMLDivElement>(null);
+  const flip = useRef<Rects | null>(null);
+  const chips = () => root.current ? captureRects(root.current.querySelectorAll('.shop-brand-row .chip, .shop-branch-row .chip')) : new Map();
+  useLayoutEffect(() => { if (flip.current) { playFlip(flip.current); flip.current = null; } });
+
+  const brands = useShopBrands();
+  const status = brands.map[current]?.status;
+
+  // 打开的品牌（或当前所选品牌）滚进可见范围
   useEffect(() => {
-    let active = true;
-    let timer: number | undefined;
-    const load = async () => {
-      try {
-        const response = await api<{brands: Record<string, ShopBrand>}>('shop-brands');
-        if (!active) return;
-        setBrands(response.brands);
-        // One bounded poll while background shop discovery is still running.
-        if (Object.values(response.brands).some(item => item.status === 'pending')) {
-          timer = window.setTimeout(() => void load(), 2500);
-        }
-      } catch { /* icons are optional: preserve regular shop entry if offline */ }
-    };
-    void load();
-    return () => {active = false; window.clearTimeout(timer);};
-  }, [reloadKey]);
+    const row = root.current?.querySelector<HTMLElement>('.shop-brand-row');
+    const key = open ?? groupOf(value)?.key;
+    const chip = key ? row?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`) : null;
+    if (!row || !chip) return;
+    const left = chip.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
+    if (left < row.scrollLeft || left + chip.offsetWidth > row.scrollLeft + row.clientWidth) {
+      row.scrollTo({left: Math.max(0, left - 16), behavior: 'smooth'});
+    }
+  }, [open]);
 
-  const retry = async () => {
-    const name = value.trim();
-    if (!name) return;
-    try {
-      const response = await api<{queued: boolean}>('shops/retry', {name});
-      if (response.queued) {
-        setBrands(prev => ({...prev, [normShop(name)]: {name, status: 'pending'}}));
-        setReloadKey(k => k + 1);
-      }
-    } catch { /* Keep the name editable if background model service is offline. */ }
+  const branchInput = useRef<HTMLInputElement>(null);
+  const shopInput = useRef<HTMLInputElement>(null);
+  const pick = (name: string) => { onChange(name); setTyping(null); setDraft(''); };
+  // 输入到一半去点别的品牌：放弃输入，回到输入前的店
+  const abandon = () => { if (typing) { onChange(before.current); setTyping(null); setDraft(''); } };
+  const tapBrand = (g: Group) => {
+    abandon();
+    if (g.shops.length > 1) {
+      if (open !== g.key) setLead(value);
+      setOpen(open === g.key ? null : g.key);
+    } else { pick(g.shops[0].name); setOpen(null); }
   };
-
-  const pick = (name: string) => { onChange(name); setTyping(false); };
-  const isOn = (g: Group) => g.shops.some(s => normShop(s.name) === current);
-  // 手填的新店名不在历史里：作为已选标签排在最前，保存前也能看到当前值
-  const custom = value.trim() && !ownGroup ? value.trim() : '';
-  const visible = showAll ? groups : groups.slice(0, TOP);
-  const status = brands[current]?.status;
+  const startTyping = (kind: 'shop' | 'branch') => {
+    if (typing === kind) return;
+    before.current = typing ? before.current : value;
+    flip.current = chips(); // 输入期间当前值暂不入组，其余标签顺势挪位
+    // 在点按手势内同步展开并聚焦，手机上的聚焦输入层才能弹出键盘
+    flushSync(() => {
+      setDraft('');
+      setTyping(kind);
+      if (kind === 'shop') setOpen(null);
+    });
+    (kind === 'shop' ? shopInput : branchInput).current?.focus({preventScroll: true});
+  };
+  const editDraft = (v: string) => {
+    setDraft(v);
+    const name = typing === 'branch' && shown.current ? branchName(shown.current.label, v, shown.current.aliases) : v.trim();
+    onChange(name || before.current);
+  };
+  const commit = () => {
+    if (!typing) return;
+    const name = draft.trim() ? value : '';
+    if (typing === 'shop' && name) {
+      // 和已有店铺同名（忽略空白 / 大小写）就用已有写法；只是部分匹配则留在输入状态，让人从候选里点或确认新店
+      const same = groups.flatMap(g => g.shops.map(s => ({g, s}))).find(x => normShop(x.s.name) === normShop(name));
+      if (same) { takeMatch(same.g, same.s.name); return; }
+      if (matchShops(groups, draft).length) return;
+    }
+    flip.current = chips();
+    setTyping(null);
+    setDraft('');
+    if (!name) { onChange(before.current); return; }
+    setLead(name);
+    if (typing === 'shop') {
+      const g = groupShops(mergeShops(records.map(r => r.location || ''), [defaultShop, name]), BRANDS)
+        .find(x => x.shops.length > 1 && x.shops.some(s => normShop(s.name) === normShop(name)));
+      setOpen(g ? g.key : null);
+    }
+  };
+  const matches = typing === 'shop' ? matchShops(groups, draft) : [];
+  const takeMatch = (g: Group, name: string) => {
+    flip.current = chips();
+    pick(name);
+    setLead(name);
+    setOpen(g.shops.length > 1 ? g.key : null);
+  };
+  const panel = shown.current;
 
   return (
-    <div className="row stack shop-field">
+    <div className="row stack shop-field" ref={root}>
       <label id="shop-label">购买渠道</label>
-      <div className="shop-chips" role="group" aria-labelledby="shop-label">
-        {custom ? <button type="button" className="chip on" aria-pressed="true" onClick={() => setTyping(true)}>
-          <ShopMark name={custom} brands={brands}/>{custom}</button> : null}
-        {visible.map(g => {
+      <ShopLines className="shop-brand-row" labelledBy="shop-label" items={[...groups, null]}
+        width={g => g ? chipWidth(g.label, g.shops.length > 1 ? 43 : 22) : chipWidth('＋ 新店铺')}
+        bottom={g => !!g && g.shops.length > 1} render={g => {
+          if (!g) return <button type="button" key="+" className={`chip quiet${typing === 'shop' ? ' on' : ''}`} aria-expanded={typing === 'shop'}
+            onMouseDown={e => e.preventDefault()} onClick={() => startTyping('shop')}>＋ 新店铺</button>;
           const multi = g.shops.length > 1;
-          const on = isOn(g);
-          // 分店行紧跟在被点的品牌标签后面（占满一行），而不是等所有品牌排完再统一显示
-          return <Fragment key={g.key}>
-            <button type="button" className={`chip${on ? ' on' : ''}${multi ? ' has-branches' : ''}`}
-              aria-pressed={on} aria-expanded={multi ? open === g.key : undefined}
-              onClick={() => multi ? setOpen(open === g.key ? null : g.key) : pick(g.shops[0].name)}>
-              <ShopMark name={g.label} brands={brands}/>{g.label}
-              {multi ? <span className="chip-branches" aria-hidden="true">{g.shops.length}</span> : null}
-            </button>
-            {multi && open === g.key ? <div className="shop-branches" role="group" aria-label={`${g.label} 分店`}>
-              {g.shops.map(s => <button type="button" key={s.name} className={`chip${normShop(s.name) === current ? ' on' : ''}`}
-                aria-pressed={normShop(s.name) === current} onClick={() => pick(s.name)}>
-                {branchLabel(s.name, g.aliases)}</button>)}
-            </div> : null}
-          </Fragment>;
-        })}
-        {groups.length > TOP ? <button type="button" className="chip quiet" onClick={() => setShowAll(v => !v)}>
-          {showAll ? '收起' : `更多 ${groups.length - TOP}`}</button> : null}
-        <button type="button" className={`chip quiet${typing ? ' on' : ''}`} aria-expanded={typing}
-          onClick={() => setTyping(v => !v)}>＋ 其他</button>
-      </div>
-      {typing ? <input className="shop-input" value={value} autoComplete="off" placeholder="输入店铺名称"
-        aria-label="新店铺名称" onChange={e => onChange(e.target.value)}
-        onKeyDown={e => { if (isPlainEnter(e)) { e.preventDefault(); setTyping(false); } }}/> : null}
+          const holds = g.shops.some(s => normShop(s.name) === current);
+          const tab = multi && open === g.key;
+          const cls = tab ? ' is-tab' : multi ? (holds ? ' holds' : '') : (holds ? ' on' : '');
+          return <button type="button" key={g.key} data-key={g.key} className={`chip${cls}`}
+            aria-pressed={multi ? undefined : holds} aria-expanded={multi ? tab : undefined}
+            aria-controls={multi ? 'shop-panel' : undefined} onClick={() => tapBrand(g)}>
+            <ShopMark name={g.label} brands={brands.map}/>{g.label}
+            {multi ? <span className="chip-count" aria-hidden="true">{g.shops.length}</span> : null}
+          </button>;
+        }}/>
+      <Collapse open={!!openGroup} id="shop-panel">
+        {panel ? <ShopBranchPanel group={panel} shops={leadFirst(panel.shops, lead)} current={current}
+          typing={typing === 'branch'} draft={typing === 'branch' ? draft : ''} inputRef={branchInput} onPick={pick}
+          onStartTyping={() => startTyping('branch')} onDraft={editDraft} onCommit={commit}/> : null}
+      </Collapse>
+      <Collapse open={typing === 'shop'}>
+        <ShopNameInput inputRef={shopInput} className="shop-input" value={typing === 'shop' ? draft : ''} label="新店铺名称"
+          placeholder="店铺名称，可搜已有店铺" onDraft={editDraft} onCommit={commit}/>
+        <Collapse open={matches.length > 0}><div className="shop-scroll shop-match-row" aria-label="已有店铺">
+          {matches.map(({group, shop}) => <button type="button" key={shop.name} className="chip"
+            onMouseDown={e => e.preventDefault()} onClick={() => takeMatch(group, shop.name)}>
+            <ShopMark name={shop.name} brands={brands.map}/>{shop.name}</button>)}
+        </div></Collapse>
+      </Collapse>
       {status === 'pending' ? <small className="shop-discovery-hint">识别图标中…</small> : null}
-      {status === 'unavailable' ? <button type="button" className="shop-discovery-retry quiet" onClick={() => void retry()}>重试识别图标</button> : null}
+      {status === 'unavailable' ? <button type="button" className="shop-discovery-retry quiet" onClick={() => void brands.retry(value)}>重试识别图标</button> : null}
     </div>
   );
 }

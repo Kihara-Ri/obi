@@ -174,7 +174,7 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
     set({releaseInfo: {...v.releaseInfo, manualRelease: '', unofficial: ''}}); setMessage(''); dirty(); };
   const deps = {ctx, cover, sequence, verified, setBusy, setMessage, setBarcode, setCatalogNumber,
     setCandidates, setVerification, medium};
-  const chooseRelease = (candidate: ReleaseCandidate) => { setReviewMedium(true); return pickRelease(candidate, deps); };
+  const chooseRelease = (candidate: ReleaseCandidate, group?: ReleaseCandidate[]) => { setReviewMedium(true); return pickRelease(candidate, deps, group); };
   const refreshReleaseMetadata = () => refreshRelease(deps);
 
   /** 查过的号码，按新筛选重查。 */

@@ -5,6 +5,7 @@ import {displayReleaseTitle, releaseRegion} from '../../core/release-metadata';
 import {SOURCE_LABEL, identityFromCandidate, identityOf} from '../../core/release-source';
 import {mergeCatalogDetails, withLookupMedium, type LookupMedium} from '../../core/medium';
 import type {ReleaseCandidate, ReleaseInfo} from '../../types';
+import {groupPressing, mergeGroup} from '../../core/release-group';
 import {initialPackaging, type FormCtx} from './context';
 import {matchReleaseCover} from './releaseCover';
 import type {CoverSearch} from './useCoverSearch';
@@ -40,7 +41,8 @@ export interface PickDeps {
   medium: LookupMedium;
 }
 
-export async function pickRelease(candidate: ReleaseCandidate, d: PickDeps) {
+/** group：用户按「看不出区别」把这几个候选当同一版保存，candidate 是其中的代表。 */
+export async function pickRelease(candidate: ReleaseCandidate, d: PickDeps, group?: ReleaseCandidate[]) {
   const {ctx, cover, sequence, verified} = d;
   const {v, set, dirty, formRef} = ctx;
   const seq = ++sequence.current;
@@ -60,6 +62,7 @@ export async function pickRelease(candidate: ReleaseCandidate, d: PickDeps) {
   } catch { detailUnavailable = true; } // 曲目请求失败时保留精确匹配的基本资料。
   if (!current()) return;
   releaseInfo = withLookupMedium(releaseInfo, d.medium);
+  if (group) releaseInfo = mergeGroup(releaseInfo, candidate, group);
   d.setBarcode(releaseInfo.barcode || '');
   d.setCatalogNumber(releaseInfo.catalogNumber || '');
   verified.current = candidate.id;
@@ -67,7 +70,7 @@ export async function pickRelease(candidate: ReleaseCandidate, d: PickDeps) {
   set({title: displayReleaseTitle(candidate.title), artist: candidate.artist,
     version: initialPackaging(releaseInfo),
     // 地区归类只是元数据；侧标仍是副本实物属性。
-    pressing: releaseRegion(releaseInfo.country), releaseInfo,
+    pressing: group ? groupPressing(group) : releaseRegion(releaseInfo.country), releaseInfo,
     ...(changed ? {packaging: null} : {})});
   d.setCandidates([]);
   d.setMessage(detailUnavailable ? '曲目详情暂不可用' : '');

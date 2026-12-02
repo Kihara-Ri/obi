@@ -2,6 +2,7 @@
 // 版本卡片展开后与专辑表单里的已确认版本共用。
 import {dedupeCatalog, regionName} from '../../core/release-metadata';
 import {MEDIUM_LABEL, reportedMedium} from '../../core/medium';
+import {undeterminedRegion} from '../../core/release-group';
 import {ORIGIN_LABEL, type CoverOrigin} from '../../core/version-cover';
 import {SOURCE_LABEL, sourceName, type ReleaseSource} from '../../core/release-source';
 import type {ReleaseCandidate, ReleaseInfo} from '../../types';
@@ -34,7 +35,7 @@ export function ReleaseSummary({title, artist, info, source, url, art, origin, h
   const medium = reportedMedium(info);
   const facts: [string, string | undefined][] = [
     ['唱片编号', dedupeCatalog(info.catalogNumber)], ['条码', info.barcode], ['厂牌', info.label],
-    ['发行地区', regionName(info.country)], ['发行日', info.releaseDate],
+    ['发行地区', regionName(info.country) || undeterminedRegion(info)], ['发行日', info.releaseDate],
     ['介质', !headless && medium ? MEDIUM_LABEL[medium] : undefined]];
   return <>
     {headless ? null : <header className={'rcc-head' + (expand.big ? ' is-big' : '')} ref={expand.head}>

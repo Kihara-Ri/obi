@@ -44,3 +44,7 @@
 @keyframes lookup-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .lookup-status.is-manual,.lookup-in{animation:lookup-in var(--slide-ms) var(--slide-ease) both}
 .lookup-manual-entry.is-leaving,.lookup-status.is-leaving{opacity:0;transform:translateY(-4px);transition:opacity .16s ease-out,transform .16s ease-out}
+/* 同版多地区：候选列表上方的「按同一版保存」入口，随候选一起淡入 */
+.lookup-indistinct{margin-top:10px}
+.lookup-indistinct .lookup-manual-entry{margin-top:0}
+.lookup-indistinct-hint{margin:6px 2px 0;font-size:12px;line-height:1.5;color:var(--muted)}

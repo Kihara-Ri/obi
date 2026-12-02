@@ -5,6 +5,7 @@
 import {useEffect, useRef, useState} from 'react';
 import type {HTMLAttributes, PointerEvent as ReactPointerEvent, MouseEvent as ReactMouseEvent, ReactNode} from 'react';
 import './SwipeRow.css';
+import {MOBILE_QUERY} from '../../../core/media';
 
 export interface SwipeAction {
   label: string;
@@ -47,7 +48,7 @@ export function SwipeRow({actions, disabled, as = 'div', hint, onHintShown, clas
   useEffect(() => {
     if (!hint || disabled || !actions.length) return;
     let ok = false;
-    try { ok = matchMedia('(max-width:840px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* 无 matchMedia */ }
+    try { ok = matchMedia(MOBILE_QUERY).matches && !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* 无 matchMedia */ }
     if (!ok) return;
     const timer = setTimeout(() => {
       const el = content.current;

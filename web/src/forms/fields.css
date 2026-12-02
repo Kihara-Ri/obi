@@ -116,7 +116,7 @@ details.adv:not([open]) > :not(summary){display:none}
 .cover-pick small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .cover-pick em{flex:none;font-style:normal;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--accent);color:var(--accent-ink)}
 
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   /* 轨道要能收缩：裸 1fr 的最小宽取内容固有宽，iOS 日期输入的固有宽度撑破抽屉
      （右缘切断） */
   .form-grid{grid-template-columns:minmax(0,1fr)}

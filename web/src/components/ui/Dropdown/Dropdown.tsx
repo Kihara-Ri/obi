@@ -153,7 +153,7 @@ export function Dropdown({id, value, options, label, onPick, className = '', dis
               aria-activedescendant={open && active >= 0 ? optId(active) : undefined}
               aria-label={`${label}：${cur?.label ?? ''}`} disabled={disabled}
               onClick={() => (open ? close() : openList())}>
-        <span className="dd-label">{cur?.label}</span>
+        <span className="dd-label" key={cur?.value}>{cur?.label}</span>
         <Chevron open={open}/>
       </button>
       <div className={`dd-list${up ? ' dd-list--up' : ''}${leaving ? ' is-leaving' : ''}`} id={`${uid}-list`} role="listbox" aria-label={label}

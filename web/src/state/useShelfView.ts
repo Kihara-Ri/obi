@@ -1,5 +1,6 @@
 // 库存页「列表 / 卡片」视图：记在 localStorage，未手动切换过时按窗口宽度给默认。
 import {useCallback, useState} from 'react';
+import {MOBILE_QUERY} from '../core/media';
 
 const KEY = 'obi-shelf-view';
 // 改名前写下的键（diedu-*）；读到即迁移到新键
@@ -10,7 +11,7 @@ export type ShelfView = 'list' | 'cards';
 export function useShelfView() {
   const [shelfView, setShelfViewState] = useState<ShelfView>(() => {
     // 未手动切换过时按窗口宽度给默认：手机紧凑列表，桌面维持原卡片布局。
-    const fallback = () => { try { return matchMedia('(max-width:840px)').matches ? 'list' : 'cards'; } catch { return 'list'; } };
+    const fallback = () => { try { return matchMedia(MOBILE_QUERY).matches ? 'list' : 'cards'; } catch { return 'list'; } };
     try {
       let v = localStorage.getItem(KEY);
       if (v === null) {

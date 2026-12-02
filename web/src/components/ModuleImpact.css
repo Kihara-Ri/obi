@@ -13,4 +13,4 @@
 .module-impact-group li.is-add em{color:var(--green)}
 .module-impact-group li.is-del{border-style:dashed;color:var(--muted);text-decoration:line-through}
 .module-impact-group li.is-del em{color:var(--orange);text-decoration:none;display:inline-block}
-@media (max-width:840px){.module-impact-group li{padding:6px 11px}}
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){.module-impact-group li{padding:6px 11px}}

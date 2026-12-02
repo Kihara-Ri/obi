@@ -3,7 +3,8 @@
 // 右划就会退回上一个页面（Web 无法直接禁用这个系统手势）。不留历史，右划就无处可退。
 // 抽屉与展示聚焦仍自己压条目（右划 = 关闭抽屉，是想要的行为）。桌面保留正常历史，浏览器后退键照常可用。
 import {BACK_TARGET} from './page-back';
-const mobile = () => { try { return matchMedia('(max-width:840px)').matches; } catch { return false; } };
+import {MOBILE_QUERY} from './media';
+const mobile = () => { try { return matchMedia(MOBILE_QUERY).matches; } catch { return false; } };
 
 // 「更多」里的子页是一层层往下的：进入子页压一条历史（iOS 左缘右划 / 安卓返回键 = 回到上一级），
 // 顶栏返回键则直接 history.back()，保持栈与界面一致。只记「由哪个页面压进来的」，刷新后丢失则退回 replace。

@@ -1,0 +1,72 @@
+// 灯箱「封底」要印的内容：从副本和已核对的发行资料里取，不编造。
+// 未核对时只给实物能确定的信息（介质、包装、年份），曲目、条码、编号一律不出现。
+import type {AlbumRecord} from './album-types';
+import {formatPackagingName, packagingDisplay} from './album-packaging';
+import {releasePending} from './lookup';
+import {recordMedium} from './medium';
+import {trackDiscs, trackDuration, trackNo} from './tracklist';
+
+export interface BackTrack {no: string; title: string; duration: string}
+export interface AlbumBackFacts {
+  pending: boolean;
+  year: string;
+  tracks: BackTrack[];
+  /** 实物信息：「CD · 塑料盒」 */
+  physical: string;
+  barcode: string;
+  /** 「编号 · 厂牌」 */
+  imprint: string;
+  /** 「℗ 1971 · 6 首 · 46:44」 */
+  summary: string;
+}
+
+/** 侧标是副本实物属性，只有明确选了「带侧标」才算（未填 ≠ 无侧标，但也不能假装有）。 */
+export const hasObi = (r: Pick<AlbumRecord, 'obi'>) => r.obi?.trim() === '带侧标';
+/** 灯箱要不要在封面上画侧标：自己上传的实拍封面里通常已经有真侧标，再画会重复。 */
+export const drawObi = (r: Pick<AlbumRecord, 'obi' | 'coverSource'>) => hasObi(r) && r.coverSource?.provider !== 'upload';
+
+export function albumYear(r: AlbumRecord): string {
+  const y = (r.releaseYear || r.releaseInfo?.releaseDate || '').trim().slice(0, 4);
+  return /^\d{4}$/.test(y) ? y : '';
+}
+
+/** 已核对发行版的编号（只取第一个，资料里偶有「A / A / A」重复）；未核对一律空。 */
+export function albumCatalog(r: AlbumRecord): string {
+  if (releasePending(r)) return '';
+  return (r.releaseInfo?.catalogNumber || '').split(/\s*[/／,，]\s*/)[0].trim();
+}
+
+export function albumBackFacts(r: AlbumRecord): AlbumBackFacts {
+  const pending = releasePending(r);
+  const info = r.releaseInfo;
+  const year = albumYear(r);
+  const medium = recordMedium(info) === 'vinyl' ? '黑胶' : 'CD';
+  const pkg = formatPackagingName(r.version, r.packaging);
+  const physical = [medium, pkg && pkg !== '待核对' ? packagingDisplay(pkg).name : ''].filter(Boolean).join(' · ');
+  if (pending || !info) return {pending: true, year, tracks: [], physical, barcode: '', imprint: '', summary: ''};
+
+  const discs = trackDiscs(info);
+  const multi = discs.length > 1;
+  let totalMs = 0;
+  let timed = true;
+  const tracks = discs.flatMap(d => d.tracks.map(t => {
+    if (typeof t.lengthMs === 'number' && t.lengthMs > 0) totalMs += t.lengthMs; else timed = false;
+    return {no: multi ? `${d.position}-${trackNo(t)}` : trackNo(t), title: t.title, duration: trackDuration(t.lengthMs) || ''};
+  }));
+  const total = timed && tracks.length ? totalDuration(totalMs) : '';
+  return {
+    pending: false, year, tracks, physical,
+    barcode: (info.barcode || '').trim(),
+    imprint: [info.catalogNumber, info.label].map(v => (v || '').trim()).filter(Boolean).join(' · '),
+    summary: [year ? `℗ ${year}` : '', tracks.length ? `${tracks.length} 首` : '', total].filter(Boolean).join(' · '),
+  };
+}
+
+/** 总时长：超过一小时写成 1:02:05 */
+function totalDuration(ms: number): string {
+  const s = Math.round(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+}

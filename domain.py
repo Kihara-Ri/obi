@@ -30,7 +30,8 @@ class ConflictError(ValidationError, EngineConflictError):
 
 RELEASE_FIELDS = ('catalogNumber', 'barcode', 'label', 'country', 'releaseDate', 'packaging',
                   'edition', 'format', 'discCount', 'matrix', 'extras', 'observations', 'musicBrainzReleaseId',
-                  'discogsReleaseId', 'deezerId', 'itunesId', 'ndlBibId', 'manualRelease', 'unofficial')
+                  'discogsReleaseId', 'deezerId', 'itunesId', 'ndlBibId', 'manualRelease', 'unofficial',
+                  'regionCandidates', 'alternateReleaseIds')
 
 
 # 介质（D-053）：录入时先选 CD / 黑胶 / 其他，发行版检索、确认与封面按所选介质过滤。
@@ -93,6 +94,19 @@ def clean_release_info(value):
         if release_id or result['discogsReleaseId'] or result['deezerId'] or result['itunesId'] or result['ndlBibId']:
             raise ValidationError('非官方发行不能绑定资料库版本')
         result['manualRelease'] = '1'
+    # 同版多地区（实物无法区分）：候选国家代码与其余候选 id，「 / 」分隔；必须绑定代表版本，发行国家留空。
+    regions = [p.strip() for p in result['regionCandidates'].split('/') if p.strip()]
+    alternates = [p.strip() for p in result['alternateReleaseIds'].split('/') if p.strip()]
+    if regions or alternates:
+        if not any(result[k] for k in ('musicBrainzReleaseId', 'discogsReleaseId', 'deezerId', 'itunesId', 'ndlBibId')):
+            raise ValidationError('同版多地区须绑定一个资料库版本')
+        if len(regions) > 30 or any(not re.fullmatch(r'[A-Za-z]{2}', code) for code in regions):
+            raise ValidationError('候选地区格式不正确')
+        if len(alternates) > 30 or any(not re.fullmatch(r'(?:(?:discogs|deezer|itunes|ndl)-)?[0-9a-f-]{1,40}', x) for x in alternates):
+            raise ValidationError('同版其他条目格式不正确')
+        result['regionCandidates'] = ' / '.join(code.upper() for code in regions)
+        result['alternateReleaseIds'] = ' / '.join(alternates)
+        result['country'] = ''
     tracks = value.get('tracklist', [])
     if not isinstance(tracks, list) or len(tracks) > 500 or any(not isinstance(t, str) or len(t) > 500 for t in tracks):
         raise ValidationError('曲目资料格式不正确')

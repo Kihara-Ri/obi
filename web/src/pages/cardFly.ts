@@ -61,6 +61,7 @@ function makeLayer(root: HTMLElement, old: Pos) {
   layer.className = root.className + ' flip-ghost';
   inner.className = old.parent?.className ?? '';
   layer.setAttribute('aria-hidden', 'true');
+  layer.inert = true;
   const shell = {position: 'fixed', inset: '0', margin: '0', padding: '0', width: 'auto', height: 'auto', maxWidth: 'none',
     background: 'none', border: '0', boxShadow: 'none', overflow: 'visible', animation: 'none', transform: 'none', pointerEvents: 'none', display: 'block'};
   Object.assign(layer.style, shell, {zIndex: '35'}); // 底栏(30)之上、抽屉(40)之下：抽屉收起时替身在它下面

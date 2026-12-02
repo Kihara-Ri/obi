@@ -84,7 +84,7 @@
 .gallery-page.is-immersive .gallery-isometric-shell,
 .gallery-page.is-immersive .gallery-stage--table,
 .gallery-page.is-immersive .gallery-film-rail{border:0;border-radius:0}
-@media(max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .gallery-film-shell{--film-size:min(48vw,220px);--film-gap:8px}
   .gallery-density--small .gallery-film-shell{--film-size:min(36vw,160px)}
   .gallery-density--large .gallery-film-shell{--film-size:min(58vw,260px)}

@@ -18,7 +18,7 @@
 .shelf-sum-todo b{font-weight:650;font-variant-numeric:tabular-nums}
 .shelf-sum-todo i{font-style:normal;font-size:12.5px;font-weight:600;color:var(--accent-deep)}
 .shelf-sum-tip{grid-column:1/-1;margin:10px 0 0;font-size:12px;color:var(--faint)}
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .shelf-page .summary.shelf-summary{padding:12px 14px;font-size:13px}
   .shelf-sum-main strong{font-size:22px}
 }

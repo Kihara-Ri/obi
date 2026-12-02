@@ -1,4 +1,4 @@
-/* ShopField：购买渠道字段的专属样式（品牌图标兜底字母、识别状态提示）。组合框本体见 ui/Combobox。 */
+/* ShopField：购买渠道字段（品牌行 + 分店面板的文件夹标签）及共用的渠道标签样式（ListingForm 也用 .shop-chips / .chip-slot）。 */
 .shop-letter{display:flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:5px;background:var(--surface-3);color:var(--muted);font-size:10px;font-weight:650}
 .shop-mark-inline{display:inline-flex;vertical-align:-3px;margin-right:6px}
 .shop-mark-inline img,.shop-mark-inline .shop-letter{width:16px;height:16px;border-radius:4px}
@@ -11,18 +11,42 @@
 .shop-discovery-hint{display:block;color:var(--muted);font-size:11px;margin:5px 2px 0;overflow-wrap:anywhere}
 .shop-discovery-retry{font-size:11px;padding:3px 0;color:var(--muted);margin-top:4px;white-space:normal}
 
-/* 标签式渠道选择：与记录售出的渠道标签同款 .chip；品牌下的分店另起一行，缩进并加左线表示层级 */
-.shop-field{grid-column:1/-1}
-.shop-chips,.shop-branches{--chip-gap:7px;display:flex;flex-wrap:wrap;gap:var(--chip-gap)}
-.shop-chips .chip,.shop-branches .chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px}
-.shop-chips .chip img,.shop-chips .chip .shop-letter{flex:none;width:17px;height:17px;border-radius:5px}
+/* 渠道标签（ListingForm 平台选择）：换行排列 */
+.shop-chips{--chip-gap:6px;display:flex;flex-wrap:wrap;gap:var(--chip-gap)}
+.shop-chips .chip,.shop-field .chip{display:inline-flex;align-items:center;flex:none;white-space:nowrap;min-height:30px;padding:3px 10px;font-size:12.5px;gap:5px}
+.shop-chips .chip img,.shop-chips .chip .shop-letter,.shop-field .chip img,.shop-field .chip .shop-letter{flex:none;width:17px;height:17px;border-radius:5px}
 .chip.quiet{background:transparent;border:1px dashed var(--border-strong);color:var(--muted)}
 .chip.quiet.on{border-style:solid;color:var(--text)}
-.chip-branches{min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--surface-2);color:var(--muted);font-size:10px;line-height:16px;text-align:center;font-variant-numeric:tabular-nums}
-.chip.has-branches[aria-expanded=true]{border-color:var(--accent-deep)}
-.shop-branches{margin:8px 0 0 10px;padding-left:12px;border-left:2px solid var(--border-strong)}
 .shop-input{margin-top:8px}
-/* 紧凑一档：标签更矮，行内说明更小 */
-.shop-chips .chip,.shop-branches .chip{min-height:30px;padding:3px 10px;font-size:12.5px;gap:5px}
-.shop-chips,.shop-branches{--chip-gap:6px}
-.shop-chips>.shop-branches{flex:1 0 100%;margin:0 0 2px 6px;padding-left:10px}
+
+/* 购买渠道：两层横滑。行撑满到卡片边缘滑动，首尾留出与卡片内边距一致的空白 */
+.shop-field{grid-column:1/-1}
+.row-group .row.stack.shop-field{gap:0}
+.shop-field>label{margin-bottom:8px}
+.shop-scroll{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -14px;padding:0 14px;scroll-padding:0 14px}
+.shop-scroll::-webkit-scrollbar{display:none}
+/* 两排横滑（ShopLines）：上下两排各自按内容宽度排开，一起滑动 */
+.shop-brand-row,.shop-branch-row{flex-direction:column;align-items:flex-start}
+.shop-line{display:flex;gap:6px;flex:none}
+.chip-count{min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--surface-2);color:var(--muted);font-size:10px;line-height:16px;text-align:center;font-variant-numeric:tabular-nums}
+
+/* 品牌行：下方留 6px 给文件夹标签向下延伸。延伸块不能超出这 6px（+1px 边框），否则行内出现竖向溢出，手指一划整行上下晃 */
+.shop-brand-row{padding-bottom:6px}
+.shop-brand-row .chip{transition:background var(--dur) var(--ease-soft),border-color var(--dur) var(--ease-soft),border-radius var(--dur) var(--ease-soft)}
+.shop-brand-row .chip.holds{border-color:var(--accent-deep)}
+.shop-brand-row .chip::after{content:"";position:absolute;left:-1px;right:-1px;top:100%;height:7px;background:var(--surface-3);
+  transform:scaleY(0);transform-origin:top;transition:transform var(--dur-slow) var(--ease-out);pointer-events:none}
+.shop-brand-row .chip.is-tab{background:var(--surface-3);border-color:transparent;border-radius:15px 15px 0 0;font-weight:600}
+.shop-brand-row .chip.is-tab::after{transform:scaleY(1)}
+.shop-brand-row .chip.is-tab .chip-count{background:var(--surface)}
+
+/* 分店面板：与标签同底色；分店标签白底，选中黄底 */
+.shop-panel{background:var(--surface-3);border-radius:14px;padding:8px}
+.shop-panel .shop-scroll{margin:0 -8px;padding:0 8px;scroll-padding:0 8px}
+.shop-branch-row{animation:shop-fade var(--dur) var(--ease-soft)}
+.shop-branch-row .chip:not(.on):not(.quiet){background:var(--surface);border-color:transparent}
+.shop-new-branch{display:flex;align-items:center;gap:8px;margin-top:8px}
+.shop-new-prefix{flex:none;font-size:13px;font-weight:600;color:var(--muted)}
+.shop-new-branch input{flex:1;min-width:0}
+.shop-match-row{margin-top:8px}
+@keyframes shop-fade{from{opacity:0}to{opacity:1}}
