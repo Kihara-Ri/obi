@@ -19,6 +19,7 @@ from storage import SCHEMA, metadata_update
 from . import archive, export_csv
 from .artists import SourceUnavailableError
 from .auth_setup import SetupRejected
+from .catalog_numbers import catalog_number_key, catalog_number_keys, catalog_number_text
 from .client_api import api_client_issue, api_client_revoke, api_client_rotate, api_client_scopes, api_clients
 from .collection_api import api_purchased_copies, authorize_collection_read
 from .cd_catalog import api_cd_catalog, authorize_cd_catalog
@@ -510,13 +511,12 @@ def api_catalog_number_lookup(h, svc, body):
     if not isinstance(raw, str) or not 2 <= len(raw.strip()) <= 80:
         raise ValidationError('请输入完整的唱片编号')
     number = raw.strip()
-    if not re.fullmatch(r'[\w ./+\-]+', number, re.UNICODE):
+    if not re.fullmatch(r'[\w ./+\-]+', catalog_number_text(number)) or not catalog_number_key(number):
         raise ValidationError('唱片编号包含不支持的字符')
-    normalized = lambda value: re.sub(r'[^\w]', '', str(value)).casefold()
     # A release may have multiple labels; compare each independently.
+    wanted = catalog_number_key(number)
     candidates, sources = lookup_sources(svc, '', number, lambda found: [item for item in found
-        if any(normalized(part) == normalized(number)
-               for part in item.get('releaseInfo', {}).get('catalogNumber', '').split(' / '))],
+        if wanted in catalog_number_keys(item.get('releaseInfo', {}).get('catalogNumber'))],
         medium=clean_medium(body.get('medium')))
     exact = candidates
     h.send({'catalogNumber': number, 'candidates': exact, 'sources': sources})

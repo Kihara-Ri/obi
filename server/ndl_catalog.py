@@ -14,6 +14,7 @@ from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from domain import ValidationError, clean_release_info
+from .catalog_numbers import catalog_number_key, catalog_number_queries
 
 API_HOST = 'ndlsearch.ndl.go.jp'
 USER_AGENT = 'Obi/2.4 (personal CD catalog; local instance)'
@@ -30,9 +31,6 @@ RDF_TYPE = '{%s}datatype' % NS['rdf']
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
-
-
-def _norm(value): return re.sub(r'[^\w]', '', str(value or '')).casefold()
 
 
 def _text(node): return (node.text or '').strip() if node is not None else ''
@@ -101,11 +99,13 @@ class NdlCatalog:
         """OpenSearch：编号完全一致（忽略连字符 / 空格 / 大小写）的录音资料书目 ID。"""
         root = self._get('opensearch', {'any': catno, 'cnt': 20})
         found = []
+        wanted = catalog_number_key(catno)
         for item in root.iter('item'):
             if '録音資料' not in [_text(c) for c in item.findall('category')]: continue
-            ids = {el.get(XSI_TYPE, ''): _text(el) for el in item.findall('dc:identifier', NS)}
-            bib = ids.get('dcndl:NDLBibID', '')
-            if re.fullmatch(r'[0-9]{9,12}', bib) and _norm(ids.get('dcndl:RIS502')) == _norm(catno) and bib not in found:
+            ids = item.findall('dc:identifier', NS)
+            bib = next((_text(el) for el in ids if el.get(XSI_TYPE) == 'dcndl:NDLBibID'), '')
+            numbers = (catalog_number_key(_text(el)) for el in ids if el.get(XSI_TYPE) == 'dcndl:RIS502')
+            if re.fullmatch(r'[0-9]{9,12}', bib) and bib not in found and wanted in numbers:
                 found.append(bib)
         return found[:5]
 
@@ -121,7 +121,8 @@ class NdlCatalog:
         """dcndl 记录 → (标题, 艺人, releaseInfo)；介质不含 CD 返回 None。"""
         extent = _text(resource.find('dcterms:extent', NS))
         if 'CD' not in extent.upper(): return None
-        ids = {el.get(RDF_TYPE, '').rsplit('/', 1)[-1]: _text(el) for el in resource.findall('dcterms:identifier', NS)}
+        numbers = dict.fromkeys(_text(el) for el in resource.findall('dcterms:identifier', NS)
+                                if el.get(RDF_TYPE, '').rsplit('/', 1)[-1] == 'RIS502')
         notes = [_text(d) for d in resource.findall('dcterms:description', NS)]
         label = next((n.split(':', 1)[1].strip() for n in notes if n.startswith('レーベル名')), '')
         publishers = [_text(a.find('foaf:name', NS)) for a in resource.findall('dcterms:publisher/foaf:Agent', NS)]
@@ -130,7 +131,7 @@ class NdlCatalog:
         discs = tracks([_text(p) for p in resource.findall('dcndl:partInformation/rdf:Description/dcterms:title', NS)])
         flat = [f"{n}-{row['position']} {row['title']}"[:500] for n, rows in sorted(discs.items()) for row in rows][:500]
         info = clean_release_info({
-            'catalogNumber': ids.get('RIS502', ''), 'label': label,
+            'catalogNumber': ' / '.join(filter(None, numbers)), 'label': label,
             'country': _text(resource.find('dcndl:publicationPlace', NS)),
             'releaseDate': _date(_text(resource.find('dcterms:date', NS))),
             'format': 'CD', 'discCount': count[1] if count else '', 'tracklist': flat,
@@ -149,11 +150,14 @@ class NdlCatalog:
 
     def search(self, barcode='', catno=''):
         """按唱片编号精确检索；NDL 不登记条码，条码查询返回空。"""
-        if barcode or not _norm(catno): return []
-        key = _norm(catno)
+        if barcode or not catalog_number_key(catno): return []
+        key = catalog_number_queries(catno)
         if key in self.cache: return self.cache[key]
+        for query in key:
+            bibs = self._bib_ids(query)
+            if bibs: break
         found = []
-        for bib in self._bib_ids(catno):
+        for bib in bibs:
             detail = self._details(bib)
             if not detail: continue
             title, artist, info = detail

@@ -17,6 +17,7 @@ test('输入自动识别：条码、编号与错误提示', () => {
   assert.deepEqual(classify(' 4006 3813-33931 '), {ok: true, kind: 'barcode', value: '4006381333931'});
   assert.equal(classify('4006381333932').ok, false);
   assert.deepEqual(classify('AMCY-2434'), {ok: true, kind: 'catalog', value: 'AMCY-2434'});
+  assert.deepEqual(classify(' ＡＭＣＹ‑２４３４ '), {ok: true, kind: 'catalog', value: 'ＡＭＣＹ‑２４３４'});
   assert.deepEqual(classify('123456'), {ok: true, kind: 'catalog', value: '123456'});
   assert.equal(classify('  ').ok, false);
   assert.equal(classify('a<b>').ok, false);
@@ -57,7 +58,7 @@ test('复制文字：含版本资料与曲目，不含实物观察与个人信�
 test('查询页文字搜索识别：条码 / 编号不受影响，专辑名与艺人名走文字', () => {
   for (const q of ['illinois sufjan stevens', 'Sufjan', 'radiohead ok computer', 'kid a 2000', '宇多田ヒカル First Love'])
     assert.equal(isTextQuery(q), true, q);
-  for (const q of ['4006381333931', '4006 3813-33931', 'AMCY-2434', 'AMCY 2434', '123456', 'ABC-DEF'])
+  for (const q of ['4006381333931', '4006 3813-33931', 'AMCY-2434', 'AMCY 2434', 'ａｍｃｙ – ２４３４', '123456', 'ABC-DEF'])
     assert.equal(isTextQuery(q), false, q);
 });
 

@@ -12,6 +12,7 @@
 import re
 
 from domain import release_medium
+from .catalog_numbers import catalog_number_keys as _catnos
 
 PHYSICAL = ('musicbrainz', 'discogs')   # NDL 也是实体版，但没有条码，单独按编号并入
 DIGITAL = ('deezer', 'itunes')
@@ -19,10 +20,6 @@ DIGITAL = ('deezer', 'itunes')
 
 def _code(value):
     return re.sub(r'\D', '', str(value or '')).lstrip('0')
-
-
-def _catnos(value):
-    return {re.sub(r'[^\w]', '', part).casefold() for part in str(value or '').split(' / ')} - {''}
 
 
 def japanese(barcode):

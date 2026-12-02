@@ -1,10 +1,11 @@
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock
+from urllib.parse import parse_qs, urlsplit
 
 from domain import clean_release_info, ValidationError
 from twins import appearance, same_appearance
-from server.release_catalog import display_release_title
+from server.release_catalog import ReleaseCatalog, display_release_title
 from server.routes import api_catalog_number_lookup
 
 
@@ -45,3 +46,16 @@ class ReleaseMetadataTests(unittest.TestCase):
             'title':'', 'artist':'', 'releaseInfo':{'barcode':'','catalogNumber':'AMCY-2434'}}, 'cd')
         with self.assertRaises(ValidationError):
             api_catalog_number_lookup(http, svc, {'catalogNumber':'*'})
+
+    def test_catalog_lookup_queries_alternate_spellings_and_verifies_the_full_number(self):
+        client = ReleaseCatalog()
+        entries = [
+            {'id': '1' * 36, 'media': [{'format': 'CD'}], 'label-info': [{'catalog-number': 'AMCY-2434'}]},
+            {'id': '2' * 36, 'media': [{'format': 'CD'}], 'label-info': [{'catalog-number': 'AMCY-24341'}]},
+        ]
+        client._mb_json = Mock(return_value={'releases': entries})
+        http = SimpleNamespace(send=Mock())
+        api_catalog_number_lookup(http, SimpleNamespace(releases=client), {'catalogNumber': 'ａｍｃｙ — ２４３４'})
+        query = parse_qs(urlsplit(client._mb_json.call_args.args[0]).query)['query'][0]
+        self.assertEqual(query, r'catno:("AMCY\-2434" OR "AMCY2434" OR "AMCY 2434")')
+        self.assertEqual([item['id'] for item in http.send.call_args.args[0]['candidates']], ['1' * 36])
