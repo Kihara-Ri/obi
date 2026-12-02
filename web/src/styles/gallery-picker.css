@@ -41,7 +41,7 @@
 .gallery-mode-preview--ring i:nth-child(4){transform:translate(24px,1px) rotateY(-30deg) scale(.8)}
 .gallery-mode-preview--ring i:nth-child(5){transform:translate(40px,-8px) rotateY(-48deg) scale(.65)}
 .gallery-mode-preview--ring i:nth-child(3){transform:translateY(5px);z-index:2}
-@media(max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .gallery-mode-grid{gap:8px}
   .gallery-mode-choice{padding:8px 6px}
 }

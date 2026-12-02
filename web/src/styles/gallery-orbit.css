@@ -84,7 +84,7 @@
 .gallery-orbit .gallery-stage-arrow{display:flex;align-items:center;justify-content:center}
 /* 沉浸铺满整屏：环形展架舞台的 1px 描边与 14px 圆角会贴到屏幕边缘（普通展示保持卡片外观）。 */
 .gallery-page.is-immersive .gallery-orbit-space{height:100svh;border:0;border-radius:0}
-@media(max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .gallery-orbit-space{--gallery-size:min(49vw,245px);height:340px;min-height:calc(var(--gallery-size) + 159px)}
   .gallery-orbit.gallery-stage--fan .gallery-orbit-space{--gallery-size:min(44vw,220px)}
   .gallery-orbit.gallery-stage--ring .gallery-orbit-space{--gallery-size:min(45vw,230px)}

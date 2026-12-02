@@ -13,7 +13,7 @@
 .sale-album .artist-entry{margin-top:6px}
 .record-detail .artist-entry{margin:12px 0}
 .record-detail .artist-button{font-size:15px;min-height:44px}
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   /* 手机压缩纵向：艺人按钮不再撑 44px 触控行高，标签行距收紧 */
   .artist-button{min-width:44px;min-height:24px;font-size:13px}
   .artist-entry{gap:0;margin:2px 0 0}

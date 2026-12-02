@@ -7,6 +7,7 @@ import {useEdgeSwipeBack} from './useEdgeSwipeBack';
 import {mobileTabOrder, pageMotion} from '../core/page-motion';
 import {playFade, playPop, playPush, playTab} from '../core/page-transition-play';
 import {freezeImages} from '../core/ghost-images';
+import {MOBILE_QUERY} from '../core/media';
 
 const isShelf = (p: string) => p === 'domestic' || p === 'overseas';
 
@@ -101,7 +102,7 @@ export function usePageTransition(page: string, showcaseTab: boolean, records: A
     if (prev === page || !((prev === 'gallery' && isShelf(page)) || (page === 'gallery' && isShelf(prev)))) return;
     if (historyNavRef.current || showcaseTab) return;
     try {
-      if (!matchMedia('(max-width:840px)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!matchMedia(MOBILE_QUERY).matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     } catch { return; }
     veilStartedRef.current = true;
     setVeil((records ?? []).map(r => r.cover).filter(Boolean));
@@ -125,7 +126,7 @@ export function usePageTransition(page: string, showcaseTab: boolean, records: A
     let mobile = false;
     let animate = true;
     try {
-      mobile = matchMedia('(max-width:840px)').matches;
+      mobile = matchMedia(MOBILE_QUERY).matches;
       animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     } catch { animate = false; }
     if (veilStartedRef.current) return;   // 已由 PageVeil 接管整场转场

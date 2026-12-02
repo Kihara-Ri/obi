@@ -72,6 +72,10 @@ step "上架记录与照片下载验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/listing-acceptance.mjs || fail "上架记录与照片下载验收"
 step "商品入口与上架排序验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/listing-navigation-acceptance.mjs || fail "商品入口与上架排序验收"
+step "库存录入顺序验收"
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/shelf-sort-acceptance.mjs || fail "库存录入顺序验收"
+step "库存长艺人名验收"
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/shelf-artist-heading-acceptance.mjs || fail "库存长艺人名验收"
 stop_server
 step "OAuth 登录、审批、撤销与网页副本更正验收"
 start_server oauth --oauth-fixture

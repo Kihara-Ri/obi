@@ -61,7 +61,7 @@
 .gallery-page.is-immersive .gallery-stage{border-radius:0}
 .gallery-page.is-immersive .gallery-stage--tiles .gallery-wall{gap:calc(5px*var(--wall-gap-k,1))}
 .gallery-page.is-immersive .has-roam-viewport .gallery-waterfall-column{height:100svh}
-@media(max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .gallery-wall{--gallery-min:96px;gap:calc(7px*var(--wall-gap-k,1))}
   .gallery-density--small .gallery-wall{--gallery-min:65px;gap:calc(4px*var(--wall-gap-k,1))}
   .gallery-density--large .gallery-wall{--gallery-min:144px;gap:calc(10px*var(--wall-gap-k,1))}

@@ -4,7 +4,7 @@
 .profile-sidebar{display:flex;flex-direction:column;gap:12px;min-width:0}
 .profile-content{display:flex;flex-direction:column;gap:24px;min-width:0}
 /* 桌面：抽屉加宽成两栏，左侧栏随滚动停在顶部 */
-@media (min-width:841px){
+@media (min-width:841px) and (min-height:501px),(min-width:841px) and (pointer:fine){
   .drawer.wide.artist-drawer{width:min(1080px,calc(100vw - 48px))}
   .artist-workspace{display:grid;grid-template-columns:300px minmax(0,1fr);gap:36px;align-items:start}
   .profile-sidebar{position:sticky;top:0}
@@ -47,7 +47,7 @@
 .linker,.profile-unlinked{display:flex;flex-direction:column;gap:10px}
 .profile-unlinked{gap:0}
 .profile-unlinked .copy-list.is-animated{margin-top:2px}
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .copy-row{flex-wrap:wrap}
   .copy-actions button,.copy-row>button,.linker>button{min-height:44px}
   .candidate{padding:14px;gap:12px}
@@ -60,10 +60,10 @@
 .artist-footer .candidate-confirm{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:0;background:none}
 .artist-footer .candidate-confirm p{grid-column:1}
 .artist-footer .candidate-confirm button{grid-column:2;grid-row:1/span 2;align-self:center;margin:0;min-width:120px}
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .artist-footer .candidate-confirm{display:block}
   .artist-footer .candidate-confirm button{margin-top:10px;min-width:0}
 }
 
 .candidate-source{display:inline-flex;align-items:center;min-height:36px;padding:4px 0;margin-left:46px;font-size:11px;color:var(--muted)}
-@media (max-width:840px){.candidate-source{min-height:44px;margin-left:44px}}
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){.candidate-source{min-height:44px;margin-left:44px}}

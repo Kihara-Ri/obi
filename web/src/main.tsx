@@ -7,6 +7,7 @@ import './styles/pagetransition.css';
 import './styles/components.css';
 import './styles/album-summary.css';
 import './styles/shelf.css';
+import './styles/shelf-results.css';
 import './styles/sales.css';
 import './styles/shipments.css';
 import './styles/settings.css';

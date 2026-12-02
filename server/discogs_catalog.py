@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from domain import ValidationError, clean_release_info, medium_accepts, medium_of
+from .catalog_numbers import catalog_number_key, catalog_number_keys, catalog_number_queries
 
 API_HOST = 'api.discogs.com'
 USER_AGENT = 'Obi/2.4 (personal CD catalog; local instance)'
@@ -35,7 +36,6 @@ class _NoRedirect(HTTPRedirectHandler):
 
 
 def _digits(value): return re.sub(r'\D', '', str(value or ''))
-def _norm(value): return re.sub(r'[^\w]', '', str(value or '')).casefold()
 
 
 def _artist(name):
@@ -99,10 +99,21 @@ class DiscogsCatalog:
     def search(self, barcode='', catno='', medium='cd'):
         """按条码或唱片编号精确检索所选介质（D-053）；返回与 MusicBrainz 同形的候选，不做标题猜测。"""
         if not (barcode or catno): return []
-        key = ('b', barcode, medium) if barcode else ('c', _norm(catno), medium)
+        field = 'barcode' if barcode else 'catno'
+        queries = (barcode,) if barcode else catalog_number_queries(catno)
+        key = field, queries, medium
         if key in self.cache: return self.cache[key]
+        for query in queries:
+            out = self._search(field, query, barcode, catno, medium)
+            if out: break
+        if len(self.cache) >= 100: self.cache.clear()
+        self.cache[key] = out
+        return out
+
+    def _search(self, field, query, barcode, catno, medium):
         params = {'type': 'release', 'per_page': 15}
-        params['barcode' if barcode else 'catno'] = barcode or catno
+        params[field] = query
+        wanted = catalog_number_key(catno)
         out = []
         for item in self._get('database/search', params).get('results', []):
             if not isinstance(item, dict) or type(item.get('id')) is not int or item.get('type') != 'release': continue
@@ -110,7 +121,7 @@ class DiscogsCatalog:
             if not medium_accepts(medium, formats): continue
             codes = item.get('barcode') if isinstance(item.get('barcode'), list) else []
             matched = (bool(barcode) and any(_digits(c) == _digits(barcode) for c in codes)) if barcode \
-                else _norm(item.get('catno')) == _norm(catno)
+                else wanted in catalog_number_keys(item.get('catno'))
             if not matched: continue
             artist, _, title = str(item.get('title', '')).partition(' - ')
             labels = list(dict.fromkeys(str(x) for x in item.get('label', []) if isinstance(x, str)))
@@ -127,8 +138,6 @@ class DiscogsCatalog:
             out.append({'id': f"discogs-{item['id']}", 'source': 'discogs', 'title': (title or artist).strip(),
                         'artist': _artist(artist) if title else '', 'releaseInfo': info, 'identifierMatch': True,
                         'url': 'https://www.discogs.com/release/' + str(item['id'])})
-        if len(self.cache) >= 100: self.cache.clear()
-        self.cache[key] = out
         return out
 
     def release_details(self, ident):

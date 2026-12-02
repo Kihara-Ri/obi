@@ -7,6 +7,7 @@ import {FocusInput} from '../components/ui/FocusInput/FocusInput';
 import {Seg} from '../components/ui/Seg';
 import {today, yesterday} from '../core/format';
 import type {Currency} from '../types';
+import {MOBILE_QUERY} from '../core/media';
 
 // 金额输入：清空后回到 0（费用类金额 0 是合法值），0 在聚焦时整体选中，直接输入即覆盖而不是接在 0 后面。
 // 成本/买入价「未知 = null」的字段传 zeroOnEmpty={false}，保持可留空。
@@ -51,7 +52,7 @@ export function AmountInput({value, onValue, integer = false, zeroOnEmpty = true
 }
 
 export function useSheet() {
-  const q = '(max-width:840px)';
+  const q = MOBILE_QUERY;
   const [m, setM] = useState(() => window.matchMedia(q).matches);
   useEffect(() => {
     const mq = window.matchMedia(q);

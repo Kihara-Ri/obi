@@ -20,7 +20,7 @@
 .mcp-scopes{display:grid;border-top:1px solid var(--border)}
 .mcp-scope{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}
 .mcp-scope small{display:block;font-size:11.5px;color:var(--faint)}
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .mcp-field input{min-height:44px}
   .mcp-client-actions button{min-height:40px}
 }

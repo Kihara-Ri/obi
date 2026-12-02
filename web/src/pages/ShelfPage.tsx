@@ -32,13 +32,15 @@ import {releasePending} from '../core/lookup';
 import {recordMedium} from '../core/medium';
 import {prefs} from '../core/prefs';
 
+const RECENTLY_ADDED = {value: 'added', label: '最近录入'};
 const SORTS = [
   {value: 'new', label: '最近买入'},
+  RECENTLY_ADDED,
   {value: 'old', label: '最早买入'},   // = 「最近买入」+ 倒序（flip）；原来的 ⇅ 按钮并进这里（2026-11-19）
   {value: 'cost', label: '成本从高到低'},
   {value: 'artist', label: '按艺人'},
 ];
-const COLLECTION_SORTS = [{value: 'new', label: '最近添加'}, {value: 'artist', label: '按艺人'}];
+const COLLECTION_SORTS = [RECENTLY_ADDED, {value: 'artist', label: '按艺人'}];
 const LISTING_SORTS = [
   {value: 'listed', label: '最近上架'},
   {value: 'listed-old', label: '最早上架'},
@@ -60,7 +62,7 @@ export function ShelfPage() {
   const canSortByListing = !isTrash && modules.trading && shelfFilter === 'listed';
   const sortScope = canSortByListing ? 'listed' : 'base';
   const chosenSort = app.shelfSort[sortScope];
-  const sortValue = !modules.acquisition && (chosenSort === 'old' || chosenSort === 'cost') ? 'new' : chosenSort;
+  const sortValue = !modules.acquisition && (chosenSort === 'new' || chosenSort === 'old' || chosenSort === 'cost') ? 'added' : chosenSort;
   const sort: SortMode = sortValue === 'old' ? 'new' : sortValue === 'listed-old' ? 'listed' : sortValue;
   const flip = sortValue === 'old' || sortValue === 'listed-old';
   const baseSorts = modules.acquisition ? SORTS : COLLECTION_SORTS;
@@ -75,7 +77,6 @@ export function ShelfPage() {
   // 未核对筛选下最后一张也核对完了：退回全部，免得留下空列表
   useEffect(() => { if (shelfFilter === 'pending' && noPending) app.setShelfFilter('all'); }, [shelfFilter, noPending]);
 
-  // 选择集只在当前可见结果内生效
   const visible = new Set(selectable.map(r => r.id));
   const curSelected = new Set([...selected].filter(id => visible.has(id)));
   const toggleSelect = (id: string, on: boolean) => {
@@ -84,20 +85,21 @@ export function ShelfPage() {
     app.setSelected(next);
   };
 
-  // 国内/海外的滑动下划线：与 Seg 共用 useSlidingThumb（测量选中项平移，首次不滑入，跨重挂保持）。
   const scopeNavRef = useRef<HTMLElement>(null);
   useSlidingThumb(scopeNavRef, {thumb: '.shelf-tab-thumb', active: 'a[aria-current=page]', persistKey: 'shelf-location'});
 
   const pageRef = useRef<HTMLDivElement>(null);
   const snapshotFlip = useShelfFlip(pageRef, app.shelfView);
-  useListFlip(pageRef, rs.map(r => r.id).join(','), `${page}|${app.shelfView}`, {destOf: id => destOfStatus(app.rec(id)?.status)});
+  const orderKey = `${sortValue}|${rs.map(r => r.id).join(',')}`;
+  const scopeKey = `${page}|${app.shelfView}`;
+  useListFlip(pageRef, orderKey, scopeKey, {resizeKey: String(sort === 'added'), destOf: id => destOfStatus(app.rec(id)?.status)});
+  useListFlip(pageRef, orderKey, scopeKey, {selector: '[data-shelf-heading]'});
 
   const title = page === 'domestic' && !modules.circulation ? '我的收藏' : page === 'overseas' ? '海外库存' : page === 'domestic' ? '国内库存' : '回收站';
   const desc = !modules.circulation && !isTrash ? '整理每张实物的版本和照片。'
     : page === 'overseas' ? (modules.trading ? '在日本持有的专辑，可标记上架（如メルカリ）或直接记录售出；选中多张可打包运输。' : '在海外持有的专辑，选中多张可打包运输。')
     : page === 'domestic' ? (modules.trading ? '已运回国；标记「已上架」的正在闲鱼出售，其余暂未上架，随时可记录售出。' : '已运回的专辑，记录版本和照片。')
       : '移除的专辑保留在这里，随时可以恢复。';
-  // 页头说明小字只保留在回收站与单库模式（我的收藏）；国内/海外库存按用户要求去掉。
   const keepDesc = isTrash || (page === 'domestic' && !modules.circulation);
   // 与在途/售出中/已交易共用 align-list：内容列右缘统一 1147px，页头/汇总条/工具条跨页零位移。
   const alignList = !isTrash && modules.circulation;
@@ -189,7 +191,7 @@ export function ShelfPage() {
       {searching && !isTrash ? <a className="shelf-lookup-row" href="#lookup" onClick={() => queueLookup(query.trim())}>
         <span>在资料库查「<b>{query.trim()}</b>」</span><i aria-hidden="true">›</i></a> : null}
       <TabPanel value={page} order={['domestic', 'overseas']}>
-        <ShelfResults records={rs} sort={sort} flip={flip} renderCard={renderCard}
+        <ShelfResults records={rs} sort={sort} renderCard={renderCard}
           medium={hasVinyl && medium !== 'all' ? MEDIUM_FILTERS.find(m => m.value === medium)?.label : undefined}
           clearMedium={() => { setMedium('all'); prefs.set('shelf-medium', 'all'); }}/>
       </TabPanel>

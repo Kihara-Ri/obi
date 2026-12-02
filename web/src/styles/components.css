@@ -81,7 +81,7 @@ button.primary[aria-busy=true]::after{content:"";position:absolute;inset:0;backg
 /* 表单字段内的下拉：撑满字段宽，箭头靠右，高度对齐输入框 */
 .field .dd-btn{display:flex;width:100%;justify-content:space-between;padding:7px 10px}
 
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   /* 汇总条：放不下时折行，保证每项（尤其金额）完整可见，不再横向截断 */
   .summary{gap:6px 18px;flex-wrap:wrap}
   .summary>span{flex:none}
@@ -111,7 +111,13 @@ img.cover.is-ready{opacity:1}
 .summary .hint-link{color:var(--accent-deep);text-decoration:none}
 /* 工具栏里的少选项筛选（≤4 项）用分段控件，一次点击完成；手机上独占一行 */
 .toolbar .filter-seg{align-self:stretch}
-@media (max-width:840px){.toolbar .filter-seg{flex:1 1 100%;order:-1}.toolbar .filter-seg button{min-height:38px}}
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){.toolbar .filter-seg{flex:1 1 100%;order:-1}.toolbar .filter-seg button{min-height:38px}}
+/* 手机横屏宽度够：搜索与筛选并成一行（竖屏各占一行），省出纵向空间 */
+@media (max-height:500px) and (pointer:coarse) and (orientation:landscape){
+  .toolbar .search{flex:1 1 200px;order:-2}
+  .toolbar .filter-seg{flex:0 1 auto;order:-1}
+  .toolbar .filter-seg button{padding:0 14px}
+}
 
 /* 空状态出现（清空搜索 / 删光专辑后）淡入上浮；有数据时卡片自己的入场见 pages/useListFlip.ts */
 @media (prefers-reduced-motion:no-preference){

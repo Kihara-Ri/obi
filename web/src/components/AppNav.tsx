@@ -9,6 +9,7 @@ import {GearIcon} from './ui/GearIcon';
 import {NavIcon} from './navIcons';
 import {isLocalSite} from '../core/backend';
 import {mobileTabs} from '../core/page-motion';
+import {useNavTuck} from './useNavTuck';
 
 const NAV = [
   {hash: 'gallery', ico: '▦', label: '收藏展示'},
@@ -118,8 +119,9 @@ export function MobileNav({page, modules, counts, showcaseTab, inventoryPage}: M
     const t = window.setTimeout(() => setMoving(false), 450);
     return () => window.clearTimeout(t);
   }, [pillIndex]);
+  const tucked = useNavTuck(navRef, page);
   return (
-    <nav ref={navRef} className={moving ? 'mobile-nav is-moving' : 'mobile-nav'} aria-label="手机导航" style={{gridTemplateColumns: weights.map(w => w + 'fr').join(' ')}}>
+    <nav ref={navRef} className={'mobile-nav' + (moving ? ' is-moving' : '') + (tucked ? ' is-tucked' : '')} aria-label="手机导航" style={{gridTemplateColumns: weights.map(w => w + 'fr').join(' ')}}>
       {/* 胶囊宽度恒为激活权重占比，只在槽位间平移：用 transform（合成器线程），换页渲染占满主线程时也不掉帧 */}
       <span className="nav-pill" aria-hidden="true" style={{
         width: `calc((100% - 12px) * ${weights[pillIndex] / total})`,

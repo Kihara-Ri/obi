@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 from domain import ValidationError, clean_release_info, medium_accepts
+from .catalog_numbers import catalog_number_key, catalog_number_queries
 
 
 def barcode_twin(digits):
@@ -93,12 +94,13 @@ class ReleaseCatalog:
         labels = r.get('label-info',[])
         numbers = [l.get('catalog-number','') for l in labels if l.get('catalog-number')]
         digits = lambda s: re.sub(r'\D','',s)
-        norm = lambda s:re.sub(r'[^\w]','',s).casefold()
         # UPC-A（12 位）与补零后的 EAN-13 是同一个码：比较时去掉前导零
         code = lambda s: digits(s).lstrip('0')
-        matched = bool(barcode and code(barcode) and code(barcode)==code(r.get('barcode','')) or catno and any(norm(catno)==norm(n) for n in numbers))
+        wanted = catalog_number_key(catno)
+        number_matches = bool(wanted and any(wanted == catalog_number_key(n) for n in numbers))
+        matched = bool(barcode and code(barcode) and code(barcode)==code(r.get('barcode','')) or number_matches)
         if barcode and catno:
-            matched = code(barcode)==code(r.get('barcode','')) and any(norm(catno)==norm(n) for n in numbers)
+            matched = code(barcode)==code(r.get('barcode','')) and number_matches
         ri = clean_release_info({'catalogNumber':' / '.join(numbers), 'barcode':r.get('barcode',''),
             'label':' / '.join(l.get('label',{}).get('name','') for l in labels if l.get('label')),
             'country':r.get('country',''), 'releaseDate':'' if re.fullmatch(r'[0-]*', str(r.get('date') or '')) else r.get('date',''), 'edition':r.get('disambiguation',''),
@@ -115,7 +117,9 @@ class ReleaseCatalog:
             digits = re.sub(r'\D', '', barcode)
             twin = barcode_twin(digits)
             query = 'barcode:' + (f'({quote(digits)} OR {quote(twin)})' if twin else quote(barcode))
-        elif catno: query = 'catno:' + quote(catno)
+        elif catno:
+            terms = tuple(map(quote, catalog_number_queries(catno)))
+            query = 'catno:' + (terms[0] if len(terms) == 1 else '(' + ' OR '.join(terms) + ')')
         elif fields['title'] and fields['artist']: query = 'release:' + quote(fields['title']) + ' AND artist:' + quote(fields['artist'])
         else: return []
         key = (query, medium)

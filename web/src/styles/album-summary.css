@@ -51,6 +51,25 @@
   .album-aside{grid-area:aside;display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:0}
   .album-actions{justify-content:flex-end}
 }
+/* 手机布局（含横屏，行宽可达 800px）一律用上面的紧凑排列：库存页手机样式是按它写的，横屏若退回四栏会和它互相打架。
+   条件只能二选一（容器宽度 / 手机布局），CSS 无法写成一条，因此两处内容必须保持一致（web/tests/pwa-guards.test.mjs 机检）。 */
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
+  .album-summary,.album-summary.has-actions{grid-template-columns:64px minmax(0,1fr) max-content;grid-template-areas:"cover title aside" "cover artist aside" "cover meta aside";column-gap:10px;row-gap:0;justify-content:stretch}
+  .album-info{display:contents}
+  .album-title{grid-area:title;align-self:end}
+  .album-meta-wrap{grid-area:meta}
+  .album-meta{margin-top:2px}
+  .album-version.packaging-icon-only{display:flex;flex-wrap:wrap;column-gap:8px;white-space:normal;overflow:visible}
+  .album-version.packaging-icon-only>*{white-space:nowrap;margin-left:0}
+  .album-artist{max-width:none;border:0;padding:0}
+  .album-artist .artist-entry-label{display:none}
+  .album-artist .artist-button{font-size:13px;min-height:24px}
+  .album-money{max-width:150px;margin-left:0}
+  /* 买入价格一行排开：买入 1,700円 ≈¥72.6（放不下才折行） */
+  .album-purchase{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
+  .album-aside{grid-area:aside;display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:0}
+  .album-actions{justify-content:flex-end}
+}
 /* 极窄屏/放大字体时整组金额换行，数字不裁切、不挤成竖排。 */
 @container album-row (max-width:18.5rem){
   .album-summary,.album-summary.has-actions{grid-template-columns:64px minmax(0,1fr);grid-template-areas:"cover title" "cover artist" "cover meta" ". aside"}
@@ -58,7 +77,7 @@
   .album-money{max-width:100%;flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:flex-start;text-align:left;gap:4px 12px}
   .album-money-main,.album-purchase{align-items:flex-start}
 }
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   /* 手机压缩纵向：标题/艺人不再撑 44px 触控行高（操作按钮保留触控高度） */
   .album-summary .album-title{font-size:13.5px}
   .album-actions button{min-height:44px}

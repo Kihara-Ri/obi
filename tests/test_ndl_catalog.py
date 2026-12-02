@@ -10,16 +10,21 @@ from server.ndl_catalog import NdlCatalog, tracks
 BIB = '000010099246'
 
 
+def catalog_identifiers(numbers, attribute, datatype, prefix):
+    return ''.join(f'<{prefix}:identifier {attribute}="{datatype}">{number}</{prefix}:identifier>'
+                   for number in numbers)
+
+
 def opensearch(*items):
     rows = ''.join(f'''<item><title>{title}</title><category>{category}</category>
-      <dc:identifier xsi:type="dcndl:RIS502">{catno}</dc:identifier>
+      {catalog_identifiers(catno.split(' / '), 'xsi:type', 'dcndl:RIS502', 'dc')}
       <dc:identifier xsi:type="dcndl:NDLBibID">{bib}</dc:identifier></item>''' for title, category, catno, bib in items)
     return f'''<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcndl="http://ndl.go.jp/dcndl/terms/"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><channel>{rows}</channel></rss>'''
 
 
 def sru(extent='録音ディスク 1枚 : CD', parts=('(1)Ride the Wind(2)KAMEN RIDE(power guitar edit.)(3)Ride the Wind(instrumental)',),
-        label='レーベル名 : avex mode', date='2009.4'):
+        label='レーベル名 : avex mode', date='2009.4', numbers=('AVCA-29189',)):
     part = ''.join(f'<dcndl:partInformation><rdf:Description><dcterms:title>{p}</dcterms:title></rdf:Description></dcndl:partInformation>' for p in parts)
     note = f'<dcterms:description>{label}</dcterms:description>' if label else ''
     return f'''<searchRetrieveResponse xmlns="http://www.loc.gov/zing/srw/"><records><record><recordData>
@@ -27,7 +32,7 @@ def sru(extent='録音ディスク 1枚 : CD', parts=('(1)Ride the Wind(2)KAMEN 
         xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcndl="http://ndl.go.jp/dcndl/terms/" xmlns:foaf="http://xmlns.com/foaf/0.1/">
         <dcndl:BibResource>
           <dcterms:identifier rdf:datatype="http://ndl.go.jp/dcndl/terms/NDLBibID">{BIB}</dcterms:identifier>
-          <dcterms:identifier rdf:datatype="http://ndl.go.jp/dcndl/terms/RIS502">AVCA-29189</dcterms:identifier>
+          {catalog_identifiers(numbers, 'rdf:datatype', 'http://ndl.go.jp/dcndl/terms/RIS502', 'dcterms')}
           <dcterms:title>Ride the wind 仮面ライダーディケイド</dcterms:title>
           <dc:creator>門矢士 (井上正大)</dc:creator>
           <dcterms:publisher><foaf:Agent><foaf:name>エイベックス・エンタテインメント</foaf:name></foaf:Agent></dcterms:publisher>
@@ -55,7 +60,7 @@ class NdlCatalogTests(unittest.TestCase):
     def test_exact_catalog_number_returns_japanese_cd_release(self):
         service, opener = catalog(opensearch(('Ride the wind', '録音資料', 'AVCA-29189', BIB)), sru())
         [c] = service.search(catno='avca 29189')
-        self.assertEqual(parse_qs(urlsplit(opener.urls[0]).query)['any'], ['avca 29189'])
+        self.assertEqual(parse_qs(urlsplit(opener.urls[0]).query)['any'], ['AVCA-29189'])
         self.assertIn('itemno="R100000002-I000010099246"', parse_qs(urlsplit(opener.urls[1]).query)['query'][0])
         self.assertEqual((c['id'], c['source'], c['title'], c['artist']),
                          ('ndl-000010099246', 'ndl', 'Ride the wind 仮面ライダーディケイド', '門矢士 (井上正大)'))
@@ -65,6 +70,24 @@ class NdlCatalogTests(unittest.TestCase):
                          ('AVCA-29189', 'avex mode', 'JP', '2009-04', 'CD', '1', '', BIB))
         self.assertNotIn('tracklist', info)   # 摘要不带曲目，详情才带
         self.assertEqual(c['url'], 'https://ndlsearch.ndl.go.jp/books/R100000002-I000010099246')
+
+    def test_spelling_variants_find_same_book_and_keep_all_catalog_numbers(self):
+        numbers = ('AVCA-29189', 'AVCA-29190')
+        for value in ('avca29189', 'ＡＶＣＡ　２９１８９', 'avca ‑ 29189'):
+            with self.subTest(value=value):
+                service, opener = catalog(opensearch(('x', '録音資料', ' / '.join(numbers), BIB)),
+                                          sru(numbers=numbers))
+                [candidate] = service.search(catno=value)
+                self.assertEqual(parse_qs(urlsplit(opener.urls[0]).query)['any'], ['AVCA-29189'])
+                self.assertEqual(candidate['releaseInfo']['catalogNumber'], ' / '.join(numbers))
+                self.assertEqual(service.release_details(candidate['id'])['catalogNumber'], ' / '.join(numbers))
+                self.assertEqual(len(opener.urls), 2)
+
+    def test_search_retries_alternate_spelling_after_a_miss(self):
+        service, opener = catalog(opensearch(), opensearch(('x', '録音資料', 'AVCA29189', BIB)), sru())
+        self.assertEqual(len(service.search(catno='AVCA-29189')), 1)
+        self.assertEqual([parse_qs(urlsplit(url).query)['any'][0] for url in opener.urls[:2]],
+                         ['AVCA-29189', 'AVCA29189'])
 
     def test_partial_numbers_books_and_non_cd_media_are_dropped(self):
         service, _ = catalog(opensearch(('x', '録音資料', 'AVCA-2918', '000000000001'),

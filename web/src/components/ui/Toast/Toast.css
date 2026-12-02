@@ -32,6 +32,6 @@
   #toast.ok .toast-ico polyline{animation:none;stroke-dashoffset:0}
   @keyframes toast-fade{from{opacity:0}}@keyframes toast-fade-out{to{opacity:0}}
 }
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   #toast{top:calc(10px + env(safe-area-inset-top))}
 }

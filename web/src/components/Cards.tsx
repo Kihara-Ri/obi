@@ -98,15 +98,22 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
 
 // 网格：副本分组 + 跨列修正（窗口宽度变化会改变列数，随 resize 重算）
 export function CardGrid({records, renderCard, groupCopies = true}: {
-  records: AlbumRecord[]; renderCard: (r: AlbumRecord) => ReactNode; groupCopies?: boolean;
+  records: AlbumRecord[]; renderCard: (r: AlbumRecord) => ReactNode; groupCopies?: boolean | 'adjacent';
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
   const runs = useMemo(() => {
     if (!groupCopies) return records.map(record => [record]);
-    const map = new Map<string, AlbumRecord[]>();
+    // 时间线只合并同日相邻副本，避免把中间的其他专辑挤出原顺序。
+    const map = new Map<string | number, AlbumRecord[]>();
+    let previousAlbum = '';
+    let run = 0;
     for (const r of records) {
-      const k = norm(r.title) + '␟' + norm(r.artist);
+      const album = norm(r.title) + '␟' + norm(r.artist);
+      const runKey = groupCopies === 'adjacent' ? `${r.date?.slice(0, 10) ?? ''}␟${album}` : album;
+      if (previousAlbum !== runKey) run++;
+      previousAlbum = runKey;
+      const k = groupCopies === 'adjacent' ? run : album;
       if (!map.has(k)) map.set(k, []);
       map.get(k)!.push(r);
     }

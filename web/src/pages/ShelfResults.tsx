@@ -7,8 +7,8 @@ import {useApp} from '../state/AppContext';
 import {openRecordForm} from '../forms/RecordForm';
 import {openArtistDrawer} from '../forms/ArtistDrawer';
 
-export function ShelfResults({records: rs, sort, flip, renderCard, medium, clearMedium}: {
-  records: AlbumRecord[]; sort: SortMode; flip: boolean; renderCard: (record: AlbumRecord) => ReactNode;
+export function ShelfResults({records: rs, sort, renderCard, medium, clearMedium}: {
+  records: AlbumRecord[]; sort: SortMode; renderCard: (record: AlbumRecord) => ReactNode;
   /** 介质筛选生效时的名称（CD / 黑胶）；空结果按筛选说明，而不是说库存是空的 */
   medium?: string; clearMedium?: () => void;
 }) {
@@ -42,21 +42,18 @@ export function ShelfResults({records: rs, sort, flip, renderCard, medium, clear
     );
   }
   if (timeline) {
-    // 按月时间线
-    const sorted = [...rs].sort((a, b) => flip
-      ? (a.date || '9999').localeCompare(b.date || '9999')
-      : (b.date || '').localeCompare(a.date || ''));
+    // 按月分组保留已经排好的买入日期与同日录入顺序。
     const groups = new Map<string, AlbumRecord[]>();
-    for (const r of sorted) {
+    for (const r of rs) {
       const k = r.date ? r.date.slice(0, 7) : '';
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k)!.push(r);
     }
     return [...groups.entries()].map(([m, list]) => (
       <section className="tl-group" key={m}>
-        <div className="tl-label"><b>{fmtMonth(m)}</b><span>{list.length} 张</span></div>
-        <div className="tl-rail"/>
-        <div className="tl-cards"><CardGrid records={list} renderCard={renderCard}/></div>
+        <div className="tl-label" data-shelf-heading data-id={`month:${m}`}><b>{fmtMonth(m)}</b><span>{list.length} 张</span></div>
+        <div className="tl-rail" data-shelf-heading data-id={`rail:${m}`}/>
+        <div className="tl-cards"><CardGrid records={list} renderCard={renderCard} groupCopies="adjacent"/></div>
       </section>
     ));
   }
@@ -74,13 +71,13 @@ export function ShelfResults({records: rs, sort, flip, renderCard, medium, clear
       const total = knownList.length ? yuan(sum(knownList, 'cost')) : null;
       return (
         <section className="artist-group" key={a}>
-          <header className="artist-head">
+          <header className="artist-head" data-shelf-heading data-id={`artist:${a}`}>
             {a === '未知艺人'
               ? <span className="artist-name">{a}</span>
               : <button type="button" className="artist-name"
                         aria-haspopup="dialog"
                         title={`查看 ${a} 的资料与作品`}
-                        onClick={() => openArtistDrawer(app, a)}>{a}</button>}
+                        onClick={() => openArtistDrawer(app, a)}><span>{a}</span></button>}
             <span className="artist-meta">
               {list.length} 张{modules.acquisition && total ? ` · 总成本 ${total}` : ''}
               {modules.acquisition && knownList.length < list.length ? ` · ${list.length - knownList.length} 张成本待补` : ''}
@@ -91,5 +88,5 @@ export function ShelfResults({records: rs, sort, flip, renderCard, medium, clear
       );
     });
   }
-  return <CardGrid records={rs} renderCard={renderCard} groupCopies={sort !== 'listed'}/>;
+  return <CardGrid records={rs} renderCard={renderCard} groupCopies={sort !== 'listed' && sort !== 'added'}/>;
 }

@@ -107,7 +107,7 @@
   padding-block:0;
 }
 
-@media(max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   #main.showcase-main{
     --gallery-main-top:20px;
     /* 悬浮底栏 = 58px 高 + 距底 var(--nav-bottom)；再留 14px 间隔。 */

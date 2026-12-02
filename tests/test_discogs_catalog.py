@@ -46,8 +46,14 @@ class DiscogsCatalogTests(unittest.TestCase):
         self.assertEqual(c['releaseInfo']['barcode'], '4582213912173')
 
     def test_catalog_number_search_ignores_punctuation_and_case(self):
-        service, _ = catalog(SEARCH)
+        service, opener = catalog(SEARCH)
         self.assertEqual(len(service.search(catno='iecp50008')), 1)
+        self.assertIn('catno=IECP-50008', opener.urls[0])
+
+    def test_catalog_number_search_uses_fallback_after_no_exact_results(self):
+        service, opener = catalog({'results': []}, SEARCH)
+        self.assertEqual(len(service.search(catno='ｉｅｃｐ　５０００８')), 1)
+        self.assertIn('catno=IECP50008', opener.urls[1])
 
     def test_release_details_map_tracks_and_identity(self):
         service, _ = catalog(RELEASE)

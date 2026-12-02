@@ -12,7 +12,7 @@ export type Status = 'overseas' | 'transit' | 'domestic' | 'shipping' | 'sold' |
 export type SaleStatus = 'shipping' | 'complete' | 'cancelled' | 'returned' | 'refunded';
 export type ShipmentStatus = 'transit' | 'arrived' | 'cancelled';
 export type Currency = 'JPY' | 'CNY';
-export type SortMode = 'new' | 'cost' | 'artist' | 'listed';
+export type SortMode = 'new' | 'added' | 'cost' | 'artist' | 'listed';
 
 export interface RateQuote {
   requestedDate: string;

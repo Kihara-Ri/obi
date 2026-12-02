@@ -36,7 +36,7 @@
 @media (prefers-reduced-motion:reduce){.gallery-page.is-immersive .page-head{animation:none}}
 .gallery-page.is-immersive .head-actions .theme-seg{display:none}
 
-@media(max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .gallery-controls{gap:9px;margin-bottom:12px}
   .gallery-filters{gap:8px}
   .gallery-filter-inputs{flex-basis:100%;max-width:none}

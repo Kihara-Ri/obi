@@ -55,9 +55,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .theme-fade .switch .knob{transition:transform .18s ease,background-color .5s ease-in-out,box-shadow .5s ease-in-out!important}
 }
 
+/* 转屏中（hooks/useRotationSettle.ts）：暂停所有过渡，免得底栏胶囊、换位、展开收起在重排时乱滑。
+   .rotate-dim 只在系统自身没有转屏动画的设备（Android 等）上加：内容区先压暗，排版稳定后由脚本淡入。
+   iPhone / iPad 系统会先转一张截图，再叠压暗淡入就是两段动画，收尾会「闪一下」，因此不加。
+   选择器与脚本里的 CONTENT 保持一致；顶栏、批量条不动 */
+.is-rotating *,.is-rotating *::before,.is-rotating *::after{transition:none!important}
+.rotate-dim #main .page-layer>*>:not(.page-head):not(.bulkbar):not(.bulk-top){opacity:.5}
+/* 安全区探针：尺寸随 env(safe-area-inset-*) 变化。转回竖屏时状态栏的安全区可能比 resize 晚到，
+   脚本用 ResizeObserver 盯它，晚到的变化也算进转屏、并补回滚动位置 */
+.safe-probe{position:fixed;top:0;left:0;width:calc(env(safe-area-inset-left) + env(safe-area-inset-right) + 1px);
+  height:calc(env(safe-area-inset-top) + env(safe-area-inset-bottom) + 1px);visibility:hidden;pointer-events:none;z-index:-1}
+
+/* 横屏时 iOS 会自动放大正文字号，整页排版跟着变；固定为 100%，转屏前后字号一致 */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
 /* 手机：输入控件 16px 起步 —— iOS Safari 对小于 16px 的输入框聚焦时会自动放大页面；
    overflow-x:clip 裁掉意外横向溢出，页面横向不许拖动 */
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   input,select,textarea{font-size:16px}
   body{overflow-x:clip}
 }
@@ -68,3 +82,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 
 /* 应用内的 # 路由链接：长按不弹系统的链接预览菜单（打开 / 阅读列表 / 拷贝 / 共享） */
 a[href^="#"]{-webkit-touch-callout:none}
+
+/* 转屏排查日志（hooks/rotationLog.ts，?rotlog=1 才出现；临时） */
+.rot-log{position:fixed;z-index:9999;top:calc(env(safe-area-inset-top) + 4px);left:calc(env(safe-area-inset-left) + 4px);max-width:calc(100vw - 8px);max-height:70vh;overflow:auto;
+  margin:0;padding:6px 8px;border-radius:8px;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);font:10px/1.35 ui-monospace,monospace;white-space:pre}

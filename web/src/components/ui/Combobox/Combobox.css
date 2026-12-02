@@ -22,7 +22,7 @@
 .cb-opt:hover,.cb-opt[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
 .cb-empty{padding:8px 10px;color:var(--faint);font-size:12px;margin:0}
 
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .cb-opt{min-height:44px;padding:11px 12px}
 }
 

@@ -29,11 +29,11 @@
 .artist-chip-toggle:hover{background:var(--surface-2)}
 .artist-chip-toggle[aria-expanded=true]{border-style:solid;color:var(--text)}
 .artist-aliases{font-size:13px;line-height:1.7;color:var(--muted);overflow-wrap:anywhere}
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .artist-chip{min-height:36px}
   #panel .artist-source .candidate-search-row input{font-size:16px}
 }
-@media (min-width:841px){
+@media (min-width:841px) and (min-height:501px),(min-width:841px) and (pointer:fine){
   .artist-hero-top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"avatar more" "text text";align-items:start}
   .artist-avatar{width:120px;height:120px;border-radius:22px}
   .artist-avatar b{font-size:46px}

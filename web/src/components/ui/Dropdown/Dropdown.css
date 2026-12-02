@@ -3,6 +3,8 @@
 .dd-btn{display:inline-flex;align-items:center;gap:9px;padding:9px 13px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);font-weight:500;font-size:13px;color:var(--text);white-space:nowrap;transition:border-color .15s,background .15s}
 .dd-btn:hover{background:var(--surface-3);border-color:var(--border-strong)}
 .dd-btn:disabled{opacity:.5;cursor:not-allowed}
+.dd-btn[aria-controls="sort-list"] .dd-label{animation:dd-label-in var(--dur-fast) var(--ease-soft)}
+@keyframes dd-label-in{from{opacity:0}}
 
 .dd-list{position:absolute;top:calc(100% + 5px);left:auto;right:0;width:max-content;min-width:100%;z-index:20;background:var(--surface-3);border:1px solid var(--border-strong);border-radius:11px;box-shadow:var(--shadow);max-height:236px;overflow-y:auto;overscroll-behavior:contain;padding:5px}
 .dd-list{transform-origin:top right;animation:menu-in var(--dur) var(--ease-out)}
@@ -18,7 +20,7 @@
 .dd-list[data-nav=key] .dd-opt[aria-selected=true]:not(.is-active){background:none;color:var(--text);font-weight:650}
 .dd-list[data-nav=key] .dd-opt.is-active{background:var(--accent);color:var(--accent-ink)}
 
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   .dd-btn{min-height:42px}
   .dd-list{max-width:min(300px,calc(100vw - 28px))}
   .dd-opt{min-height:44px;padding:11px 12px}

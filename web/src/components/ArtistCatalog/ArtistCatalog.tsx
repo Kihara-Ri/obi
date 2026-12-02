@@ -16,6 +16,7 @@ import type {WorkItemShared} from './ArtistWorkItem';
 import {AskIcon, CheckIcon} from './WorkBadge';
 import './ArtistCatalog.css';
 import './WorkDetail.css';
+import {isMobileLayout} from '../../core/media';
 
 export interface ArtistCatalogProps {
   works: ArtistWork[];
@@ -47,7 +48,7 @@ export function ArtistCatalog(props: ArtistCatalogProps) {
   const lastLayout = useRef(layoutKey);
   if (lastLayout.current !== layoutKey) {
     lastLayout.current = layoutKey;
-    if (listRef.current && matchMedia('(min-width: 841px)').matches) flipRef.current = captureRects(listRef.current.children);
+    if (listRef.current && !isMobileLayout()) flipRef.current = captureRects(listRef.current.children);
   }
   useLayoutEffect(() => {
     const before = flipRef.current;

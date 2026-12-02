@@ -8,6 +8,7 @@
 // 销售单确认收货、撤销、退款，包裹签收、撤销运输都把封面飞向专辑的新去处。
 // orderKey 变化才触发；scopeKey（页面 / 视图）变化说明是整页切换，由别处负责，这里只刷新记录。
 import {useLayoutEffect, useRef} from 'react';
+import {durationToken, easingToken} from '../core/flip';
 import {flyGhost, measureCovers, navTarget, type Pos} from './cardFly';
 export {destOfStatus} from './cardFly';
 
@@ -19,6 +20,8 @@ const EASE = 'cubic-bezier(.2,.7,.2,1)';
 export interface ListFlipOpts {
   /** 参与转场的卡片（带 data-id），默认库存卡片 */
   selector?: string;
+  /** 改变结果布局的排序切换，卡片需要从原尺寸过渡。 */
+  resizeKey?: string;
   /** 卡片当前去处在导航里的 hash（见 cardFly.destOfStatus）；没有就原地淡出 */
   destOf?: (id: string) => string | null;
 }
@@ -37,17 +40,22 @@ function measure(root: HTMLElement, selector: string, destOf?: (id: string) => s
 }
 
 export function useListFlip(root: React.RefObject<HTMLElement | null>, orderKey: string, scopeKey: string,
-                            {selector = '.card[data-id]', destOf}: ListFlipOpts = {}) {
-  const last = useRef<{map: Map<string, Pos>; order: string; scope: string} | null>(null);
+                            {selector = '.card[data-id]', resizeKey, destOf}: ListFlipOpts = {}) {
+  const last = useRef<{map: Map<string, Pos>; order: string; scope: string; resizeKey?: string} | null>(null);
 
   useLayoutEffect(() => {
     const page = root.current;
     if (!page) return;
     const prev = last.current;
+    // 保存动画前的最终布局，切回旧排序时才能从当前布局起步。
+    last.current = {map: measure(page, selector, destOf), order: orderKey, scope: scopeKey, resizeKey};
     const sx = window.scrollX, sy = window.scrollY;
     const animate = prev && prev.scope === scopeKey && prev.order !== orderKey && typeof page.animate === 'function'
       && !(() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return true; } })();
     if (animate) {
+      const resize = resizeKey !== prev.resizeKey;
+      const duration = resize ? durationToken('--dur-slow', MOVE_MS) : MOVE_MS;
+      const easing = resize ? easingToken('--ease-out') : EASE;
       // 先放替身：抽屉还在收起时稍等它让开，替身才看得见
       const present = new Set(Array.from(page.querySelectorAll<HTMLElement>(selector), c => c.dataset.id!));
       const wait = document.querySelector('.drawer') ? 200 : 0;
@@ -82,11 +90,14 @@ export function useListFlip(root: React.RefObject<HTMLElement | null>, orderKey:
         }
         const dx = old.x - (r.left + sx);
         const dy = old.y - (r.top + sy);
-        if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
-        card.animate([{transform: `translate(${dx}px,${dy}px)`}, {transform: 'none'}],
-          {duration: MOVE_MS, easing: EASE, delay: moveDelay, fill: 'backwards'});
+        const sw = resize ? old.w / r.width : 1;
+        const sh = resize && r.height ? old.h / r.height : 1;
+        if (Math.abs(dx) < 2 && Math.abs(dy) < 2 && sw === 1 && sh === 1) return;
+        card.animate([
+          {transform: `translate(${dx}px,${dy}px) scale(${sw},${sh})`, transformOrigin: 'top left'},
+          {transform: 'none', transformOrigin: 'top left'},
+        ], {duration, easing, delay: moveDelay, fill: 'backwards'});
       });
     }
-    last.current = {map: measure(page, selector, destOf), order: orderKey, scope: scopeKey};
   });
 }

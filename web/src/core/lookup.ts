@@ -18,28 +18,30 @@ export function gs1Valid(digits: string): boolean {
 }
 
 const compact = (value: string) => value.replace(/[\s\-]/g, '');
-export const normalizeCatno = (value: string) => value.replace(/[^\w]/g, '').toLowerCase();
+const catalogText = (value: string) => value.normalize('NFKC').replace(/[‐‑‒–—―−]/g, '-').replace(/\s+/g, ' ').trim();
+export const normalizeCatno = (value: string) => catalogText(value).replace(/[^\w]/g, '').toLowerCase();
 
 /** 一个输入框自动识别：8/12/13/14 位纯数字按条码（并校验校验位），其余按唱片编号。 */
 export function classify(raw: string): Classified {
   const text = raw.trim();
   if (!text) return {ok: false, error: '请输入条码或唱片编号'};
-  const digits = compact(text);
+  const digits = compact(catalogText(text));
   if (/^\d+$/.test(digits) && BARCODE_LENGTHS.has(digits.length)) {
     return gs1Valid(digits) ? {ok: true, kind: 'barcode', value: digits}
       : {ok: false, error: '条码校验位不对，请核对是否输错了一位'};
   }
   if (text.length < 2 || text.length > 80) return {ok: false, error: '唱片编号需 2–80 个字符'};
-  if (!/^[\w ./+\-]+$/u.test(text)) return {ok: false, error: '唱片编号包含不支持的字符'};
+  if (!/^[\w ./+\-]+$/.test(catalogText(text)) || !normalizeCatno(text)) return {ok: false, error: '唱片编号包含不支持的字符'};
   return {ok: true, kind: 'catalog', value: text};
 }
 
 /** 查询页专用：是否按文字（专辑名 / 艺人名）搜索。条码与专辑表单不走这里，仍只用 classify。
  *  有非编号字符、或没有数字（编号几乎都带数字）、或词太多，都视为文字；单个带连字符的词仍按编号。 */
 export function isTextQuery(raw: string): boolean {
-  const text = raw.trim();
+  const text = catalogText(raw);
   if (!text || (/^[\d\s\-]+$/.test(text) && BARCODE_LENGTHS.has(compact(text).length))) return false;
   if (!/^[\w ./+\-]+$/.test(text) || /[^\x00-\x7f]/.test(text)) return true;
+  if (/^[a-z]{1,8} *- *\d{1,10}$/i.test(text)) return false;
   const tokens = text.split(/\s+/);
   if (!/\d/.test(text)) return !(tokens.length === 1 && text.includes('-'));
   return tokens.length > 2 || text.length > 20;

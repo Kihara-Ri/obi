@@ -15,7 +15,7 @@
 
 /* 已上架绿勾（封面右上角）：只在手机列表显示 */
 .listed-mark{display:none}
-@media (max-width:840px){
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
   /* 行首选择钮取代封面上的勾选框 */
   /* 行外层是 SwipeRow（左滑操作垫在下面），行距放进内容层，操作按钮才能铺满整行高 */
   .shelf-list .album-list-card{padding:0;--cover-s:76px}
@@ -77,7 +77,7 @@
 }
 
 /* 桌面卡片：勾选框平时收起，悬停 / 键盘聚焦到这张卡或已在多选时才出现，不再压着每张封面 */
-@media (min-width:841px) and (hover:hover){
+@media (min-width:841px) and (min-height:501px) and (hover:hover),(min-width:841px) and (pointer:fine) and (hover:hover){
   .shelf-page:not(.is-selecting) .card:not(:hover):not(:focus-within) .card-check{opacity:0}
   .shelf-page .card-check{transition:opacity var(--dur) var(--ease-soft)}
 }

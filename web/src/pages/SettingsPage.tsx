@@ -12,6 +12,8 @@ import {AccountSettings} from './settings/AccountSettings';
 import {DataSettings} from './settings/DataSettings';
 import {FeedbackSection} from '../components/FeedbackSection';
 import {AppUpdateSection} from '../components/AppUpdateSection';
+import {useRef} from 'react';
+import {toggleRotLog} from '../hooks/rotationLog';
 
 type Tab = 'modules' | 'data' | 'advanced' | 'account';
 const TABS = [
@@ -23,6 +25,13 @@ const TABS = [
 
 export function SettingsPage() {
   const app = useApp();
+  // 临时（2026-12-02）：连点 5 下「版本」切换转屏日志，主屏幕应用里无法用 ?rotlog=1 开启（见 hooks/rotationLog.ts）
+  const taps = useRef({n: 0, at: 0});
+  const tapVersion = () => {
+    const t = taps.current, now = Date.now();
+    t.n = now - t.at < 1500 ? t.n + 1 : 1; t.at = now;
+    if (t.n >= 5) { t.n = 0; app.toast(toggleRotLog() ? '转屏日志已开启' : '转屏日志已关闭'); }
+  };
   const {state} = app;
   // 标签记在会话里：进回收站等子页再返回，仍停在原来的标签（原来是组件内 useState，卸载后回到「功能」）
   const [tab, setTab] = useSessionState<Tab>('settings-tab', 'modules', TABS.map(t => t.value as Tab));
@@ -44,7 +53,7 @@ export function SettingsPage() {
         <section className="settings-section">
           <h3>发行资料自动匹配</h3>
           <dl className="settings-stats">
-            <div><dt>版本</dt><dd>{state.service?.version || 'dev'}</dd></div>
+            <div><dt>版本</dt><dd onClick={tapVersion}>{state.service?.version || 'dev'}</dd></div>
             {app.modules.acquisition ? <div><dt>汇率缓存</dt><dd>{state.rateService
               ? `${state.rateService.days} 天（最新 ${state.rateService.latest || '—'}）` : '不可用'}</dd></div> : null}
           </dl>

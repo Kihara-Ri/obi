@@ -7,9 +7,10 @@ import type {DrawerSpec} from '../../state/AppContext';
 import {ChevLeftIco} from '../icons';
 import {commitsBack, installEdgeSwipe} from '../../core/edge-swipe';
 import {useFloatingFields} from './FocusInput/useFloatingFields';
+import {MOBILE_QUERY} from '../../core/media';
 
-const SHEET_QUERY = '(max-width:840px)';
-const TOUCH_QUERY = '(pointer:coarse), (max-width:840px)';
+const SHEET_QUERY = MOBILE_QUERY;
+const TOUCH_QUERY = `(pointer:coarse),${MOBILE_QUERY}`;
 // prefers-reduced-motion 下动画被全局禁用、收不到 animationend，用定时器兜底（动画最长 .28s）
 const CLOSE_FALLBACK_MS = 400;
 
