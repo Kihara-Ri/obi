@@ -5,6 +5,7 @@ import {formatPackagingName} from '../../core/album-packaging';
 import {PackagingLabel} from '../../components/PackagingIcon';
 import {dedupeCatalog, displayRegion, regionName} from '../../core/release-metadata';
 import {Tracklist} from '../../components/Tracklist';
+import {undeterminedRegion} from '../../core/release-group';
 import {Rows} from './Rows';
 import {boundSource, sourceName, sourceUrl} from '../../core/release-source';
 
@@ -28,7 +29,7 @@ function ReleaseBody({id}: {id: string}) {
     <Rows rows={[
       info.unofficial === '1' && {label: '来源', value: '非官方发行（私版）· 无资料库条目'},
       source && {label: '来源', value: <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name} ↗</a>},
-      {label: '地区', value: code ? `${regionName(code)}（${code.toUpperCase()}）` : displayRegion(code, r.pressing)},
+      {label: '地区', value: code ? `${regionName(code)}（${code.toUpperCase()}）` : undeterminedRegion(info) || displayRegion(code, r.pressing)},
       info.releaseDate && {label: '发行日期', value: info.releaseDate},
       info.label && {label: '厂牌', value: info.label},
       catalog && {label: '唱片编号', value: catalog, copy: info.catalogNumber},

@@ -54,3 +54,25 @@ class UnofficialRelease(unittest.TestCase):
             clean_release_info({'itunesId': 'abc'})
         with self.assertRaises(ValidationError):
             clean_release_info({'unofficial': 'x'})
+
+
+class IndistinctRegions(unittest.TestCase):
+    MBID = 'a1b2c3d4-0000-4000-8000-000000000001'
+
+    def test_group_keeps_candidates_and_clears_country(self):
+        from domain import clean_release_info
+        info = clean_release_info({'musicBrainzReleaseId': self.MBID, 'country': 'AU', 'regionCandidates': 'au / gb/US',
+                                   'alternateReleaseIds': 'a1b2c3d4-0000-4000-8000-000000000002 / itunes-123'})
+        self.assertEqual(info['country'], '')
+        self.assertEqual(info['regionCandidates'], 'AU / GB / US')
+        self.assertEqual(info['alternateReleaseIds'], 'a1b2c3d4-0000-4000-8000-000000000002 / itunes-123')
+
+    def test_group_needs_a_bound_release_and_valid_parts(self):
+        from domain import clean_release_info, ValidationError
+        with self.assertRaises(ValidationError):
+            clean_release_info({'regionCandidates': 'AU / GB'})
+        with self.assertRaises(ValidationError):
+            clean_release_info({'musicBrainzReleaseId': self.MBID, 'regionCandidates': 'Australia'})
+        with self.assertRaises(ValidationError):
+            clean_release_info({'musicBrainzReleaseId': self.MBID, 'alternateReleaseIds': 'http://x'})
+        self.assertEqual(clean_release_info({'musicBrainzReleaseId': self.MBID})['regionCandidates'], '')

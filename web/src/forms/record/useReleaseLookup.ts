@@ -5,7 +5,7 @@ import {api} from '../../core/api';
 import {gs1Valid} from '../../core/lookup';
 import {isLookupMedium, isMedium, MEDIUM_FORMAT, reportedMedium, type LookupMedium} from '../../core/medium';
 import {SOURCE_LABEL, identityFromId, sourceOf} from '../../core/release-source';
-import type {AlbumRecord, ReleaseCandidate} from '../../types';
+import type {AlbumRecord, ReleaseCandidate, ReleaseInfo} from '../../types';
 import {initialPackaging, type FormCtx} from './context';
 import {identityOf, failedSources, pickRelease, refreshRelease} from './pickRelease';
 import type {CoverSearch} from './useCoverSearch';
@@ -34,6 +34,7 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
   const abort = useRef<AbortController | null>(null);
   // 修改条码后，只有旧发行版 ID 经校验通过、或用户从新候选中确认，才有可信身份。
   const verified = useRef(initialInfo ? identityOf(initialInfo) : '');
+  const kept = useRef<Partial<ReleaseInfo>>({});  // 同版多地区字段随身份清掉；原版本复核通过时还原
   const manualRelease = v.releaseInfo.manualRelease === '1' && !identityOf(v.releaseInfo);
   const identified = !!(identityOf(v.releaseInfo) || manualRelease);
   const needsMedium = identified && reviewMedium && !reportedMedium(v.releaseInfo);
@@ -50,7 +51,8 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
     setVerification('pending');
     setMessage(next ? '校验中…' : '');
     // 校验期间保留已有曲目；选择另一个发行版会换成它自己的曲目。
-    set({releaseInfo: {...live.current.releaseInfo, barcode: next, ...identityFromId('')}});
+    const prior = live.current.releaseInfo; if (identityOf(prior)) kept.current = {regionCandidates: prior.regionCandidates || '', alternateReleaseIds: prior.alternateReleaseIds || ''};
+    set({releaseInfo: {...prior, barcode: next, ...identityFromId('')}});
     dirty();
   };
   const changeCatalogNumber = (value: string) => {
@@ -136,7 +138,7 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
         try {
           await api('catalog/barcode/verify', {barcode: number, releaseId});
           if (sequence.current !== seq) return;
-          setV(prev => ({...prev, releaseInfo: {...prev.releaseInfo, barcode: number, ...identityFromId(releaseId)}}));
+          setV(prev => ({...prev, releaseInfo: {...prev.releaseInfo, barcode: number, ...identityFromId(releaseId), ...kept.current}}));
           setVerification('verified'); setBusy(false);
           setMessage('');
           return;
@@ -174,7 +176,7 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
     set({releaseInfo: {...v.releaseInfo, manualRelease: '', unofficial: ''}}); setMessage(''); dirty(); };
   const deps = {ctx, cover, sequence, verified, setBusy, setMessage, setBarcode, setCatalogNumber,
     setCandidates, setVerification, medium};
-  const chooseRelease = (candidate: ReleaseCandidate) => { setReviewMedium(true); return pickRelease(candidate, deps); };
+  const chooseRelease = (candidate: ReleaseCandidate, group?: ReleaseCandidate[]) => { setReviewMedium(true); return pickRelease(candidate, deps, group); };
   const refreshReleaseMetadata = () => refreshRelease(deps);
 
   /** 查过的号码，按新筛选重查。 */

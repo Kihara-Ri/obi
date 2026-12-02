@@ -15,6 +15,7 @@ import {LOOKUP_MEDIUM_OPTIONS, MEDIUM_OPTIONS, reportedMedium} from '../../core/
 import {Seg} from '../../components/ui/Seg';
 import {LookupProgress} from '../../components/LookupProgress/LookupProgress';
 import {CoverPanel} from './CoverPanel';
+import {IndistinctOffer} from './IndistinctOffer';
 import type {CoverSearch} from './useCoverSearch';
 import type {RecordValues} from './context';
 import type {ReleaseLookup} from './useReleaseLookup';
@@ -175,6 +176,7 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
           onClick={() => afterExit(L.enterManually)}>
           <span>没有条码或编号？<b>按未收录版本手动录入</b></span><i aria-hidden="true">›</i>
         </button> : null}
+      <IndistinctOffer candidates={L.candidates} busy={L.busy} onChoose={(c, group) => void L.chooseRelease(c, group)}/>
       {L.candidates.length ? <ul className="release-candidates" aria-label="选择发行版本">
         {L.candidates.map(c => <ReleaseCandidateCard key={c.id} c={c} fold>{() =>
           <button type="button" className="primary rcc-add" disabled={L.busy} onClick={() => void L.chooseRelease(c)}>

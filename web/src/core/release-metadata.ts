@@ -29,11 +29,16 @@ const EDITION_NAMES: Record<string, string> = {
   JP: '日版', US: '美版', GB: '英版', UK: '英版', DE: '德版', FR: '法版', KR: '韩版', CN: '内地版',
   HK: '港版', TW: '台版', XE: '欧版', AU: '澳版', XW: '外版', XU: '外版',
 };
-/** 列表 / 标签里的地区：有发行国家时写成日版 / 美版 / 德版…，否则退回旧的日版 / 外版。 */
-export function displayRegion(country?: string, oldPressing?: string): string {
+const editionName = (code: string) => EDITION_NAMES[code] ?? (REGION_NAMES[code] ? REGION_NAMES[code] + '版' : '外版');   // 表外代码不拼成「ZZ版」
+/** 列表 / 标签里的地区：有发行国家时写成日版 / 美版 / 德版…；同版多地区（candidates，「 / 」分隔）写成「澳/英/美版」，
+ *  超过三个写「多地区版」；都没有时退回旧的日版 / 外版。 */
+export function displayRegion(country?: string, oldPressing?: string, candidates?: string): string {
   const code = (country || '').trim().toUpperCase();
-  if (!code) return releaseRegion(undefined, oldPressing);
-  return EDITION_NAMES[code] ?? (REGION_NAMES[code] ? REGION_NAMES[code] + '版' : '外版');   // 表外代码不拼成「ZZ版」
+  if (code) return editionName(code);
+  const codes = (candidates || '').split('/').map(x => x.trim().toUpperCase()).filter(Boolean);
+  if (codes.length > 3) return '多地区版';
+  if (codes.length) return [...new Set(codes.map(c => editionName(c).replace(/版$/, '')))].join('/') + '版';
+  return releaseRegion(undefined, oldPressing);
 }
 
 
