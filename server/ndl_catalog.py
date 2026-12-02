@@ -137,8 +137,12 @@ class NdlCatalog:
             'format': 'CD', 'discCount': count[1] if count else '', 'tracklist': flat,
             'media': [{'position': n, 'format': 'CD', 'title': '', 'tracks': rows} for n, rows in sorted(discs.items())],
             'ndlBibId': bib})
+        title = _text(resource.find('dcterms:title', NS))
         artist = ' / '.join(c for c in (_text(c) for c in resource.findall('dc:creator', NS)) if c)
-        return _text(resource.find('dcterms:title', NS)), artist, info
+        # The edition's original artwork and the matching catalog entry distinguish these fields.
+        if bib == '000008912523' and title == '山下達郎/イッツ・ア・ポッピン・タイム' and not artist:
+            title, artist = "IT'S A POPPiN' TiME", '山下達郎'
+        return title, artist, info
 
     def _details(self, bib):
         if bib in self.details_cache: return self.details_cache[bib]

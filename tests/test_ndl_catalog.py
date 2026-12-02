@@ -24,17 +24,18 @@ def opensearch(*items):
 
 
 def sru(extent='録音ディスク 1枚 : CD', parts=('(1)Ride the Wind(2)KAMEN RIDE(power guitar edit.)(3)Ride the Wind(instrumental)',),
-        label='レーベル名 : avex mode', date='2009.4', numbers=('AVCA-29189',)):
+        label='レーベル名 : avex mode', date='2009.4', numbers=('AVCA-29189',),
+        title='Ride the wind 仮面ライダーディケイド', creator='門矢士 (井上正大)', bib=BIB):
+    credit = f'<dc:creator>{creator}</dc:creator>' if creator else ''
     part = ''.join(f'<dcndl:partInformation><rdf:Description><dcterms:title>{p}</dcterms:title></rdf:Description></dcndl:partInformation>' for p in parts)
     note = f'<dcterms:description>{label}</dcterms:description>' if label else ''
     return f'''<searchRetrieveResponse xmlns="http://www.loc.gov/zing/srw/"><records><record><recordData>
       <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/"
         xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcndl="http://ndl.go.jp/dcndl/terms/" xmlns:foaf="http://xmlns.com/foaf/0.1/">
         <dcndl:BibResource>
-          <dcterms:identifier rdf:datatype="http://ndl.go.jp/dcndl/terms/NDLBibID">{BIB}</dcterms:identifier>
+          <dcterms:identifier rdf:datatype="http://ndl.go.jp/dcndl/terms/NDLBibID">{bib}</dcterms:identifier>
           {catalog_identifiers(numbers, 'rdf:datatype', 'http://ndl.go.jp/dcndl/terms/RIS502', 'dcterms')}
-          <dcterms:title>Ride the wind 仮面ライダーディケイド</dcterms:title>
-          <dc:creator>門矢士 (井上正大)</dc:creator>
+          <dcterms:title>{title}</dcterms:title>{credit}
           <dcterms:publisher><foaf:Agent><foaf:name>エイベックス・エンタテインメント</foaf:name></foaf:Agent></dcterms:publisher>
           <dcndl:publicationPlace>JP</dcndl:publicationPlace>
           <dcterms:date>{date}</dcterms:date>{part}{note}
@@ -82,6 +83,23 @@ class NdlCatalogTests(unittest.TestCase):
                 self.assertEqual(candidate['releaseInfo']['catalogNumber'], ' / '.join(numbers))
                 self.assertEqual(service.release_details(candidate['id'])['catalogNumber'], ' / '.join(numbers))
                 self.assertEqual(len(opener.urls), 2)
+
+    def test_known_combined_title_can_be_corrected_without_splitting_other_titles(self):
+        numbers = ('BVCR-8601', 'BVCR-8602')
+        title = '山下達郎/イッツ・ア・ポッピン・タイム'
+        for bib, raw_title, artist, expected in (
+            ('000008912523', title, '', ("IT'S A POPPiN' TiME", '山下達郎')),
+            ('000008912523', 'Corrected catalog title', '山下達郎', ('Corrected catalog title', '山下達郎')),
+            (BIB, title, '', (title, '')),
+            (BIB, 'Title / Subtitle', '', ('Title / Subtitle', '')),
+        ):
+            with self.subTest(bib=bib, raw_title=raw_title):
+                service, _ = catalog(opensearch((raw_title, '録音資料', ' / '.join(numbers), bib)),
+                                     sru(title=raw_title, creator=artist, numbers=numbers, bib=bib))
+                [candidate] = service.search(catno='BVCR-8601')
+                self.assertEqual((candidate['title'], candidate['artist']), expected)
+                self.assertEqual(candidate['releaseInfo']['catalogNumber'], ' / '.join(numbers))
+                self.assertEqual(candidate['releaseInfo']['barcode'], '')
 
     def test_search_retries_alternate_spelling_after_a_miss(self):
         service, opener = catalog(opensearch(), opensearch(('x', '録音資料', 'AVCA29189', BIB)), sru())
