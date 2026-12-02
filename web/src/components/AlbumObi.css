@@ -1,0 +1,62 @@
+/* 灯箱侧标（AlbumObi）：贴着封面左缘、像绕过盒脊的一条覆膜纸。尺寸都用 cqw，跟着卡片缩放。
+   配色由 useCoverTone 按封面写入 --obi-*；取不到时回落到默认红白 token。暗封面加 .is-dark（深色纸、浅色字）。 */
+.album-obi{
+  position:absolute;top:0;bottom:0;left:0;width:13.5%;min-width:34px;z-index:1;
+  display:flex;flex-direction:column;overflow:hidden;
+  background:var(--obi-paper,var(--album-obi-base));color:var(--obi-ink,var(--album-obi-ink));
+  /* 纸边厚度一条亮线 + 投在封面上的影子（贴得近，所以短而实） */
+  box-shadow:1px 0 0 var(--album-obi-gloss),2px 0 2px var(--album-obi-cast),5px 0 12px var(--album-obi-cast);
+  transition:opacity var(--dur) var(--ease-soft);
+}
+.album-obi.is-toning{opacity:0}
+@media(prefers-reduced-motion:reduce){.album-obi{transition:none}}
+/* 覆膜：顶部一片柔和反光、往下渐隐；左缘一窄条折向盒脊的暗部；很淡的纸纹。叠在所有印刷内容之上。
+   不用竖向的亮条：窄条上的斜向高光会变成一根竖光柱，看起来像塑料管。 */
+.album-obi::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(90deg,var(--album-obi-fold) 0,transparent 8%),
+    linear-gradient(172deg,var(--album-obi-sheen) 0,transparent 30%,transparent 78%,var(--album-obi-shade) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.1 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:auto,auto,90px 90px;
+}
+
+/* 顶带：红色竖排艺人；底边一条印刷细线 */
+.album-obi-head{
+  flex:0 0 33%;min-height:0;display:flex;flex-direction:column;align-items:center;
+  padding:2.4cqw 0 2.6cqw;overflow:hidden;
+  background:linear-gradient(var(--obi-band,var(--album-obi-band)) 55%,var(--obi-band-deep,var(--album-obi-band-deep)));color:var(--album-obi-on-band);
+  box-shadow:inset 0 -.5cqw 0 var(--obi-band-deep,var(--album-obi-band-deep)),inset 0 calc(-.5cqw - 1px) 0 var(--album-obi-gloss);
+}
+.album-obi-mark{
+  flex:none;padding:.3cqw .7cqw;border:1px solid currentColor;border-radius:.6cqw;color:var(--obi-band,var(--album-obi-band));
+  font-size:max(7px,1.55cqw);font-weight:800;letter-spacing:.06em;line-height:1.1;
+}
+.album-obi-artist,.album-obi-title,.album-obi-code{
+  writing-mode:vertical-rl;text-orientation:mixed;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:100%;min-height:0;
+}
+.album-obi-artist{font-size:max(9.5px,2.3cqw);font-weight:700;letter-spacing:.14em}
+.album-obi-artist.is-long{font-size:max(8.5px,1.9cqw);letter-spacing:.06em}
+.album-obi-artist.is-xlong{font-size:max(7.5px,1.6cqw);letter-spacing:.02em}
+
+/* 纸面：两侧印刷细框，专辑名竖排明朝体 */
+.album-obi-body{position:relative;flex:1 1 auto;min-height:0;display:flex;justify-content:center;padding:2.6cqw 0}
+.album-obi-body::before{
+  content:"";position:absolute;top:1.3cqw;bottom:1.3cqw;left:1.4cqw;right:1.4cqw;pointer-events:none;
+  border-left:1px solid color-mix(in srgb,currentColor 28%,transparent);border-right:1px solid color-mix(in srgb,currentColor 28%,transparent);
+}
+.album-obi-title{font-family:var(--font-print);font-size:max(12px,3.4cqw);font-weight:600;letter-spacing:.06em;line-height:1}
+.album-obi-title.is-long{font-size:max(10px,2.7cqw);letter-spacing:.03em}
+.album-obi-title.is-xlong{font-size:max(9px,2.2cqw);letter-spacing:0}
+
+/* 底部：双细线隔开，竖排编号（或年份）+ CD / LP 方框标，最下压一条红边 */
+.album-obi-foot{
+  flex:none;max-height:28%;display:flex;flex-direction:column;align-items:center;gap:1.4cqw;padding:1.4cqw 0 2.6cqw;overflow:hidden;
+  border-top:3px double color-mix(in srgb,currentColor 28%,transparent);
+  box-shadow:inset 0 -1.1cqw 0 var(--obi-band,var(--album-obi-band));
+}
+.album-obi-code{font-size:max(7px,1.5cqw);font-weight:600;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.album-obi-code.is-code{letter-spacing:.04em}
+/* 深色纸：CD 标用纸面字色（深色顶带色在深纸上看不清），纸纹改成浅色点，高光收一点 */
+.album-obi.is-dark .album-obi-mark{color:inherit}
+.album-obi.is-dark::after{opacity:.6}

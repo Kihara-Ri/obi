@@ -12,6 +12,8 @@ import {Seg} from './ui/Seg';
 import {GearIcon} from './ui/GearIcon';
 import {TwinControls} from './TwinControls';
 import {AlbumFlipCard} from './AlbumFlipCard';
+import {GalleryFocusCaption} from './GalleryFocusCaption';
+import {queueConfirm} from '../core/lookup-handoff';
 import {navigate as goTo} from '../core/nav';
 
 class EngineBoundary extends Component<{children: ReactNode; onUnavailable(): void}, {failed: boolean}> {
@@ -201,7 +203,11 @@ export function GalleryFocus({record, records, originElement, onNavigate, onClos
         {duration: ZOOM_MS, easing: ZOOM_EASE, fill: 'both'});
       coverAnimation.current = animation;
       animation.finished.then(() => {
-        if (coverAnimation.current === animation) showFull(afterSwitch);
+        if (coverAnimation.current !== animation) return;
+        showFull(afterSwitch);
+        // 放大的只是封面像素：标题、说明和侧标在落定后淡入，不突然冒出来
+        element.querySelectorAll(':scope > h2, .gallery-focus-caption, .album-obi').forEach(node =>
+          node.animate([{opacity: 0}, {opacity: 1}], {duration: 220, easing: ZOOM_EASE}));
       }).catch(() => {});
       // Pause display of the backdrop until the exact first image frame is ready.
       if (!afterSwitch) playShade(0, 1);
@@ -235,6 +241,8 @@ export function GalleryFocus({record, records, originElement, onNavigate, onClos
     let animation: Animation | null = null;
     if (current.current.record.cover && proxy && thumbnail && currentRect) {
       element.style.opacity = '0'; element.style.pointerEvents = 'none';
+      // 卡片（侧标、封底、说明）在封面开始缩回时快速淡出，而不是一下消失
+      if (!ongoing) element.animate([{opacity: 1}, {opacity: 0}], {duration: 140, easing: 'ease-out'});
       const [from, to] = coverRectFrames(currentRect, thumbnail, [currentRadius, THUMB_RADIUS]);
       Object.assign(proxy.style, {...from, opacity: '1'});
       animation = proxy.animate([{...from, opacity: 1}, {...to, opacity: 1}],
@@ -444,6 +452,8 @@ export function GalleryFocus({record, records, originElement, onNavigate, onClos
             collectedAt={collectedAt}
             onFlip={() => {if (!closing.current && !switching.current) setFlipped(v => !v);}}/>}
       <h2 id="gallery-focus-title">{record.title}</h2>
+      {showing3D ? null : <GalleryFocusCaption record={record} flipped={flipped}
+        onVerify={() => {queueConfirm(record.id); goTo('#lookup');}}/>}
     </div>
     {published ? <div className="gallery-renderer-switch">
       <Seg ariaLabel="专辑显示" options={[{value: '2d', label: '2D'}, {value: '3d', label: '3D'}]}

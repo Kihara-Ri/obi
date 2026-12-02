@@ -12,7 +12,6 @@ web/src/components/GalleryRoamingControls.tsx
 web/src/components/GalleryScopePicker.tsx
 web/src/components/GalleryStage.tsx
 web/src/components/GalleryWall.tsx
-web/src/components/MetalBackCanvas.tsx
 web/src/components/ModuleChooser.tsx
 web/src/components/ReleaseMetadataFields.tsx
 web/src/components/Tracklist.tsx

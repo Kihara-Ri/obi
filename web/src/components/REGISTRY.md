@@ -48,6 +48,7 @@
 | `StageArrow` `StageControls` `stageKey` | 展示舞台的箭头图标、箭头 + 位置指示条、←→ 键处理（`GalleryStageControls.tsx`）；胶片 / 等距 / 中心布局共用 | `next?` / `index` `count` `start` `end` `step` |
 | `measureGalleryGridLoop` | 网格布局（封面墙 / 桌面铺开）巡游无缝循环的周期测量：按 offsetTop 数列数与行距，返回副本份数、周期像素与单份可滚距离（`useGalleryRoaming.ts`）；新网格布局要循环时复用它 |
 | `GalleryFilmNavigator` | 胶片下方导航：印样条（小封面一排，当前高亮并滚到中间，点击跳转）+ `StageControls` 胶囊；替代原滑杆 |
+| `AlbumFlipCard` `AlbumBackCover` `AlbumObi` `GalleryFocusCaption` | 展示灯箱 2D 专辑卡：正面封面（明确「带侧标」且封面不是自己上传的实拍时，左缘贴一条仿日版侧标：配色取自封面（`useCoverTone` → `core/cover-tone.ts`，取不到用默认红白），顶带竖排艺人、明朝体竖排专辑名、已核对编号或年份 + CD/LP 标，纸纹 / 覆膜高光 / 折痕阴影），轻点翻到封底内页纸（书脊、曲目、条码区、入藏 / 珍藏印章；未核对只印实物信息 +「曲目待核对」）；卡片下方说明：艺人 · 年份；四格规格签（地区 / 侧标 / 包装 / 编号，始终四格、空值「—」）；编号格未核对时是唯一可点的「未核对 ›」（带这张去查询页，同详情页流程）；翻面提示 | `record` `flipped` `liked` `collectedAt?` `onFlip`；说明 `onVerify` | 整张卡是一个按钮（aria-pressed，封底内只用 span）；侧标装饰 aria-hidden | 翻面 3D 旋转；提示两句交叉淡入；「未核对 ›」悬停底色过渡；侧标取色完成后淡入；说明与侧标在缩放落定后淡入、关闭时淡出 |
 | `useGalleryDragScroll` | 桌面鼠标拖动横向滚动容器（只写 scrollLeft、竖向手势让给页面、拖后吞掉误点 click）；胶片使用，新的横向轨道可复用 |
 | `PageVeil` | 库存 ↔ 展示的转场幕布：Splash 转场版合上 → 预加载封面（`core/preload-covers`，上限 48 张、5 秒兜底）→ 打开。仅手机、非历史导航、非减少动态 | `covers: string[]` `onDone` |
 | `PeekUnderlay`（`pages/`，要挂页面） | 子页左缘右划返回时垫在内容下面的上一级页面（更多 / 设置），由 `obi-peek` 事件开关，仅手势期间挂载，`inert` | 无（事件驱动） |
