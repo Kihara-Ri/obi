@@ -1,6 +1,6 @@
 // 抽屉内文字输入统一走聚焦输入层：手机上点抽屉里的输入框，原框不获得焦点（不弹键盘、页面不追键盘），
 // 在键盘上方升起 FocusInput。输入实时写回原框（原生 value setter + input 事件，React 的 onChange 照常触发），
-// 取消还原打开时的值；单行按键盘回车会把回车转发给原框（如「从网址」输入框回车即应用）。
+// 完成时向原框补发 change；取消还原打开时的值；单行按键盘回车会把回车转发给原框（如「从网址」输入框回车即应用）。
 // 不接管：只读 / 禁用、勾选 / 单选 / 文件 / 日期等非文字类型、已自带浮层的框、带 data-native-input 的框。
 import {useEffect, useRef, useState} from 'react';
 import type {ReactNode, RefObject} from 'react';
@@ -114,7 +114,8 @@ export function useFloatingFields(rootRef: RefObject<HTMLElement | null>, media:
   if (!target) return null;
   const {el} = target;
   const change = (v: string) => { setTarget({...target, value: v}); writeBack(el, v); };
-  const done = () => setTarget(null);
+  // 完成：像原生输入框提交一样补发 change（值没变时 React 不会触发 onChange），调用方可借此收尾（如购买渠道的新店名归位）
+  const done = () => { setTarget(null); el.dispatchEvent(new Event('change', {bubbles: true})); };
   const cancel = () => { if (el.value !== target.original) writeBack(el, target.original); setTarget(null); };
   const enter = () => {
     setTarget(null);
