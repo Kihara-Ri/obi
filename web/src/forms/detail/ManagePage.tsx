@@ -8,6 +8,7 @@ import {fmt, fmtJPY, jpyCost, rmb, shipFeeText, yuan} from '../../core/format';
 import {SALE_NAMES} from '../../types';
 import {openPurchaseForm} from '../PurchaseForm';
 import {openListingForm} from '../ListingForm';
+import {openRecordCorrectionForm} from '../RecordCorrectionForm';
 import {Rows} from './Rows';
 import {FlowSection} from './FlowSection';
 
@@ -45,6 +46,9 @@ function ManageBody({id}: {id: string}) {
   const approx = jpyCost(r);
   return <div className="detail-page">
     <Rows rows={[{label: '录入时间', value: r.createdAt?.replace('T', ' ') || '未记录'}]}/>
+    <button type="button" className="entry-btn" onClick={() => openRecordCorrectionForm(app, r)}>
+      更正标题和版号<Chevron dir="right"/>
+    </button>
     {modules.acquisition ? <>
       <h3 className="section-title">买入</h3>
       <Rows rows={[

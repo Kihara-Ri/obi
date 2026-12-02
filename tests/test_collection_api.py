@@ -123,11 +123,30 @@ class PurchaseQueryTests(unittest.TestCase):
         self.assertFalse(any('DEMO-LP-0001' in r['catalogNumbers'] for r in rows))
         self.assertFalse(any(r['title'] == 'Life Continues' for r in rows))
         self.assertEqual(set(rows[0]), {'id','artist','title','year','releaseGroupId','names','catalogNumbers',
-                                        'barcodes','copies','defaultedCopies'})
+                                        'barcodes','copies','defaultedCopies','coverPath'})
         # Materialising the normal album entities later preserves the preview IDs.
         stored = store.album_favorites()['albums']
         self.assertTrue(all(r['id'] in stored for r in rows))
         self.assertEqual(self.request(path, token)[1], catalog)
+
+    def test_cd_catalog_exposes_saved_cover_reference_without_opening_file_access(self):
+        path = '/api/collection/cd-albums'
+        token = agent_clients.issue(self.root, 'monitor', ['collection:list'])
+        store = self.services.store
+        entities, membership, records = store.album_catalog_snapshot()
+        cover = '/api/cover/0123456789abcdef.jpg'
+        for record in records:
+            if record['id'] == self.ids['dsotm-jp']:
+                record['cover'] = cover
+            elif record['title'] == 'Illinois':
+                record['cover'] = 'https://example.test/covers/unconfirmed.jpg'
+        with patch.object(store, 'album_catalog_snapshot', return_value=(entities, membership, records)):
+            status, catalog, _ = self.request(path, token)
+        self.assertEqual(status, 200)
+        covers = {row['title']: row['coverPath'] for row in catalog['albums']}
+        self.assertEqual(covers['The Dark Side of the Moon'], cover)
+        self.assertIsNone(covers['Illinois'])
+        self.assertEqual(self.request(cover, token)[0], 401)
 
     def test_exact_release_search_and_response_allowlist(self):
         before = self.services.store.fingerprint()

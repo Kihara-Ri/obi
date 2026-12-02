@@ -1,11 +1,13 @@
 /* 通用组件：按钮、状态 pill、汇总条、工具栏、批量操作条、空态、
    连接提示 / 安装按钮、封面通用样式（下拉 / 组合框 / toast 已迁入 components/ui/ 各自目录） */
 button,.link-button,.file-label{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 15px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);font-weight:550;font-size:13px;color:var(--text);transition:background var(--dur) var(--ease-soft),border-color var(--dur) var(--ease-soft),color var(--dur) var(--ease-soft),opacity var(--dur) var(--ease-soft);text-decoration:none;white-space:nowrap;cursor:pointer}
-button:hover,.link-button:hover,.file-label:hover{background:var(--surface-3);border-color:var(--border-strong)}
+/* 悬停变色只给鼠标：触屏点过的按钮会粘住 :hover，看起来像另一种按钮（docs/PWA与触屏规范.md §8） */
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:650}
-button.primary:hover{background:var(--accent-strong);border-color:var(--accent-strong)}
 button.quiet{background:transparent;border-color:transparent;color:var(--muted)}
-button.quiet:hover{background:var(--surface-2);color:var(--text)}
+@media (hover:hover){
+button:hover,.link-button:hover,.file-label:hover{background:var(--surface-3);border-color:var(--border-strong)}
+button.primary:hover{background:var(--accent-strong);border-color:var(--accent-strong)}
+button.quiet:hover{background:var(--surface-2);color:var(--text)}}
 button.danger{color:var(--red)}
 button:disabled{opacity:.5;cursor:default}
 button:disabled:hover{background:var(--surface-2);border-color:var(--border)}

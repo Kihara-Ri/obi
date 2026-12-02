@@ -101,6 +101,7 @@ class McpTests(unittest.TestCase):
         discovery = request('server/discover')[1]['result']
         self.assertEqual(discovery['supportedVersions'][:2], [current, '2025-11-25'])
         self.assertEqual(discovery['_meta'][prefix + 'serverInfo']['name'], 'obi')
+        self.assertIn('场景模板是可选的任务起点', discovery['instructions'])
         prompt = request('prompts/get', {'name': 'purchase_scouting', 'arguments': {'source': 'sample'}})[1]
         self.assertEqual(prompt['result']['resultType'], 'complete')
         result = request('tools/call', {'name': 'get_purchase_profile', 'arguments': {'halfLifeDays': 365}})[1]['result']
@@ -125,6 +126,10 @@ class McpTests(unittest.TestCase):
         prompts = lambda token: [p['name'] for p in self.rpc(token, 'prompts/list')['result']['prompts']]
         self.assertEqual(prompts(buyer), ['purchase_scouting'])
         self.assertEqual(prompts(full), ['xianyu_listing', 'check_before_buying', 'purchase_scouting'])
+        listing = self.rpc(full, 'prompts/get', {'name': 'xianyu_listing', 'arguments': {'record': '示例唱片'}})
+        listing_task = listing['result']['messages'][0]['content']['text']
+        self.assertIn('只做准备时，交付到此为止', listing_task)
+        self.assertIn('商品页核实在线后', listing_task)
         text = self.rpc(buyer, 'prompts/get', {'name': 'purchase_scouting', 'arguments': {'source': 'https://shop.test'}})
         body = text['result']['messages'][0]['content']['text']
         self.assertIn('https://shop.test', body)

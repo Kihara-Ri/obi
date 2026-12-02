@@ -1,5 +1,5 @@
 // 库存页（海外 / 国内 / 回收站共用）：搜索、排序、时间线/艺人分组、批量操作条。
-import {useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {useApp} from '../state/AppContext';
 import type {ShelfSortChoice} from '../state/AppContext';
 import type {AlbumRecord, SortMode} from '../types';
@@ -28,6 +28,7 @@ import {openDetail} from '../forms/DetailDrawer';
 import {openArtistDrawer} from '../forms/ArtistDrawer';
 import {bulkAction} from '../forms/shared';
 import {queueLookup} from '../core/lookup-handoff';
+import {releasePending} from '../core/lookup';
 import {recordMedium} from '../core/medium';
 import {prefs} from '../core/prefs';
 
@@ -70,6 +71,9 @@ export function ShelfPage() {
   const rs = shelfRecords(all, {page, query, sort, flip, shelfFilter, modules});
   const selectable = rs.filter(r => r.status !== 'transit');
   const searching = query.trim() !== '';
+  const noPending = !all.some(releasePending);
+  // 未核对筛选下最后一张也核对完了：退回全部，免得留下空列表
+  useEffect(() => { if (shelfFilter === 'pending' && noPending) app.setShelfFilter('all'); }, [shelfFilter, noPending]);
 
   // 选择集只在当前可见结果内生效
   const visible = new Set(selectable.map(r => r.id));
@@ -154,7 +158,8 @@ export function ShelfPage() {
           ))}
         </nav>
       ) : null}
-      <ShelfSummary all={all} modules={modules} page={page}/>
+      <ShelfSummary all={all} modules={modules} page={page} pendingOnly={shelfFilter === 'pending'}
+        onPendingOnly={on => app.setShelfFilter(on ? 'pending' : 'all')}/>
       <div className={hasVinyl ? 'toolbar has-medium' : 'toolbar'}>
         {!isTrash && (
           <label className="select-all" title="全选当前结果">

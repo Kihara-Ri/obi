@@ -8,11 +8,12 @@ import {
 } from '../core/artists';
 import type {
   ArtistCandidate, ArtistWork, CatalogCategory, CollectionRecord, ProfileResponse,
-  ResolveResult, SourceState, WorkLinkInfo,
+  CopyCheck, ResolveResult, SourceState, WorkLinkInfo,
 } from '../core/artists';
 import {ArtistProfile} from '../components/ArtistProfile';
 import type {ArtworkGate} from '../components/ArtistProfile';
 import {openDetail} from './DetailDrawer';
+import {useReleaseCheck} from '../hooks/useReleaseCheck';
 
 const EMPTY_SOURCE: SourceState = {fetchedAt: null, cache: 'missing', refreshSuggested: false, error: null};
 
@@ -61,6 +62,8 @@ function ArtistDrawerBody({artist, restore}: {artist: string; restore?: ArtistDr
   const [expanded, setExpanded] = useState<string | null>(restore?.expanded ?? null);
   const [linking, setLinking] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [copyChecks, setCopyChecks] = useState<Record<string, CopyCheck>>({});
+  const releaseCheck = useReleaseCheck(artist, res => { setWorkLinks(res.workLinks); setCopyChecks(res.copyChecks); });
   const roundRef = useRef<string | null>(null);
   const offsetRef = useRef(0);
   const hasWorksRef = useRef(false);
@@ -162,7 +165,9 @@ function ArtistDrawerBody({artist, restore}: {artist: string; restore?: ArtistDr
       const data = await artistsApi.profile(artist, {refresh, signal: signal()});
       setProfile(data);
       setWorkLinks(data.workLinks);
+      setCopyChecks(data.copyChecks ?? {});
       setProfileLoading(false);
+      if (data.status === 'bound') void releaseCheck.run(data.pendingReleaseChecks ?? 0);
       if (data.status === 'needs_resolution') {
         setResolution({phase: 'loading'});
         void runResolveRef.current(false);
@@ -334,6 +339,9 @@ function ArtistDrawerBody({artist, restore}: {artist: string; restore?: ArtistDr
         works={works}
         catalogComplete={complete}
         progress={progress}
+        check={releaseCheck.status}
+        onRetryCheck={releaseCheck.retry}
+        copyChecks={copyChecks}
         pageError={pageError}
         category={category}
         workLinks={workLinks}

@@ -25,9 +25,9 @@ def _unb64(text):
     return base64.urlsafe_b64decode(text + '=' * (-len(text) % 4))
 
 
-def sign(rid, revision, order, photo_revision, now=None):
+def sign(rid, revision, order, photo_revision, now=None, *, grant=None):
     expires = int(now if now is not None else time.time()) + TTL
-    body = _b64(json.dumps([rid, revision, order, photo_revision, expires], separators=(',', ':')).encode())
+    body = _b64(json.dumps([rid, revision, order, photo_revision, expires, grant], separators=(',', ':')).encode())
     mac = _b64(hmac.new(_KEY, body.encode(), hashlib.sha256).digest())
     return f'{body}.{mac}', expires
 
@@ -38,10 +38,10 @@ def verify(token, now=None):
     good = _b64(hmac.new(_KEY, body.encode(), hashlib.sha256).digest())
     if not body or not hmac.compare_digest(mac, good):
         raise ValidationError('下载链接无效')
-    rid, revision, order, photo_revision, expires = json.loads(_unb64(body))
+    rid, revision, order, photo_revision, expires, grant = json.loads(_unb64(body))
     if expires < (now if now is not None else time.time()):
         raise ValidationError('下载链接已过期，请重新调用 get_listing_package')
-    return rid, revision, order, photo_revision
+    return rid, revision, order, photo_revision, grant
 
 
 def base_url(h, svc):
@@ -49,7 +49,8 @@ def base_url(h, svc):
 
 
 def link(h, svc, manifest):
-    token, expires = sign(manifest['id'], manifest['revision'], manifest['photoOrder'], manifest['photoRevision'])
+    token, expires = sign(manifest['id'], manifest['revision'], manifest['photoOrder'], manifest['photoRevision'],
+                          grant=getattr(h, 'mcp_oauth', None))
     stamp = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(expires))
     return {'url': f'{base_url(h, svc)}{PATH}?t={token}', 'expiresAt': stamp, 'format': 'zip'}
 
@@ -61,11 +62,14 @@ def open_access(h, svc):
 
 def api_mcp_package(h, svc):
     from .listing_agent import _package
+    from .oauth_api import RESOURCE, origin
     from .routes import WRITE_LOCK, query
     try:
-        rid, revision, order, photo_revision = verify(query(h).get('t'))
+        rid, revision, order, photo_revision, grant = verify(query(h).get('t'))
     except (ValidationError, ValueError, TypeError) as error:
         return h.send({'error': str(error) if isinstance(error, ValidationError) else '下载链接无效'}, 403)
+    if grant and (grant[0] != origin(h, svc) or not svc.oauth.grant_active(grant[1], grant[0] + RESOURCE, 'listing:read')):
+        return h.send({'error': '资料包授权已失效'}, 403)
     params = {'id': rid, 'photoRevision': str(photo_revision)}
     params.update({'order': ','.join(map(str, order))} if order else {'photos': '0'})
     with WRITE_LOCK:

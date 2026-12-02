@@ -1,0 +1,8 @@
+/* 未核对标记：虚线框、次要色，不抢价格和标题。宽度用 grid 列 0fr ↔ 1fr 过渡，收起时连同左边距一起归零。 */
+.unverified-slot{display:inline-grid;grid-template-columns:0fr;opacity:0;margin-left:0;vertical-align:middle;
+  transition:grid-template-columns var(--dur-slow) var(--ease-out),margin var(--dur-slow) var(--ease-out),opacity var(--dur) var(--ease-soft)}
+.unverified-slot.is-on{grid-template-columns:1fr;opacity:1;margin-left:8px}
+.unverified-inner{min-width:0;overflow:hidden;display:flex}
+.unverified-tag{flex:none;white-space:nowrap;font-size:10.5px;line-height:1.5;font-weight:500;color:var(--muted);
+  border:1px dashed var(--border-strong);border-radius:5px;padding:0 5px}
+.card-tags .unverified-slot.is-on{margin-left:0}

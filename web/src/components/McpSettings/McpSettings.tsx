@@ -8,6 +8,7 @@ import {useApp} from '../../state/AppContext';
 import {CopyButton} from '../CopyButton';
 import {Disclosure} from '../ui/Disclosure';
 import {McpIssueForm} from './McpIssueForm';
+import {McpGrants} from './McpGrants';
 import {McpTokenReveal} from './McpTokenReveal';
 import {type Issued, type McpState, scopeText} from './scopes';
 import './McpSettings.css';
@@ -43,15 +44,18 @@ export function McpSettings() {
 
   const url = state?.available ? window.location.origin + state.path : '';
   const clients = state?.available ? state.clients : [];
-  const status = !state ? (error ? '' : '正在读取…') : !state.available ? state.reason
-    : clients.length ? `已启用 · ${clients.length} 个调用方` : '未启用 · 新增调用方后启用';
+  const status = !state ? (error ? '' : '正在读取…') : !state.available ? state.reason : '';
 
   return <section className="settings-section" aria-label="MCP 服务">
     <h3>MCP 服务 · 让 Agent 调用</h3>
-    {status ? <p role="status">{status}{state?.available && state.legacy.length ? ' · 另有旧令牌文件' : ''}</p> : null}
+    {status ? <p role="status">{status}</p> : null}
     {error ? <p className="error" role="alert">{error}</p> : null}
     {state?.available ? <>
       <div className="mcp-code mcp-url"><code>{url}</code><CopyButton text={url} label="复制 MCP 地址"/></div>
+      <p>从 MCP 客户端发起连接，在 Obi 审批权限。</p>
+      <McpGrants/>
+      <Disclosure summary="高级 · 手工令牌" className="mcp-legacy">
+      {state.legacy.length ? <p>另有旧令牌文件。</p> : null}
       {issued ? <McpTokenReveal name={issued.name} token={issued.token} url={url} onDone={() => setIssued(null)}/> : null}
       {clients.length ? <ul className="mcp-clients">
         {clients.map(c => <li key={c.name}>
@@ -72,10 +76,9 @@ export function McpSettings() {
           <button type="button" className={clients.length ? '' : 'primary'} disabled={busy || !!issued}
             onClick={() => { setAdding(true); setRevoking(''); }}>新增调用方</button>
         </div>}
-      <Disclosure>
-        <p>Claude Code、Cursor、Claude Desktop 等支持 MCP 的 Agent 填上地址和令牌，就能查已购、评估采购候选、取上架资料并登记交易。每个调用方一枚令牌，只能用开了的权限。</p>
-        <p>令牌只在签发和换令牌后显示一次，服务器只存摘要；撤销或换令牌立即生效。连接方法见 <a href={GUIDE} target="_blank" rel="noopener noreferrer">MCP 接入说明 ↗</a>。</p>
+        <p>兼容脚本与手工 Bearer 连接。令牌只显示一次。</p>
       </Disclosure>
+      <p><a href={GUIDE} target="_blank" rel="noopener noreferrer">MCP 接入说明 ↗</a></p>
     </> : null}
   </section>;
 }

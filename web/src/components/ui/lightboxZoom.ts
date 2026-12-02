@@ -135,7 +135,9 @@ export function useLightboxZoom(getImg: () => HTMLImageElement | null) {
       }
       lastTap.current = {x: e.clientX, y: e.clientY, at: e.timeStamp};
     }
-    return wasPan;
+    // 放大后没挪动的单指点按不算平移：交给 click，点关闭键或照片外照常退出。
+    // 捏合后留下的那根手指（tap 为空）仍算平移收尾。
+    return wasPan && (!t || t.moved);
   };
 
   /** 触控板捏合 / ctrl+滚轮：缩放焦点为指针位置。 */

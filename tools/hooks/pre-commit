@@ -5,5 +5,7 @@ here="$(dirname "$0")"
 "$here/../check-data-leak.sh" --cached || exit 1
 # 治理文档一致性（链接、路径、决策/问题编号、索引登记）
 python3 "$here/../check_docs.py" || exit 1
+# 红线 6：改了界面就必须在日志里写「过渡检查」
+python3 "$here/../check_motion_log.py" || exit 1
 [ -x "$here/../../.githooks/pre-commit" ] && exec "$here/../../.githooks/pre-commit"
 exit 0

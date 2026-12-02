@@ -12,6 +12,8 @@ export const app: Group[] = [
       { m: 'POST', p: '/api/records', does: '新增或更新副本；带 id 为更新。条码或版本改了会先联网核对。',
         body: '单个副本，或 items*（1–500）· batchFees · allocation（price 按金额分摊）', ret: 'ids' },
       { m: 'POST', p: '/api/records/metadata', does: '只改发行、包装与照片资料，不动金额。', body: '同上', ret: 'ids' },
+      { m: 'POST', p: '/api/records/correction', does: '更正单张实物副本的标题和版号，保留选定发行版及库存状态。',
+        body: 'id* · revision* · title / catalogNumber（至少一项）', ret: 'id · revision · changed · 已改字段 · audit；版本冲突 409' },
       { m: 'POST', p: bulk, does: '批量移除与恢复副本（交易、周转的动作也走这里）。', body: 'ids* · action*（delete · restore）', ret: 'count' },
       { m: 'GET', p: '/api/album-favorites', does: '专辑的喜欢状态。', ret: 'albums · recordAlbumIds' },
       { m: 'POST', p: '/api/album-favorites', does: '设置喜欢。', body: 'recordId* · liked*' },
@@ -49,6 +51,7 @@ export const app: Group[] = [
       { m: 'POST', p: '/api/artists/work-link', does: '确认副本属于哪部作品。',
         body: 'artist* · recordId* · releaseGroupMbid · expectedReleaseGroupMbid · recordArtist · recordTitle', ret: 'ok · link' },
       { m: 'POST', p: '/api/artists/work-unlink', does: '解除副本与作品的关联。', body: 'recordId* · expectedReleaseGroupMbid' },
+      { m: 'POST', p: '/api/artists/release-check', does: '按副本的发行版或条码核对所属作品，结果只进缓存。', body: 'artist*', ret: 'workLinks · copyChecks · pendingReleaseChecks · error' },
     ],
   },
   {

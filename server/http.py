@@ -98,7 +98,7 @@ def make_handler(svc):
                 # two HTML entry points, GET, no Origin, and browser navigation
                 # metadata. POST and every /api/ request remain CSRF-protected.
                 page_navigation = (self.command == 'GET' and not origin
-                    and urlsplit(self.path).path in static_files.ALIASES
+                    and urlsplit(self.path).path in (static_files.ALIASES.keys() | routes.NAVIGATION_GET)
                     and self.headers.get('Sec-Fetch-Mode') == 'navigate'
                     and self.headers.get('Sec-Fetch-Dest') == 'document')
                 if not page_navigation:
@@ -133,8 +133,9 @@ def make_handler(svc):
         def do_GET(self):
             if not self.trusted(): return
             path = urlsplit(self.path).path
-            if path.startswith('/api/'):
-                fn, access = routes.resolve_get(path) or (None, True)
+            found = routes.resolve_get(path)
+            if found or path.startswith('/api/'):
+                fn, access = found or (None, True)
                 if not routes.authorize(self, svc, access): return
                 if not fn: return self.send({'error': '接口不存在'}, 404)
                 try:
@@ -190,19 +191,30 @@ def make_handler(svc):
                 length = int(self.headers.get('Content-Length', 0))
             except ValueError:
                 length = -1
-            if urlsplit(self.path).path in routes.UPLOAD:
-                return self.upload(*routes.UPLOAD[urlsplit(self.path).path], length)
-            raw = self.rfile.read(length) if 0 < length <= MAX_BODY else None
+            path = urlsplit(self.path).path
+            if path in routes.UPLOAD:
+                return self.upload(*routes.UPLOAD[path], length)
+            limit = routes.POST_LIMITS.get(path, MAX_BODY)
+            raw = self.rfile.read(length) if 0 < length <= limit else None
             if raw is None: self.close_connection = True
             if not self.trusted(): return
             ctype = self.headers.get('Content-Type', '').split(';')[0]
-            if ctype != 'application/json':
+            form = path in routes.FORM_POST
+            if form and (ctype != 'application/x-www-form-urlencoded' or raw is None):
+                return self.send({'error': 'invalid_request'}, 400, headers={'Pragma': 'no-cache'})
+            if not form and ctype != 'application/json':
                 return self.send({'error': '请使用 JSON 请求'}, 415)
             try:
-                if raw is None: raise ValidationError('请求内容为空或超过 50 MB')
-                body = json.loads(raw)
+                if raw is None: raise ValidationError('请求内容为空或超过允许大小')
+                if form:
+                    try:
+                        body = routes.form_params(raw.decode('ascii'))
+                    except ValueError:
+                        return self.send({'error': 'invalid_request'}, 400, headers={'Pragma': 'no-cache'})
+                else:
+                    body = json.loads(raw)
                 if not isinstance(body, dict): raise ValidationError('请求格式不正确')
-                found = routes.resolve_post(urlsplit(self.path).path)
+                found = routes.resolve_post(path)
                 if not found: return self.send({'error': '接口不存在'}, 404)
                 fn, access, needs_lock = found
                 if not routes.authorize(self, svc, access): return
@@ -218,8 +230,8 @@ def make_handler(svc):
                 import traceback; traceback.print_exc()
                 self.send({'error': '保存失败，请重试；输入内容仍保留'}, 500)
 
-        def log_message(self, fmt, *args):
-            # 只记录 4xx/5xx；正常请求静默
-            if args and str(args[1] if len(args) > 1 else '').startswith(('4', '5')):
-                super().log_message(fmt, *args)
+        def log_request(self, code='-', size='-'):
+            # OAuth state and signed downloads can occur in the query string.
+            if str(code).startswith(('4', '5')):
+                self.log_message('%s %s %s', self.command or '-', getattr(self, 'path', '-').partition('?')[0], code)
     return Handler

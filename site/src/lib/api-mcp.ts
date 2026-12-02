@@ -9,6 +9,9 @@ export const scopes = [
   { name: 'listing:read', can: '查库存、取资料包', needs: '二手交易' },
   { name: 'trading:write', can: '回执、订单、到账', needs: '二手交易' },
   { name: 'collection:read', can: '已购查询（不含金额）', needs: '' },
+  { name: 'collection:list', can: '全库 CD 目录', needs: '' },
+  { name: 'inventory:read', can: '国内实物库存、照片计数', needs: '' },
+  { name: 'record:correct', can: '更正副本标题和版号', needs: 'OAuth' },
   { name: 'insight:read', can: '采购评估', needs: '' },
 ];
 
@@ -31,7 +34,7 @@ export const toolGroups: ToolGroup[] = [
     id: 'mcp-insight', title: '采购评估',
     tools: [
       { name: 'get_purchase_profile', title: '读采购画像', scope: 'insight:read', http: 'GET /api/insight/profile',
-        does: '开工前读一次：汇率、按 CD / LP 的国际运费与整批费用、国内运费、平台扣费率、周转天数、近期最赚钱的艺人与厂牌。',
+        does: '按需读取采购画像：汇率、按 CD / LP 的国际运费与整批费用、国内运费、平台扣费率、周转天数、近期最赚钱的艺人与厂牌。',
         args: [halfLife], ret: 'asOf · weighting · costModel · turnover · top' },
       { name: 'evaluate_candidates', title: '评估采购候选', scope: 'insight:read', http: 'POST /api/insight/evaluate',
         does: '一次 1–50 条网站候选：是否已有、同版本或同专辑的历史成本与净收入、落地成本与预计利润。Obi 不保存候选。',
@@ -51,12 +54,27 @@ export const toolGroups: ToolGroup[] = [
     ],
   },
   {
+    id: 'mcp-correction', title: '更正副本资料',
+    tools: [
+      { name: 'correct_record_metadata', title: '更正副本标题和版号', scope: 'record:correct', write: true,
+        http: '网页 POST /api/records/correction（登录会话）',
+        does: '纠正一件实物的标题或唱片编号，保留发行版关联、照片、库存与交易状态。独立 OAuth 授权。',
+        args: [{ k: 'id', v: '副本 id', need: true }, { k: 'revision', v: '副本当前版本', need: true },
+          { k: 'title', v: '专辑名，与 catalogNumber 至少提供一项' },
+          { k: 'catalogNumber', v: '唱片编号，空字符串清除' }],
+        ret: 'id · revision · changed · 实际更正字段' },
+    ],
+  },
+  {
     id: 'mcp-listing', title: '闲鱼上架到入账',
     tools: [
+      { name: 'list_domestic_inventory', title: '列出国内实物库存', scope: 'inventory:read', http: 'GET /api/inventory/domestic',
+        does: '逐件列出国内实物，每页 50 件，含 Obi 上架标记与照片数量。',
+        args: [{ k: 'offset', v: '分页位置' }], ret: 'copies[] · totalCopies · unlistedCopies · nextOffset' },
       { name: 'find_listing_copies', title: '查可上架的副本', scope: 'listing:read', http: 'GET /api/listing/agent/package?q=…',
-        does: '在国内与海外库存里找要卖的那一张。每页 20 条。',
+        does: '按名称、唱片编号或条码定位国内、海外库存副本。每页 20 条。',
         args: [{ k: 'q', v: '1–200 字', need: true }, by, { k: 'offset', v: '分页位置' }],
-        ret: 'copies[]（id、版本、是否已上架）· nextOffset' },
+        ret: 'copies[]（id、版本、条码、账本上架标记）· nextOffset' },
       { name: 'get_listing_package', title: '取上架资料', scope: 'listing:read', http: 'GET /api/listing/agent/package?id=…',
         does: '发行与实物资料、照片顺序和 revision，另给 10 分钟有效的 ZIP 链接（不需令牌）。不含成本、渠道和私人备注。',
         args: [id, { k: 'photos', v: 'false 只要资料，默认 true' }, { k: 'order', v: '照片序号数组，需同时给 photoRevision' }, { k: 'photoRevision', v: '当前照片版本' }],
@@ -90,5 +108,5 @@ export const protocol = [
   { k: '版本', v: '2026-07-28（server/discover）；旧客户端经 initialize 协商 2025-11-25、2025-06-18、2025-03-26。' },
   { k: '方法', v: 'ping · tools/list · tools/call · prompts/list · prompts/get；只列令牌权限内的工具与模板。' },
   { k: '出错', v: '工具失败回 isError 与中文原因；「冲突：」开头时停下交给人核对，不要改数据重试。' },
-  { k: '鉴权', v: '没有任何调用方 404，令牌缺失或无效 401；Host 与 Origin 校验同 HTTP。' },
+  { k: '鉴权', v: 'OAuth 通过 401 发现元数据，权限不足通过 403 提出新增 scope；兼容手工令牌。' },
 ];

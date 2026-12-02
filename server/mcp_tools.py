@@ -1,4 +1,4 @@
-"""MCP 工具表（D-051）：每个工具对应一个现有对外接口，直接调用它的处理函数，不另写业务逻辑。
+"""MCP 工具表（D-051）：工具复用对应的业务操作，旧接口通过 Capture 适配响应。
 
 工具按权限归组；tools/list 只列出令牌拥有的权限下的工具。参数校验仍由原处理函数负责，
 这里的 JSON Schema 只是给 Agent 的说明。
@@ -7,9 +7,11 @@ from urllib.parse import urlencode
 
 from .collection_api import api_purchased_copies
 from .cd_catalog import api_cd_catalog
+from .domestic_inventory import PATH as INVENTORY_PATH, SCOPE as INVENTORY_SCOPE, api_domestic_inventory
 from .insight_api import api_insight_evaluate, api_insight_profile
 from .listing_agent import api_agent_package, package_preview
 from .mcp_files import link
+from .oauth_protocol import CORRECTION_SCOPE
 from .trading_agent import api_listing_receipt, api_order_settlement, api_paid_order
 
 READ = {'readOnlyHint': True, 'openWorldHint': False}
@@ -76,6 +78,11 @@ def listing_package(h, svc, args):
     return call
 
 
+def correct_record_metadata(_h, svc, args):
+    saved, _ = svc.store.correct_record_metadata(args)
+    return saved
+
+
 def tool(name, title, scope, description, schema, run, hints, lock=False):
     return {'name': name, 'title': title, 'scope': scope, 'description': description,
             'inputSchema': schema, 'annotations': {'title': title, **hints}, 'run': run, 'lock': lock}
@@ -83,7 +90,7 @@ def tool(name, title, scope, description, schema, run, hints, lock=False):
 
 TOOLS = [
     tool('get_purchase_profile', '读采购画像', 'insight:read',
-         '采购开工前读一次：当前与实付日元汇率、按 CD/LP 的每张国际运费与整批费用、国内寄出运费、平台扣费率、'
+         '读取采购评估所需的汇总：当前与实付日元汇率、按 CD/LP 的每张国际运费与整批费用、国内寄出运费、平台扣费率、'
          '周转天数、近期最赚钱的艺人与厂牌。统计按日期近期加权，只给汇总。',
          obj({'halfLifeDays': HALF_LIFE}), get(api_insight_profile, '/api/insight/profile'), READ),
     tool('evaluate_candidates', '评估采购候选', 'insight:read',
@@ -95,6 +102,19 @@ TOOLS = [
     tool('list_cd_albums', '读取全库 CD 目录', 'collection:list',
          '一次返回全部未移入回收站的 CD 专辑及其作品编号、名称、版次识别码与副本数，含无买价及已售唱片。',
          obj({}), get(api_cd_catalog, '/api/collection/cd-albums'), READ),
+    tool('list_domestic_inventory', '列出国内实物库存', INVENTORY_SCOPE,
+         '按副本分页读取国内实物、发行编号、格式、照片数量及 Obi 上架标记。上架标记来自账本，未核对平台。'
+         '每页 50 件，返回总数、未上架数和 nextOffset，原图需另有上架资料权限。',
+         obj({'offset': {'type': 'integer', 'minimum': 0}}), get(api_domestic_inventory, INVENTORY_PATH), READ),
+    tool('correct_record_metadata', '更正副本标题和版号', CORRECTION_SCOPE,
+         '仅更正一件已确认的实物副本，保留原发行版关联、其他资料、照片与库存、上架及交易状态。'
+         '用该副本的当前 id 与 revision，title 和 catalogNumber 至少提供一项；空 catalogNumber 清除编号。'
+         '副本版本已变时，请重新读取并核对。持有 listing:read 时可用 get_listing_package（photos=false）读取版本。',
+         obj({'id': {'type': 'string', 'minLength': 1}, 'revision': {'type': 'integer', 'minimum': 1},
+              'title': {'type': 'string', 'minLength': 1, 'maxLength': 500},
+              'catalogNumber': {'type': 'string', 'maxLength': 5000}}, ['id', 'revision'])
+         | {'anyOf': [{'required': ['title']}, {'required': ['catalogNumber']}]},
+         correct_record_metadata, {**WRITE, 'idempotentHint': False}, lock=True),
     tool('find_purchases', '查已购唱片', 'collection:read',
          '买之前查是否已经有：按艺人/专辑名、唱片编号或条码查有买入依据的副本。status 为 held（在库）或 '
          'in_transit（在途）说明已有；sale_pending、resold、removed 是买过但已卖出或移除。不含金额。每页 20 条。',
@@ -103,7 +123,7 @@ TOOLS = [
               'offset': {'type': 'integer', 'minimum': 0}}, ['q']),
          get(api_purchased_copies, '/api/collection/purchases'), READ),
     tool('find_listing_copies', '查可上架的副本', 'listing:read',
-         '闲鱼上架第一步：在国内与海外库存里找要卖的那一张，返回副本 id、版本、是否已上架。每页 20 条。',
+         '按名称、唱片编号或条码定位国内与海外的库存副本，返回副本 id、版本、条码和账本上架标记。每页 20 条。',
          obj({'q': {'type': 'string', 'minLength': 1, 'maxLength': 200}, 'by': BY,
               'offset': {'type': 'integer', 'minimum': 0}}, ['q']),
          get(api_agent_package, '/api/listing/agent/package'), READ),

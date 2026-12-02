@@ -44,8 +44,9 @@
 .copy-info b{font-size:12px;overflow-wrap:anywhere}
 .copy-info small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
 .copy-actions{display:flex;gap:6px;flex:none}
-.suggest-box{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:8px;background:var(--accent-wash)}
 .linker,.profile-unlinked{display:flex;flex-direction:column;gap:10px}
+.profile-unlinked{gap:0}
+.profile-unlinked .copy-list.is-animated{margin-top:2px}
 @media (max-width:840px){
   .copy-row{flex-wrap:wrap}
   .copy-actions button,.copy-row>button,.linker>button{min-height:44px}

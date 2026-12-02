@@ -29,6 +29,9 @@ import {dedupeCatalog, displayRegion, displayReleaseTitle} from '../core/release
 import {Rows} from './detail/Rows';
 import {openReleasePage} from './detail/ReleasePage';
 import {openManagePage} from './detail/ManagePage';
+import {releasePending} from '../core/lookup';
+import {queueConfirm} from '../core/lookup-handoff';
+import {UnverifiedTag} from '../components/UnverifiedTag/UnverifiedTag';
 
 export interface DetailBack {
   label?: string;
@@ -130,7 +133,11 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
         <Chevron dir="right"/>
       </button> : null}
       <nav className="detail-entries" aria-label="更多">
-        {hasRelease ? <NavRow icon={InfoIco} title="发行资料" onClick={() => openReleasePage(app, id)}/> : null}
+        {/* 还没核对发行版：这一行直接带着这张去查询页查、选中即绑定；核对过的照常进发行资料页。
+            「未核对」标记常驻在同一行里，核对后平滑收起（红线 6） */}
+        {releasePending(r) || hasRelease ? <NavRow icon={InfoIco} title="发行资料" value={<UnverifiedTag r={r}/>}
+            ariaLabel={releasePending(r) ? '发行资料：未核对，去核对' : undefined}
+            onClick={() => { if (!releasePending(r)) {openReleasePage(app, id); return;} queueConfirm(id); app.closeDrawerAndGo('#lookup'); }}/> : null}
         <NavRow icon={SlidersIco} title="管理" onClick={() => openManagePage(app, id)}/>
       </nav>
     </div>

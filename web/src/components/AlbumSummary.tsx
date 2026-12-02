@@ -5,6 +5,9 @@ import {metaTokens} from '../types';
 import {ArtistButton} from './ArtistButton';
 import {Cover} from './Cover';
 import {PackagingIcon} from './PackagingIcon';
+import {releasePending} from '../core/lookup';
+import {Collapse} from './ui';
+import {UnverifiedTag} from './UnverifiedTag/UnverifiedTag';
 
 export function AlbumSummary({r, onDetail, onArtist, money, actions, coverOverlay, metadata, packagingIconOnly = false}: {
   r: AlbumRecord;
@@ -17,6 +20,7 @@ export function AlbumSummary({r, onDetail, onArtist, money, actions, coverOverla
   packagingIconOnly?: boolean;
 }) {
   const {region, details, packaging} = metaTokens(r);
+  const pending = releasePending(r);
   const version = [region, ...details, packaging?.name].filter(Boolean).join(' · ');
   return <div className="album-row">
     <div className={`album-summary${actions ? ' has-actions' : ''}`} data-id={r.id}>
@@ -28,7 +32,9 @@ export function AlbumSummary({r, onDetail, onArtist, money, actions, coverOverla
       </div>
       <div className="album-info">
         <button type="button" className="album-title" title={r.title} onClick={onDetail}><span>{r.title}</span></button>
-        {version || metadata ? <div className="album-meta">
+        {/* 信息行常驻在 Collapse 里：整行从无到有（如核对后带回地区 / 包装）也平滑展开（红线 6） */}
+        <Collapse open={Boolean(version || metadata || pending)} className="album-meta-wrap"><div className="album-meta">
+          <div className="album-meta-line">
           {version ? <div className={packagingIconOnly ? 'album-version packaging-icon-only' : 'album-version'} title={version}>
             {region ? <b className="am-region">{region}</b> : null}
             {details.map(d => <span key={d}>{d}</span>)}
@@ -38,8 +44,10 @@ export function AlbumSummary({r, onDetail, onArtist, money, actions, coverOverla
               {packagingIconOnly ? null : packaging.name}
             </span> : null}
           </div> : null}
+          <UnverifiedTag r={r}/>
+          </div>
           {metadata}
-        </div> : null}
+        </div></Collapse>
       </div>
       <div className="album-artist">
         {onArtist ? <ArtistButton artist={r.artist} onOpen={onArtist}/> : <span>{r.artist}</span>}

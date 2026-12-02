@@ -8,6 +8,7 @@
 | --- | --- | --- | --- | --- |
 | GET | `/api/health` | 免登录 | 读 | 服务是否正常、构建版本、账本结构版本和运行时长。 |
 | GET | `/api/collection/cd-albums` | `collection:list` | 读 | 读取一次一致的全库 CD 目录。 [目录契约](已购唱片查询接口.md#全库-cd-目录) |
+| GET | `/api/inventory/domestic` | `inventory:read` | 读 | 分页枚举国内实物副本、账本上架标记和照片数量。 [库存契约](Agent上架接口.md#列出国内实物库存) |
 | GET | `/api/collection/purchases` | `collection:read` | 读 | 按艺人、专辑、编号或条码查找有购买依据的副本和已录入的发行资料，覆盖持有、在途及交易历史。 [请求与 curl 示例](已购唱片查询接口.md) |
 | GET | `/api/listing/agent/package` | `listing:read`，且启用二手交易 | 读 | 查国内、海外库存。按副本打包发行资料和有序原图，可只取清单。 [资料包契约](Agent上架接口.md#查找与下载) |
 | POST | `/api/listing/agent/receipts` | `trading:write`，且启用二手交易 | 写 | 登记已核实在线的闲鱼商品，关联副本并更新上架状态。 |
@@ -16,10 +17,14 @@
 | GET | `/api/insight/profile` | `insight:read` | 读 | 近期加权的买卖画像：成本模型（汇率、按介质的国际运费与整批费用、平台扣费）、周转天数、利润排行。 [采购评估契约](采购评估接口.md) |
 | POST | `/api/insight/evaluate` | `insight:read` | 读 | 一次评估 1–50 条网站候选：是否已有、同版本或同专辑的历史成本与净收入、落地成本和预计利润。不保存候选。 |
 | GET | `/api/insight/releases` | `insight:read` | 读 | 按单个候选的字段查询，返回内容同 `evaluate` 的一条。 |
-| POST | `/mcp` | 任一权限的调用方令牌 | 按工具 | MCP 入口：按令牌权限列出对应上面接口的工具和场景模板。`GET /mcp` 返回 405。 [MCP 接入](MCP接入.md) |
+| POST | `/mcp` | OAuth 或兼容调用方令牌 | 按工具 | 按权限列出工具与场景模板。副本更正单独使用 OAuth `record:correct`。`GET /mcp` 返回 405。 [MCP 接入](MCP接入.md) |
+| GET | `/.well-known/oauth-protected-resource/mcp`、`/.well-known/oauth-authorization-server` | 免登录 | 读 | 发现资源和授权服务器。 |
+| POST | `/oauth/register` | 免登录 | 写认证 | 为 OAuth 客户端登记回调及认证方式。 |
+| GET | `/oauth/authorize` | 免登录 | 写认证 | 验证请求并进入 Obi 审批页。 |
+| POST | `/oauth/token`、`/oauth/revoke` | OAuth 客户端与相应凭据 | 写认证 | 授权码兑换、轮换续期及撤销。表单编码。 |
 | GET | `/api/mcp/package` | 链接内签名（10 分钟） | 读 | 下载 `get_listing_package` 对应版本的 ZIP，副本或照片版本变化时返回 409。 |
 
-授权列是调用方令牌需要的权限。管理员在「设置 → 高级 → MCP 服务」或用 `python3 -m server.client_admin` 签发带权限的令牌，见[对外令牌](对外令牌.md)。旧令牌按固定权限识别。客户端通过 HTTPS 的 `Authorization: Bearer` 请求头认证。
+直接调用业务 HTTP 接口使用相应权限的手工令牌。管理员在「设置 → 高级 → MCP 服务 → 高级 · 手工令牌」或用 `python3 -m server.client_admin` 签发带权限的令牌，见[对外令牌](对外令牌.md)。旧令牌按固定权限识别。客户端通过 HTTPS 的 `Authorization: Bearer` 请求头认证。
 
 ## 账户与实例管理
 
@@ -30,6 +35,9 @@
 | POST | `/api/logout` | 登录会话 | 写会话 | 注销当前会话。 |
 | GET | `/api/clients` | 服务器版登录会话 | 读 | 列出 MCP 地址、调用方名称、权限和签发时间。 |
 | POST | `/api/clients/issue`、`/api/clients/rotate`、`/api/clients/scopes`、`/api/clients/revoke` | 服务器版登录会话 | 写凭据 | 签发、轮换、改权限或撤销。仅签发和轮换响应返回明文令牌。 |
+| GET、POST | `/api/oauth/consent` | 服务器版登录会话 | 审批 | 读取申请、允许或拒绝。提交需同源与当前页面的校验值。 |
+| GET | `/api/oauth/grants` | 服务器版登录会话 | 读 | 查看有效 OAuth 授权。 |
+| POST | `/api/oauth/grants/revoke` | 服务器版登录会话 | 写认证 | 撤销指定授权及其凭据。 |
 | GET | `/api/backup` | 登录会话 | 读 | 下载包含账本和业务资产的完整 ZIP。 |
 | GET | `/api/export` | 登录会话 | 读 | 导出专辑 CSV，`scope=sales` 时导出交易 CSV。 |
 | POST | `/api/restore` | 登录会话 | 写账本 | 从 JSON 恢复账本。 |
@@ -49,6 +57,7 @@
 | GET | `/api/album-favorites` | 读 | 读取专辑的喜欢状态。 |
 | POST | `/api/album-favorites` | 写 | 设置喜欢状态。 |
 | POST | `/api/records`、`/api/records/metadata` | 写 | 新增或更新副本。`metadata` 只编辑发行、包装和照片等资料；黑胶副本可带 `vinyl`（尺寸、转速、彩胶、品相，见 D-055），传 `null` 清空。 |
+| POST | `/api/records/correction` | 写 | 仅更正指定副本的标题、版号，保留发行版关联与库存等资料。JSON 传 `id`、`revision` 和至少一项 `title`、`catalogNumber`。保存返回 `id`、`revision`、`changed`、实际更正字段与本次审计。版本冲突返回 409。 [更正契约](MCP接入.md#更正副本标题和版号) |
 | POST | `/api/bulk`、`/api/listing/details` | 写 | 批量流转、移除和恢复副本，标记上架或编辑上架平台和链接。 |
 | POST | `/api/sales`、`/api/sale-action`、`/api/sale-update` | 写 | 登记销售单，以及确认收货、撤销、退款、退货和修正费用。 |
 | POST | `/api/shipments`、`/api/shipment-action`、`/api/shipment-update` | 写 | 建立包裹、确认签收或撤销、修改运费与包裹明细。 |
@@ -66,6 +75,7 @@
 | GET | `/api/artists/artwork/{作品编号}` | 读和缓存 | 读取本地作品目录中已有条目的代表图。 |
 | POST | `/api/artists/resolve` | 读，可写身份绑定 | 根据发行署名或作品证据解析艺人身份，可持久化已确认绑定。 |
 | POST | `/api/artists/bind`、`/api/artists/work-link`、`/api/artists/work-unlink` | 写 | 手动绑定艺人身份，确认或解除副本与作品的关联。 |
+| POST | `/api/artists/release-check` | 读和缓存 | 按副本的 MusicBrainz 发行版（没有则条码）查所属作品，每次最多核对 10 个，结果只写艺人缓存、不写账本；返回最新作品关联、每张副本的核对状态与剩余待核对数。 |
 | GET | `/api/rate` | 读和缓存 | 取指定日期的参考汇率，需要时补取。 |
 | POST | `/api/rates/prepare` | 写汇率缓存 | 批量准备参考报价。 |
 | GET | `/api/shop-brands`、`/api/shop-brand-icon/{图标编号}` | 读 | 读购买渠道图标和图标服务状态。 |

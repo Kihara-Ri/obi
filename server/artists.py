@@ -18,6 +18,7 @@ from covers import artwork_url
 from musicbrainz import (SourceUnavailable, SourceNotFound, RateLimited, BudgetExceeded,
                          BadSource, is_uuid, lucene_quote)
 from storage import uid, now
+from .artist_releases import ReleaseGroupIndex
 
 PROFILE_TTL = 7 * 86400      # 艺人资料 / 目录页缓存有效期
 ROUND_TTL = 3600             # 刷新轮次时效；过期后分页请求 409，重新开始
@@ -124,6 +125,7 @@ class ArtistService:
         # 本地目录缓存中出现过的作品 ID（懒构建；快照写入后失效）
         self._known_lock = threading.Lock()
         self._known = None
+        self.releases = ReleaseGroupIndex(self)  # 副本发行版 → 作品的精确对应（缓存）
         # ── 后台预取：库内出现未绑定艺人时自动解析/缓存，用户打开抽屉即有所需资料 ──
         # 队列只存名字；重试节奏在内存（重启后由「未绑定名单」扫描自然重建）
         self.prewarm_enabled = True          # 测试可整体关掉
@@ -412,7 +414,15 @@ class ArtistService:
     def _profile_response(self, name, binding, data, state):
         return {'artist': name, 'status': 'bound', 'profile': data, 'identityError': None,
                 'identities': binding, 'collection': self._collection(name),
-                'workLinks': self._work_links_view(name, binding), 'sourceState': state}
+                'workLinks': self._work_links_view(name, binding), 'sourceState': state,
+                **self._release_checks(name)}
+
+    def _release_checks(self, name):
+        live = self._live_records(name)
+        return {'pendingReleaseChecks': len(self.releases.pending(live)), 'copyChecks': self.releases.states(live)}
+
+    def _live_records(self, name):
+        return [r for r in self._records_of(name) if r.get('status') != 'trash']
 
     def _collection(self, name):
         recs = self._records_of(name)
@@ -428,7 +438,9 @@ class ArtistService:
         return {'counts': counts, 'records': payload}
 
     def _work_links_view(self, name, binding):
-        """关联展示视图：记录改名/换绑后旧关联标为 stale；不存在的记录忽略，不复活。"""
+        """关联展示视图。confirmed = 手动确认且快照仍对得上；release = 副本发行版或条码精确对应的作品
+        （现算、不写账本，手动确认优先）；stale = 记录改名/换绑后的旧关联，待重新确认。
+        不存在的记录忽略，不复活。"""
         links = self.store.record_work_links()
         recs = {r['id']: r for r in self._records_of(name)}
         out = {}
@@ -442,7 +454,20 @@ class ArtistService:
                          and link.get('recordTitle') == r.get('title'))
             out[rid] = {'releaseGroupMbid': link.get('releaseGroupMbid'), 'artistMbid': link.get('artistMbid'),
                         'state': 'confirmed' if confirmed else 'stale'}
+        exact = self.releases.groups([r for r in recs.values() if r.get('status') != 'trash'])
+        for rid, rg in exact.items():
+            if out.get(rid, {}).get('state') == 'confirmed': continue
+            out[rid] = {'releaseGroupMbid': rg, 'artistMbid': mbid, 'state': 'release'}
         return out
+
+    def check_releases(self, artist):
+        """按副本的发行版 ID（没有则条码）向来源核对所属作品（每次至多 CHECK_LIMIT 个），返回最新关联视图。"""
+        name = self._check_artist(artist)
+        binding = self._binding(name)
+        if not binding: raise ValidationError('请先确认这位艺人的身份')
+        remaining, error = self.releases.check(self._live_records(name))
+        return {'workLinks': self._work_links_view(name, binding), **self._release_checks(name),
+                'pendingReleaseChecks': remaining, 'error': error}
 
     # ── 作品目录 ──
     def catalog(self, artist, offset, refresh=False, round_id=None):
@@ -737,6 +762,10 @@ class ArtistService:
         if not self._binding(name): return  # ambiguous/not_found：等用户确认，不自动补资料
         self.profile(name)          # 资料缓存（fresh 即零网络）
         self._prefetch_catalog(name)  # 完整目录快照（已完整即零网络）
+        records = self._live_records(name)
+        for _ in range(16):         # 副本发行版 → 作品（已核对即零网络）
+            remaining, error = self.releases.check(records)
+            if error or not remaining: break
 
     def _prefetch_catalog(self, name):
         """按轮次把目录读到完整为止；已有完整快照时一次网络都不发。"""

@@ -91,12 +91,29 @@ export interface ProfileResponse {
   collection: {counts: {holding: number; shipping: number; sold: number}; records: CollectionRecord[]};
   workLinks: Record<string, WorkLinkInfo>;
   sourceState: SourceState;
+  /** 存了发行版 ID 或条码、还没核对所属作品的副本数（经 releaseCheck 逐批核对）。 */
+  pendingReleaseChecks?: number;
+  copyChecks?: Record<string, CopyCheck>;
 }
+
+/** 副本按发行版 / 条码核对所属作品的状态：待核对、已对上、条码对到多部作品、来源查不到、没有可核对的标识。 */
+export type CopyCheck = 'unchecked' | 'matched' | 'ambiguous' | 'unmatched' | 'none';
+
+export interface ReleaseCheckResponse {
+  workLinks: Record<string, WorkLinkInfo>;
+  copyChecks: Record<string, CopyCheck>;
+  pendingReleaseChecks: number;
+  error: string | null;
+}
+
+/** 艺人页的核对进度：left 剩余待核对数；retrying 来源繁忙、等待自动重试；failed 重试用完，需手动重试。 */
+export interface ReleaseCheckStatus { left: number | null; retrying: boolean; failed: boolean }
 
 export interface WorkLinkInfo {
   releaseGroupMbid: string;
   artistMbid: string;
-  state: 'confirmed' | 'stale';
+  /** confirmed 手动确认；release 副本发行版所属作品（服务端现算）；stale 副本改名/换绑后待重新确认 */
+  state: 'confirmed' | 'release' | 'stale';
 }
 
 export interface CatalogPage {
@@ -211,6 +228,8 @@ export const artistsApi = {
                     expectedReleaseGroupMbid: string | null; recordArtist: string; recordTitle: string},
              signal?: AbortSignal) =>
     api<{ok: true; link: WorkLinkInfo}>('artists/work-link', body, {signal}),
+  releaseCheck: (artist: string, signal?: AbortSignal) =>
+    api<ReleaseCheckResponse>('artists/release-check', {artist}, {signal}),
   workUnlink: (recordId: string, expectedReleaseGroupMbid: string, signal?: AbortSignal) =>
     api<{ok: true}>('artists/work-unlink', {recordId, expectedReleaseGroupMbid}, {signal}),
   artworkUrl: (mbid: string): string => `/api/artists/artwork/${mbid}`,

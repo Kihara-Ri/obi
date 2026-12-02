@@ -75,7 +75,8 @@ form.addEventListener('submit', async event => {
       body: JSON.stringify({ code: code.value }),
     });
     if (response.ok) {
-      location.replace('/' + location.hash);
+      const consent = /^#oauth-request=([A-Za-z0-9_-]{43})$/.exec(location.hash);
+      location.replace(consent ? '/oauth/consent#request=' + consent[1] : '/' + location.hash);
       return;
     }
     const detail = await response.json().catch(() => null);

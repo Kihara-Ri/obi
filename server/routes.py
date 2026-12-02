@@ -22,6 +22,7 @@ from .auth_setup import SetupRejected
 from .client_api import api_client_issue, api_client_revoke, api_client_rotate, api_client_scopes, api_clients
 from .collection_api import api_purchased_copies, authorize_collection_read
 from .cd_catalog import api_cd_catalog, authorize_cd_catalog
+from .domestic_inventory import PATH as DOMESTIC, api_domestic_inventory, authorize_inventory
 from .insight_api import api_insight_evaluate, api_insight_profile, api_insight_release, authorize_insight
 from .state_sync import send_cached_state
 from .version import uptime, version
@@ -31,6 +32,8 @@ from .mcp_server import api_mcp, authorize_mcp
 from .listing_photos import api_photo_archive
 from .trading_agent import (authorize_trading_agent, api_listing_receipt, api_paid_order,
                             api_order_settlement)
+from . import oauth_api as oauth
+from .oauth_protocol import params as form_params
 
 # 所有改状态的 store 调用共用一把锁，串行化并发写
 WRITE_LOCK = threading.Lock()
@@ -301,6 +304,11 @@ def api_artists_work_link(h, svc, body):
         _unavailable(h, exc)
 
 
+def api_artists_release_check(h, svc, body):
+    """按副本发行版 ID 核对所属作品；只写艺人缓存，不写账本。"""
+    h.send(artists(svc).check_releases(body.get('artist', '')))
+
+
 def api_artists_work_unlink(h, svc, body):
     h.send({'ok': True, **artists(svc).work_unlink(body.get('recordId'),
                                                    body.get('expectedReleaseGroupMbid'))})
@@ -319,6 +327,11 @@ def api_artists_artwork(h, svc):
 # ── POST：账本写操作（全部走 WRITE_LOCK）────────────────────────────
 def api_record_metadata(h, svc, body):
     api_records(h, svc, metadata_update(body), metadata_only=True)
+
+
+def api_record_correction(h, svc, body):
+    saved, audit = svc.store.correct_record_metadata(body)
+    h.send({**saved, 'audit': audit})
 
 
 def api_records(h, svc, body, *, metadata_only=False):
@@ -647,10 +660,18 @@ GET = {
     '/api/plugins/album-engine': api_engine_plugin,
     '/api/twins': api_twins,
     '/api/clients': api_clients,
+    oauth.RESOURCE_METADATA: oauth.resource_metadata,
+    oauth.SERVER_METADATA: oauth.server_metadata,
+    oauth.AUTHORIZE: oauth.authorize,
+    '/api/oauth/consent': oauth.consent_request,
+    '/api/oauth/grants': oauth.grants,
 }
 PUBLIC_GET = {  # 免登录（监控与部署探测）
     '/api/health',
+    oauth.RESOURCE_METADATA, oauth.SERVER_METADATA, oauth.AUTHORIZE,
+    '/api/oauth/consent',  # Handler checks the enrolled owner's session before exposing the request.
 }
+NAVIGATION_GET = {oauth.AUTHORIZE}
 GET_PREFIX = {  # 带路径参数的接口
     '/api/photo/': api_photo,
     '/api/cover/': api_cover,
@@ -666,6 +687,7 @@ TOKEN_GET = {
     '/api/listing/agent/package': (api_agent_package, authorize_listing_agent),
     '/api/collection/purchases': (api_purchased_copies, authorize_collection_read),
     '/api/collection/cd-albums': (api_cd_catalog, authorize_cd_catalog),
+    DOMESTIC: (api_domestic_inventory, authorize_inventory),
     '/api/insight/profile': (api_insight_profile, authorize_insight),
     '/api/insight/releases': (api_insight_release, authorize_insight),
     MCP_PACKAGE: (api_mcp_package, open_access),   # 签名下载链接本身即凭据（D-051）
@@ -682,6 +704,11 @@ POST = {
     '/api/trading/agent/settlements': (api_order_settlement, authorize_trading_agent, True),
     '/api/insight/evaluate': (api_insight_evaluate, authorize_insight, False),
     '/mcp': (api_mcp, authorize_mcp, False),        # MCP 入口；写入工具自己持锁（D-051）
+    oauth.REGISTER: (oauth.register, False, False),
+    oauth.TOKEN: (oauth.token, False, False),
+    oauth.REVOKE: (oauth.revoke_token, False, False),
+    '/api/oauth/consent': (oauth.consent_decision, False, False),
+    '/api/oauth/grants/revoke': (oauth.revoke_grant, True, False),
     '/api/clients/issue': (api_client_issue, True, False),      # 调用方令牌：agent_clients 自带锁（D-052）
     '/api/clients/rotate': (api_client_rotate, True, False),
     '/api/clients/scopes': (api_client_scopes, True, False),
@@ -699,8 +726,10 @@ POST = {
     '/api/artists/bind': (api_artists_bind, True, False),
     '/api/artists/work-link': (api_artists_work_link, True, False),
     '/api/artists/work-unlink': (api_artists_work_unlink, True, False),
+    '/api/artists/release-check': (api_artists_release_check, True, False),
     '/api/records': (api_records, True, False),            # 自己在落库时持锁（发行版核对在锁外联网）
     '/api/records/metadata': (api_record_metadata, True, False),
+    '/api/records/correction': (api_record_correction, True, True),
     '/api/album-favorites': (api_album_favorite, True, True),
     '/api/bulk': (api_bulk, True, True),
     '/api/sales': (api_sales, True, False),
@@ -717,6 +746,9 @@ POST = {
     '/api/twins/accessories': (api_twin_accessories, True, True),
     '/api/twins/disc-calibration': (api_twin_disc_calibration, True, True),
 }
+
+FORM_POST = {oauth.TOKEN, oauth.REVOKE}
+POST_LIMITS = {path: 16 * 1024 for path in (*FORM_POST, oauth.REGISTER, '/api/oauth/consent')}
 
 # 上传整个文件的写接口（请求体不是 JSON）：路径 → (处理函数, 请求体上限字节)。处理函数拿到的是落盘后的临时文件路径。
 # 服务器与本机模式都按这里分发（server/http.py、server/local_entry.py），都需登录并持写锁。

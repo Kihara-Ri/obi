@@ -79,23 +79,25 @@ try {
   await unlisted.getByRole('heading', {name: '标记上架', exact: true}).waitFor();
   const form = unlisted.locator('#listing-form');
   assert.equal(Boolean((await latestCopy()).listed), false);
-  await form.getByLabel('平台', {exact: true}).fill('闲鱼');
-  const itemUrl = 'https://www.goofish.com/item?id=1006';
-  await form.getByLabel('商品链接', {exact: true}).fill(itemUrl);
+  const platforms = form.getByRole('group', {name: '平台', exact: true});
+  // 标记上架只点选平台，不填商品链接；默认选中上次用过的平台（新浏览器为闲鱼）。
+  assert.equal(await form.getByLabel('商品链接', {exact: true}).count(), 0);
+  assert.equal(await platforms.getByRole('button', {name: '闲鱼', exact: true}).getAttribute('aria-pressed'), 'true');
+  await platforms.getByRole('button', {name: '闲鱼', exact: true}).click();
   await form.getByRole('button', {name: '确认上架', exact: true}).click();
   await unlisted.getByRole('button', {name: '关闭', exact: true}).waitFor({state: 'detached'});
   const marked = await latestCopy();
-  assert.deepEqual([marked.listed, marked.listingChannel, marked.listingUrl], [true, '闲鱼', itemUrl]);
+  assert.deepEqual([marked.listed, marked.listingChannel, Boolean(marked.listingUrl)], [true, '闲鱼', false]);
 
   await unlisted.getByRole('button', {name: 'Minecraft - Volume Alpha', exact: true}).click();
   await manage(unlisted);
   await unlistedSection.getByRole('button', {name: '编辑上架信息', exact: true}).click();
   await unlisted.getByRole('heading', {name: '编辑上架信息', exact: true}).waitFor();
-  const channel = form.getByLabel('平台', {exact: true});
   const url = form.getByLabel('商品链接', {exact: true});
-  assert.equal(await channel.inputValue(), '闲鱼');
-  assert.equal(await url.inputValue(), itemUrl);
-  await channel.fill('示例二手平台');
+  assert.equal(await platforms.getByRole('button', {name: '闲鱼', exact: true}).getAttribute('aria-pressed'), 'true');
+  assert.equal(await url.inputValue(), '');
+  await platforms.getByRole('button', {name: '自定义平台', exact: true}).click();
+  await form.getByLabel('其他平台', {exact: true}).fill('示例二手平台');
   const newUrl = 'https://example.com/listing/1006';
   await url.fill(newUrl);
   await form.getByRole('button', {name: '保存', exact: true}).click();

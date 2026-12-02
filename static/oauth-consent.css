@@ -1,0 +1,13 @@
+/* Reuse the login shell and keep long client identifiers within the card. */
+.consent-card{width:min(33rem,100%);text-align:start;overflow-wrap:anywhere}
+.consent-card h2,.consent-card legend{font-size:1rem;font-weight:650}
+.consent-card dl,.consent-card ul,.consent-card fieldset{margin-block:1rem;padding:0}
+.consent-card dt,.consent-card small,#consent-status{color:var(--muted)}
+.consent-card dd,.consent-card li{margin:0 0 .5rem}
+.consent-card ul{list-style:none}
+.consent-card li small,.consent-card fieldset label{display:block}
+.consent-card fieldset{border:0}
+.consent-card fieldset label{margin-block:.35rem}
+.consent-card .inline-actions{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.consent-card .inline-actions button{margin:0}
+#consent-error{color:var(--red);min-height:1.4em;margin-block:.5rem}

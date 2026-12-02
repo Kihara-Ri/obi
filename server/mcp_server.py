@@ -8,28 +8,44 @@ import traceback
 
 from domain import ConflictError, ValidationError
 from . import mcp_prompts, mcp_protocol, mcp_tools
+from . import oauth_api
+from .oauth_protocol import CONNECT_SCOPE
 from .agent_auth import any_enabled, caller
 from .mcp_protocol import LEGACY_VERSIONS, PROTOCOL_META, SUPPORTED_VERSIONS, RpcError
 from .version import version
 
 INSTRUCTIONS = (
-    'Obi 是唱片收藏与二手买卖账本。工具按场景分三组：采购评估（get_purchase_profile、evaluate_candidates）、'
-    '买前查重复（find_purchases）、闲鱼上架到入账（find_listing_copies、get_listing_package、record_*）。'
-    '金额是人民币字符串，日期 YYYY-MM-DD。写入工具只提交已核实的事实，可原样重试；遇到冲突停下来交给用户核对。'
-    'prompts 里有每个场景的完整步骤。')
+    'Obi 提供唱片收藏和二手交易的业务工具。按本次任务的目标和范围，自主选择、组合已授权的工具，'
+    '复用已核实的结果。场景模板是可选的任务起点。'
+    '向用户说明正在做的业务任务和处理对象，完成时交付结果、待确认项及实际写入；'
+    '只有在解释阻碍时才需要说明调用细节。只准备上架资料时，以交付草稿和选图为终点。'
+    '写入须在本次任务要求的范围内。交易写入只提交已核实的事实，可原样重试。'
+    '副本更正使用当前副本版本。有多个副本而证据不足时请用户确认，遇到版本冲突先核对。'
+    '金额是人民币字符串，日期 YYYY-MM-DD。')
 
 
 def authorize_mcp(h, svc):
-    if not any_enabled(svc):
-        h.send({'error': 'MCP 未启用：请先用 server.client_admin 签发令牌'}, 404)
-        return False
     scheme, _, token = h.headers.get('Authorization', '').partition(' ')
+    h.mcp_oauth = None
     found = caller(svc, token) if scheme.lower() == 'bearer' else None
-    if not found:
-        h.send({'error': '需要有效的 Obi 令牌'}, 401, headers={'WWW-Authenticate': 'Bearer'})
+    if found:
+        h.mcp_caller = found
+        return True
+    root = oauth_api.ready(h, svc)
+    if root:
+        grant = svc.oauth.access(token, root + oauth_api.RESOURCE) if scheme.lower() == 'bearer' and token else None
+        if grant:
+            h.mcp_oauth = (root, grant['id'])
+            h.mcp_caller = (grant['client'], frozenset(grant['scopes'].split()))
+            return True
+        auth = oauth_api.challenge(root, 'invalid_token' if token else None, CONNECT_SCOPE)
+    elif any_enabled(svc):
+        auth = {'WWW-Authenticate': 'Bearer'}
+    else:
+        h.send({'error': 'MCP 未启用：请先绑定 Obi 动态码或签发兼容令牌'}, 404)
         return False
-    h.mcp_caller = found
-    return True
+    h.send({'error': '需要 Obi 授权'}, 401, headers=auth)
+    return False
 
 
 def server_info():
@@ -81,6 +97,8 @@ def call_tool(h, svc, scopes, params):
     except Exception:
         traceback.print_exc()
         return tool_result('Obi 处理失败，请稍后重试', True)
+    if not isinstance(call, mcp_tools.Capture):
+        return tool_result(call)
     if call.status != 200:
         message = call.data.get('error') if isinstance(call.data, dict) else None
         return tool_result(message or f'请求失败（{call.status}）', True)
@@ -139,6 +157,12 @@ def api_mcp(h, svc, body):
             mcp_protocol.validate_modern(h.headers, method, params)
             if 'id' not in body:
                 return h.send(b'', 202)
+        if h.mcp_oauth and method == 'tools/call':
+            name = params.get('name')
+            t = mcp_tools.BY_NAME.get(name) if isinstance(name, str) else None
+            if t and t['scope'] not in h.mcp_caller[1]:
+                headers = oauth_api.challenge(h.mcp_oauth[0], 'insufficient_scope', t['scope'])
+                return h.send({'error': 'insufficient_scope'}, 403, headers=headers)
         result = dispatch(h, svc, method, params, modern)
     except RpcError as e:
         status, error = e.response(modern)

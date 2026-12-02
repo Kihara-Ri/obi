@@ -435,6 +435,90 @@ class ProfileTests(unittest.TestCase):
         self.assertTrue(all(v['state'] == 'stale'
                             for v in h.service.profile('艺人')['workLinks'].values()))
 
+    def test_release_id_maps_to_work_without_writing_ledger(self):
+        rel_a, rel_b, rel_c = ('55555555-5555-5555-5555-55555555555' + c for c in 'abc')
+        lookups = []
+        def release(url):
+            lookups.append(url)
+            if rel_c in url: return (404, {}, b'{}')
+            return {'id': rel_a, 'release-group': {'id': RG_1 if rel_a in url else RG_2}}
+        h = self.harness([(lambda u: '/ws/2/artist/' in u, lambda u: artist_lookup(MBID_A, '艺人')),
+                          (lambda u: '/ws/2/release/' in u, release)])
+        ids = [h.store.save({'title': t, 'artist': '艺人', 'releaseInfo': {'musicBrainzReleaseId': rel}})['ids'][0]
+               for t, rel in (('甲', rel_a), ('乙', rel_b), ('丙', rel_c), ('甲二', rel_a))]
+        first = h.service.profile('艺人')
+        self.assertEqual(first['pendingReleaseChecks'], 3)  # 同一发行版只核对一次
+        self.assertEqual(first['workLinks'], {})
+        result = h.service.check_releases('艺人')
+        self.assertEqual((result['pendingReleaseChecks'], result['error']), (0, None))
+        links = result['workLinks']
+        self.assertEqual(links[ids[0]], {'releaseGroupMbid': RG_1, 'artistMbid': MBID_A, 'state': 'release'})
+        self.assertEqual(links[ids[3]]['releaseGroupMbid'], RG_1)
+        self.assertEqual(links[ids[1]]['releaseGroupMbid'], RG_2)
+        self.assertNotIn(ids[2], links)  # 来源查无此发行版：不对应任何作品
+        self.assertEqual(h.store.record_work_links(), {})  # 只在显示时现算，不写账本
+        calls = len(lookups)
+        self.assertEqual(h.service.check_releases('艺人')['pendingReleaseChecks'], 0)
+        self.assertEqual(len(lookups), calls)  # 已核对：零网络
+        # 手动确认的关联优先于发行版对应
+        h.store.link_record_work(ids[1], MBID_A, RG_1, None, '艺人', '乙')
+        self.assertEqual(h.service.profile('艺人')['workLinks'][ids[1]]['state'], 'confirmed')
+        self.assertEqual(h.service.profile('艺人')['workLinks'][ids[1]]['releaseGroupMbid'], RG_1)
+
+    def test_barcode_maps_to_work_only_when_unique(self):
+        def search(url):
+            if '4988000000001' in url:  # 同码两个版次同属一部作品；模糊检索混进来的异码不算
+                return {'releases': [{'barcode': '4988000000001', 'release-group': {'id': RG_1}},
+                                     {'barcode': '4988000000001', 'release-group': {'id': RG_1}},
+                                     {'barcode': '4988000000009', 'release-group': {'id': RG_2}}]}
+            if '77774638128' in url:  # 12 位 UPC-A 与补零 EAN-13 是同一个码；分属两部作品 → 不猜
+                return {'releases': [{'barcode': '077774638128', 'release-group': {'id': RG_1}},
+                                     {'barcode': '0077774638128', 'release-group': {'id': RG_2}}]}
+            return {'releases': []}
+        h = self.harness([(lambda u: '/ws/2/artist/' in u, lambda u: artist_lookup(MBID_A, '艺人')),
+                          (lambda u: '/ws/2/release?' in u, search)])
+        save = lambda t, info: h.store.save({'title': t, 'artist': '艺人', 'releaseInfo': info})['ids'][0]
+        unique = save('甲', {'barcode': '4988000000001', 'discogsReleaseId': '1'})
+        split = save('乙', {'barcode': '0077774638128'})
+        missing = save('丙', {'barcode': '4943674164479'})
+        bare = save('丁', {'catalogNumber': 'ABC-1'})
+        first = h.service.profile('艺人')
+        self.assertEqual(first['pendingReleaseChecks'], 3)  # 只有唱片编号的不查
+        self.assertEqual(first['copyChecks'][unique], 'unchecked')
+        result = h.service.check_releases('艺人')
+        self.assertEqual(result['workLinks'][unique]['releaseGroupMbid'], RG_1)
+        self.assertEqual(result['workLinks'][unique]['state'], 'release')
+        self.assertNotIn(split, result['workLinks'])
+        self.assertNotIn(missing, result['workLinks'])
+        self.assertEqual({k: result['copyChecks'][k] for k in (unique, split, missing, bare)},
+                         {unique: 'matched', split: 'ambiguous', missing: 'unmatched', bare: 'none'})
+        self.assertEqual(h.store.record_work_links(), {})
+
+    def test_release_check_waits_out_short_cooldown(self):
+        rel = '77777777-7777-7777-7777-777777777777'
+        h = self.harness([(lambda u: '/ws/2/artist/' in u, lambda u: artist_lookup(MBID_A, '艺人'))])
+        h.store.save({'title': '甲', 'artist': '艺人', 'releaseInfo': {'musicBrainzReleaseId': rel}})
+        index = h.service.releases
+        real, calls = index._lookup, []
+        def flaky(key):
+            calls.append(key)
+            if len(calls) == 1: raise RateLimited('资料库限流，请约 1 秒后重试')
+            return {'rg': RG_1}
+        index._lookup = flaky
+        result = h.service.check_releases('艺人')
+        self.assertEqual((result['pendingReleaseChecks'], result['error']), (0, None))
+        self.assertEqual(len(calls), 2)
+        index._lookup = real
+
+    def test_release_check_stops_on_source_failure(self):
+        rel = '66666666-6666-6666-6666-666666666666'
+        h = self.harness([(lambda u: '/ws/2/artist/' in u, lambda u: artist_lookup(MBID_A, '艺人'))])
+        h.store.save({'title': '甲', 'artist': '艺人', 'releaseInfo': {'musicBrainzReleaseId': rel}})
+        h.opener.routes.append((lambda u: '/ws/2/release/' in u, raise_os_error))
+        result = h.service.check_releases('艺人')
+        self.assertEqual(result['pendingReleaseChecks'], 1)
+        self.assertTrue(result['error'])
+
     def test_link_requires_artist_credit(self):
         listing = {'release-groups': [rg_entry(RG_1, '测试专辑', credit=(MBID_A,))]}
         h = self.harness([

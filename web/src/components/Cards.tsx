@@ -8,6 +8,8 @@ import {labelTags, type AlbumRecord} from '../types';
 import {norm} from '../core/search';
 import {ArtistButton} from './ArtistButton';
 import {AlbumSummary} from './AlbumSummary';
+import {UnverifiedTag} from './UnverifiedTag/UnverifiedTag';
+import {releasePending} from '../core/lookup';
 import {CamIco} from './icons';
 import {Cover, PriceCell} from './Cover';
 import {useApp} from '../state/AppContext';
@@ -84,8 +86,8 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
         <button className="card-title" onClick={() => onDetail(r.id)}>{displayReleaseTitle(r.title)}</button>
         <div className="card-artist">{onArtist ? <ArtistButton artist={r.artist} onOpen={onArtist}/> : r.artist}</div>
         <div className="list-badges">{badges}</div>
-        {tags.length ? (
-          <div className="card-tags">{tags.map(t => <span key={t} className="card-edt">{t}</span>)}</div>
+        {tags.length || releasePending(r) ? (
+          <div className="card-tags">{tags.map(t => <span key={t} className="card-edt">{t}</span>)}<UnverifiedTag r={r}/></div>
         ) : null}
         {modules.acquisition ? <div className="card-price"><PriceCell r={r}/></div> : null}
       </div>

@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import tempfile
 import unittest
 
-from domain import ValidationError
+from domain import ConflictError, ValidationError
 from server import routes
 from tools.seed_samples import seed_listing_photos, open_store
 
@@ -87,3 +87,57 @@ class RecordMetadataTests(unittest.TestCase):
         for body in ({'title': 'A', 'artist': 'B'}, {'items': []}):
             with self.subTest(body=body), self.assertRaises(ValidationError):
                 self.store.save(body, metadata_only=True)
+
+    def correct(self, row, **patch):
+        routes.api_record_correction(self.h, self.svc, {'id': row['id'], 'revision': row['revision'], **patch})
+        return self.h.send.call_args.args[0]
+
+    def test_copy_correction_preserves_all_other_fields_and_associations(self):
+        old = self.row('dsotm-jp')
+        # Simulate release data retained from an older version and a confirmed edition.
+        old['releaseInfo'].update(musicBrainzReleaseId='11111111-2222-3333-4444-555555555555',
+                                  tracklist=['曲目甲', '曲目乙'], legacyExtra={'kept': True})
+        with closing(self.store.connect()) as db, db:
+            self.store.put(db, 'records', old)
+            settings = db.execute('SELECT key, data FROM meta ORDER BY key').fetchall()
+        sibling = self.row('dsotm-en')
+        result = self.correct(old, title='  更正标题 ', catalogNumber=' SAMPLE-01 ')
+        after = self.row('dsotm-jp')
+        self.assertEqual(after, {**old, 'title': '更正标题', 'revision': old['revision'] + 1,
+                                 'releaseInfo': {**old['releaseInfo'], 'catalogNumber': 'SAMPLE-01'}})
+        self.assertEqual(self.row('dsotm-en'), sibling)
+        self.assertEqual({k: v for k, v in result.items() if k != 'audit'},
+                         {'id': old['id'], 'revision': after['revision'], 'changed': True,
+                          'title': '更正标题', 'catalogNumber': 'SAMPLE-01'})
+        self.assertEqual([entry['action'] for entry in result['audit']], ['更正副本资料'])
+        with closing(self.store.connect()) as db:
+            self.assertEqual(db.execute('SELECT key, data FROM meta ORDER BY key').fetchall(), settings)
+
+    def test_correction_noop_stale_and_invalid_fields_do_not_write(self):
+        old = self.row('lift-fists')
+        for patch in ({}, {'status': 'sold', 'title': '新名'}, {'releaseInfo': {}},
+                      {'listed': True, 'catalogNumber': 'A'}, {'title': '  '},
+                      {'title': 'A' * 501}, {'catalogNumber': None}, {'catalogNumber': 'A' * 5001},
+                      {'revision': True, 'title': '新名'}):
+            with self.subTest(patch=list(patch)), self.assertRaises(ValidationError):
+                self.correct(old, **patch)
+        noop = self.correct(old, title=' ' + old['title'] + ' ')
+        self.assertEqual(noop, {'id': old['id'], 'revision': old['revision'], 'changed': False, 'audit': []})
+        self.assertEqual(self.row('lift-fists'), old)
+        with self.assertRaises(ConflictError):
+            self.correct(old, revision=old['revision'] + 1, title=old['title'])
+        self.assertEqual(self.row('lift-fists'), old)
+
+    def test_title_only_preserves_missing_release_info_and_optional_number_can_be_cleared(self):
+        old = self.row('ex-all-time')
+        old.pop('releaseInfo', None)
+        with closing(self.store.connect()) as db, db:
+            self.store.put(db, 'records', old)
+        self.correct(old, title='只改标题')
+        after = self.row('ex-all-time')
+        self.assertEqual(after, {**old, 'title': '只改标题', 'revision': old['revision'] + 1})
+        self.assertFalse(self.correct(after, catalogNumber='')['changed'])
+        old = self.row('dsotm-jp')
+        self.correct(old, catalogNumber='')
+        self.assertEqual(self.row('dsotm-jp'), {**old, 'revision': old['revision'] + 1,
+                                                'releaseInfo': {**old['releaseInfo'], 'catalogNumber': ''}})

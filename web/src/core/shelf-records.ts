@@ -1,12 +1,15 @@
 import type {AlbumRecord, ModuleFlags, SortMode} from '../types';
 import {searchScore} from './search';
+import {releasePending} from './lookup';
 
 export function shelfRecords(records: AlbumRecord[], {page, query, sort, flip, shelfFilter, modules}: {
   page: string; query: string; sort: SortMode; flip: boolean; shelfFilter: string; modules: ModuleFlags;
 }): AlbumRecord[] {
-  let results = modules.trading && page !== 'trash' && shelfFilter !== 'all'
-    ? records.filter(record => !!record.listed === (shelfFilter === 'listed'))
-    : [...records];
+  // 'pending'：统计卡「N 张未核对版本」就地筛出还没核对发行版的专辑（不依赖交易模块）
+  let results = page !== 'trash' && shelfFilter === 'pending' ? records.filter(releasePending)
+    : modules.trading && page !== 'trash' && shelfFilter !== 'all'
+      ? records.filter(record => !!record.listed === (shelfFilter === 'listed'))
+      : [...records];
   const q = query.trim().toLocaleLowerCase();
   if (q) {
     results = results.map(record => ({record, score: searchScore(record, q)}))

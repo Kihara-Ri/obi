@@ -1,0 +1,16 @@
+/* 作品就地详情：待确认卡（虚线框 + 问号，与行上标记同一语言）与副本行的对应方式小字。只用 token。
+   区块间距用 .work-sec 的 margin-top 写在 Collapse 里面：区块收起时连同间距一起变 0，不用 flex gap（收起的空容器也会占 gap）。 */
+.work-sec{margin-top:12px}
+.copy-list.is-animated.work-sec{margin-top:4px}
+.work-detail .linker{gap:0}
+.work-detail .linker .copy-list.is-animated{margin-top:2px}
+.work-confirm{display:flex;flex-direction:column;gap:8px;padding:12px;border:1.5px dashed var(--accent-deep);border-radius:var(--radius-sm);background:var(--accent-wash)}
+.work-confirm-q{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:650;overflow-wrap:anywhere}
+.work-confirm-q svg{flex:none}
+.work-confirm .copy-row{background:var(--surface)}
+.work-confirm .copy-actions .primary{display:inline-flex;align-items:center;gap:4px}
+.copy-info .copy-how{color:var(--faint)}
+@media (max-width:840px){
+  .work-confirm .copy-actions{width:100%}
+  .work-confirm .copy-actions button{flex:1;min-height:44px}
+}

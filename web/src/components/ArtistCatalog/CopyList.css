@@ -1,0 +1,12 @@
+/* 副本列表增删动画：每行是一行 grid，行高 0fr ↔ 1fr + 淡入淡出（与 ui/Collapse 同一手法）。只用 token。
+   行距放在行内（margin-top），列表整体上提一个行距抵消；这样收起中的行连同它的行距一起变成 0，不会最后跳一下。 */
+.copy-list.is-animated{gap:0;margin-top:-8px}
+.copy-item{display:grid;grid-template-rows:1fr}
+.copy-item-inner{min-height:0}
+.copy-item-inner>.copy-row{margin-top:8px}
+.copy-item.is-entering,.copy-item.is-leaving{overflow:hidden}
+.copy-item.is-entering>.copy-item-inner,.copy-item.is-leaving>.copy-item-inner{overflow:hidden}
+.copy-item.is-entering{animation:copy-in var(--dur-slow) var(--ease-out)}
+.copy-item.is-leaving{animation:copy-out var(--dur-slow) var(--ease-out) forwards}
+@keyframes copy-in{from{grid-template-rows:0fr;opacity:0}}
+@keyframes copy-out{to{grid-template-rows:0fr;opacity:0}}

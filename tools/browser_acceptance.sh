@@ -43,28 +43,38 @@ seed seed_listing_reference_photos
 seed seed_listing_navigation
 seed seed_legacy_listing_copy
 
+stop_server() { kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true; }
+start_server() {
+  server_log="${RUN}/$1.log"
+  shift
+  python3 tests/serve_listing_acceptance.py --data-dir "${RUN}/instance" "$@" > "$server_log" 2>&1 &
+  server_pid=$!
+  url=""
+  for _ in $(seq 1 60); do
+    url=$(sed -n 's/^ACCEPTANCE_URL=//p' "$server_log" | head -1)
+    [ -n "$url" ] && break
+    kill -0 "$server_pid" 2>/dev/null || { cat "$server_log"; exit 1; }
+    sleep 1
+  done
+  [ -n "$url" ] || { echo "验收服务 60 秒内没有就绪" >&2; cat "$server_log"; exit 1; }
+}
 step "启动固定样本验收服务"
-python3 tests/serve_listing_acceptance.py --data-dir "${RUN}/instance" > "${RUN}/server.log" 2>&1 &
-server_pid=$!
-trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
-url=""
-for _ in $(seq 1 60); do
-  url=$(sed -n 's/^ACCEPTANCE_URL=//p' "${RUN}/server.log" | head -1)
-  [ -n "$url" ] && break
-  kill -0 "$server_pid" 2>/dev/null || { cat "${RUN}/server.log"; exit 1; }
-  sleep 1
-done
-[ -n "$url" ] || { echo "验收服务 60 秒内没有就绪" >&2; cat "${RUN}/server.log"; exit 1; }
+start_server server
+trap stop_server EXIT
 
 fail() {
   echo "" >&2
   echo "✗ $1 未通过。截图与失败现场：${OBI_PREVIEW_SCREENSHOTS}" >&2
-  echo "  服务日志：${RUN}/server.log    单独重跑：tools/browser_acceptance.sh" >&2
+  echo "  服务日志：${server_log}    单独重跑：tools/browser_acceptance.sh" >&2
   exit 1
 }
 step "上架记录与照片下载验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/listing-acceptance.mjs || fail "上架记录与照片下载验收"
 step "商品入口与上架排序验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/listing-navigation-acceptance.mjs || fail "商品入口与上架排序验收"
-printf '\n✓ 上架记录、商品入口、排序与照片下载验收通过（截图：%s）\n' "$OBI_PREVIEW_SCREENSHOTS"
+stop_server
+step "OAuth 登录、审批、撤销与网页副本更正验收"
+start_server oauth --oauth-fixture
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/oauth-acceptance.mjs || fail "OAuth 登录、审批、撤销与网页副本更正验收"
+printf '\n✓ 上架记录、照片下载、OAuth 与网页副本更正验收通过（截图：%s）\n' "$OBI_PREVIEW_SCREENSHOTS"
 rm -rf "${RUN}/instance"  # 通过后清掉复制的实例，失败时保留现场

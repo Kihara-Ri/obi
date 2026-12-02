@@ -1,4 +1,4 @@
-"""MCP 提示模板（D-051）：把 docs/接口场景指南.md 的三个场景写成 Agent 可直接执行的步骤。
+"""MCP 提示模板（D-051）：声明常见场景的目标、交付与业务边界，由 Agent 选择工具。
 
 模板只按令牌权限列出；内容改动时同步场景指南与站点 site/src/lib/api-mcp.ts。
 """
@@ -6,23 +6,20 @@ from domain import ValidationError
 
 PROMPTS = [
     {'name': 'xianyu_listing', 'title': '闲鱼上架到入账', 'scopes': {'listing:read', 'trading:write'},
-     'description': '从库存里找到一张唱片，取资料写文案发布到闲鱼，再把上架、付款、收货与到账同步回 Obi。',
+     'description': '为指定副本准备闲鱼上架资料，并按本次任务范围同步已经核实的上架或交易事实。',
      'arguments': [{'name': 'record', 'description': '要卖的唱片：编号、条码或艺人与专辑名', 'required': True}],
-     'text': '''帮我把这张唱片上架到闲鱼：{record}
+     'text': '''帮我处理这张唱片的闲鱼上架：{record}
 
-按顺序做，每一步用 Obi 的 MCP 工具：
-1. find_listing_copies 找到它（有编号或条码时用 by=catalogNumber / barcode）。有多个副本时列出来让我选，不要自己挑。
-2. get_listing_package 取资料，记下 revision；需要原图时用返回的 download.url 下载 ZIP（10 分钟内有效，过期重新调用）。
-3. 根据资料写闲鱼文案并给出建议售价。品相只按照片和资料里确认过的实物信息写，不要编造。发布前把文案、价格、运费方式给我确认。
-4. 我确认并发布后，回读商品页确认在线，再用 record_listing_receipt 登记（verifiedAt 用回读时间）。
-5. 之后买家付款时用 record_paid_order，收货、到账核实后用 record_settlement。只登记核实过的事实；遇到冲突停下来告诉我，不要改数据重试。'''},
+按我本次指定的范围处理。准备资料时，先确认具体副本，有多个无法区分的副本就请我选择。交付标题、描述、建议顺序的实拍图、售价和运费建议。品相只写已核实的重点，待确认的单独提出。发布前把文案、价格和运费方式给我确认。只做准备时，交付到此为止。
+
+等我确认并发布、且商品页核实在线后，才可在受托范围内登记上架。付款、收货与到账只登记已核实的事实。记录有冲突时告诉我需要核对什么。最后说明已完成的环节、交付物及账本实际变化。'''},
     {'name': 'check_before_buying', 'title': '买前查重复', 'scopes': {'collection:read'},
      'description': '买之前查我是否已经有这张，或以前买过。',
      'arguments': [{'name': 'record', 'description': '唱片编号、条码或艺人与专辑名；可以是多张', 'required': True}],
      'text': '''我在考虑买：{record}
 
-用 find_purchases 逐张查（有编号或条码时优先用 by=catalogNumber / barcode，按名称查到的再用编号、介质核对版本）。
-每张告诉我：已有（held / in_transit，几张）、买过但已卖出或移除，还是没有记录；名称匹配但版本不确定的要单独标出。'''},
+请核对是否已经持有或曾经买过。有唱片编号或条码时优先按它们核对，同时区分介质。
+逐张告诉我持有或在途的份数、是否曾买过后卖出或移除，以及哪些没有查到买入记录。同名但版本不确定的单独标出。'''},
     {'name': 'purchase_scouting', 'title': '采购时挑出值得买的', 'scopes': {'insight:read'},
      'description': '在唱片网站上挑货：用我的买卖历史估算落地成本和预计利润，排出短名单。',
      'arguments': [{'name': 'source', 'description': '要浏览的网站、店铺或页面链接', 'required': True},
@@ -30,12 +27,9 @@ PROMPTS = [
      'text': '''帮我在这里挑值得买的唱片：{source}
 预算或数量：{budget}
 
-1. 先调 get_purchase_profile，了解我的成本模型、周转和近期赚钱的艺人与厂牌。
-2. 浏览页面，抓下候选的标价、币种、唱片编号或条码、介质（CD / LP）、艺人和专辑名，ref 用网站的商品号。
-3. 每批最多 50 条交给 evaluate_candidates。已有在库的通常跳过，除非利润明显高。
-4. 预计利润为 null 或样本很少时，用网站外的成交行情补足判断，并说明依据。
-5. 按预计利润、利润率、周转和样本数排序，给我短名单：每条附链接、标价、落地成本、预计利润和一句理由。
-不要下单或加购物车，由我自己决定。'''},
+请按预算给我一份短名单。结合商品标价和版次、当前持有、历史成本、利润与周转判断，通常跳过已有在库的候选。需要批量评估时可用 evaluate_candidates；缺少可靠成交样本时，可用外部已成交行情补充并注明依据。
+
+每条给商品链接、标价、估算落地成本、预计利润和入选理由。数据不足的估算明确标出，交付到短名单为止，由我决定是否购买。'''},
 ]
 BY_NAME = {p['name']: p for p in PROMPTS}
 

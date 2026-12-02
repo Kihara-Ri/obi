@@ -33,20 +33,20 @@ const tools = toolGroups.reduce((n, g) => n + g.tools.length, 0);
       <ApiToc />
       <div class="content">
         <section id="side-a" class="side" aria-labelledby="side-a-t">
-          <header class="sh"><span class="disc" aria-hidden="true">A</span><div><h2 id="side-a-t">Agent · MCP</h2><p>Claude Code、Cursor 等客户端填上地址和令牌，只看得到令牌权限内的工具。</p></div></header>
+          <header class="sh"><span class="disc" aria-hidden="true">A</span><div><h2 id="side-a-t">Agent · MCP</h2><p>支持 OAuth 的客户端发出申请后，在 Obi 网页审批并管理权限。</p></div></header>
 
           <section id="mcp-connect" class="block" aria-labelledby="mcp-connect-t">
             <h3 id="mcp-connect-t">接入与权限</h3>
             <ol class="steps">
               <li>
-                <p><b>签发令牌</b>　在「设置 → 高级 → MCP 服务」为每个调用方签发，也可在服务器上：</p>
-                <pre><code>{issue}</code></pre>
+                <p><b>连接</b>　在客户端添加 <code>https://your.domain/mcp</code>，按需申请权限。回到 Obi 审批，可仅本次或允许至撤销。</p>
                 <ul class="scopes">
                   {scopes.map((s) => <li><code>{s.name}</code><span>{s.can}</span>{s.needs && <small>需开启{s.needs}</small>}</li>)}
                 </ul>
               </li>
               <li>
-                <p><b>连接</b>　地址 <code>https://your.domain/mcp</code>，请求头 <code>Authorization: Bearer obi_client_…</code></p>
+                <p><b>高级兼容</b>　在「设置 → 高级 → MCP 服务 → 高级 · 手工令牌」签发，也可用命令行。</p>
+                <pre><code>{issue}</code></pre>
                 <div class="clients">
                   {clients.map((c, i) => (
                     <details name="mcp-client" open={i === 0}>
@@ -68,7 +68,7 @@ const tools = toolGroups.reduce((n, g) => n + g.tools.length, 0);
 
           <section id="mcp-prompts" class="block" aria-labelledby="mcp-prompts-t">
             <h3 id="mcp-prompts-t">场景模板<span class="count" aria-hidden="true">{prompts.length}</span></h3>
-            <p class="sub">在客户端里选一个、填参数，Agent 就拿到整套步骤；发布、下单前都会先问你。</p>
+            <p class="sub">可直接交代任务，也可以选模板。Agent 按目标和交付要求选择工具。</p>
             <ul class="prompts">
               {prompts.map((p) => <li><code>{p.name}</code><b>{p.title}</b><span>{p.args}</span><small>{p.scopes}</small></li>)}
             </ul>

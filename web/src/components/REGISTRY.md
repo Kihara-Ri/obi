@@ -17,6 +17,7 @@
 | `Switch` | 开关 | `on` `onToggle` `label?` `disabled?` | role=switch + aria-checked；命中区向外扩 | 旋钮位置 |
 | `NavRow` | 导航列表行：图标 + 标题 + 右侧数值/控件 + 箭头，一行一件事，没有副标题 | `icon` `title` `value?` `trailing?` `href?`｜`onClick?` | 链接 / 按钮 / 静态三种形态 | 右侧数值与箭头 |
 | `Collapse` | 内容区平滑展开 / 收起（高度 + 淡入），收起时内容 inert 但保持挂载 | `open` `children` `id?` | 触发按钮自行设 aria-expanded / aria-controls | 展开动画 |
+| `UnverifiedTag` | 「未核对」虚线小标记：副本还没绑定发行版（`releasePending`）。用在列表行信息尾、卡片标签、详情「发行资料」行 | `r` | 不可交互；标记关闭时 `aria-hidden` | 虚线框 + 文字（不靠颜色）；状态变化时宽度 0fr↔1fr 过渡收起 |
 | `LikeHeart` | 专辑「我喜欢」爱心：空心 / 实心，点一下立即保存，只有图标 | `id` | 空心 vs 实心形状 + `aria-pressed` | 色变 + 轻微按压缩放 |
 | `CopyButton` | 一键复制：专辑详情的专辑名、唱片编号、条码旁的图标按钮，复制后图标变对勾并弹提示 | `text` `label` | 复制图标 → 对勾，`aria-label` | 图标变色 |
 | `ShipmentStack` | 包裹内专辑：默认收起为叠放封面（≤5 张 + `+N`），点击展开为列表 | `records` `children`（展开后的列表） | 叠放 vs 列表 + 箭头朝向，`aria-expanded` | 封面收成小缩略、箭头翻转 |
@@ -54,7 +55,8 @@
 | `ReleaseCandidateCard` `ReleaseSummary` `OriginTag` | 发行版卡片（摘要与角标在同目录 `ReleaseSummary.tsx`）：封面（右下角 `OriginTag` 标来源：此版本 / 同专辑 / iTunes / 上传，样式 `.cover-origin` 与查询页专辑列表共用；封面按 `core/version-cover` 的顺序找）+ 名称 + 来源（艺人下一行小字）→ 关键信息网格 → 可展开的曲目与版本资料（按需取详情，不重复摘要字段）→ 调用方的操作区（render prop）。「查询」页（复制 / 入库）与专辑表单（选用此版本、已确认摘要）共用；头部封面点开放大用 `useArtExpand`（编辑页候选封面行同用）| 候选 `c` `children({info, load, busy})`；`fallbackArt?`；`ReleaseSummary` 另可 `title` `artist` `info` `source?` `url?` `origin?` |
 | `LookupProgress` | 查询进度卡：转圈 + 「正在查询 N 个资料库」+ 进度条（后端一次返回，按时间渐近填到九成，不假装完成）+ 「查找：」后列出正在查的资料库官方图标（`sourceIcons.ts` 内联 48px，白底圆形，悬停 / 读屏给全名），右侧「取消」丢弃本次请求。「查询」页与专辑表单的发行版检索共用 | `sources` `onCancel` |
 | `PurchaseForm` | 管理页「编辑买入信息」：金额 / 币种 / 日期 / 额外费用 / 渠道 | 复用 `MoneySection`、`ShopField`；管钱的编辑都放这里 |
-| `ListingForm` | 详情、左滑和批量上架共用，管理页用同一表单编辑平台和链接 | 复用 `Field`、`AlbumLine`、抽屉输入层与表单反馈 |
+| `RecordCorrectionForm` | 管理页「更正标题和版号」：只更正选中的副本 | 复用 `Drawer`、`FocusField`、`FormMessage`；以打开时的副本版本保存 |
+| `ListingForm` | 详情、左滑和批量上架共用，管理页用同一表单编辑平台和链接。平台是渠道标签（`.shop-chips .chip` + `ShopMark`，「＋」自定义）；标记上架不显示链接 | 复用 `Field`、`AlbumLine`、`ShopMark`、抽屉输入层与表单反馈 |
 | `PhotoDownload` | 专辑详情「实物照片」下载图标。手机把原图交给系统分享面板，桌面经普通照片接口下载 ZIP | `id` `count` `revision` `artist` `title`。手机预取照片，分享在点击时同步调用。加载中禁用，图标有 aria-label |
 | `Chevron` | 全站唯一箭头（down / right，open 旋转） | 同一 SVG、14px、同一过渡；禁止再用 › ▾ ▸ 字符或另画箭头；折叠用 `Collapse` |
 | `ui/Drawer` | 抽屉 / 手机底部 sheet：遮罩、焦点圈、Esc、下拉收起、脏表单确认 | 存量文件（见 `.ai-kit/legacy.txt`），动到时拆分 |
@@ -65,7 +67,7 @@
 | `NavIcon` | 手机底栏的统一线条图标（展示 / 库存 / 在途 / 售出中 / 更多），24 栅格、currentColor | `name` | 未知名称回退为「更多」点点 | — |
 | `EngineMount` | 挂载已安装 Album Engine 插件里的视图（3D 查看器、校准、编辑器） | `kind` `props` `onUnavailable?` | 未安装时不渲染；失败显示 role=alert 提示 | — |
 | `AlbumEngineSettings` | 设置「高级」里安装 / 卸载 Album Engine 插件 | 无（读 `useApp().albumEngine`） | 状态 role=status；错误 role=alert | 状态文字 |
-| `McpSettings` | 设置「高级」里的「MCP 服务」（D-052）：MCP 地址（可复制）、调用方列表（名称 / 权限 / 签发日期，换令牌、两步撤销）、新增调用方（名称 + 四项权限 `Switch`），令牌签发后只显示一次并附 Claude Code 连接命令；本机站点不显示 | 无（读 `/api/clients`） | 状态行 role=status；错误 role=alert；撤销第二下才执行 | 撤销按钮文字变「确认撤销」；令牌框描边加深 |
+| `McpSettings` | 设置「高级」里的「MCP 服务」（D-052、D-058）：连接地址、审批授权列表及撤销。手工签发、轮换和撤销留在高级兼容入口 | 无（读 `/api/clients`、`/api/oauth/grants`） | 状态行 role=status；错误 role=alert；撤销第二下才执行 | 撤销按钮文字变「确认撤销」；令牌框描边加深 |
 | `AppUpdateSection` | 设置「高级」里的「应用更新」（只在安卓壳里显示）：当前版本、自动更新进度、「检查更新」、Android 12+ 的「允许自动安装」 | 无（读 `window.ObiAndroid` 桥） | 状态行 role=status；检查中按钮 disabled + aria-busy | 状态文字 |
 | `ImmersiveDiag` | 收藏展示沉浸模式的界面内诊断（只在安卓壳里、某一步没成功时出现）：逐步 ✓/✗ 列出安装包是否支持、调用是否成功、原生是否收到、系统栏是否真的隐藏，并附安装包 / 网页版本与机型；判断逻辑在 `core/android-immersive.ts` | `probe`（`useImmersive` 返回） | role=alert；「知道了」关闭本次 | ✓/✗ 符号 + 失败行加粗 |
 | `FeedbackSection` | 设置「高级」里的「反馈问题」：打开 GitHub 新建 issue，正文预填版本、运行方式与 UA，不附带业务数据 | 无（读 `useApp().state.service.version`） | 两个外链 `target=_blank`，文字带 ↗ | 文字 |
@@ -91,7 +93,7 @@
 - `ListingCopy`：文案卡片，空态（就地生成 / 手动编写）、阅读（长文限高渐隐，就地展开，sticky 收起条）、编辑（输入框就地编辑，带 `data-native-input` 不走聚焦输入层；完成/保存在表单底栏）；复用 AutoTextarea。
 - `ListingPhotos`：本副本自适应缩略图（加载骨架/失败态）、右下角图标复制单张；复用 PhotoDownload 保存全部，不混入资料库封面。
 - `ListingOptions`（forms）：默认折叠的风格、本次补充与生成选项；复用 ListingPreferences。
-- `ArtistProfile`：艺人抽屉主体（纯展示）。手机单列；桌面抽屉加宽成两栏，左边侧栏，右边作品目录。负责算出关联、建议和未关联副本。
+- `ArtistProfile`：艺人抽屉主体（纯展示）。手机单列；桌面抽屉加宽成两栏，左边侧栏，右边作品目录。用 `core/work-ownership.ts` 算出每部作品的收藏状态和未关联副本，管理「选作品」模式。
 - `ArtistHero`（`ArtistHero/`）：艺人页头部。头像用收藏封面拼成（4 张以上拼 2×2）；下面是名字和一行摘要、收藏数字（持有 / 售出中 / 曾收藏，为 0 时变灰）、音乐类型标签；别名点「别名 N」展开。右上「⋯」展开 `source` 插槽；同目录的 `ArtistSource` 是来源与资料管理面板。
-- `ArtistCatalog`（`ArtistCatalog/`）：作品目录。有「只看已收藏」开关、胶囊分类、读取进度；手机是列表行，桌面是封面网格，点开的作品占满一行。同目录：`ArtistWorkItem`（收藏状态角标，未收藏的变淡，点开显示副本关联）、`WorkCover`（按需加载封面的闸门）。
+- `ArtistCatalog`（`ArtistCatalog/`）：作品目录。「全部 / 已收藏 N / 待确认 N」筛选（复用 Seg）、胶囊分类、读取与发行版核对进度、「选作品」提示条；手机是列表行，桌面是封面网格，点开的作品占满一行。同目录：`ArtistWorkItem`（一行作品，选作品模式下点行即关联）、`WorkBadge`（已收藏 / 曾收藏 / 待确认标记，形状 + 图标 + 文字区分）、`WorkDetail`（点开后的待确认确认框、我的副本及对应方式、关联其他副本）、`WorkCover`（按需加载封面的闸门）、`CopyList`（副本列表，增删时行高平滑展开 / 收起，艺人页各副本列表共用）。艺人抽屉的发行版核对循环在 `hooks/useReleaseCheck.ts`；区块收起时保留原内容用 `hooks/useLatched.ts`。
 - `ArtistResolution`：艺人候选确认，包括查找中、候选列表、同名提示、搜索名称；确认区送进抽屉底栏。另有未找到和无法连接两种状态。

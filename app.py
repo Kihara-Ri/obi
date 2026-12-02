@@ -37,6 +37,7 @@ from server.collection_api import load_collection_read_secret
 from server.listing_agent import load_agent_secret
 from server.trading_agent import load_trading_agent_secret
 from server.agent_clients import ClientRegistry
+from server.oauth_store import OAuthStore
 
 ROOT = Path(__file__).resolve().parent
 
@@ -53,12 +54,13 @@ def build(data_dir, public_origin=None):
     covers = CoverService(data / 'cover-cache.sqlite3', mb=mb)
     releases = ReleaseCatalog(mb=mb, discogs=DiscogsCatalog(), deezer=DeezerCatalog(), itunes=ItunesCatalog(), ndl=NdlCatalog())
     plugins = PluginManager(store, None, mb)   # 宿主不提供视觉模型：数字实体的生成在 Album Engine 项目中
+    auth = Auth(data / 'auth.sqlite3')
     return Services(store=store, shops=ShopBrandService(store), plugins=plugins, catalog_art=ArtClient(),
                     listing_agent_secret=listing_agent_secret,
                     trading_agent_secret=trading_agent_secret,
                     collection_read_secret=collection_read_secret,
                     agent_clients=ClientRegistry(data),
-                    auth=Auth(data / 'auth.sqlite3'),
+                    auth=auth, oauth=OAuthStore(auth),
                     covers=covers, releases=releases, twins=plugins.facade,
                     artists=ArtistService(store, mb, covers, write_lock=WRITE_LOCK),
                     rates=rates,

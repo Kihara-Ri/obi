@@ -90,7 +90,7 @@ class ClientApiTests(unittest.TestCase):
         _, data, _ = self.http('/api/clients/revoke', {'name': '采购 Agent'})
         self.assertEqual(data['clients'], [])
         self.assertEqual(self.http('/api/clients/revoke', {'name': '采购 Agent'})[0], 400)
-        self.assertEqual(self.http('/mcp', PING, rotated['token'])[0], 404)
+        self.assertEqual(self.http('/mcp', PING, rotated['token'])[0], 401)  # OAuth discovery remains available.
 
     def test_web_issue_and_cli_revoke_share_the_write_lock(self):
         self.login()

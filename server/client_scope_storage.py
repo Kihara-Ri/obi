@@ -1,7 +1,7 @@
 """Keep pre-catalogue grants usable when an administrator rolls back the server."""
 
 BASE_SCOPES = ('listing:read', 'trading:write', 'collection:read', 'insight:read')
-SCOPES = (*BASE_SCOPES, 'collection:list')
+SCOPES = (*BASE_SCOPES, 'collection:list', 'inventory:read')
 
 
 def decode_clients(data):

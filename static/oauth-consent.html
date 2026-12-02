@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/assets/index.css">
+  <link rel="stylesheet" href="/login.css">
+  <link rel="stylesheet" href="/oauth-consent.css">
+  <link rel="icon" href="/favicon.svg">
+  <title>连接授权 · Obi</title>
+</head>
+<body>
+  <main class="login-page">
+    <section class="login-card consent-card" aria-labelledby="consent-title">
+      <h1 id="consent-title">连接 Obi</h1>
+      <p id="consent-status" role="status">正在读取授权申请…</p>
+      <div id="consent-request" hidden>
+        <dl>
+          <dt>登记的回调地址</dt><dd><bdi id="consent-redirect"></bdi></dd>
+          <dt>Obi 注册编号</dt><dd><bdi id="consent-id"></bdi></dd>
+          <dt>客户端名称（自报）</dt><dd><bdi id="consent-name"></bdi></dd>
+          <dt>用途（自报）</dt><dd><bdi id="consent-purpose"></bdi></dd>
+        </dl>
+        <h2>申请的权限</h2>
+        <ul id="consent-scopes"></ul>
+        <form id="consent-form">
+          <fieldset>
+            <legend>授权期限</legend>
+            <label><input type="radio" name="duration" value="once" checked> 仅本次（<span id="consent-minutes"></span> 分钟，无法续期）</label>
+            <label><input type="radio" name="duration" value="remember" id="consent-remember"> 允许至撤销（客户端可续期）</label>
+          </fieldset>
+          <p role="alert" id="consent-error"></p>
+          <div class="inline-actions">
+            <button type="button" id="consent-deny">拒绝</button>
+            <button type="submit" class="primary">允许</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/oauth-consent.js"></script>
+</body>
+</html>

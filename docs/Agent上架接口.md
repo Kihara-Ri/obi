@@ -4,6 +4,14 @@
 
 查询持有、在途或已售的购买记录使用独立的[已购唱片查询接口](已购唱片查询接口.md)。从找副本到入账的完整调用顺序见[接口场景指南](接口场景指南.md)。
 
+## 列出国内实物库存
+
+`GET /api/inventory/domestic`（MCP 工具 `list_domestic_inventory`）独立需要 `inventory:read`，无需启用二手交易。只读 `status=domestic`，同一作品的每个实物副本独立一行，无需关键词。
+
+默认 `offset=0`，每页 50 件，按艺人、标题（均忽略大小写）及实物 ID 升序。响应含 `totalCopies`、`unlistedCopies`、`copies` 与 `nextOffset`，末页的 `nextOffset` 为 `null`。每页统计取自同一次读取。盘点期间有账本编辑时，重新从第一页读取可避免跨页错位。
+
+每件含 `id`、`title`、`artist`、`catalogNumber`、`format`、`status`、`listed`、`photoCount` 与 `photoRevision`。`listed` 是 Obi 账本标记，平台在线情况另行核实。`photoCount` 是账本记录的原图数，需用 `listing:read` 下载资料包确认文件。接口只返回上述字段。
+
 ## 启用资料包
 
 给调用方签发一枚带 `listing:read` 权限的令牌（见[对外令牌](对外令牌.md)），立即生效，不用重启。同一个 Agent 还要回报上架和订单时，一并挂上 `trading:write`：

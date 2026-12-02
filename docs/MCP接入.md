@@ -1,12 +1,23 @@
 # MCP 接入：让 Agent 直接调用 Obi
 
-> 状态：生效中（2026-11-24 实现）。决策见 D-051。实现：`server/mcp_server.py`（协议入口）、`server/mcp_protocol.py`（版本与请求校验）、`server/mcp_tools.py`（工具表）、`server/mcp_prompts.py`（场景模板）、`server/mcp_files.py`（限时下载链接）。测试：`tests/test_mcp.py`。介绍站「接口」页的工具与模板数据在 `site/src/lib/api-mcp.ts`，工具或参数变化时同步。
+> 决策见 D-051、D-058、D-059。OAuth 入口在 `server/oauth_api.py`，工具表在 `server/mcp_tools.py`。
 
-服务器版在 `POST /mcp` 提供 [MCP](https://modelcontextprotocol.io)（Model Context Protocol）入口。Claude Code、Claude Desktop、Cursor 等支持 MCP 的客户端填上地址和令牌，就能看到 Obi 的工具和场景模板，不用给 Agent 贴接口文档。HTTP 接口照旧保留，给脚本和 n8n 一类自动化用；两边是同一套处理逻辑。
+服务器版在 `POST /mcp` 提供 Streamable HTTP MCP。支持 OAuth 的客户端发起申请后，由 Obi 所有者在网页审批。脚本可用手工令牌直接调用 HTTP，两边复用同一套业务处理。
 
 ## 连接
 
-在 Obi 服务器版登录后，打开「设置 → 高级 → MCP 服务」，复制地址并为调用方选择权限。签发或轮换时保存令牌，页面只展示一次。也可用[服务器命令行](对外令牌.md)签发。
+1. 从「设置 → 高级 → MCP 服务」复制地址 `https://your.domain/mcp`，在客户端添加远程 HTTP 连接。
+2. 由客户端申请要调用的权限，例如国内盘点只需 `inventory:read`。只请求连接的客户端先取得 `mcp:connect`，随后可根据工具的 `insufficient_scope` 提示提出新增权限。
+3. 在客户端打开的 Obi 页面登录，核对注册编号、登记回调地址和每项权限的影响。客户端名称和用途为自报。可拒绝、仅本次（15 分钟且无法续期）或允许至撤销（客户端须支持保存及轮换续期凭据）。
+4. 使用同一客户端连接及其已有授权开启新对话，可继续使用有效权限。重新注册、新增权限或失去客户端凭据时重新审批。在 Obi 设置中可随时撤销授权。
+
+OAuth 使用授权码、S256 PKCE、`resource=https://your.domain/mcp` 与回调 `iss`。当前提供标准动态注册（DCR），支持公用客户端或客户端密钥认证，注册的 HTTPS 回调须匹配，原生客户端支持 HTTP 回环回调。仅支持客户端元数据文档（CIMD）的客户端需使用兼容方式。连接复用取决于客户端是否保存注册与续期凭据。Codex CLI 已在本机样本环境验证钥匙串存储、跨对话复用与续期。Dot 的连接复用仍待验证。
+
+支持 `--scopes` 和动态注册选项的 Codex CLI 可用 `codex mcp login obi --scopes inventory:read --oauth-client-registration dcr` 显式申请国内库存权限。
+
+### 高级兼容 · 手工令牌
+
+在「设置 → 高级 → MCP 服务 → 高级 · 手工令牌」选择所需权限，签发时保存令牌。也可用[服务器命令行](对外令牌.md)签发。OAuth 令牌供 `/mcp` 使用，直接调用 REST 接口用手工令牌。
 
 ```sh
 docker compose exec app python3 -m server.client_admin add 采购Agent --scope insight:read
@@ -45,13 +56,17 @@ codex mcp add obi --url https://your.domain/mcp --bearer-token-env-var OBI_MCP_T
 
 ## 工具
 
-工具按令牌的权限列出：只有 `insight:read` 的令牌只看得到采购评估的两个工具。每个工具对应一个 HTTP 接口，参数、校验、返回内容与该接口一致。
+工具按令牌的权限列出。只有 `insight:read` 的令牌只看得到采购评估的两个工具。工具和对应 HTTP 路由复用业务逻辑，各自采用下面列出的授权和返回格式。
+
+Agent 可以根据用户直接提出的任务，自主选择和组合工具。单次工具调用会按它自己的权限和业务规则校验。向用户报告时，说明核对了什么、交付了什么、哪些事项待确认，以及实际写入的内容。发布、库存和交易操作以本次任务范围为准。
 
 | 工具 | 权限 | 对应接口 | 读写 |
 | --- | --- | --- | --- |
 | `get_purchase_profile` | `insight:read` | `GET /api/insight/profile` | 只读 |
 | `evaluate_candidates` | `insight:read` | `POST /api/insight/evaluate`（单条查询也用它） | 只读 |
 | `list_cd_albums` | `collection:list` | `GET /api/collection/cd-albums` | 只读 |
+| `list_domestic_inventory` | `inventory:read` | `GET /api/inventory/domestic` | 只读，逐件分页 |
+| `correct_record_metadata` | `record:correct`（OAuth） | `POST /api/records/correction`（仅网页登录） | 写单张副本的标题、版号 |
 | `find_purchases` | `collection:read` | `GET /api/collection/purchases` | 只读 |
 | `find_listing_copies` | `listing:read` | `GET /api/listing/agent/package?q=…` | 只读 |
 | `get_listing_package` | `listing:read` | `GET /api/listing/agent/package?id=…`（见下） | 只读 |
@@ -60,12 +75,21 @@ codex mcp add obi --url https://your.domain/mcp --bearer-token-env-var OBI_MCP_T
 | `record_settlement` | `trading:write` | `POST /api/trading/agent/settlements` | 写，可重试 |
 
 - 每个工具带 JSON Schema 参数说明和 `readOnlyHint` / `idempotentHint` 标记，客户端可据此决定哪些调用先问你。
-- 成功时结果同时放在 `structuredContent`（JSON 对象）和文本里。参数无效、模块关闭、权限不足或冲突时返回 `isError: true` 和中文原因；冲突以「冲突：」开头，Agent 应停下交给你核对，不要改数据重试。
-- **`get_listing_package`** 返回资料包清单（发行与实物资料、照片顺序、`revision`）和 `download.url`。签名链接 10 分钟内可直接下载 ZIP。链接绑定清单的副本版本、照片版本和顺序。链接返回 409 时重新获取资料包并核对新版清单。链接过期或服务器重启后也需重新获取。
+- 成功结果同时放在 `structuredContent` 和文本里。参数无效、模块关闭或冲突返回 `isError: true`。兼容令牌缺少权限也沿用此响应。OAuth 权限不足走 HTTP 403 的 scope 提示。
+- **`get_listing_package`** 返回资料包清单和 `download.url`。签名链接最长有效 10 分钟，并绑定副本版本、照片版本及顺序。由 OAuth 获取的链接随该授权撤销或到期失效。收到 409 时获取新版清单并核对。
+
+### 更正副本标题和版号
+
+网页从「专辑详情 → 管理 → 更正标题和版号」进入。MCP 调用 `correct_record_metadata`。两者共用保存逻辑，针对已存在的一件副本。重新匹配发行版请走「编辑专辑」中的版本查询。
+
+- 传入副本 `id`、当前整数 `revision`，以及至少一项 `title`（非空，最多 500 字符）、`catalogNumber`（最多 5000 字符）。保留省略的字段，空编号清除当前编号。持有 `listing:read` 的客户端可用 `get_listing_package`（`photos: false`）读取库存副本的当前 `revision`。所有者可从 `/api/state` 读取任意副本版本。
+- 成功返回 `id`、`revision`、`changed` 与实际更正的字段。原值相同则返回 `changed: false`，版本号保持原样。版本冲突时重新读取、核对副本再提交。已有发行版关联、照片、库存、上架和交易资料保留。
+- 客户端为这项操作单独申请 `record:correct`。该权限只开放更正，读取资料或登记交易分别授权。已有库存、交易权限或手工令牌无法调用此工具。
+- 支持动态注册的 Codex CLI 可运行 `codex mcp login obi --scopes record:correct --oauth-client-registration dcr`。同一连接还需要已有工具时，在请求中同时列出那些权限。在 Obi 网页选择「允许至撤销」后，保存凭据的客户端可跨对话调用和续期，后续更正无需 Obi 动态码。撤销位置为「设置 → 高级 → MCP 服务」。
 
 ## 场景模板（prompts）
 
-[接口场景指南](接口场景指南.md)的三个场景做成了 MCP 提示模板。客户端里选一个模板、填参数，Agent 就拿到完整步骤：先调哪个工具、怎么判断、哪一步必须你确认。模板也按权限列出。
+[接口场景指南](接口场景指南.md)的三个场景也提供可选模板，描述任务目标、业务边界和交付要求。Agent 根据已有信息和本次要求选择工具。客户端也可以直接接收自然语言描述的任务。模板按权限列出。
 
 | 模板 | 需要的权限 | 参数 |
 | --- | --- | --- |
@@ -80,8 +104,8 @@ codex mcp add obi --url https://your.domain/mcp --bearer-token-env-var OBI_MCP_T
 - 传输采用无状态 Streamable HTTP，响应为 `application/json`，`GET /mcp` 返回 405。`2026-07-28` 客户端可调用 server/discover，也可直接调用工具和模板。请求带协议版本、方法和适用的名称请求头以及匹配的请求元数据，成功结果带 `resultType: complete`。见 [现代 Streamable HTTP 规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)。
 - 旧版客户端继续通过 initialize 协商 `2025-11-25`、`2025-06-18` 或 `2025-03-26`。旧版握手提出其他版本时回 `2025-06-18`。请求头指定不支持的版本时返回 HTTP 400 与 `-32022`，附支持版本列表。
 - 两种协议均提供 ping、tools/list、tools/call、prompts/list、prompts/get。未知方法返回 JSON-RPC `-32601`，新版同时返回 HTTP 404。通知返回 202，未知工具或模板及结构无效的参数返回 `-32602`。
-- 鉴权在 HTTP 层：没有任何调用方令牌时 404，令牌缺失或无效 401（带 `WWW-Authenticate: Bearer`）。Host 与 Origin 校验同其他接口，浏览器跨站请求返回 403。旧的单文件令牌也能连，只看到它对应的那一组工具。
+- 已启用 OAuth 时，缺少有效凭据返回 HTTP 401，`WWW-Authenticate` 提供 `resource_metadata`。已授权但调用更高权限工具时返回 HTTP 403 和最小所需 scope。旧令牌沿用原有鉴权。见 [MCP OAuth 授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)。
 
 ## 验证
 
-`python3 -m unittest tests.test_mcp tests.test_client_api` 用固定样本验证新旧协议、权限、工具结果与 HTTP 接口一致性、资料包版本、交易写入重试和令牌管理。测试通过真实 HTTP 请求连接隔离实例。
+`python3 tools/run_tests.py test_mcp test_client_api test_mcp_oauth` 用固定样本和回环 HTTP 验证授权、续期、撤销、权限隔离、兼容令牌与库存分页。

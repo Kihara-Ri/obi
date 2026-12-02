@@ -42,6 +42,21 @@ test('迟到的元数据响应不能覆盖已经更新的记录或审计', () =>
   assert.deepEqual(next.state.audit.map(a => a.id), [2, 3]);
 });
 
+test('副本更正只合并明确返回的字段和版本号，保留其余发行资料', () => {
+  const record = {id: 'a', revision: 3, title: '旧名', artist: '艺人', status: 'domestic', listed: true,
+    photoCount: 2, cost: null, releaseInfo: {catalogNumber: 'ABC', barcode: '123', tracklist: ['一']}};
+  const sibling = {id: 'b', revision: 3, title: record.title};
+  const base = {etag: '"old"', state: {records: [record, sibling], audit: []}};
+  const input = {id: 'a', revision: 4, changed: true, title: '新名', catalogNumber: '', audit: [{id: 1}]};
+  const next = applyMetadataSave(base, input);
+  assert.deepEqual(next.state.records, [{...record, revision: 4, title: '新名',
+    releaseInfo: {...record.releaseInfo, catalogNumber: ''}}, sibling]);
+  assert.equal(next.state.records[1], sibling);
+  assert.deepEqual(next.state.audit, [{id: 1}]);
+  assert.equal(applyMetadataSave(next, {...input, revision: 3}).state.records[0], next.state.records[0]);
+  assert.equal(applyMetadataSave(next, {id: 'a', revision: 4, changed: false, audit: []}), next);
+});
+
 test('编辑载荷只提交元数据与照片，不回传买入信息或派生成本', () => {
   const base = {id: 'a', revision: 2, price: '2000', currency: 'JPY', date: '2026-09-01', fees: '20',
     location: 'shop', actual: '', cost: '94', rate: '4.7', status: 'transit', cover: '/api/cover/test.jpg'};

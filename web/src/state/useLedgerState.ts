@@ -3,7 +3,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {AppState} from '../types';
 import {fetchState, type StateSnapshot} from '../core/state-sync';
-import {applyMetadataSave, type RecordMetadataSave} from '../core/record-metadata';
+import {applyMetadataSave, type RecordCorrectionSave, type RecordMetadataSave} from '../core/record-metadata';
 import {prepareQuotes} from '../core/rates';
 
 export function useLedgerState() {
@@ -50,7 +50,7 @@ export function useLedgerState() {
     const timer = setTimeout(() => {void refresh().catch(() => {});}, retry * 1000 - Date.now() + 100);
     return () => clearTimeout(timer);
   }, [state?.rateService?.retryAt, refresh]);
-  const applyRecordMetadata = useCallback((saved: RecordMetadataSave) => {
+  const applyRecordMetadata = useCallback((saved: RecordMetadataSave | RecordCorrectionSave) => {
     if (!snapshot.current) throw new Error('账本尚未加载');
     const next = applyMetadataSave(snapshot.current, saved);
     snapshot.current = next;

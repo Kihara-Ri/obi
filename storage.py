@@ -830,6 +830,53 @@ class Store:
                 audit = [dict(r) for r in db.execute('SELECT * FROM audit ORDER BY id DESC LIMIT 100')][::-1]
             return {'ids': result, 'records': records, 'audit': audit}
         return {'ids':result}
+
+    def correct_record_metadata(self, data):
+        """Correct stored copy fields without normalizing or re-matching the release."""
+        fields = {'title': ('专辑名', 500), 'catalogNumber': ('唱片编号', 5000)}
+        if not isinstance(data, dict) or data.keys() - {'id', 'revision', *fields} or not (data.keys() & fields.keys()):
+            raise ValidationError('更正只接受副本编号、版本号、专辑名和唱片编号，至少填写一项更正')
+        rid, revision = data.get('id'), data.get('revision')
+        if not isinstance(rid, str) or not rid.strip() or type(revision) is not int or revision < 1:
+            raise ValidationError('更正需要有效的副本编号和版本号')
+        values = {}
+        for key, (label, limit) in fields.items():
+            if key not in data:
+                continue
+            value = data[key]
+            if not isinstance(value, str) or len(value) > limit:
+                raise ValidationError(f'{label}须为不超过 {limit} 字的文字')
+            values[key] = value.strip()
+        if values.get('title') == '':
+            raise ValidationError('请填写专辑名')
+
+        with closing(self.connect()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            record = self.get(db, 'records', rid)
+            if record['revision'] != revision:
+                raise ConflictError('副本已变更，请重新读取后再更正')
+            before = {}
+            if 'title' in values and values['title'] != record['title']:
+                before['title'] = record['title']
+                record['title'] = values['title']
+            if 'catalogNumber' in values:
+                info = record.get('releaseInfo')
+                if info is None:
+                    info = {}
+                if not isinstance(info, dict):
+                    raise ValidationError('副本的发行资料格式不正确，请先核对')
+                if values['catalogNumber'] != (info.get('catalogNumber') or ''):
+                    before['catalogNumber'] = info.get('catalogNumber')
+                    record['releaseInfo'] = {**info, 'catalogNumber': values['catalogNumber']}
+            if not before:
+                return {'id': rid, 'revision': revision, 'changed': False}, []
+            record['revision'] += 1
+            self.put(db, 'records', record)
+            after = {key: values[key] for key in before}
+            self.audit(db, '更正副本资料', {'id': rid, 'before': before, 'after': after})
+            event = db.execute('SELECT * FROM audit ORDER BY id DESC LIMIT 1').fetchone()
+            return {'id': rid, 'revision': record['revision'], 'changed': True, **after}, [dict(event)]
+
     def _xianyu_listing_copy(self, db, item_id):
         copies = [r for r in self.rows(db, 'records') if trade_sync.listing_item_id(r) == item_id]
         if not copies:

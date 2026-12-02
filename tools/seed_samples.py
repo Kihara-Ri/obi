@@ -384,14 +384,14 @@ def seed_packaging_review(data_dir):
     return ids
 
 
-def seed_listing_photos(data_dir):
+def seed_listing_photos(data_dir, *, copy_key='lift-fists'):
     """隔离售卖协议测试用：复用合成素材，不代表实拍、版次或品相证据。
 
     不创建实体任务，不改变普通样本；真实识别验收仍用 preview_samples 素材。
     """
     ids = seed(data_dir)
     store = open_store(data_dir)
-    rid = ids['lift-fists']
+    rid = ids[copy_key]
     with closing(store.connect()) as db, db:
         record = store.get(db, 'records', rid)
     if not record.get('photoCount'):

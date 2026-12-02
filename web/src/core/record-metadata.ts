@@ -12,9 +12,26 @@ export interface RecordMetadataSave {
   audit: AppState['audit'];
 }
 
-export function applyMetadataSave(base: StateSnapshot, saved: RecordMetadataSave): StateSnapshot {
-  const changed = new Map(saved.records.map(row => [row.id, row]));
+export interface RecordCorrectionSave {
+  id: string;
+  revision: number;
+  changed: boolean;
+  title?: string;
+  catalogNumber?: string;
+  audit: AppState['audit'];
+}
+
+export function applyMetadataSave(base: StateSnapshot, saved: RecordMetadataSave | RecordCorrectionSave): StateSnapshot {
+  if ('id' in saved && !saved.changed) return base;
+  const changed = new Map('records' in saved ? saved.records.map(row => [row.id, row]) : []);
   const records = base.state.records.map(record => {
+    if ('id' in saved) {
+      if (saved.id !== record.id || saved.revision < record.revision) return record;
+      return {...record, revision: saved.revision,
+        ...(saved.title !== undefined ? {title: saved.title} : {}),
+        ...(saved.catalogNumber !== undefined
+          ? {releaseInfo: {...record.releaseInfo, catalogNumber: saved.catalogNumber}} : {})};
+    }
     const patch = changed.get(record.id);
     if (!patch || patch.revision < record.revision) return record;
     // Undefined clears optional metadata removed by canonical cleaning. Money,

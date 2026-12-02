@@ -25,3 +25,4 @@ class Services:
     collection_read_secret: Optional[bytes] = None  # 只授予已购唱片查询
     agent_clients: Optional[Any] = None  # agent_clients.ClientRegistry —— 按调用方与权限授权，热加载（D-050）
     auth_setup: Optional[Any] = None  # auth_setup.AuthSetup —— 新公网实例首次绑定
+    oauth: Optional[Any] = None      # Owns MCP client registrations and authorization grants.

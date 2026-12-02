@@ -143,7 +143,6 @@ async function verifyMobile(context, filename, colorScheme) {
 async function verifyMobileBatchForm(context) {
   const page = await context.newPage();
   const titles = ['Shall We Dance? Shall We Talk!', 'Red'];
-  const links = ['https://example.com/listing/1010', 'https://example.com/listing/1011'];
   await page.goto(base + '/#domestic');
   await page.getByRole('button', {name: '选择', exact: true}).tap();
   for (const title of titles) {
@@ -153,17 +152,9 @@ async function verifyMobileBatchForm(context) {
   await page.getByRole('toolbar', {name: '批量操作'}).getByRole('button', {name: '标记上架', exact: true}).tap();
   await page.getByRole('heading', {name: '批量上架', exact: true}).waitFor();
   const form = page.locator('#listing-form');
-  const enter = async (field, label, value) => {
-    await field.tap();
-    const focus = page.getByRole('dialog', {name: label, exact: true});
-    await focus.getByRole('textbox').fill(value);
-    await focus.getByRole('button', {name: '完成', exact: true}).tap();
-  };
-  await enter(form.getByLabel('平台', {exact: true}), '平台', '示例二手平台');
-  for (const [index, title] of titles.entries()) {
-    const copy = form.locator('.form-section').filter({hasText: title});
-    await enter(copy.getByLabel('商品链接', {exact: true}), '商品链接', links[index]);
-  }
+  // 批量上架只点选共用平台，商品链接之后在编辑上架信息里按副本补。
+  assert.equal(await form.getByLabel('商品链接', {exact: true}).count(), 0);
+  await form.getByRole('group', {name: '平台', exact: true}).getByRole('button', {name: '示例二手平台', exact: true}).tap();
   await settle(page, ['#panel', '#listing-form']);
   await page.screenshot({caret: 'initial', path: join(output, 'listing-batch-mobile.png')});
   const [reply] = await Promise.all([
@@ -172,9 +163,9 @@ async function verifyMobileBatchForm(context) {
   ]);
   assert.equal(reply.status(), 200);
   const {records: current} = await (await fetch(base + '/api/state')).json();
-  for (const [index, title] of titles.entries()) {
+  for (const title of titles) {
     const record = current.find(r => r.title === title);
-    assert.deepEqual([record.listed, record.listingChannel, record.listingUrl], [true, '示例二手平台', links[index]]);
+    assert.deepEqual([record.listed, record.listingChannel, Boolean(record.listingUrl)], [true, '示例二手平台', false]);
   }
   await page.close();
 }

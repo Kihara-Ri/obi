@@ -1,23 +1,25 @@
 // 艺人资料面板（纯展示）：头部概况与收藏数字、候选确认、作品目录、未关联副本。
 // 只接收 props 与回调，不做请求；打开、状态与详情往返由 forms/ArtistDrawer 负责。
-// 手机单列；桌面左侧栏放头部，右侧放目录（封面网格）。
-import {useState} from 'react';
-import {strictTitle} from '../core/artists';
+// 收藏状态由 core/work-ownership 计算；「选作品」模式（为一张副本挑作品）是这里的界面状态。
+// 手机单列；桌面左侧栏放头部，右侧放目录（封面网格）。未关联副本列表用 Collapse 收放、CopyList 平滑增删。
+import {useRef, useState} from 'react';
 import type {
   ArtistCandidate, ArtistWork, CatalogCategory, CollectionRecord, IdentityInfo,
-  ProfileResponse, ResolveResult, SourceState, WorkLinkInfo,
+  CopyCheck, ProfileResponse, ReleaseCheckStatus, ResolveResult, SourceState, WorkLinkInfo,
 } from '../core/artists';
 import {statusName} from '../core/modules';
+import {workOwnership} from '../core/work-ownership';
 import type {ModuleFlags} from '../types';
 import {Chevron} from './ui/Chevron';
 import {ArtistHero} from './ArtistHero/ArtistHero';
 import {ArtistSource} from './ArtistHero/ArtistSource';
 import {ArtistCatalog} from './ArtistCatalog/ArtistCatalog';
-import type {SuggestionRow, WorkLinkRow} from './ArtistCatalog/ArtistWorkItem';
+import {CopyList} from './ArtistCatalog/CopyList';
+import {Collapse} from './ui/Collapse';
 import type {ArtworkGate} from './ArtistCatalog/WorkCover';
 import {ArtistResolution} from './ArtistResolution';
 
-export type {ArtworkGate, SuggestionRow, WorkLinkRow};
+export type {ArtworkGate};
 
 export interface ArtistProfileProps {
   artist: string;
@@ -34,6 +36,9 @@ export interface ArtistProfileProps {
   works: ArtistWork[];
   catalogComplete: boolean;
   progress: {loaded: number; total: number | null; refreshing: boolean} | null;
+  check: ReleaseCheckStatus;
+  onRetryCheck(): void;
+  copyChecks: Record<string, CopyCheck>;
   pageError: string | null;
   category: CatalogCategory;
   workLinks: Record<string, WorkLinkInfo>;
@@ -63,27 +68,15 @@ export function ArtistProfile(props: ArtistProfileProps) {
   } = props;
   const [unlinkedOpen, setUnlinkedOpen] = useState(props.unlinkedInitiallyOpen ?? false);
 
-  const linkedByWork = new Map<string, WorkLinkRow[]>();
-  for (const r of collection.records) {
-    const link = workLinks[r.id];
-    if (!link) continue;
-    linkedByWork.set(link.releaseGroupMbid, [...linkedByWork.get(link.releaseGroupMbid) ?? [], {record: r, link}]);
-  }
-  const unlinked = collection.records.filter(r => workLinks[r.id]?.state !== 'confirmed');
-
-  // 标题严格匹配且只命中一个作品 → 「可能已收藏」建议（不自动成为确定关联）
-  const titleWorkCount = new Map<string, number>();
-  for (const w of works) {
-    const k = strictTitle(w.title);
-    titleWorkCount.set(k, (titleWorkCount.get(k) ?? 0) + 1);
-  }
-  const suggestions = new Map<string, SuggestionRow>();
-  for (const w of works) {
-    const k = strictTitle(w.title);
-    if (titleWorkCount.get(k) !== 1) continue;
-    const rows = collection.records.filter(r => strictTitle(r.title) === k && workLinks[r.id]?.releaseGroupMbid !== w.mbid);
-    if (rows.length) suggestions.set(w.mbid, {work: w, records: rows});
-  }
+  const [picking, setPicking] = useState<CollectionRecord | null>(null);
+  const catalogRef = useRef<HTMLDivElement>(null);
+  const ownership = workOwnership(works, collection.records, workLinks, props.catalogComplete, props.copyChecks);
+  const unlinked = ownership.unlinked;
+  const link = (record: CollectionRecord, work: ArtistWork) => { setPicking(null); props.onLink(record, work); };
+  const pickFor = (record: CollectionRecord) => {
+    setPicking(record);
+    catalogRef.current?.scrollIntoView({block: 'start', behavior: 'smooth'});
+  };
   const ready = !!identities && !resolution;
   const openRecord = (id: string) => props.onOpenRecord(id, unlinkedOpen);
 
@@ -106,28 +99,31 @@ export function ArtistProfile(props: ArtistProfileProps) {
             <ArtistResolution artist={artist} resolution={resolution} footerTarget={props.footerTarget} busy={busy}
               onPickCandidate={props.onPickCandidate} onSearchName={props.onSearchName} onRetry={props.onRetryProfile}/>
           ) : null}
-          {ready ? (
-            <ArtistCatalog works={works} complete={props.catalogComplete} progress={props.progress} pageError={props.pageError}
-              category={props.category} expanded={props.expanded} linkedByWork={linkedByWork} suggestions={suggestions}
-              onCategory={props.onCategory} onRetryPage={props.onRetryPage}
-              item={{modules, unlinked, linking: props.linking, busy, gate: props.gate, onToggleWork: props.onToggleWork,
-                onToggleLinker: props.onToggleLinker, onOpenRecord: openRecord, onLink: props.onLink, onUnlink: props.onUnlink}}/>
-          ) : null}
+          {ready ? <div ref={catalogRef}>
+            <ArtistCatalog works={works} complete={props.catalogComplete} progress={props.progress}
+              check={props.check} onRetryCheck={props.onRetryCheck}
+              pageError={props.pageError} category={props.category} expanded={props.expanded} ownership={ownership}
+              onCategory={props.onCategory} onRetryPage={props.onRetryPage} onCancelPick={() => setPicking(null)}
+              item={{modules, unlinked, linking: props.linking, busy, gate: props.gate, picking, onToggleWork: props.onToggleWork,
+                onToggleLinker: props.onToggleLinker, onOpenRecord: openRecord, onLink: link, onUnlink: props.onUnlink,
+                onPickFor: pickFor}}/>
+          </div> : null}
           {ready && unlinked.length ? (
             <section className="profile-unlinked">
               <button type="button" className="quiet" aria-expanded={unlinkedOpen} onClick={() => setUnlinkedOpen(v => !v)}>
                 未关联的本地副本 · {unlinked.length} 张 <Chevron open={unlinkedOpen}/>
               </button>
-              {unlinkedOpen ? (
-                <ul className="copy-list">
-                  {unlinked.map(r => (
-                    <li key={r.id} className="copy-row">
-                      <span className="copy-info"><b>{r.title}</b><small>{statusName(r.status, modules)}</small></span>
+              <Collapse open={unlinkedOpen}>
+                <CopyList items={unlinked} keyOf={r => r.id} render={r => (
+                  <div className="copy-row">
+                    <span className="copy-info"><b>{r.title}</b><small>{statusName(r.status, modules)}</small></span>
+                    <span className="copy-actions">
                       <button type="button" onClick={() => openRecord(r.id)}>详情</button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+                      <button type="button" disabled={!props.catalogComplete} onClick={() => pickFor(r)}>选作品</button>
+                    </span>
+                  </div>
+                )}/>
+              </Collapse>
             </section>
           ) : null}
         </div>

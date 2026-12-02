@@ -136,6 +136,16 @@ class Auth:
         except CookieError:
             return ''
 
+    def oauth_owner(self, db, cookie=None):
+        """Bind grants to this enrollment and, during consent, its live session."""
+        if cookie is not None:
+            session = db.execute('SELECT 1 FROM sessions WHERE token=? AND expires>?',
+                                 (_token_hash(self.token(cookie)), time())).fetchone()
+            if not session:
+                return None
+        owner = db.execute('SELECT hash FROM owner WHERE EXISTS(SELECT 1 FROM owner_totp)').fetchone()
+        return owner[0] if owner else None
+
     def valid(self, cookie):
         token = self.token(cookie)
         if not token:

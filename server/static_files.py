@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / 'static'
-ALIASES = {'/': 'index.html', '/login': 'login.html', '/setup': 'setup.html'}
+ALIASES = {'/': 'index.html', '/login': 'login.html', '/setup': 'setup.html', '/oauth/consent': 'oauth-consent.html'}
 
 
 def auth_page(svc):
@@ -20,6 +20,7 @@ def auth_page(svc):
 PUBLIC = frozenset({
     '/login', '/login.js', '/login.css', '/theme.js', '/assets/index.css', '/favicon.svg',
     '/setup', '/assets/auth-setup.js',
+    '/oauth/consent', '/oauth-consent.js', '/oauth-consent.css',
     '/manifest.webmanifest', '/sw.js', '/offline.html', '/offline.css',
     '/icon-192.png', '/icon-512.png', '/icon-192-maskable.png', '/icon-512-maskable.png',
 })
