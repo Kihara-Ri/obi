@@ -34,7 +34,8 @@ export function ReleaseSummary({title, artist, info, source, url, art, origin, h
     {link(SOURCE_LABEL[ref.source as ReleaseSource] ?? ref.source, ref.url)}</span>) : null;
   const medium = reportedMedium(info);
   const facts: [string, string | undefined][] = [
-    ['唱片编号', dedupeCatalog(info.catalogNumber)], ['条码', info.barcode], ['厂牌', info.label],
+    ['唱片编号', dedupeCatalog(info.catalogNumber)],
+    [info.barcodeConfirmedByUser === '1' ? '条码（用户确认）' : '条码', info.barcode], ['厂牌', info.label],
     ['发行地区', regionName(info.country) || undeterminedRegion(info)], ['发行日', info.releaseDate],
     ['介质', !headless && medium ? MEDIUM_LABEL[medium] : undefined]];
   return <>

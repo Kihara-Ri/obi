@@ -197,6 +197,15 @@ class Store:
         # 同日副本沿用既有行顺序；备份也按此顺序写出，恢复后保持相对位置。
         order = ' ORDER BY rowid' if table == 'records' else ''
         return [json.loads(r['data']) for r in db.execute(f'SELECT data FROM {table}{order}')]
+    def confirmed_barcode_records(self, barcode, twin):
+        """Read only copies with an explicitly confirmed barcode that have not been trashed."""
+        with closing(self.connect()) as db:
+            rows = db.execute("""
+                SELECT data FROM records WHERE json_extract(data, '$.releaseInfo.barcode') IN (?,?)
+                AND json_extract(data, '$.releaseInfo.barcodeConfirmedByUser') = '1'
+                AND json_extract(data, '$.status') != 'trash' ORDER BY rowid DESC
+                """, (barcode, twin or None))
+            return [json.loads(row['data']) for row in rows]
     def purchased_copies(self):
         """Read the purchase catalog without returning amounts or loading other ledger data."""
         with closing(self.connect()) as db:

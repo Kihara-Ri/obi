@@ -17,6 +17,7 @@
 | `Switch` | 开关 | `on` `onToggle` `label?` `disabled?` | role=switch + aria-checked；命中区向外扩 | 旋钮位置 |
 | `NavRow` | 导航列表行：图标 + 标题 + 右侧数值/控件 + 箭头，一行一件事，没有副标题 | `icon` `title` `value?` `trailing?` `href?`｜`onClick?` | 链接 / 按钮 / 静态三种形态 | 右侧数值与箭头 |
 | `Collapse` | 内容区平滑展开 / 收起（高度 + 淡入），收起时内容 inert 但保持挂载 | `open` `children` `id?` | 触发按钮自行设 aria-expanded / aria-controls | 展开动画 |
+| `forms/record/ReleaseChoice` | 发行版候选的操作区。只有国会图书馆的品番候选可确认并保留输入的条码 | `candidate` `lookup` | 条码的明确确认与仅选发行版分开 | 随候选卡折叠 |
 | `UnverifiedTag` | 「未核对」虚线小标记：副本还没绑定发行版（`releasePending`）。用在列表行信息尾、卡片标签、详情「发行资料」行 | `r` | 不可交互；标记关闭时 `aria-hidden` | 虚线框 + 文字（不靠颜色）；状态变化时宽度 0fr↔1fr 过渡收起 |
 | `LikeHeart` | 专辑「我喜欢」爱心：空心 / 实心，点一下立即保存，只有图标 | `id` | 空心 vs 实心形状 + `aria-pressed` | 色变 + 轻微按压缩放 |
 | `CopyButton` | 一键复制：专辑详情的专辑名、唱片编号、条码旁的图标按钮，复制后图标变对勾并弹提示 | `text` `label` | 复制图标 → 对勾，`aria-label` | 图标变色 |

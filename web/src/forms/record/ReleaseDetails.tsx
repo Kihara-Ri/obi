@@ -3,12 +3,28 @@ import {useState} from 'react';
 import {ReleaseMetadataFields} from '../../components/ReleaseMetadataFields';
 import {PackagingPicker} from '../../components/PackagingIcon';
 import {Details} from '../../components/ui/Details';
+import {Collapse} from '../../components/ui/Collapse';
+import {FocusField} from '../FocusField';
 import {PACKAGING_PRESETS, confirmedPackagingName, packagingDisplay, packagingKind} from '../../core/album-packaging';
 import {recordMedium} from '../../core/medium';
 import {VINYL_PACKAGING} from '../../core/vinyl';
 import {VinylFields} from './VinylFields';
 import {releaseRegion} from '../../core/release-metadata';
 import type {FormCtx, RecordValues} from './context';
+
+export function RecordCredits({ctx, show, editing, onTitle, onArtist}: {
+  ctx: FormCtx; show: boolean; editing: boolean; onTitle: (value: string) => void; onArtist: (value: string) => void;
+}) {
+  const {v, set, dirty} = ctx;
+  const changeTitle = (title: string) => {
+    if (!v.releaseInfo.musicBrainzReleaseId && !v.releaseInfo.ndlBibId) { onTitle(title); return; }
+    set({title}); dirty();
+  };
+  return <Collapse id="record-credits" open={show}><div className="form-grid form-section">
+    <FocusField label={editing ? '专辑名（更正用）' : '专辑名'} name="title" required value={v.title} onValue={changeTitle}/>
+    <FocusField label="艺人" name="artist" required value={v.artist} onValue={onArtist}/>
+  </div></Collapse>;
+}
 
 export function ReleaseDetails({ctx, show, onUnofficial}: {ctx: FormCtx; show: boolean; onUnofficial: (on: boolean) => void}) {
   const {v, set, dirty} = ctx;

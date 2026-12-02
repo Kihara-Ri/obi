@@ -180,7 +180,7 @@ export function LookupPage() {
           </li>)}</ul>
         </section> : <p className="lookup-msg">库里还没有这个{what}</p>}
         <section aria-label="资料库结果" className="lookup-results">
-          <h2>{found.candidates.length ? `资料库找到 ${found.candidates.length} 个版本` : '资料库没有精确匹配'}</h2>
+          <h2>{found.candidates.length ? `${found.candidates[0].releaseInfo.barcodeConfirmedByUser === '1' ? '本地已确认' : '资料库找到'} ${found.candidates.length} 个版本` : '资料库没有精确匹配'}</h2>
           {found.note ? <p className="lookup-msg">{found.note} 暂不可用，结果可能不全</p> : null}
           {!found.candidates.length && !found.note
             ? <p className="lookup-msg">各资料库都没有这个{what}；不会按标题猜测相似版本。</p> : null}

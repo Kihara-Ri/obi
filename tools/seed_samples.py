@@ -91,6 +91,19 @@ def open_store(data_dir):
     rates = RateService(data / 'rates.sqlite3', fetch=fake_fetch)
     return Store(data / 'albums.sqlite3', rates)
 
+def barcode_confirmation_sample():
+    """Existing sample edition as an NDL response without a barcode or artist credit."""
+    record = dict(RECORDS)['dsotm-jp']
+    barcode = record['releaseInfo']['barcode']
+    details = {**record['releaseInfo'], 'barcode': '', 'ndlBibId': '000000000042',
+               'tracklist': ['1-1 Speak to Me'],
+               'media': [{'position': 1, 'format': 'CD', 'title': '',
+                          'tracks': [{'position': 1, 'title': 'Speak to Me'}]}]}
+    candidate = {'id': 'ndl-' + details['ndlBibId'], 'source': 'ndl', 'title': record['title'],
+                 'artist': '', 'identifierMatch': True, 'url': '',
+                 'releaseInfo': {key: value for key, value in details.items() if key not in ('media', 'tracklist')}}
+    return barcode, candidate, details
+
 
 # ── 样本清单（32 副本 / 30 专辑 = 官网首屏封面墙 site/cover-wall.json 中展示的 30 张；金额、日期、备注均为虚构）──────────────
 # 渠道：多数为「示例…」；另有若干公开的连锁零售商名称（BOOKOFF、Disk union、Tower Records、tower.jp），

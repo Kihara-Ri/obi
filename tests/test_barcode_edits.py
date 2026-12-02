@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from domain import ValidationError
-from server.routes import api_records, api_verify_barcode, verify_barcode_release
+from server.routes import api_barcode_lookup, api_records, api_verify_barcode, verify_barcode_release
 from storage import Store
 
 EDITION = '11111111-1111-4111-8111-111111111111'
@@ -97,6 +97,29 @@ class VerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, '不登记条码'):
             self.save(self.new_record(barcode=BARCODE, ndlBibId='000010099246'))
         self.save(self.new_record(ndlBibId='000010099246'))   # 没有条码：按编号保存，不做条码核对
+
+    def test_explicitly_confirmed_ndl_barcode_reuses_all_distinct_local_editions(self):
+        self.source.release_details.return_value = {'format': 'CD', 'ndlBibId': '000010099246'}
+        for bib in ('000010099246', '000010099246', '000010099247'):
+            self.save(self.new_record(barcode=BARCODE, ndlBibId=bib, barcodeConfirmedByUser='1',
+                                      format='CD', tracklist=['1-1 Title'], matrix='copy only'))
+        self.assertEqual(self.source.release_details.call_count, 2)
+        api_barcode_lookup(self.h, self.svc, {'medium': 'auto', 'barcode': BARCODE})
+        result = self.h.send.call_args.args[0]
+        self.assertEqual(result['sources'], {'local': 'found'})
+        self.assertCountEqual([c['id'] for c in result['candidates']], ['ndl-000010099246', 'ndl-000010099247'])
+        for candidate in result['candidates']:
+            self.assertEqual(candidate['releaseInfo']['tracklist'], ['1-1 Title'])
+            self.assertNotIn('matrix', candidate['releaseInfo'])
+        api_verify_barcode(self.h, self.svc, {'barcode': BARCODE, 'releaseId': 'ndl-000010099246'})
+        self.assertEqual(self.h.send.call_args.args[0]['barcodeConfirmedByUser'], '1')
+        self.assertEqual(self.source.release_details.call_count, 2)
+
+    def test_user_confirmation_requires_a_valid_barcode_and_ndl_id(self):
+        with self.assertRaisesRegex(ValidationError, '校验位'):
+            self.save(self.new_record(barcode='4988013047106', ndlBibId='000010099246', barcodeConfirmedByUser='1'))
+        with self.assertRaisesRegex(ValidationError, '须绑定国会图书馆'):
+            self.save(self.new_record(barcode=BARCODE, musicBrainzReleaseId=EDITION, barcodeConfirmedByUser='1'))
         self.assertFalse(self.source.release_details.called)
 
     def test_manual_release_saves_without_catalog_verification(self):

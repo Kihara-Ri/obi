@@ -24,8 +24,7 @@ import {matchReleaseCover} from './record/releaseCover';
 import {originOf} from '../core/version-cover';
 import {MoneySection} from './record/MoneySection';
 import {PhotoEntry} from './record/PhotoEntry';
-import {PackageReview, ReleaseDetails, reviewedPackaging} from './record/ReleaseDetails';
-import {FocusField} from './FocusField';
+import {PackageReview, RecordCredits, ReleaseDetails, reviewedPackaging} from './record/ReleaseDetails';
 import {ReleaseLookupSection} from './record/ReleaseLookupSection';
 import {useCostPreview} from './record/useCostPreview';
 import {useCoverSearch} from './record/useCoverSearch';
@@ -84,6 +83,7 @@ export function RecordForm({id, seed}: {id?: string; seed?: ReleaseCandidate}) {
   useEffect(() => { app.setDrawerDirty(edited); }, [edited]);
   const {manualRelease, identified} = lookup;
   const mbId = v.releaseInfo.musicBrainzReleaseId;
+  const showCredits = !!(id || manualRelease || v.releaseInfo.ndlBibId);
   // 侧标只属于日版：确认是日版才出现且必填；其它版本不出现，保存时沿用打开时的原值（新增为空），不改历史数据
   const japan = (identified || !!id) && releaseRegion(v.releaseInfo.country, v.pressing) === '日版';
   useEffect(() => {
@@ -110,7 +110,7 @@ export function RecordForm({id, seed}: {id?: string; seed?: ReleaseCandidate}) {
       if (field) feedback.show(field, message); else setError(message);
     };
     const miss = ([['title', '专辑名'], ['artist', '艺人']] as const).filter(([k]) => !v[k].trim());
-    if (miss.length) { fieldError(id || manualRelease ? `#f-${miss[0][0]}` : '#record-lookup', id || manualRelease ? `请填写${miss[0][1]}` : '请先通过条码或唱片编号匹配发行版'); return; }
+    if (miss.length) { fieldError(showCredits ? `#f-${miss[0][0]}` : '#record-lookup', showCredits ? `请填写${miss[0][1]}` : '请先通过条码或唱片编号匹配发行版'); return; }
     if (!id && !identified) {fieldError('#record-lookup', '请先确认发行版本；资料库都查不到时可选择手动录入');return;}
     if (lookup.needsMedium) {fieldError('.lookup-head [role="group"]', '请选择实物介质');return;}
     if (lookup.verification !== 'verified' || lookup.barcode !== (v.releaseInfo.barcode || '')) {
@@ -148,11 +148,7 @@ export function RecordForm({id, seed}: {id?: string; seed?: ReleaseCandidate}) {
         {id && mbId ? <button type="button" className="quiet record-refresh-release"
           disabled={lookup.busy} onClick={() => void lookup.refreshReleaseMetadata()}>从 MusicBrainz 补全缺失发行资料</button> : null}
         <ReleaseDetails ctx={ctx} show={!!(id || identified)} onUnofficial={lookup.setUnofficial}/>
-        {id || manualRelease ? <div className={'form-grid form-section' + (manualRelease && !id ? ' lookup-in' : '')}>
-          <FocusField label={manualRelease && !id ? '专辑名' : '专辑名（更正用）'} name="title" required value={v.title}
-                      onValue={t => mbId ? (set({title: t}), dirty()) : onTitleInput(t)}/>
-          <FocusField label="艺人" name="artist" required value={v.artist} onValue={onArtistInput}/>
-        </div> : null}
+        <RecordCredits show={showCredits} editing={!!id} ctx={ctx} onTitle={onTitleInput} onArtist={onArtistInput}/>
         {id && !mbId ? <div id="ta-hints" className="suggestions">
           {hints.label ? <small>{hints.label}</small> : null}
           {hints.items.map(h => (

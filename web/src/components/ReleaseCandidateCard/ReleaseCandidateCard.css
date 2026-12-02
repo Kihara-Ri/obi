@@ -42,14 +42,14 @@
 .rcc-fold .rcc-main span{font-size:12px}
 .rcc-toggle{flex:none;position:relative;width:16px;height:16px}
 .rcc-toggle::before,.rcc-toggle::after{content:"";position:absolute;left:1px;right:1px;top:7px;height:2px;border-radius:1px;
-  background:var(--faint);transition:transform .25s ease,opacity .25s ease}
+  background:var(--faint);transition:transform var(--dur-slow) var(--ease-out),opacity var(--dur) var(--ease-soft)}
 .rcc-toggle::after{transform:rotate(90deg)}
-.is-open .rcc-toggle::after{transform:rotate(0);opacity:0}
-.is-open .rcc-toggle::before{transform:rotate(180deg)}
-.rcc-collapse{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
-.is-open .rcc-collapse{grid-template-rows:1fr}
-.rcc-collapse-in{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:14px}
-.is-open .rcc-collapse-in{padding:2px 14px 14px}
+.rcc.is-open>.rcc-fold .rcc-toggle::after{transform:rotate(0);opacity:0}
+.rcc.is-open>.rcc-fold .rcc-toggle::before{transform:rotate(180deg)}
+.rcc-collapse{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur-slow) var(--ease-out)}
+.rcc.is-open>.rcc-collapse{grid-template-rows:1fr}
+.rcc-collapse-in{overflow:hidden;min-height:0}
+.rcc-collapse-content{display:flex;flex-direction:column;gap:14px;padding:2px 14px 14px}
 .rcc-tag{font-style:normal;font-size:11px;font-weight:600;margin-left:8px;padding:1px 8px;border-radius:99px;border:1px solid var(--accent-deep);color:var(--accent-deep);vertical-align:middle}
 
 .rcc-art.is-loading{animation:rcc-pulse 1.1s ease-in-out infinite alternate}

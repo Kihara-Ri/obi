@@ -42,7 +42,7 @@ export interface PickDeps {
 }
 
 /** group：用户按「看不出区别」把这几个候选当同一版保存，candidate 是其中的代表。 */
-export async function pickRelease(candidate: ReleaseCandidate, d: PickDeps, group?: ReleaseCandidate[]) {
+export async function pickRelease(candidate: ReleaseCandidate, d: PickDeps, group?: ReleaseCandidate[], confirmedBarcode?: string) {
   const {ctx, cover, sequence, verified} = d;
   const {v, set, dirty, formRef} = ctx;
   const seq = ++sequence.current;
@@ -56,13 +56,18 @@ export async function pickRelease(candidate: ReleaseCandidate, d: PickDeps, grou
   d.setBusy(true); d.setMessage('读取曲目与资料…');
   let releaseInfo: ReleaseInfo = {...candidate.releaseInfo, ...identity};
   let detailUnavailable = false;
-  try {
-    const detail = await api<{releaseInfo: ReleaseInfo}>('release-details?id=' + encodeURIComponent(candidate.id) + '&medium=' + d.medium);
-    releaseInfo = {...mergeCatalogDetails(releaseInfo, detail.releaseInfo), ...identity};
-  } catch { detailUnavailable = true; } // 曲目请求失败时保留精确匹配的基本资料。
+  if (releaseInfo.barcodeConfirmedByUser !== '1') {
+    try {
+      const detail = await api<{releaseInfo: ReleaseInfo}>('release-details?id=' + encodeURIComponent(candidate.id) + '&medium=' + d.medium);
+      releaseInfo = {...mergeCatalogDetails(releaseInfo, detail.releaseInfo), ...identity};
+    } catch { detailUnavailable = true; } // 曲目请求失败时保留精确匹配的基本资料。
+  }
   if (!current()) return;
   releaseInfo = withLookupMedium(releaseInfo, d.medium);
   if (group) releaseInfo = mergeGroup(releaseInfo, candidate, group);
+  if (confirmedBarcode && identity.ndlBibId) {
+    releaseInfo = {...releaseInfo, barcode: confirmedBarcode, barcodeConfirmedByUser: '1'};
+  }
   d.setBarcode(releaseInfo.barcode || '');
   d.setCatalogNumber(releaseInfo.catalogNumber || '');
   verified.current = candidate.id;

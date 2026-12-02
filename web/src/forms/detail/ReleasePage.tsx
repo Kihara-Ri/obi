@@ -33,7 +33,7 @@ function ReleaseBody({id}: {id: string}) {
       info.releaseDate && {label: '发行日期', value: info.releaseDate},
       info.label && {label: '厂牌', value: info.label},
       catalog && {label: '唱片编号', value: catalog, copy: info.catalogNumber},
-      info.barcode && {label: '条码', value: info.barcode, copy: info.barcode},
+      info.barcode && {label: info.barcodeConfirmedByUser === '1' ? '条码（用户确认）' : '条码', value: info.barcode, copy: info.barcode},
     ]}/>
     <h3 className="section-title">规格</h3>
     <Rows rows={[

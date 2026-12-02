@@ -67,6 +67,16 @@ class SampleLibraryTests(unittest.TestCase):
         self.assertEqual(len(st['sales']), 2)
         self.assertEqual(len(st['shipments']), 1)
 
+    def test_barcode_confirmation_fixture_uses_existing_unconfirmed_copy(self):
+        barcode, candidate, details = self.seed.barcode_confirmation_sample()
+        record = self.record('dsotm-jp')
+        self.assertEqual((barcode, candidate['title'], details['catalogNumber']),
+                         (record['releaseInfo']['barcode'], record['title'], record['releaseInfo']['catalogNumber']))
+        self.assertEqual(candidate['artist'], '')
+        self.assertEqual(details['barcode'], '')
+        self.assertEqual(details['media'][0]['tracks'][0]['title'], 'Speak to Me')
+        self.assertEqual(self.store.confirmed_barcode_records(barcode, ''), [])
+
     def test_packaging_review_scenario_preserves_roster_and_money(self):
         with tempfile.TemporaryDirectory() as folder:
             data = Path(folder)

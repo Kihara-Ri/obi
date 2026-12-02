@@ -119,6 +119,7 @@ export function ReleaseCandidateCard({c, fold, tag, fallbackArt, children}: {c: 
   /** 取详情；失败时回退到精确匹配的基本资料，并说明曲目暂不可用。 */
   const load = async (): Promise<ReleaseInfo> => {
     if (full) return full;
+    if (c.releaseInfo.barcodeConfirmedByUser === '1') return c.releaseInfo;
     setBusy(true); setError('');
     try {
       const detail = (await api<{releaseInfo: ReleaseInfo}>('release-details?id=' + encodeURIComponent(c.id))).releaseInfo;
@@ -174,7 +175,7 @@ export function ReleaseCandidateCard({c, fold, tag, fallbackArt, children}: {c: 
       </span>
       <i className="rcc-toggle" aria-hidden="true"/>
     </button>
-    <div className="rcc-collapse"><div className="rcc-collapse-in" inert={folded}>{body}</div></div>
+    <div className="rcc-collapse"><div className="rcc-collapse-in" inert={folded}><div className="rcc-collapse-content">{body}</div></div></div>
   </li>;
 }
 

@@ -23,7 +23,8 @@
 @media (prefers-reduced-motion:reduce){.lookup-spinner{animation-duration:2s}}
 .record-barcode-entry>.lookup-progress{margin-top:10px}
 .release-candidates{list-style:none;display:flex;flex-direction:column;gap:10px;margin:10px 0 0;padding:0}
-.record-barcode-entry>.rcc.is-confirmed{margin-top:10px}
+.lookup-confirmed .rcc.is-confirmed{margin-top:10px}
+.record-release-actions{display:grid;gap:.5rem}
 .lookup-miss-actions{margin-left:auto;display:flex;gap:6px;flex:none}
 .lookup-status .lookup-miss-actions button{margin-left:0}
 .lookup-status .lookup-unlisted-toggle{padding-inline:.375rem}

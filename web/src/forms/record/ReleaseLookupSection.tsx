@@ -14,8 +14,10 @@ import {classify, lookupSources} from '../../core/lookup';
 import {LOOKUP_MEDIUM_OPTIONS, MEDIUM_OPTIONS, reportedMedium} from '../../core/medium';
 import {Seg} from '../../components/ui/Seg';
 import {LookupProgress} from '../../components/LookupProgress/LookupProgress';
+import {useLatched} from '../../hooks/useLatched';
 import {CoverPanel} from './CoverPanel';
 import {IndistinctOffer} from './IndistinctOffer';
+import {ReleaseChoice} from './ReleaseChoice';
 import type {CoverSearch} from './useCoverSearch';
 import type {RecordValues} from './context';
 import type {ReleaseLookup} from './useReleaseLookup';
@@ -30,7 +32,7 @@ const kindOf = (raw: string) => /^[\d\s-]*$/.test(raw) ? 'barcode' : 'catalog';
  * 正在从候选里选版本时隐藏，免得与候选卡重复。 */
 const working0 = (L: ReleaseLookup) => L.busy || L.verification === 'pending';
 const summaryShown = (v: RecordValues, L: ReleaseLookup) =>
-  !!(v.title && v.artist) && !L.candidates.length;
+  !!(v.title && (v.artist || v.releaseInfo.ndlBibId)) && !L.candidates.length;
 
 function BarcodeMiss({message, statusId, manualActions}: {
   message: string; statusId: string; manualActions: ReactNode;
@@ -140,6 +142,7 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
     <button type="button" onClick={L.enterManually}>按未收录版本录入</button>
   </span> : null;
   const link = sourceUrl(info);
+  const choices = useLatched(L.candidates, L.candidates.length > 0);
   // 已确认：来源链接只在这一行出现（摘要头部不再重复一个来源标）
   const status = L.needsMedium && !working ? '请选择实物介质' : phase === 'ok' ? <>已确认 · <a className="lookup-source" href={link} target="_blank" rel="noopener noreferrer"
     aria-label={`在 ${sourceName(info)} 查看`}>{sourceName(info)} ↗</a></> : L.message
@@ -177,18 +180,16 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
           <span>没有条码或编号？<b>按未收录版本手动录入</b></span><i aria-hidden="true">›</i>
         </button> : null}
       <IndistinctOffer candidates={L.candidates} busy={L.busy} onChoose={(c, group) => void L.chooseRelease(c, group)}/>
-      {L.candidates.length ? <ul className="release-candidates" aria-label="选择发行版本">
-        {L.candidates.map(c => <ReleaseCandidateCard key={c.id} c={c} fold>{() =>
-          <button type="button" className="primary rcc-add" disabled={L.busy} onClick={() => void L.chooseRelease(c)}>
-            选用此版本
-          </button>}</ReleaseCandidateCard>)}
-      </ul> : null}
-      {summaryShown(v, L) ? <div className="rcc is-confirmed">
+      <Collapse open={L.candidates.length > 0}><ul className="release-candidates" aria-label="选择发行版本">
+        {choices.map(c => <ReleaseCandidateCard key={c.id} c={c} fold>{() =>
+          <ReleaseChoice candidate={c} lookup={L}/>}</ReleaseCandidateCard>)}
+      </ul></Collapse>
+      <Collapse open={summaryShown(v, L)} className="lookup-confirmed"><div className="rcc is-confirmed">
         <ReleaseSummary title={v.title} artist={v.artist} info={info} art={coverSrc} origin={coverOrigin}
           source={phase === 'ok' ? undefined : confirmed ? sourceName(info) : info.unofficial === '1' ? '非官方' : L.manualRelease ? '手动' : '未确认'}
           url={confirmed ? link : undefined}/>
         <CoverPanel cover={cover} src={coverSrc} busy={cover.busy} inline/>
-      </div> : null}
+      </div></Collapse>
       <FocusInput open={editor !== null} title="查询发行版"
         value={retryDraft ?? text} placeholder={retryDraft === null ? '条码或唱片编号' : '唱片编号'}
         submitLabel="查询" onChange={retryDraft === null ? change : draft => setEditor({kind: 'retry', draft})}

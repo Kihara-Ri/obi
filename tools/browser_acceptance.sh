@@ -80,5 +80,9 @@ stop_server
 step "OAuth 登录、审批、撤销与网页副本更正验收"
 start_server oauth --oauth-fixture
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/oauth-acceptance.mjs || fail "OAuth 登录、审批、撤销与网页副本更正验收"
+stop_server
+step "条码人工确认与本地复用验收"
+start_server barcode --barcode-fixture
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/barcode-confirmation-acceptance.mjs || fail "条码人工确认与本地复用验收"
 printf '\n✓ 上架记录、照片下载、OAuth 与网页副本更正验收通过（截图：%s）\n' "$OBI_PREVIEW_SCREENSHOTS"
 rm -rf "${RUN}/instance"  # 通过后清掉复制的实例，失败时保留现场

@@ -20,12 +20,14 @@ export function sourceOf(candidate: ReleaseCandidate | string): ReleaseSource {
 
 const NO_IDENTITY: Partial<ReleaseInfo> = {
   musicBrainzReleaseId: '', discogsReleaseId: '', deezerId: '', itunesId: '', ndlBibId: '', manualRelease: '',
-  regionCandidates: '', alternateReleaseIds: '',
+  regionCandidates: '', alternateReleaseIds: '', barcodeConfirmedByUser: '',
 };
 
 /** 候选 → releaseInfo 的身份字段。除此之外的字段（名称 / 曲目 / 封面）不在这里决定。 */
 export function identityFromCandidate(c: ReleaseCandidate): Partial<ReleaseInfo> {
-  return identityFromId(c.id);
+  const identity = identityFromId(c.id);
+  return identity.ndlBibId && c.releaseInfo.barcodeConfirmedByUser === '1'
+    ? {...identity, barcodeConfirmedByUser: '1'} : identity;
 }
 
 /** 只有 id 时同样能得到身份字段。 */

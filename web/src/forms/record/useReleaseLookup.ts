@@ -12,7 +12,6 @@ import type {CoverSearch} from './useCoverSearch';
 
 export type LookupMode = 'barcode' | 'catalog';
 interface LookupResult {candidates: ReleaseCandidate[]; sources?: Record<string, string>}
-
 const VALID_BARCODE = /^(?:\d{8}|\d{12,14})$/;
 
 export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecord | undefined) {
@@ -95,8 +94,8 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
         setCandidates(result.candidates);
         settle();
         if (result.candidates.length) {
-          const backupOnly = result.candidates.every(c => sourceOf(c) !== 'musicbrainz');
-          setMessage(`${backupOnly ? SOURCE_LABEL[sourceOf(result.candidates[0])] + ' 找到' : '找到'} ${result.candidates.length} 个版本，请选择`);
+          const source = result.candidates.every(c => sourceOf(c) !== 'musicbrainz') ? SOURCE_LABEL[sourceOf(result.candidates[0])] + ' ' : '';
+          setMessage(`${result.sources?.local === 'found' ? '本地已确认' : source + '找到'} ${result.candidates.length} 个版本，请选择`);
         } else {
           setMiss(kind);
           setMessage(note ? `未找到，${note} 暂不可用，结果可能不全${kind === 'barcode' ? '，可试编号' : ''}`
@@ -136,9 +135,10 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
         const seq = ++sequence.current;
         setBusy(true);
         try {
-          await api('catalog/barcode/verify', {barcode: number, releaseId});
+          const check = await api<{barcodeConfirmedByUser?: string}>('catalog/barcode/verify', {barcode: number, releaseId});
           if (sequence.current !== seq) return;
-          setV(prev => ({...prev, releaseInfo: {...prev.releaseInfo, barcode: number, ...identityFromId(releaseId), ...kept.current}}));
+          setV(prev => ({...prev, releaseInfo: {...prev.releaseInfo, barcode: number, ...identityFromId(releaseId), ...kept.current,
+            barcodeConfirmedByUser: check.barcodeConfirmedByUser}}));
           setVerification('verified'); setBusy(false);
           setMessage('');
           return;
@@ -176,7 +176,7 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
     set({releaseInfo: {...v.releaseInfo, manualRelease: '', unofficial: ''}}); setMessage(''); dirty(); };
   const deps = {ctx, cover, sequence, verified, setBusy, setMessage, setBarcode, setCatalogNumber,
     setCandidates, setVerification, medium};
-  const chooseRelease = (candidate: ReleaseCandidate, group?: ReleaseCandidate[]) => { setReviewMedium(true); return pickRelease(candidate, deps, group); };
+  const chooseRelease = (c: ReleaseCandidate, group?: ReleaseCandidate[], barcode?: string) => { setReviewMedium(true); return pickRelease(c, deps, group, barcode); };
   const refreshReleaseMetadata = () => refreshRelease(deps);
 
   /** 查过的号码，按新筛选重查。 */

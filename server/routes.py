@@ -12,7 +12,7 @@ import re
 import threading
 from urllib.parse import parse_qs, urlsplit
 
-from domain import ValidationError, clean_medium, clean_start_page
+from domain import ValidationError, clean_medium, clean_release_info, clean_start_page
 from photo_uploads import MAX_BYTES, stage
 from security import LoginThrottled, TotpRequired
 from storage import SCHEMA, metadata_update
@@ -28,6 +28,7 @@ from .insight_api import api_insight_evaluate, api_insight_profile, api_insight_
 from .state_sync import send_cached_state
 from .version import uptime, version
 from .listing_agent import authorize_listing_agent, api_agent_package
+from .local_barcode import local_barcode_candidates
 from .mcp_files import PATH as MCP_PACKAGE, api_mcp_package, open_access
 from .mcp_server import api_mcp, authorize_mcp
 from .listing_photos import api_photo_archive
@@ -359,13 +360,25 @@ def api_records(h, svc, body, *, metadata_only=False):
         new_edition = release_identity(info)
         manual = info.get('manualRelease') == '1' and not new_edition
         old_barcode = old_edition = ''
+        previous_info = {}
         if item.get('id'):
             with closing(svc.store.connect()) as db, db:
                 previous = svc.store.get(db, 'records', item['id'])
             previous_info = previous.get('releaseInfo') or {}
             old_barcode = previous_info.get('barcode') or ''
             old_edition = release_identity(previous_info)
-        if manual:
+        if (new_barcode, new_edition) == (old_barcode, old_edition) and previous_info.get('barcodeConfirmedByUser'):
+            info.setdefault('barcodeConfirmedByUser', '1')  # 老客户端原样保存时保留核对来源
+        if info.get('barcodeConfirmedByUser'):
+            # The user attests to the printed barcode. NDL only authenticates the edition.
+            info = clean_release_info(info)
+            if (new_barcode, new_edition) != (old_barcode, old_edition) or not previous_info.get('barcodeConfirmedByUser'):
+                saved = local_barcode_candidates(svc.store, info['barcode'])
+                if not any(candidate['id'] == new_edition for candidate in saved):
+                    releases(svc).release_details(new_edition, 'cd')
+        elif previous_info.get('barcodeConfirmedByUser') and (new_barcode, new_edition) == (old_barcode, old_edition):
+            raise ValidationError('如需取消用户确认，请重新选择发行版')
+        elif manual:
             pass  # 两个资料库都没有收录：按用户手动录入的版本保存，不做资料库核对，也不伪造来源。
         elif (new_barcode, new_edition) != (old_barcode, old_edition):
             if new_barcode:
@@ -464,9 +477,13 @@ def api_barcode_lookup(h, svc, body):
     from twins import clean_barcode
     barcode = clean_barcode(barcode)
     if not barcode: raise ValidationError('请输入完整的条形码')
+    medium = clean_medium(body.get('medium'))
+    local = local_barcode_candidates(getattr(svc, 'store', None), barcode, medium)
+    if local:
+        return h.send({'barcode': barcode, 'candidates': local, 'sources': {'local': 'found'}})
     candidates, sources = lookup_sources(svc, barcode, '', lambda found: [c for c in found if c['identifierMatch']
         and re.sub(r'\D', '', c['releaseInfo'].get('barcode', '')).lstrip('0') == barcode.lstrip('0')],
-        medium=clean_medium(body.get('medium')))
+        medium=medium)
     h.send({'barcode': barcode, 'candidates': candidates, 'sources': sources})
 
 
@@ -502,7 +519,12 @@ def verify_barcode_release(svc, barcode, release_id):
 
 
 def api_verify_barcode(h, svc, body):
-    h.send(verify_barcode_release(svc, body.get('barcode'), body.get('releaseId')))
+    from twins import clean_barcode
+    barcode, release_id = clean_barcode(body.get('barcode')), body.get('releaseId')
+    if barcode and isinstance(release_id, str) and release_id.startswith('ndl-'):
+        if any(c['id'] == release_id for c in local_barcode_candidates(getattr(svc, 'store', None), barcode)):
+            return h.send({'barcode': barcode, 'releaseId': release_id, 'valid': True, 'barcodeConfirmedByUser': '1'})
+    h.send(verify_barcode_release(svc, barcode, release_id))
 
 
 def api_catalog_number_lookup(h, svc, body):

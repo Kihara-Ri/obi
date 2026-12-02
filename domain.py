@@ -10,6 +10,7 @@ import re
 import math
 from urllib.parse import urlsplit
 from vendor.album_data.errors import ValidationError as EngineValidationError, ConflictError as EngineConflictError
+from vendor.album_data.contracts import clean_barcode as _engine_clean_barcode
 from vendor.album_data.packaging import PACKAGING_ROLES, clean_packaging as _engine_clean_packaging
 
 # 落盘后的封面引用（storage.stash_cover 生成）；data URL 仅限备份恢复等旧数据通道
@@ -31,7 +32,7 @@ class ConflictError(ValidationError, EngineConflictError):
 RELEASE_FIELDS = ('catalogNumber', 'barcode', 'label', 'country', 'releaseDate', 'packaging',
                   'edition', 'format', 'discCount', 'matrix', 'extras', 'observations', 'musicBrainzReleaseId',
                   'discogsReleaseId', 'deezerId', 'itunesId', 'ndlBibId', 'manualRelease', 'unofficial',
-                  'regionCandidates', 'alternateReleaseIds')
+                  'regionCandidates', 'alternateReleaseIds', 'barcodeConfirmedByUser')
 
 
 # 介质（D-053）：录入时先选 CD / 黑胶 / 其他，发行版检索、确认与封面按所选介质过滤。
@@ -89,6 +90,15 @@ def clean_release_info(value):
         raise ValidationError('国会图书馆书目编号不正确')
     if result['manualRelease'] not in ('', '1'): raise ValidationError('手动录入标记不正确')
     if result['unofficial'] not in ('', '1'): raise ValidationError('非官方发行标记不正确')
+    if result['barcodeConfirmedByUser']:
+        if result['barcodeConfirmedByUser'] != '1' or not result['ndlBibId'] or any(result[key] for key in
+                ('musicBrainzReleaseId', 'discogsReleaseId', 'deezerId', 'itunesId', 'manualRelease', 'unofficial')):
+            raise ValidationError('用户确认条码须绑定国会图书馆发行版')
+        try:
+            result['barcode'] = _engine_clean_barcode(result['barcode'])
+        except EngineValidationError as error:
+            raise ValidationError(str(error)) from None
+        if not result['barcode']: raise ValidationError('请输入完整的条形码')
     if result['unofficial']:
         # 私版没有资料库条目：只能是手动录入，不能同时绑定 MusicBrainz / Discogs / Deezer / iTunes / NDL 版本
         if release_id or result['discogsReleaseId'] or result['deezerId'] or result['itunesId'] or result['ndlBibId']:
