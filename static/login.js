@@ -5,7 +5,8 @@ const code = document.querySelector('#code');
 const field = document.querySelector('.login-code-field');
 const status = document.querySelector('#login-status');
 const error = document.querySelector('#login-error');
-const retry = document.querySelector('#login-retry');
+const button = document.querySelector('#login-submit');
+const buttonText = button.querySelector('.btn-text');
 
 // 六格只负责显示，键盘、粘贴和系统填码共用原生输入框。
 const slots = field.querySelector('.code-slots');
@@ -15,15 +16,39 @@ const complete = /^[0-9]{6}$/;
 const normalize = value => value.normalize('NFKC').replace(/[^0-9]/g, '');
 let lastValue = '';
 let checking = false;
+let retryAllowed = false;
 
 const viewport = window.visualViewport;
-if (viewport) {
-  const fitCard = () => {
-    if (viewport.scale === 1) page.style.setProperty('--login-visible-height', viewport.height + 'px');
-  };
-  fitCard();
-  viewport.addEventListener('resize', fitCard);
+const touch = matchMedia('(pointer:coarse)');
+let keyboardTimer;
+
+function resetKeyboard() {
+  clearTimeout(keyboardTimer);
+  delete page.dataset.keyboard;
 }
+
+function fitCard() {
+  if (!viewport || viewport.scale !== 1) return;
+  page.style.setProperty('--login-visible-height', viewport.height + 'px');
+  if (!touch.matches || document.activeElement !== code) return;
+  if (window.innerHeight - viewport.height > 48) {
+    clearTimeout(keyboardTimer);
+    page.dataset.keyboard = 'open';
+  } else if (page.dataset.keyboard === 'open') {
+    resetKeyboard();
+  }
+}
+
+function prepareKeyboard() {
+  if (!touch.matches || page.dataset.keyboard) return;
+  page.dataset.keyboard = 'opening';
+  fitCard();
+  // 硬件键盘或浏览器拦住软键盘时，可视高度不会缩小。
+  if (page.dataset.keyboard === 'opening') keyboardTimer = setTimeout(resetKeyboard, 700);
+}
+
+viewport?.addEventListener('resize', fitCard);
+code.addEventListener('blur', resetKeyboard);
 // WebKit 可把空白处的拖动交给系统视口。输入框仍可用原生长按菜单。
 page.addEventListener('touchmove', event => {
   if (event.target !== code && event.cancelable) event.preventDefault();
@@ -51,7 +76,9 @@ function renderDigits() {
 function feedback(message = '输满 6 位自动登录', problem = '', canRetry = false) {
   renderText(status, message);
   renderText(error, problem);
-  retry.disabled = !canRetry;
+  retryAllowed = canRetry;
+  button.disabled = checking;
+  renderText(buttonText, checking ? '验证中…' : canRetry ? '重试' : '登录');
 }
 
 function syncInput(event) {
@@ -72,6 +99,7 @@ function syncInput(event) {
 }
 
 code.addEventListener('click', event => {
+  prepareKeyboard();
   if (!event.detail || code.selectionStart !== code.selectionEnd) return;
   const index = digits.findIndex(slot => event.clientX < slot.getBoundingClientRect().right);
   const position = Math.min(index < 0 ? digits.length : index, code.value.length);
@@ -80,7 +108,10 @@ code.addEventListener('click', event => {
 });
 document.addEventListener('selectionchange', renderDigits);
 code.addEventListener('selectionchange', renderDigits);
-code.addEventListener('focus', renderDigits);
+code.addEventListener('focus', () => {
+  prepareKeyboard();
+  renderDigits();
+});
 for (const event of ['input', 'change', 'compositionend']) code.addEventListener(event, syncInput);
 window.addEventListener('pageshow', syncInput);
 
@@ -144,9 +175,8 @@ async function verifyCode() {
 
 form.addEventListener('submit', event => {
   event.preventDefault();
-  if (retry.disabled) syncInput();
-  else void verifyCode();
+  if (retryAllowed) void verifyCode();
+  else syncInput();
 });
-retry.addEventListener('click', verifyCode);
 syncInput();
 if (matchMedia('(hover:hover) and (pointer:fine)').matches) code.focus({preventScroll: true});

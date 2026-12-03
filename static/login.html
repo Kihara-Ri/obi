@@ -15,10 +15,8 @@
 <body>
   <main class="login-page login-page--code">
     <section class="login-card" aria-labelledby="login-title">
-      <header class="login-brand">
-        <div class="vinyl" aria-hidden="true"><i class="vinyl-hole"></i></div>
-        <h1 id="login-title">Obi</h1>
-      </header>
+      <div class="vinyl" aria-hidden="true"><i class="vinyl-hole"></i></div>
+      <h1 id="login-title">Obi</h1>
       <form id="login-form" method="post" action="/api/login">
         <label class="login-label" for="code">Google Authenticator · 6 位动态码</label>
         <div class="login-code-field">
@@ -29,11 +27,9 @@
             <span></span><span></span><span></span><span></span><span></span><span></span>
           </div>
         </div>
-        <div class="login-feedback">
-          <p id="login-status" role="status">输满 6 位自动登录</p>
-          <p id="login-error" role="alert"></p>
-          <button id="login-retry" class="quiet" type="button" disabled>重试</button>
-        </div>
+        <p id="login-status" role="status">输满 6 位自动登录</p>
+        <p id="login-error" role="alert"></p>
+        <button id="login-submit" class="primary" type="submit"><span class="btn-text">登录</span></button>
       </form>
     </section>
   </main>

@@ -19,9 +19,9 @@ const setVisualHeight = (page, height) => page.evaluate(height => window.setLogi
 async function movement(page, height, movesUp) {
   const sampled = page.waitForFunction(card => {
     const panel = document.querySelector(card);
-    const transitions = panel.getAnimations({subtree: true})
-      .filter(item => ['margin-top', 'padding-top', 'width'].includes(item.transitionProperty) && item.playState === 'running');
-    if (transitions.length !== 3) return false;
+    const transitions = panel.parentElement.getAnimations({subtree: true})
+      .filter(item => item.transitionProperty && item.playState === 'running');
+    if (!transitions.some(item => item.transitionProperty === 'height')) return false;
     const times = transitions.map(item => item.currentTime);
     transitions.forEach(item => item.pause());
     const frames = [0, .5, .999].map(progress => {
@@ -39,7 +39,8 @@ async function movement(page, height, movesUp) {
   const values = await frames.jsonValue();
   for (const index of [0, 1]) {
     const [first, middle, last] = values.map(frame => frame[index]);
-    assert.ok(movesUp ? first > middle && middle > last : first < middle && middle < last, JSON.stringify(values));
+    assert.ok(movesUp ? first > last && first >= middle && middle >= last
+      : first < last && first <= middle && middle <= last, JSON.stringify(values));
   }
   await settle(page, [card, field]);
 }
@@ -102,18 +103,22 @@ try {
   await page.goto(base + '/login#settings');
   assert.equal(await input.getAttribute('autocomplete'), 'one-time-code');
   assert.equal(await input.evaluate(el => document.activeElement === el), false);
-  assert.equal(await page.getByRole('button').count(), 0);
+  assert.ok(await page.getByRole('button', {name: '登录', exact: true}).isVisible());
 
   await settle(page, [card, field]);
   const resting = await page.locator(card).boundingBox();
+  assert.equal((await page.locator('.vinyl').boundingBox()).width, 104);
+  assert.ok(Math.abs(resting.y + resting.height / 2 - await page.evaluate(() => innerHeight / 2)) < 1);
   await assertNoScroll(page);
   const drag = element => element.dispatchEvent(new Event('touchmove', {bubbles: true, cancelable: true}));
   assert.equal(await page.locator('.login-page--code').evaluate(drag), false);
   assert.equal(await input.evaluate(drag), true);
   await input.tap();
-  await setVisualHeight(page, 430);
+  assert.equal(await page.locator('.login-page--code').getAttribute('data-keyboard'), 'opening');
+  await setVisualHeight(page, 340);
   await settle(page, [card, field]);
-  assert.deepEqual(await page.locator(card).boundingBox(), resting);
+  const regular = await page.locator(card).boundingBox();
+  assert.ok(regular.y + regular.height < 340);
 
   await movement(page, 210, true);
   const fitted = await page.locator(card).boundingBox();
@@ -121,6 +126,7 @@ try {
   await assertNoScroll(page);
   await movement(page, undefined, false);
   assert.deepEqual(await page.locator(card).boundingBox(), resting);
+  assert.ok(await input.evaluate(el => document.activeElement === el));
   await assertNoScroll(page);
   await page.emulateMedia({reducedMotion: 'reduce'});
   await setVisualHeight(page, 210);
@@ -133,6 +139,7 @@ try {
   await setVisualHeight(page, undefined);
   await page.emulateMedia({reducedMotion: 'no-preference'});
   await input.tap();
+  await setVisualHeight(page, 340);
 
   const short = await context.newPage();
   await short.setViewportSize({width: 320, height: 210});
@@ -149,7 +156,7 @@ try {
   await paste(input, '动态码 012345');
   assert.equal(await input.inputValue(), '01234');
   await input.press('5');
-  await page.getByRole('status').getByText('正在验证…').waitFor();
+  assert.ok(await page.getByRole('button', {name: '验证中…'}).isDisabled());
   await input.dispatchEvent('change');
   await input.press('Enter');
   firstResponse.resolve();
@@ -158,7 +165,7 @@ try {
   assert.equal(await input.getAttribute('aria-invalid'), 'true');
   assert.deepEqual(await input.evaluate(el => [el.selectionStart, el.selectionEnd]), [0, 6]);
   await settle(page, [card, field]);
-  assert.deepEqual(await page.locator(card).boundingBox(), resting);
+  assert.deepEqual(await page.locator(card).boundingBox(), regular);
 
   // 整段选择时可直接重输或粘贴替换，限流提示沿用状态区。
   await input.press('9');
@@ -181,7 +188,7 @@ try {
   await page.waitForURL(base + '/#settings');
   assert.deepEqual(requests, ['012345', '012567', '654321', '654321']);
   assert.deepEqual(exceptions, []);
-  console.log('动态码逐位输入、格式化粘贴、自动填入、单次提交、重输和断网重试通过；手机卡片过渡及减少动效通过');
+  console.log('原登入卡片、键盘避让、收起后无滚动、动态码自动提交与重试通过');
 } catch (error) {
   await reportFailure(browser, out, 'login');
   throw error;
