@@ -1,4 +1,4 @@
-// 库存多选后「加入已有包裹」：选一个在途包裹，把所选海外库存专辑并入（总运费不变，重新平摊）。
+// 库存多选后「加入已有包裹」：选一个在途包裹，把所选海外库存专辑并入（运费与打包费总额不变，重新平摊）。
 import {useState} from 'react';
 import {api} from '../core/api';
 import {yuan} from '../core/format';
@@ -19,7 +19,8 @@ function JoinShipmentForm({ids}: {ids: string[]}) {
   const [pick, setPick] = useState(parcels.length === 1 ? parcels[0].id : '');
   const rs = ids.map(app.rec).filter((r): r is NonNullable<typeof r> => !!r);
   const chosen = parcels.find(s => s.id === pick);
-  const per = (n: number) => yuan(Number((Number(chosen?.cost ?? 0) / n).toFixed(2)));
+  const shared = Number(chosen?.cost ?? 0) + Number(chosen?.packing ?? 0);
+  const per = (n: number) => yuan(Number((shared / n).toFixed(2)));
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,12 +39,12 @@ function JoinShipmentForm({ids}: {ids: string[]}) {
             <button key={s.id} type="button" className={'join-parcel' + (s.id === pick ? ' active' : '')}
                     aria-pressed={s.id === pick} onClick={() => { setPick(s.id); app.setDrawerDirty(true); }}>
               <strong>{s.method}</strong>
-              <span>{s.date} 发货 · {s.items.length} 张 · 运费 {yuan(Number(s.cost))}</span>
+              <span>{s.date} 发货 · {s.items.length} 张 · 运费 {yuan(Number(s.cost))}{Number(s.packing || 0) ? ` · 打包 ${yuan(Number(s.packing))}` : ''}</span>
             </button>
           ))}
         </div>
         {chosen ? <p className="small-note">
-          总运费不变，重新平摊：每张 {per(chosen.items.length)} → {per(chosen.items.length + rs.length)}。
+          {Number(chosen.packing || 0) ? '运费与打包费总额' : '总运费'}不变，重新平摊：每张 {per(chosen.items.length)} → {per(chosen.items.length + rs.length)}。
         </p> : null}
       </div>
       <div className="drawer-footer">

@@ -87,10 +87,9 @@ export default function App() {
   // 换页重置选择与筛选，并记住手机库存的地区。
   useEffect(() => {
     setSelected(new Set());
-    setQuery('');
-    // 国内 ↔ 海外是同一张库存页的子标签：保留已选的排序与上架筛选，换到其他页才重置
+    // 国内 ↔ 海外是同一张库存页的子标签：保留搜索、已选的排序与上架筛选，换到其他页才重置
     const sameShelf = (a: string, b: string) => (a === 'domestic' || a === 'overseas') && (b === 'domestic' || b === 'overseas');
-    if (!sameShelf(shelfPageRef.current, page)) { setShelfSort(DEFAULT_SHELF_SORT); setShelfFilter('all'); }
+    if (!sameShelf(shelfPageRef.current, page)) { setQuery(''); setShelfSort(DEFAULT_SHELF_SORT); setShelfFilter('all'); }
     shelfPageRef.current = page;
     setMobileSelecting(false);
     if (page === 'domestic' || page === 'overseas') setInventoryPage(page);

@@ -1,0 +1,6 @@
+/* 逐件成交价：专辑行占满左侧，价格框固定宽度靠右；窄屏标题折行，价格不被挤没 */
+.sale-prices .sale-price-row{padding:9px 14px}
+.sale-prices .sale-price-row .sale-album{flex:1;min-width:0}
+.sale-prices .sale-price-row .row-value{flex:none;width:7.5em}
+/* 合单的「成交合计」只读，字号与单张成交价输入一致 */
+.amount-row .sale-total{flex:1;min-width:0;text-align:right;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}

@@ -1,6 +1,7 @@
 // 售出中与已交易共用销售单卡片：专辑、金额与操作集中展示。
 // 2026-11-17 收紧：售出中用「已 N 天」徽标代替状态标签（久等变提醒色）；费用明细收成一行；
 // 已退货可补填寄回运费（2026-11-21），费用行补上退款与寄回运费，算式能对上利润。
+// 2026-12-03：合单逐件定价，打包费（有才显示）与扣费、运费一样整单共享。
 // 售出中只露「修改费用」「确认收货」（2026-11-19：修改费用最常用，换到外面），「退款 / 退货」「撤销售出」收进「⋯」；单张不写「1 张」。
 import type {ReactNode} from 'react';
 import {useApp} from '../state/AppContext';
@@ -96,6 +97,7 @@ export function SaleCard({s, onArtist, onEditCosts}: {s: Sale; onArtist: (artist
           <span>成交 {shipFeeText(s.currency, s.grossOriginal, s.gross)}</span>{' '}
           <span>− 扣费 {shipFeeText(s.currency, s.feesOriginal, s.fees)}</span>{' '}
           <span>− 运费 {shipFeeText(s.currency, s.postageOriginal, s.postage || '0')}</span>
+          {Number(s.packing || 0) ? <>{' '}<span>− 打包 {shipFeeText(s.currency, s.packingOriginal, s.packing || '0')}</span></> : null}
           {refunded ? <>{' '}<span>− 退款 {yuan(sum(s.items, 'refund'))}</span></> : null}
           {s.returnPostage ? <>{' '}<span>− 寄回运费 {yuan(s.returnPostage)}</span></> : null}
         </p>

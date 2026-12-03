@@ -17,9 +17,11 @@ def valid_basis(quote, requested):
 def shipment_money(before, data):
     currency = data.get('currency') or before.get('currency') or 'CNY'
     when = day(data.get('date', before['date']), '发货日期')
-    reprice = 'cost' in data or 'currency' in data or currency == 'JPY' and when != before['date']
+    reprice = 'cost' in data or 'packing' in data or 'currency' in data or currency == 'JPY' and when != before['date']
     original = number(data['cost'], '运费') if 'cost' in data else Decimal(before.get('costOriginal') or before['cost'])
-    return currency, when, reprice, original
+    packing = number(data['packing'], '打包费') if 'packing' in data else \
+        Decimal(before.get('packingOriginal') or before.get('packing') or 0)
+    return currency, when, reprice, original, packing
 
 
 def prepare(store, kind, data):
@@ -30,17 +32,25 @@ def prepare(store, kind, data):
         with closing(store.connect()) as db: before = store.get(db, table, data.get('id'))
     if kind == 'ship':
         currency, when = data.get('currency') or 'CNY', day(data.get('date'), '发货日期')
-        needs = number(data.get('cost', 0), '运费') != 0
+        needs = number(data.get('cost', 0), '运费') != 0 or number(data.get('packing', 0), '打包费') != 0
     elif kind == 'update_shipment':
-        currency, when, reprice, original = shipment_money(before, data)
-        needs = reprice and original != 0
+        currency, when, reprice, original, packing = shipment_money(before, data)
+        needs = reprice and (original != 0 or packing != 0)
     elif kind == 'sell':
         currency, when = data.get('currency') or 'CNY', day(data.get('date'), '售出日期')
-        needs = any(number(data.get(k, 0), k) != 0 for k in ('gross', 'fees', 'postage'))
+        prices = data.get('prices')
+        amounts = list(prices.values()) if isinstance(prices, dict) else [data.get('gross', 0)]
+        needs = any(number(v if v not in ('', None) else 0, '成交价') != 0 for v in amounts) or \
+            any(number(data.get(k, 0), k) != 0 for k in ('fees', 'postage', 'packing'))
     else:
         currency, when = before.get('currency') or 'CNY', before['date']
-        needs = any(k in data and number(data[k], k) != Decimal(str(before.get(k + 'Original' if currency == 'JPY' else k) or 0))
-                    for k in ('fees', 'postage'))
+        suffix = 'Original' if currency == 'JPY' else ''
+        needs = any(k in data and number(data[k], k) != Decimal(str(before.get(k + suffix) or 0))
+                    for k in ('fees', 'postage', 'packing'))
+        prices = data.get('prices')
+        if isinstance(prices, dict):
+            needs = needs or any(i['recordId'] in prices and number(prices[i['recordId']], '成交价')
+                                 != Decimal(str(i.get('gross' + suffix) or i['gross'])) for i in before['items'])
         if valid_basis(before.get('rateQuote'), when): basis = before['rateQuote']
     if currency not in ('CNY', 'JPY'): raise ValidationError('币种不支持')
     if currency == 'JPY' and needs:

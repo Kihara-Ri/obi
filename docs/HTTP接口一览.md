@@ -59,8 +59,8 @@
 | POST | `/api/records`、`/api/records/metadata` | 写 | 新增或更新副本。`metadata` 只编辑发行、包装和照片等资料；黑胶副本可带 `vinyl`（尺寸、转速、彩胶、品相，见 D-055），传 `null` 清空。 |
 | POST | `/api/records/correction` | 写 | 仅更正指定副本的标题、版号，保留发行版关联与库存等资料。JSON 传 `id`、`revision` 和至少一项 `title`、`catalogNumber`。保存返回 `id`、`revision`、`changed`、实际更正字段与本次审计。版本冲突返回 409。 [更正契约](MCP接入.md#更正副本标题和版号) |
 | POST | `/api/bulk`、`/api/listing/details` | 写 | 批量流转、移除和恢复副本，标记上架或编辑上架平台和链接。 |
-| POST | `/api/sales`、`/api/sale-action`、`/api/sale-update` | 写 | 登记销售单，以及确认收货、撤销、退款、退货和修正费用。 |
-| POST | `/api/shipments`、`/api/shipment-action`、`/api/shipment-update` | 写 | 建立包裹、确认签收或撤销、修改运费与包裹明细。 |
+| POST | `/api/sales`、`/api/sale-action`、`/api/sale-update` | 写 | 登记销售单，以及确认收货、撤销、退款、退货和修正费用。合单用 `prices`（`{recordId: 金额}`）逐张定价，旧的 `gross` 总价仍按张数平均；`fees` / `postage` / `packing` 整单共享、按张数平摊；`sale-update` 也接受 `prices`。 |
+| POST | `/api/shipments`、`/api/shipment-action`、`/api/shipment-update` | 写 | 建立包裹、确认签收或撤销、修改运费、打包费（`packing`，与 `cost` 同币种）与包裹明细。 |
 | POST | `/api/showcase/groups` | 写 | 新建、编辑或删除收藏展示分组。 |
 | GET | `/api/photo/{记录id}/{序号}`、`/api/photos/archive` | 读 | 读单张实物照片，或按副本、照片顺序与版本下载原图 ZIP。 |
 | POST | `/api/photos/stage` | 写暂存文件 | 暂存上传的照片，供副本保存时采用。 |

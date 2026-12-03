@@ -1,5 +1,6 @@
-// 打包 / 编辑包裹两个表单共用：日本邮政运输方式清单与日元运费折算提示行。
+// 打包 / 编辑包裹两个表单共用：日本邮政运输方式清单、日元运费折算提示行与打包费输入。
 import {yuan} from '../core/format';
+import {AmountInput} from './fields';
 import {quoteText} from '../core/rates';
 import type {RateQuote, Currency} from '../types';
 
@@ -33,3 +34,27 @@ export const costLineText = (currency: Currency, cost: string, rate: number | nu
   return text;
 };
 
+
+// 运输金额折人民币（预览用；入账以服务端折算为准）：空 → null，日元缺汇率 → null
+export const shipCny = (currency: Currency, value: string, rate: number | null): number | null =>
+  value === '' ? null : Number(value) === 0 ? 0 : currency === 'CNY' ? Number(value)
+    : rate === null ? null : Number(value) * rate / 100;
+
+// 打包费（2026-12-03）：与运费同币种（币种由运费行的分段决定），按张数平摊进成本
+export function PackingField({name, currency, value, onChange}: {
+  name: string; currency: Currency; value: string; onChange: (v: string) => void;
+}) {
+  const jpy = currency === 'JPY';
+  return (
+    <div className="field packing-field">
+      <label htmlFor={`f-${name}`}>打包费（{jpy ? '日元' : '人民币'}）</label>
+      <AmountInput id={`f-${name}`} name={name} min="0" step={jpy ? 'any' : '0.01'}
+                   inputMode={jpy ? 'numeric' : 'decimal'} integer={jpy} placeholder="0"
+                   value={value} onValue={onChange}/>
+    </div>
+  );
+}
+
+// 切到日元时打包费取整（运费由 MoneyField 自己取整）
+export const roundFor = (currency: Currency, value: string) =>
+  currency === 'JPY' && value !== '' ? String(Math.round(Number(value))) : value;

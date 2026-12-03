@@ -415,6 +415,34 @@ def allocate(total, weights):
     return [money(Decimal(n)/100) for n in parts]
 
 
+def ship_share(item):
+    """包裹某张已计入成本的运输分摊：运费份额 + 打包费份额（旧包裹没有打包费）。"""
+    return Decimal(item.get('fee') or 0) + Decimal(item.get('packing') or 0)
+
+
+def sale_prices(prices, ids):
+    """逐件成交价（原币）：{recordId: 金额}，必须恰好覆盖本单每张；None 表示沿用总价平摊。"""
+    if prices is None: return None
+    if not isinstance(prices, dict) or set(prices) != set(ids):
+        raise ValidationError('请为每张专辑填写成交价')
+    return [number(prices[i], '成交价') for i in ids]
+
+
+def set_sale_amount(sale, key, original, cny, weights=None):
+    """写入销售单一项金额及逐件分摊：weights 为逐件成交价，缺省按张数平摊；
+    人民币与日元原币各自分摊，尾差由 allocate 保证合计等于整单金额。"""
+    items = sale['items']
+    weights = weights or [1] * len(items)
+    sale[key] = money(cny)
+    shares = allocate(cny, weights)
+    jpy = sale.get('currency') == 'JPY'
+    originals = allocate(original, weights) if jpy else shares
+    if jpy: sale[key + 'Original'] = money(original)
+    for item, share, share0 in zip(items, shares, originals):
+        item[key] = share
+        if jpy: item[key + 'Original'] = share0
+
+
 def set_return_postage(sale, value):
     """退货时自己承担的寄回运费（人民币）：记在销售单并按件均分，0 时去掉（2026-11-21）。"""
     for obj in (sale, *sale['items']): obj.pop('returnPostage', None)

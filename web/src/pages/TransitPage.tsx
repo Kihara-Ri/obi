@@ -31,7 +31,7 @@ export function TransitPage() {
       <div className="summary">
         <span><strong>{shs.length}</strong> 个在途包裹</span>
         <span><strong>{albumCount}</strong> 张专辑</span>
-        <span>运费合计 <strong>{yuan(sum(shs, 'cost'))}</strong></span>
+        <span>{sum(shs, 'packing') ? '运费+打包' : '运费'}合计 <strong>{yuan(sum(shs, 'cost') + sum(shs, 'packing'))}</strong></span>
       </div>
       {(shs.length || arrived.length) ? (
         <>

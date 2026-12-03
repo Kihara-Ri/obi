@@ -1,4 +1,4 @@
-// 编辑在途包裹：改运输方式 / 运费 / 日期 / 备注，并可移出或添加专辑（总运费不变、按新张数重新平摊）。
+// 编辑在途包裹：改运输方式 / 运费 / 打包费 / 日期 / 备注，并可移出或添加专辑（总运费与打包费不变、按新张数重新平摊）。
 import {useEffect, useRef, useState} from 'react';
 import {api} from '../core/api';
 import {yuan} from '../core/format';
@@ -10,7 +10,7 @@ import {Dropdown} from '../components/ui/Dropdown';
 import {AlbumLine} from '../components/AlbumLine';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit, useRate} from './shared';
-import {methodOptions, costLineText} from './shipShared';
+import {methodOptions, costLineText, PackingField, roundFor, shipCny} from './shipShared';
 
 export function openShipmentEdit(app: AppCtx, id: string) {
   app.openDrawer({title: '编辑包裹', asForm: true, content: <ShipmentEditForm id={id}/>});
@@ -25,9 +25,10 @@ function ShipmentEditForm({id}: {id: string}) {
       method: s.method, date: s.date,
       currency: (s.currency || 'CNY') as Currency,
       cost: s.currency === 'JPY' && s.costOriginal ? String(Math.round(Number(s.costOriginal))) : s.cost,
+      packing: s.currency === 'JPY' ? String(Math.round(Number(s.packingOriginal || 0))) : s.packing || '0',
       note: s.note,
     }
-    : {method: '', date: '', currency: 'CNY' as Currency, cost: '', note: ''});
+    : {method: '', date: '', currency: 'CNY' as Currency, cost: '', packing: '0', note: ''});
   // 增减专辑：移出的包内专辑 id、新加入的海外库存 id；总运费不变，按新张数重新平摊
   const [removed, setRemoved] = useState<string[]>([]);
   const [added, setAdded] = useState<string[]>([]);
@@ -41,27 +42,28 @@ function ShipmentEditForm({id}: {id: string}) {
   const edited = JSON.stringify(v) !== pristine.current || itemsEdited;
   useEffect(() => { app.setDrawerDirty(edited); }, [edited]);
   const o0 = JSON.parse(pristine.current) as typeof v;
-  const repricing = v.cost !== o0.cost || v.currency !== o0.currency || v.currency === 'JPY' && v.date !== o0.date;
-  const rateInfo = useRate(v.date, v.currency === 'JPY' && repricing && Number(v.cost) !== 0);
+  const moneyEdited = v.cost !== o0.cost || v.packing !== o0.packing || v.currency !== o0.currency;
+  const repricing = moneyEdited || v.currency === 'JPY' && v.date !== o0.date;
+  const rateInfo = useRate(v.date, v.currency === 'JPY' && repricing && (Number(v.cost) !== 0 || Number(v.packing) !== 0));
   const basis = repricing ? rateInfo.quote : s?.rateQuote;
   const rate = basis?.rate == null ? null : Number(basis.rate);
-  const cny = v.cost === '' ? null : Number(v.cost) === 0 ? 0 : v.currency === 'CNY' ? Number(v.cost)
-    : rate === null ? null : Number(v.cost) * rate / 100;
+  const cny = shipCny(v.currency, v.cost, rate);
+  const packCny = shipCny(v.currency, v.packing || '0', rate);
   if (!s) return null;
 
   const transit = s.status === 'transit';
   const inPack = s.items.map(i => app.rec(i.recordId)).filter((r): r is NonNullable<typeof r> => !!r);
   const candidates = app.state.records.filter(r => r.status === 'overseas');
   const count = s.items.length - removed.length + added.length;
-  const total = repricing ? cny : Number(s.cost);
-  const before = Number(s.cost) / s.items.length;
+  const stored = Number(s.cost) + Number(s.packing || 0);
+  const total = !repricing ? stored : cny === null || packCny === null ? null : cny + packCny;
+  const before = stored / s.items.length;
   const after = total === null || count === 0 ? null : total / count;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const o = JSON.parse(pristine.current) as typeof v;
-    // 只带改过的运费字段：仅增减专辑时沿用原总运费，不按当日汇率重算
-    const money = v.cost !== o.cost || v.currency !== o.currency ? {cost: v.cost, currency: v.currency} : {};
+    // 只在运费、打包费或币种改过时带上三者（一起按同一币种重算）；仅增减专辑时沿用原总额，不按当日汇率重算
+    const money = moneyEdited ? {cost: v.cost, packing: v.packing || '0', currency: v.currency} : {};
     run(app, () => api('shipment-update', {id, method: v.method, date: v.date, note: v.note, ...money,
       ...(removed.length ? {remove: removed} : {}), ...(added.length ? {add: added} : {})}));
   };
@@ -78,12 +80,13 @@ function ShipmentEditForm({id}: {id: string}) {
         <section className="money-block form-section">
           <div className="money-row">
             <MoneyField label="运费" name="edit-cost" currency={v.currency} value={v.cost}
-                        onCurrency={(c, val) => set({currency: c, cost: val})}
+                        onCurrency={(c, val) => set({currency: c, cost: val, packing: roundFor(c, v.packing)})}
                         onChange={val => set({cost: val})}/>
             <Field label="发货日期" name="edit-date" type="date" required value={v.date}
                    onChange={e => set({date: e.target.value})}/>
           </div>
           {v.currency === 'JPY' && <div className="cost-line">{!repricing && !basis ? `已记录折合成本 ${yuan(s.cost)}` : costLineText(v.currency, v.cost, rate, cny, basis)}</div>}
+          <PackingField name="edit-packing" currency={v.currency} value={v.packing} onChange={val => set({packing: val})}/>
         </section>
         <TextareaField label="备注" name="edit-note" value={v.note} onChange={val => set({note: val})}/>
         <section className="form-section ship-items">
@@ -115,8 +118,8 @@ function ShipmentEditForm({id}: {id: string}) {
         </section>
         <p className="small-note">
           {itemsEdited && after !== null
-            ? `${repricing ? '重算运费后' : '总运费不变，重新平摊'}：每张 ${yuan(Number(before.toFixed(2)))} → ${yuan(Number(after.toFixed(2)))}，保存后各张成本随之调整。`
-            : `修改运费或日元发货日期会重算成本分摊（当前每张 ${yuan(Number(before.toFixed(2)))}）。`}
+            ? `${repricing ? '重算运费后' : '运费与打包费总额不变，重新平摊'}：每张 ${yuan(Number(before.toFixed(2)))} → ${yuan(Number(after.toFixed(2)))}，保存后各张成本随之调整。`
+            : `修改运费、打包费或日元发货日期会重算成本分摊（当前每张 ${yuan(Number(before.toFixed(2)))}）。`}
         </p>
       </div>
       <div className="drawer-footer">

@@ -1,6 +1,6 @@
 // 海外在途：包裹卡片（在途 / 已签收可回滚）。
 import {daysSince, shipFeeText} from '../core/format';
-import type {Shipment} from '../types';
+import type {Shipment, ShipmentItem} from '../types';
 import {useApp} from '../state/AppContext';
 import {AlbumSummary} from '../components/AlbumSummary';
 import {openDetail} from '../forms/DetailDrawer';
@@ -13,6 +13,11 @@ export function ShipmentCard({s, arrived, onArtist}: {s: Shipment; arrived: bool
   const days = daysSince(s.date);
   const feeOf = new Map(s.items.map(i => [i.recordId, i]));
   const recs = s.items.map(i => app.rec(i.recordId)).filter((r): r is NonNullable<typeof r> => !!r);
+  // 每张的运输分摊 = 运费份额 + 打包费份额（2026-12-03；旧包裹没有打包费）
+  const packed = Number(s.packing || 0) !== 0;
+  const add = (a?: string, b?: string) => (Number(a || 0) + Number(b || 0)).toFixed(2);
+  const share = (i?: ShipmentItem) => !i ? '' : shipFeeText(s.currency,
+    i.feeOriginal === undefined ? undefined : add(i.feeOriginal, i.packingOriginal), add(i.fee, i.packing));
   return (
     <article className={`shipment-card${arrived ? ' arrived' : ''}`} data-id={s.id}>
       <div className="shipment-head">
@@ -22,6 +27,7 @@ export function ShipmentCard({s, arrived, onArtist}: {s: Shipment; arrived: bool
           : <span className="pill transit">在途 {days} 天</span>}
         <span className="meta">
           {s.date} 发货 · {s.items.length} 张 · 运费 {shipFeeText(s.currency, s.costOriginal, s.cost)}
+          {Number(s.packing || 0) ? ` · 打包 ${shipFeeText(s.currency, s.packingOriginal, s.packing || '0')}` : null}
           {s.note ? <><br/>{s.note}</> : null}   {/* 备注单独一行，不在运费后面折成半句 */}
         </span>
         <span className="spacer"/>
@@ -41,7 +47,7 @@ export function ShipmentCard({s, arrived, onArtist}: {s: Shipment; arrived: bool
         <div className="shipment-items">
           {recs.map(r => (
             <AlbumSummary key={r.id} r={r} onDetail={() => openDetail(app, r.id)} onArtist={onArtist} packagingIconOnly={!arrived}
-              money={<><small>运费分摊</small><b>{shipFeeText(s.currency, feeOf.get(r.id)?.feeOriginal, feeOf.get(r.id)?.fee ?? '')}</b></>}/>
+              money={<><small>{packed ? '运费+打包分摊' : '运费分摊'}</small><b>{share(feeOf.get(r.id))}</b></>}/>
           ))}
         </div>
       </ShipmentStack>

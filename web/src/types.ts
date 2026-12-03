@@ -29,12 +29,15 @@ export interface SaleItem {
   gross: string;
   fees: string;
   postage: string;
+  /** 打包费分摊（2026-12-03 起；旧销售单没有） */
+  packing?: string;
   refund: string;
   net: string;
   profit: string | null;
   grossOriginal?: string;   // 日元售出：原币金额（人民币折算后留存，同运费口径）
   feesOriginal?: string;
   postageOriginal?: string;
+  packingOriginal?: string;
   /** 退货时自己承担的寄回运费（人民币，按件均分） */
   returnPostage?: string;
 }
@@ -53,10 +56,15 @@ export interface Sale {
   gross: string;
   fees: string;
   postage: string;
+  /** 打包费（整单共享、按张数平摊；旧销售单没有） */
+  packing?: string;
   currency?: Currency;
   grossOriginal?: string;
   feesOriginal?: string;
   postageOriginal?: string;
+  packingOriginal?: string;
+  /** 闲鱼同步登记的订单事实：成交价以订单为准，不能在修改费用里改 */
+  xianyuOrder?: unknown;
   address: string;
   note: string;
   channel: string;
@@ -69,6 +77,9 @@ export interface ShipmentItem {
   recordId: string;
   fee: string;
   feeOriginal?: string;
+  /** 打包费分摊（2026-12-03 起；旧包裹没有） */
+  packing?: string;
+  packingOriginal?: string;
 }
 
 export interface Shipment {
@@ -78,6 +89,9 @@ export interface Shipment {
   cost: string;
   currency?: Currency;
   costOriginal?: string;
+  /** 打包费（与运费同币种，按张数平摊进成本；旧包裹没有） */
+  packing?: string;
+  packingOriginal?: string;
   date: string;
   note: string;
   status: ShipmentStatus;

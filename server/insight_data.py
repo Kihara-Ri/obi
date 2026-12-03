@@ -106,7 +106,8 @@ def load(store):
         for item in s['items']:
             c = copies.get(item['recordId'])
             if c and item.get('fee') not in (None, ''):
-                c.ship_fee, c.ship_date = Decimal(item['fee']), s['date']
+                # 打包费与运费一样按张数平摊进 fees（2026-12-03），一并算作运回国内的花费
+                c.ship_fee, c.ship_date = Decimal(item['fee']) + Decimal(item.get('packing') or 0), s['date']
                 c.batch_fee = max(Decimal(0), c.batch_fee - c.ship_fee)   # 账本把国际运费并入了 fees
     sales = []
     for s in state['sales']:

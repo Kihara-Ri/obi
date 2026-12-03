@@ -14,7 +14,7 @@ export function useFormSubmit() {
     setSaving(true); setError('');
     try {
       await fn();
-      app.setSelected(new Set());
+      app.setSelected(new Set()); app.setMobileSelecting(false);   // 操作完成即退出选择（手机选择模式一并收起）
       if (opts?.backOnSave) {
         if (opts?.refresh !== false) await app.refresh(); // 元数据已合并确认结果时不触发财务刷新
         app.backDrawer(true);
@@ -39,7 +39,7 @@ export async function bulkAction(app: AppCtx, action: string, ids: string[], suc
     app.toast(e instanceof Error ? e.message : String(e), 'err');
     return;
   }
-  app.setSelected(new Set());
+  app.setSelected(new Set()); app.setMobileSelecting(false);   // 操作完成即退出选择
   // 服务端已写成功：先关抽屉、弹提示给出反馈，再在后台刷新列表（整份状态 ~400KB，不让用户等它）
   app.closeDrawer(true);
   app.toast(successMsg, 'ok', undo ? {label: undo.label ?? '撤销', run: () => { void bulkAction(app, undo.action, ids, '已撤销'); }} : undefined);
