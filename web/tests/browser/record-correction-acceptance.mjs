@@ -89,7 +89,7 @@ export async function verifyRecordCorrection(page, base, out) {
   await settle(page, ['.drawer', '.detail-page']);
   page.off('request', observe);
   assert.deepEqual(requests, ['/api/records/correction']);
-  assert.ok(await page.getByText('已上架', {exact: true}).first().isVisible());
+  assert.ok(await page.locator('.drawer').getByText('已上架', {exact: true}).filter({visible: true}).first().isVisible(), '更正后详情仍显示已上架');
   await open.click();
   assert.equal(await form.getByLabel('专辑名', {exact: true}).inputValue(), title);
   assert.equal(await form.getByLabel('唱片编号', {exact: true}).inputValue(), catalogNumber);

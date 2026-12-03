@@ -1,0 +1,4 @@
+/* 上架筛选的计数：样式随国内 / 海外标签的数字；数字一变就以新节点淡入，变灰 / 恢复走透明度过渡 */
+.filter-seg .seg-count{margin-left:6px;font-weight:600;font-variant-numeric:tabular-nums;animation:seg-count-in var(--dur-fast) var(--ease-out)}
+.filter-seg button{transition:color var(--dur) var(--ease-soft),opacity var(--dur) var(--ease-soft)}
+@keyframes seg-count-in{from{opacity:0}to{opacity:1}}

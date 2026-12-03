@@ -13,6 +13,7 @@ import {AlbumCard} from '../components/Cards';
 import {ShelfResults} from './ShelfResults';
 import {Dropdown} from '../components/ui/Dropdown';
 import {Seg} from '../components/ui/Seg';
+import {ShelfListedSeg} from './ShelfListedSeg';
 import type {SwipeAction} from '../components/ui/SwipeRow';
 import {TabPanel} from '../components/ui/TabPanel';
 import {useShelfFlip} from './useShelfFlip';
@@ -48,12 +49,6 @@ const LISTING_SORTS = [
 
 // 介质筛选（D-055）：库里有黑胶才出现；「其他」介质只在全部里
 const MEDIUM_FILTERS = [{value: 'all', label: '全部介质'}, {value: 'cd', label: 'CD'}, {value: 'vinyl', label: '黑胶'}];
-
-const LISTED_FILTERS = [
-  {value: 'all', label: '全部专辑'},
-  {value: 'listed', label: '已上架'},
-  {value: 'unlisted', label: '未上架'},
-];
 
 export function ShelfPage() {
   const app = useApp();
@@ -174,8 +169,7 @@ export function ShelfPage() {
         <SearchField ariaLabel="搜索专辑" placeholder={modules.acquisition ? '搜索专辑、艺人或渠道…' : '搜索专辑或艺人…'}
                      value={query} onChange={app.setQuery}/>
         {!isTrash && modules.trading ? (
-          <Seg className="filter-seg" persistKey="shelf-listed" ariaLabel="上架筛选" options={LISTED_FILTERS}
-               value={shelfFilter} onValue={app.setShelfFilter}/>
+          <ShelfListedSeg records={all} query={query} value={shelfFilter} onValue={app.setShelfFilter}/>
         ) : null}
         {hasVinyl ? <Dropdown id="medium" value={medium} label="介质" options={MEDIUM_FILTERS}
           onPick={m => { setMedium(m); prefs.set('shelf-medium', m); }}/> : null}

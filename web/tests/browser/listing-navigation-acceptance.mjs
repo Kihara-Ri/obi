@@ -76,7 +76,7 @@ async function verifyMobile(context, filename, colorScheme) {
   await sort.tap();
   assert.equal(await page.getByRole('option', {name: '最近上架', exact: true}).count(), 0);
   await sort.press('Escape');
-  await filter.getByRole('button', {name: '已上架', exact: true}).tap();
+  await filter.getByRole('button', {name: /^已上架 \d+ 张$/u}).tap();
   assert.match(await sort.textContent(), /最近上架/u);
   assert.deepEqual(await order(), [newer.id, older.id]);
   await sort.tap();
@@ -89,9 +89,9 @@ async function verifyMobile(context, filename, colorScheme) {
   assert.deepEqual(await order(), [older.id, newer.id]);
   await page.getByRole('button', {name: '列表视图'}).tap();
   assert.equal(await page.locator(`article[data-id="${older.id}"] .am-pkg`).textContent(), '标准塑料盒', '库存列表显示包装名称');
-  await filter.getByRole('button', {name: '全部专辑', exact: true}).tap();
+  await filter.getByRole('button', {name: '全部', exact: true}).tap();
   assert.match(await sort.textContent(), /最近买入/u);
-  await filter.getByRole('button', {name: '已上架', exact: true}).tap();
+  await filter.getByRole('button', {name: /^已上架 \d+ 张$/u}).tap();
   assert.deepEqual(await order(), [older.id, newer.id]);
 
   await page.getByRole('button', {name: newer.title, exact: true}).tap();

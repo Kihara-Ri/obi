@@ -77,6 +77,7 @@
 | `ShowcaseSwitch` | 手机顶栏的「库存｜展示」切换（仅以管理为主的用户显示） | `current` | 基于 `Seg` | 选中段 |
 | `ThemeToggle` | 浅色 / 深色 / 跟随系统 | 基于 `Seg` |
 | `BulkBar`（`pages/`，要打开表单） | 库存页底部悬浮的批量操作条；清空选择时先播放退出动画再卸载 | `page` `ids` `isTrash` | role=toolbar | 已选数量 |
+| `ShelfListedSeg`（`pages/`） | 库存页上架筛选「全部｜已上架 N｜未上架 N」，计数与列表同口径（地区 + 介质 + 搜索）；0 张的段变灰 | `records` `query` `value` `onValue` | 基于 `Seg`；段名「已上架 N 张」 | 数字变化淡入 |
 | `ShelfResults`（`pages/`） | 库存结果按买入月份或艺人分组，按录入或上架顺序逐张排列 | `records` `sort` `renderCard` |
 | `Cover` `Thumb` `PriceCell` | 封面、缩略图、价格格 | 卡片 / 详情 / 销售行共用 |
 | `PageHead` `Ledger` | 页头与侧栏账本 | |
