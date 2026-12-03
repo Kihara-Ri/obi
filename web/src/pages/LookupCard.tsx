@@ -1,11 +1,12 @@
 // 查询页的结果卡片 = 共用发行版卡片 + 复制 / 入库操作（复制前先取全详情）。
-import {useState} from 'react';
+import {useLayoutEffect, useRef, useState} from 'react';
 import {useApp} from '../state/AppContext';
 import {copyText} from '../core/clipboard';
 import {askText, releaseText} from '../core/lookup-text';
 import {ReleaseCandidateCard} from '../components/ReleaseCandidateCard/ReleaseCandidateCard';
 import {Seg} from '../components/ui/Seg';
 import {isMedium, MEDIUM_OPTIONS, reportedMedium, withLookupMedium, type LookupMedium, type Medium} from '../core/medium';
+import {identityFromCandidate} from '../core/release-source';
 import type {ReleaseCandidate, ReleaseInfo} from '../types';
 
 export function LookupCard({c, owned, tag, fallbackArt, medium, confirming, onAdd}: {
@@ -15,13 +16,18 @@ export function LookupCard({c, owned, tag, fallbackArt, medium, confirming, onAd
   const app = useApp();
   const [needsMedium, setNeedsMedium] = useState(false);
   const [chosen, setChosen] = useState<Medium | ''>('');
+  const selection = useRef(0);
+  useLayoutEffect(() => () => { selection.current += 1; }, [c.id, confirming]);
+  const reference = identityFromCandidate(c).catalogKind === 'digital';
   return <ReleaseCandidateCard c={c} fold tag={tag} fallbackArt={fallbackArt}>{({load, busy}) => {
     const copy = async (ask: boolean) => {
       const info = await load(), text = releaseText(c, info, owned);
       app.toast(await copyText(ask ? askText(text, info) : text) ? (ask ? '已复制，连同提问' : '资料已复制') : '复制失败，请手动选择文字', 'warn');
     };
     const add = async () => {
+      const current = selection.current;
       const info = withLookupMedium(await load(), chosen || medium);
+      if (current !== selection.current) return;
       if (confirming && !reportedMedium(info)) { setNeedsMedium(true); return; }
       onAdd(info);
     };
@@ -33,7 +39,7 @@ export function LookupCard({c, owned, tag, fallbackArt, medium, confirming, onAd
       {confirming && needsMedium ? <Seg ariaLabel="实物介质" options={MEDIUM_OPTIONS} value={chosen}
         onValue={value => { if (isMedium(value)) setChosen(value); }}/> : null}
       <button type="button" className="primary rcc-add" onClick={() => void add()} disabled={busy || (confirming && needsMedium && !chosen)}>
-        {busy ? '读取中…' : confirming ? '确认为这张的版本' : '以此入库'}
+        {busy ? '读取中…' : reference ? '使用作品资料' : confirming ? '确认为这张的版本' : '以此入库'}
       </button>
     </>;
   }}</ReleaseCandidateCard>;

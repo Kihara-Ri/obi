@@ -73,8 +73,9 @@ test('待确认发行版：已绑定版本或标过手动的不算，已售出�
   assert.equal(releasePending(r('overseas', {barcode: '123'})), true);
   assert.equal(releasePending(r('domestic', {musicBrainzReleaseId: 'x'})), false);
   assert.equal(releasePending(r('domestic', {discogsReleaseId: '7'})), false);
-  assert.equal(releasePending(r('domestic', {deezerId: '7'})), false);
-  assert.equal(releasePending(r('domestic', {itunesId: '1458696389'})), false);
+  assert.equal(releasePending(r('domestic', {deezerId: '7'})), true);
+  assert.equal(releasePending(r('domestic', {itunesId: '1458696389', format: 'CD'})), true);
+  assert.equal(releasePending(r('domestic', {pendingRelease: '1'})), true);
   assert.equal(releasePending(r('domestic', {ndlBibId: '000010099246'})), false);
   assert.equal(releasePending(r('domestic', {manualRelease: '1'})), false);
   assert.equal(releasePending(r('sold', {})), false);

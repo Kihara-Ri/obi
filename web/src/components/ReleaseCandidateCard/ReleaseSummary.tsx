@@ -1,10 +1,11 @@
 // 发行版摘要：头部（封面 + 来源角标、名称、艺人、资料来源小字）+ 关键信息网格。
 // 版本卡片展开后与专辑表单里的已确认版本共用。
-import {dedupeCatalog, regionName} from '../../core/release-metadata';
+import {dedupeCatalog, displayCopyRegion, regionName, UNKNOWN_REGION} from '../../core/release-metadata';
 import {MEDIUM_LABEL, reportedMedium} from '../../core/medium';
 import {undeterminedRegion} from '../../core/release-group';
 import {ORIGIN_LABEL, type CoverOrigin} from '../../core/version-cover';
-import {SOURCE_LABEL, sourceName, type ReleaseSource} from '../../core/release-source';
+import {isDigitalReference, SOURCE_LABEL, sourceName, type ReleaseSource} from '../../core/release-source';
+import {regionCode} from '../../core/regions';
 import type {ReleaseCandidate, ReleaseInfo} from '../../types';
 import {useArtExpand} from './useArtExpand';
 
@@ -22,9 +23,9 @@ export const SourceTags = ({names}: {names: string[]}) => {
 };
 
 /** 头部（封面、名称、艺人，来源作为艺人下的一行小字链接）+ 关键信息网格；表单里已确认的版本直接用它。 */
-export function ReleaseSummary({title, artist, info, source, url, art, origin, headless, alsoIn}: {
+export function ReleaseSummary({title, artist, info, source, url, art, origin, headless, alsoIn, copy, legacyPressing}: {
   title: string; artist: string; info: ReleaseInfo; source?: string; url?: string; art?: string;
-  origin?: CoverOrigin | null; headless?: boolean; alsoIn?: ReleaseCandidate['alsoIn'];
+  origin?: CoverOrigin | null; headless?: boolean; alsoIn?: ReleaseCandidate['alsoIn']; copy?: boolean; legacyPressing?: string;
 }) {
   const expand = useArtExpand<HTMLElement>();
   const link = (label: string, href?: string) => href
@@ -33,10 +34,15 @@ export function ReleaseSummary({title, artist, info, source, url, art, origin, h
   const also = alsoIn?.length ? alsoIn.map((ref, i) => <span key={ref.id}>{i ? ' · ' : ''}
     {link(SOURCE_LABEL[ref.source as ReleaseSource] ?? ref.source, ref.url)}</span>) : null;
   const medium = reportedMedium(info);
-  const facts: [string, string | undefined][] = [
-    ['唱片编号', dedupeCatalog(info.catalogNumber)],
-    [info.barcodeConfirmedByUser === '1' ? '条码（用户确认）' : '条码', info.barcode], ['厂牌', info.label],
-    ['发行地区', regionName(info.country) || undeterminedRegion(info)], ['发行日', info.releaseDate],
+  const reference = isDigitalReference(info);
+  const country = copy ? info.countryOverride || (reference ? '' : regionCode(info.country)) : info.country;
+  const region = regionName(country) || (!reference && undeterminedRegion(info))
+    || (copy ? displayCopyRegion(info, legacyPressing) || UNKNOWN_REGION : '');
+  const facts: [string, string | false | undefined][] = [
+    ['唱片编号', !reference && dedupeCatalog(info.catalogNumber)],
+    [info.barcodeConfirmedByUser === '1' ? '条码（用户确认）' : '条码', info.barcode], ['厂牌', !copy && reference ? info.label : !reference && info.label],
+    [copy && info.countryOverride ? '地区（手动补录）' : '发行地区', region],
+    [reference ? '数字发行日' : '发行日', (!copy || !reference) && info.releaseDate],
     ['介质', !headless && medium ? MEDIUM_LABEL[medium] : undefined]];
   return <>
     {headless ? null : <header className={'rcc-head' + (expand.big ? ' is-big' : '')} ref={expand.head}>

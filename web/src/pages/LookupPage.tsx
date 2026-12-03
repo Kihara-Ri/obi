@@ -47,8 +47,8 @@ export function LookupPage() {
   const search = async (input = text, fallback = '', want: LookupMedium = medium) => {
     const wantText = isTextQuery(input);
     const parsed = wantText ? ({ok: true, kind: 'text', value: input.trim()} as const) : classify(input);
-    if (!parsed.ok) { setError(parsed.error); setFound(null); return; }
     abort.current?.abort();
+    if (!parsed.ok) { abort.current = null; setBusy(false); setError(parsed.error); setFound(null); return; }
     const controller = abort.current = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 70000);
     setText(input); setError(''); setFound(null); setBusy(true);
@@ -141,7 +141,7 @@ export function LookupPage() {
           onClear={text ? () => { cancel(); setText(''); setError(''); setFound(null); setTarget(null); } : undefined}>
           <input type="text" inputMode="text" autoComplete="off" enterKeyHint="search" aria-label="条码、唱片编号或专辑名"
             placeholder="条码、编号或专辑名" value={text}
-            onChange={e => { setText(e.target.value); setError(''); }}/>
+            onChange={e => { cancel(); setText(e.target.value); setError(''); setFound(null); }}/>
         </ScanField>
         <button type="submit" className="primary" aria-busy={busy} disabled={busy}>{busy ? '查询中…' : '查询'}</button>
       </form>

@@ -146,7 +146,11 @@ export interface ReleaseMedium {
 export interface ReleaseInfo {
   catalogNumber?: string; barcode?: string; musicBrainzReleaseId?: string; discogsReleaseId?: string;
   deezerId?: string; itunesId?: string; ndlBibId?: string; barcodeConfirmedByUser?: string;
-  manualRelease?: string; unofficial?: string; label?: string; country?: string;
+  manualRelease?: string; unofficial?: string; label?: string; country?: string; countryOverride?: string;
+  /** A numeric or text catalog reference can describe a work without verifying a physical edition. */
+  catalogKind?: 'digital' | ''; pendingRelease?: string;
+  /** Registered by the selected source, for verification only. The copy keeps barcode. */
+  barcodes?: string[];
   releaseDate?: string; edition?: string; packaging?: string; format?: string; discCount?: string;
   matrix?: string; extras?: string; observations?: string; tracklist?: string[]; media?: ReleaseMedium[];
   /** 同版多地区（实物无法区分）：候选发行国家代码与其余候选 id，均以「 / 」分隔；country 此时为空 */

@@ -5,12 +5,14 @@ import {useEffect, useRef, useState} from 'react';
 import {api} from '../core/api';
 import type {RecordMetadataSave} from '../core/record-metadata';
 import {today} from '../core/format';
-import {releaseRegion} from '../core/release-metadata';
+import {copyPressing} from '../core/release-metadata';
+import {isDigitalReference} from '../core/release-source';
 import {prefs} from '../core/prefs';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import type {AlbumRecord, Currency, ReleaseCandidate, Status} from '../types';
 import {CopyEditionFields} from '../components/CopyEditionFields';
+import {Collapse} from '../components/ui/Collapse';
 import {Seg} from '../components/ui/Seg';
 import {ShopField} from '../components/ShopField';
 import {TextareaField} from './fields';
@@ -83,9 +85,9 @@ export function RecordForm({id, seed}: {id?: string; seed?: ReleaseCandidate}) {
   useEffect(() => { app.setDrawerDirty(edited); }, [edited]);
   const {manualRelease, identified} = lookup;
   const mbId = v.releaseInfo.musicBrainzReleaseId;
-  const showCredits = !!(id || manualRelease || v.releaseInfo.ndlBibId);
+  const showCredits = !!(id || manualRelease || lookup.pendingRelease || v.releaseInfo.ndlBibId || isDigitalReference(v.releaseInfo));
   // 侧标只属于日版：确认是日版才出现且必填；其它版本不出现，保存时沿用打开时的原值（新增为空），不改历史数据
-  const japan = (identified || !!id) && releaseRegion(v.releaseInfo.country, v.pressing) === '日版';
+  const japan = (identified || !!id) && copyPressing(v.releaseInfo, v.pressing) === '日版';
   useEffect(() => {
     const control = feedback.issue?.control;
     if (!control) return;
@@ -94,8 +96,7 @@ export function RecordForm({id, seed}: {id?: string; seed?: ReleaseCandidate}) {
         || (control.closest('.lookup-head') && !lookup.needsMedium)
         || (control.closest('.record-copy-edition') && (!japan || v.obi === '带侧标' || v.obi === '无侧标'))
         || (control.id === 'record-lookup' && identified && lookup.verification === 'verified'
-          && lookup.barcode === (v.releaseInfo.barcode || '')
-          && (!(r?.releaseInfo?.musicBrainzReleaseId || '') || mbId || manualRelease))) feedback.clear();
+        && lookup.barcode === (v.releaseInfo.barcode || ''))) feedback.clear();
   }, [v, japan, identified, lookup.verification, lookup.barcode, feedback.issue]);
   useEffect(() => {
     if ((error === '正在检索发行资料，请稍候' && !lookup.busy)
@@ -115,9 +116,6 @@ export function RecordForm({id, seed}: {id?: string; seed?: ReleaseCandidate}) {
     if (lookup.needsMedium) {fieldError('.lookup-head [role="group"]', '请选择实物介质');return;}
     if (lookup.verification !== 'verified' || lookup.barcode !== (v.releaseInfo.barcode || '')) {
       fieldError('#record-lookup', '条码尚未通过资料库校验，请确认对应发行版本后保存');return;
-    }
-    if ((r?.releaseInfo?.musicBrainzReleaseId || '') && !mbId && !manualRelease) {
-      fieldError('#record-lookup', '发行版本已改变，请重新查询并选择 MusicBrainz 发行版');return;
     }
     if (lookup.busy) {setError('正在检索发行资料，请稍候');return;}
     if (!reviewedPackaging(v)) {
@@ -156,8 +154,8 @@ export function RecordForm({id, seed}: {id?: string; seed?: ReleaseCandidate}) {
           ))}
         </div> : null}
         {id && !mbId && dupHint ? <p className="dup-hint">{dupHint}</p> : null}
-        {(id || identified) && !lookup.needsMedium ? <><h3 className="section-title form-group-title">这一张</h3><PackageReview ctx={ctx}/></> : null}
-        {japan ? <CopyEditionFields obi={v.obi} onChange={change => { set(change); dirty(); }}/> : null}
+        <Collapse open={!!(id || identified) && !lookup.needsMedium}><h3 className="section-title form-group-title">这一张</h3><PackageReview ctx={ctx}/></Collapse>
+        <Collapse open={japan} id="record-obi"><CopyEditionFields obi={v.obi} onChange={change => { set(change); dirty(); }}/></Collapse>
         {/* 编辑已有专辑时不含买入信息：钱的部分在「管理」里编辑（PurchaseForm） */}
         {!id && (modules.acquisition || modules.circulation) ? <>
           <h3 className="section-title form-group-title">购买信息</h3>

@@ -77,6 +77,12 @@ class SampleLibraryTests(unittest.TestCase):
         self.assertEqual(details['media'][0]['tracks'][0]['title'], 'Speak to Me')
         self.assertEqual(self.store.confirmed_barcode_records(barcode, ''), [])
 
+    def test_release_identification_fixture_has_distinct_registered_codes(self):
+        samples = self.seed.release_identification_samples()
+        self.assertEqual(samples['illinois']['title'], self.record('illinois')['title'])
+        codes = [item['releaseInfo']['barcode'] for key, item in samples.items() if key != 'illinois']
+        self.assertEqual(len(set(codes)), 4)
+
     def test_packaging_review_scenario_preserves_roster_and_money(self):
         with tempfile.TemporaryDirectory() as folder:
             data = Path(folder)

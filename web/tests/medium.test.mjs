@@ -46,6 +46,7 @@ test('自动查询包含实物与备用来源，空格式和数字发行等待�
   assert.equal(mergeCatalogDetails(known, {format: ''}).format, '2×LP');
   const detail = mergeCatalogDetails(known, {format: '', media: [{format: 'CD'}]});
   assert.equal(reportedMedium(detail), 'cd');
+  assert.equal(mergeCatalogDetails({barcode: '4988013047105'}, {barcode: '4006381333931'}).barcode, '4988013047105');
 });
 
 test('黑胶曲目显示面的编号，碟名用格式', () => {

@@ -13,6 +13,7 @@ export const MEDIUM_FORMAT: Record<Medium, string> = {cd: 'CD', vinyl: 'Vinyl', 
 
 const VINYL = /vinyl|\blp\b|(?<![\d.])(7|10|12)\s*(″|"|”|inch|in\b|吋|寸)|黑胶|レコード|アナログ/i;
 const NO_PHYSICAL_FORMAT = /\b(?:digital|file|mp3|flac|wav|download|unknown|unspecified|none)\b/i;
+export const digitalFormat = (format: string) => /\b(?:digital|file|mp3|flac|wav|download)\b/i.test(format);
 
 /** 一段格式文字的介质；空文字返回 null */
 export function mediumOf(text?: string | null): Medium | null {
@@ -37,6 +38,7 @@ export function reportedMedium(info?: ReleaseInfo | null): Medium | null {
 /** 同一版本的详情如果缺格式，保留摘要已经给出的格式。 */
 export function mergeCatalogDetails(summary: ReleaseInfo, details: ReleaseInfo): ReleaseInfo {
   const info = {...summary, ...details};
+  if (summary.barcode) info.barcode = summary.barcode;
   if (!details.format && !details.media?.some(disc => disc.format)) info.format = summary.format;
   return info;
 }

@@ -4,7 +4,7 @@ import {formatPackagingName, packagingDisplay} from './core/album-packaging';
 import {copyEditionLabel} from './core/copy-edition';
 import {recordMedium} from './core/medium';
 import {vinylTag} from './core/vinyl';
-import {displayRegion} from './core/release-metadata';
+import {displayCopyRegion} from './core/release-metadata';
 import type {AlbumRecord} from './core/album-types';
 export type * from './core/album-types';
 
@@ -135,7 +135,7 @@ export const SALE_NAMES: Record<SaleStatus, string> = {
 
 // 实物版次和侧标独立于 MusicBrainz 发行资料；未填写不代表无侧标。
 export function labelTags(r: Pick<AlbumRecord, 'releaseInfo' | 'pressing' | 'obi' | 'version' | 'packaging' | 'vinyl'>): string[] {
-  const p = copyEditionLabel(displayRegion(r.releaseInfo?.country, r.pressing, r.releaseInfo?.regionCandidates), r.obi);
+  const p = copyEditionLabel(displayCopyRegion(r.releaseInfo, r.pressing), r.obi);
   return [p, mediumTag(r), packagingText(formatPackagingName(r.version, r.packaging))].filter(Boolean);
 }
 
@@ -153,7 +153,7 @@ function packagingText(pkg: string): string {
 export function metaTokens(r: AlbumRecord): {region: string; details: string[]; packaging: {kind: string; name: string} | null} {
   const pkg = formatPackagingName(r.version, r.packaging);
   return {
-    region: displayRegion(r.releaseInfo?.country, r.pressing, r.releaseInfo?.regionCandidates),
+    region: displayCopyRegion(r.releaseInfo, r.pressing),
     details: [mediumTag(r), r.obi?.trim(), pkg === '待核对' ? '包装待核对' : ''].filter((x): x is string => !!x),
     packaging: pkg && pkg !== '待核对' ? packagingDisplay(pkg) : null,
   };

@@ -37,7 +37,9 @@ if ! prepare; then
 fi
 
 step "复制一份干净实例到 ${RUN}/instance"
-if [ "$(uname)" = Darwin ]; then cp -Rc "${HOME_DIR}/instance" "${RUN}/instance"; else cp -R "${HOME_DIR}/instance" "${RUN}/instance"; fi
+copy_instance() { if [ "$(uname)" = Darwin ]; then cp -Rc "${HOME_DIR}/instance" "$1"; else cp -R "${HOME_DIR}/instance" "$1"; fi; }
+instance="${RUN}/instance"
+copy_instance "$instance"
 seed() { python3 -c "import sys; from pathlib import Path; import tools.seed_samples as s; getattr(s, sys.argv[1])(Path(sys.argv[2]))" "$1" "${RUN}/instance"; }
 seed seed_listing_reference_photos
 seed seed_listing_navigation
@@ -47,7 +49,7 @@ stop_server() { kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/de
 start_server() {
   server_log="${RUN}/$1.log"
   shift
-  python3 tests/serve_listing_acceptance.py --data-dir "${RUN}/instance" "$@" > "$server_log" 2>&1 &
+  python3 tests/serve_listing_acceptance.py --data-dir "$instance" "$@" > "$server_log" 2>&1 &
   server_pid=$!
   url=""
   for _ in $(seq 1 60); do
@@ -86,5 +88,11 @@ stop_server
 step "条码人工确认与本地复用验收"
 start_server barcode --barcode-fixture
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/barcode-confirmation-acceptance.mjs || fail "条码人工确认与本地复用验收"
+stop_server
+step "发行版核对与地区纠错验收"
+instance="${RUN}/release-instance"
+copy_instance "$instance"
+start_server release --release-fixture
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/release-identification-acceptance.mjs || fail "发行版核对与地区纠错验收"
 printf '\n✓ 上架记录、照片下载、OAuth 与网页副本更正验收通过（截图：%s）\n' "$OBI_PREVIEW_SCREENSHOTS"
-rm -rf "${RUN}/instance"  # 通过后清掉复制的实例，失败时保留现场
+rm -rf "${RUN}/instance" "$instance"  # 通过后清掉复制的实例，失败时保留现场

@@ -3,6 +3,8 @@
 import {normalizeCatno} from './lookup';
 import {reportedMedium} from './medium';
 import {regionName, releaseRegion} from './release-metadata';
+import {isDigitalReference} from './release-source';
+import {regionCode} from './regions';
 import type {ReleaseCandidate, ReleaseInfo} from './album-types';
 
 const digits = (s?: string) => (s || '').replace(/\D/g, '');
@@ -11,6 +13,7 @@ const loose = (s?: string) => (s || '').trim().toLowerCase();
 /** 判断「看不出区别」的键：条码与编号至少有一项，且厂牌、介质、名称都一致。 */
 function sameKey(c: ReleaseCandidate): string {
   const i = c.releaseInfo;
+  if (isDigitalReference(i) || c.id.startsWith('itunes-') || c.id.startsWith('deezer-')) return '';
   const code = digits(i.barcode), catno = normalizeCatno(i.catalogNumber || '');
   if (!code && !catno) return '';
   return [code, catno, loose(i.label), reportedMedium(i) || '', loose(c.title)].join('|');
@@ -31,18 +34,19 @@ export function indistinctGroup(candidates: ReleaseCandidate[]): ReleaseCandidat
   return best;
 }
 
-/** 几个日期共同的部分（年 / 年-月）；完全不同年时取最早的年份。 */
+/** 几个发布日期共同的精度，未知信息不会变成年份。 */
 export function commonDate(dates: string[]): string {
   const known = dates.map(d => d.trim()).filter(Boolean).sort();
-  if (!known.length) return '';
+  if (!known.length || known.length !== dates.length) return '';
   if (known.every(d => d === known[0])) return known[0];
   const month = known[0].slice(0, 7);
   if (/^\d{4}-\d{2}$/.test(month) && known.every(d => d.startsWith(month))) return month;
-  return known[0].slice(0, 4);
+  const year = known[0].slice(0, 4);
+  return /^\d{4}$/.test(year) && known.every(d => d.startsWith(year)) ? year : '';
 }
 
 const codesOf = (group: ReleaseCandidate[]) =>
-  [...new Set(group.map(c => (c.releaseInfo.country || '').trim().toUpperCase()).filter(Boolean))];
+  [...new Set(group.map(c => regionCode(c.releaseInfo.country)).filter(Boolean))];
 
 /** 代表版本的资料 → 「同版多地区」资料：清空发行国家，记下候选地区与其余条目，日期只留共有部分。 */
 export function mergeGroup(info: ReleaseInfo, representative: ReleaseCandidate, group: ReleaseCandidate[]): ReleaseInfo {

@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app import build
 from auth_fixture import enroll_test_owner
+from release_identification_fixture import install_release_fixture
 from server import make_handler
 from server.catalog_numbers import catalog_number_key
 from tools.seed_samples import barcode_confirmation_sample, check_target
@@ -30,6 +31,7 @@ def main():
     parser.add_argument('--data-dir', type=Path, required=True)
     parser.add_argument('--oauth-fixture', action='store_true')
     parser.add_argument('--barcode-fixture', action='store_true')
+    parser.add_argument('--release-fixture', action='store_true')
     args = parser.parse_args()
     if check_target(args.data_dir):
         parser.error('请使用已准备好的固定样本实例')
@@ -37,6 +39,8 @@ def main():
     if args.barcode_fixture:
         services.releases = ReleaseCatalog(ndl=NdlFixture())
         services.releases.catalog = lambda fields, medium: []
+    if args.release_fixture:
+        install_release_fixture(services, args.data_dir)
     if args.oauth_fixture:
         enroll_test_owner(services.auth)
     else:

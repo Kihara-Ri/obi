@@ -44,6 +44,8 @@
 /* 手动录入的进 / 出场：状态行与输入区淡入并轻微下移到位，点击后的入口 / 状态行淡出；减少动态效果由 base.css 统一关闭 */
 @keyframes lookup-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .lookup-status.is-manual,.lookup-in{animation:lookup-in var(--slide-ms) var(--slide-ease) both}
+.lookup-status-text{animation:lookup-in var(--dur) var(--ease-out) both}
+.lookup-unlisted-options .lookup-miss-actions{flex-wrap:wrap}
 .lookup-manual-entry.is-leaving,.lookup-status.is-leaving{opacity:0;transform:translateY(-4px);transition:opacity .16s ease-out,transform .16s ease-out}
 /* 同版多地区：候选列表上方的「按同一版保存」入口，随候选一起淡入 */
 .lookup-indistinct{margin-top:10px}

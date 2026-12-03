@@ -36,18 +36,18 @@ test('编辑表单的发行资料允许更正，侧标独立保存', () => {
     .map(f => readFileSync(join(source, f), 'utf8')).join('\n');
   assert.match(form, /<CopyEditionFields obi=\{v\.obi\}/);
   // 侧标只在日版出现，且日版必选（带侧标 / 无侧标）才能保存
-  assert.match(form, /japan \? <CopyEditionFields/);
-  assert.match(form, /releaseRegion\(v\.releaseInfo\.country, v\.pressing\) === '日版'/);
+  assert.match(form, /<Collapse open=\{japan\} id="record-obi"><CopyEditionFields/);
+  assert.match(form, /copyPressing\(v\.releaseInfo, v\.pressing\) === '日版'/);
   assert.match(form, /japan && v\.obi !== '带侧标' && v\.obi !== '无侧标'/);
   assert.match(form, /<ReleaseMetadataFields info=\{v\.releaseInfo\}/);
   assert.match(form, /set\(change\); dirty\(\)/);
   assert.match(form, /\.\.\.base, \.\.\.v, status:/);
   // 选定发行版带入资料库包装；黑胶换成黑胶预设（D-055）
-  assert.match(form, /version: initialPackaging\(releaseInfo\)/);
+  assert.match(form, /version: reference \? ctx\.live\.current\.version : initialPackaging\(releaseInfo\)/);
   assert.match(form, /recordMedium\(info\) === 'vinyl' \? vinylPackagingFromCatalog\(text\) : text/);
   // 发行地区在详情的二级页「发行资料」里完整显示（D-015）
   const detail = readFileSync(join(source, 'forms/detail/ReleasePage.tsx'), 'utf8');
   // 已由发行版确定国家时详情显示地区名与代码（美国（US）），没有国家才退回日版 / 外版
-  assert.match(detail, /regionName\(code\)/);
-  assert.match(detail, /displayRegion\(code, r\.pressing\)/);
+  assert.match(detail, /regionOption\(code\)/);
+  assert.match(detail, /displayCopyRegion\(info, r\.pressing\)/);
 });

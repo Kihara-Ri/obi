@@ -2,7 +2,8 @@
 // 未核对时只给实物能确定的信息（介质、包装、年份），曲目、条码、编号一律不出现。
 import type {AlbumRecord} from './album-types';
 import {formatPackagingName, packagingDisplay} from './album-packaging';
-import {releasePending} from './lookup';
+import {isDigitalReference, releaseNeedsReview} from './release-source';
+import {physicalReleaseDate} from './release-metadata';
 import {recordMedium} from './medium';
 import {trackDiscs, trackDuration, trackNo} from './tracklist';
 
@@ -26,18 +27,18 @@ export const hasObi = (r: Pick<AlbumRecord, 'obi'>) => r.obi?.trim() === '带侧
 export const drawObi = (r: Pick<AlbumRecord, 'obi' | 'coverSource'>) => hasObi(r) && r.coverSource?.provider !== 'upload';
 
 export function albumYear(r: AlbumRecord): string {
-  const y = (r.releaseYear || r.releaseInfo?.releaseDate || '').trim().slice(0, 4);
+  const y = (r.releaseYear || physicalReleaseDate(r.releaseInfo)).trim().slice(0, 4);
   return /^\d{4}$/.test(y) ? y : '';
 }
 
 /** 已核对发行版的编号（只取第一个，资料里偶有「A / A / A」重复）；未核对一律空。 */
 export function albumCatalog(r: AlbumRecord): string {
-  if (releasePending(r)) return '';
+  if (isDigitalReference(r.releaseInfo) || releaseNeedsReview(r.releaseInfo)) return '';
   return (r.releaseInfo?.catalogNumber || '').split(/\s*[/／,，]\s*/)[0].trim();
 }
 
 export function albumBackFacts(r: AlbumRecord): AlbumBackFacts {
-  const pending = releasePending(r);
+  const pending = isDigitalReference(r.releaseInfo) || releaseNeedsReview(r.releaseInfo);
   const info = r.releaseInfo;
   const year = albumYear(r);
   const medium = recordMedium(info) === 'vinyl' ? '黑胶' : 'CD';

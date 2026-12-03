@@ -2,14 +2,13 @@
 // 条码与唱片编号只在这里编辑，「发行资料」折叠区不再重复提供；状态一律走 phase，文案保持一行。
 import {useEffect, useId, useRef, useState, type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
-import {barcodeFromPhotos} from '../../core/photo-barcode';
 import {Chevron} from '../../components/ui/Chevron';
 import {Collapse} from '../../components/ui/Collapse';
 import {FocusInput} from '../../components/ui/FocusInput';
 import {BarcodeScanner, ScanField} from '../../components/BarcodeScanner';
 import {ReleaseCandidateCard, ReleaseSummary, sourceName} from '../../components/ReleaseCandidateCard/ReleaseCandidateCard';
 import type {CoverOrigin} from '../../core/version-cover';
-import {boundSource, sourceUrl} from '../../core/release-source';
+import {boundSource, isDigitalReference, sourceUrl} from '../../core/release-source';
 import {classify, lookupSources} from '../../core/lookup';
 import {LOOKUP_MEDIUM_OPTIONS, MEDIUM_OPTIONS, reportedMedium} from '../../core/medium';
 import {Seg} from '../../components/ui/Seg';
@@ -18,21 +17,22 @@ import {useLatched} from '../../hooks/useLatched';
 import {CoverPanel} from './CoverPanel';
 import {IndistinctOffer} from './IndistinctOffer';
 import {ReleaseChoice} from './ReleaseChoice';
+import {usePhotoLookup, type PhotoLookupSource} from './usePhotoLookup';
 import type {CoverSearch} from './useCoverSearch';
 import type {RecordValues} from './context';
 import type {ReleaseLookup} from './useReleaseLookup';
 import './ReleaseLookupSection.css';
 
-type Phase = 'idle' | 'busy' | 'choose' | 'ok' | 'miss' | 'manual';
-const MARK: Record<Phase, string> = {idle: '!', busy: '', choose: '', ok: '✓', miss: '!', manual: '✎'};
+type Phase = 'idle' | 'busy' | 'choose' | 'ok' | 'miss' | 'manual' | 'reference';
+const MARK: Record<Phase, string> = {idle: '!', busy: '', choose: '', ok: '✓', miss: '!', manual: '✎', reference: '○'};
 // 只含数字、空格、连字符的输入按条码处理，其余按唱片编号（与 core/lookup 的 classify 一致）
-const kindOf = (raw: string) => /^[\d\s-]*$/.test(raw) ? 'barcode' : 'catalog';
+const kindOf = (raw: string) => /^[\d\s-]*$/.test(raw.normalize('NFKC')) ? 'barcode' : 'catalog';
 
 /** 当前这张的信息卡（封面、版本资料、换封面都在这一张卡里，表单不再单独放封面区块）；
  * 正在从候选里选版本时隐藏，免得与候选卡重复。 */
 const working0 = (L: ReleaseLookup) => L.busy || L.verification === 'pending';
 const summaryShown = (v: RecordValues, L: ReleaseLookup) =>
-  !!(v.title && (v.artist || v.releaseInfo.ndlBibId)) && !L.candidates.length;
+  !!(v.title && (v.artist || v.releaseInfo.ndlBibId)) && !L.candidates.length && L.verification === 'verified';
 
 function BarcodeMiss({message, statusId, manualActions}: {
   message: string; statusId: string; manualActions: ReactNode;
@@ -59,7 +59,7 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
   /** 已就绪的实物照片（key 标识同一张，src 可直接加载）；条码为空时自动从中识别 */
   /** 新增时手动录入可退回查询；编辑已有记录不提供，避免改动既有标记 */
   canLeaveManual?: boolean;
-  photoSources?: {key: string; src: string}[];
+  photoSources?: PhotoLookupSource[];
 }) {
   const info = v.releaseInfo;
   const [typed, setTyped] = useState<string | null>(null);
@@ -71,6 +71,7 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
   // 没动过输入框时显示当前模式对应的值（编辑旧记录：条码优先，只有编号时显示编号）
   const text = typed ?? (L.mode === 'barcode' ? L.barcode : L.catalogNumber);
   const change = (raw: string) => {
+    photo.edited();
     setTyped(raw);
     const kind = kindOf(raw);
     if (kind !== L.mode) L.setMode(kind);
@@ -90,9 +91,11 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
       if (result.ok && result.kind === 'barcode') {
         change(result.value);
         void L.search('barcode', result.value);
+      } else if (kindOf(replacement) === 'barcode') {
+        void L.search('barcode', replacement.normalize('NFKC').replace(/[^0-9]/g, ''));
       } else {
         // 保留原发行资料，等用户选定候选才应用编号查询的结果。
-        setTyped(replacement);
+        photo.edited(); setTyped(replacement);
         L.setMode('catalog');
         L.setCatalogNumber(replacement);
         void L.search('catalog', replacement);
@@ -105,48 +108,37 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
   const scanned = (code: string) => {
     setScanning(false); setEditor(null); change(code); void L.search('barcode', code);
   };
-  // 从照片识别条码：条码还是空时，新就绪的照片自动识别（引擎已自动读取，不再提供手动按钮）
-  const [reading, setReading] = useState(false);
-  const [readMsg, setReadMsg] = useState('');
-  const seen = useRef(new Set<string>());
-  const readPhotos = async () => {
-    const list = photoSources.filter(p => !seen.current.has(p.key));
-    list.forEach(p => seen.current.add(p.key));
-    if (!list.length) return;
-    setReading(true); setReadMsg('');
-    const code = await barcodeFromPhotos(list.map(p => p.src));
-    setReading(false);
-    if (code) { setReadMsg(`已从照片识别条码 ${code}`); scanned(code); }
-  };
-  // 从详情里识别出的条码：表单一打开就带着它查询（先于照片自动识别）
-  const barcodeEmpty = !text && !working0(L);
-  const sourceKeys = photoSources.map(p => p.key).join(',');
-  useEffect(() => { if (barcodeEmpty && !reading) void readPhotos(); }, [sourceKeys, barcodeEmpty]);
+  const photo = usePhotoLookup(photoSources, !text && !working0(L), scanned);
+  const photoHit = useLatched(photo.hit, !!photo.hit);
   // 点「手动录入 / 改回查询」先播一段退场动画再切换状态（时长与 .lookup-out 一致）
   const [leaving, setLeaving] = useState(false);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const afterExit = (go: () => void) => { setLeaving(true); timer.current = window.setTimeout(() => { setLeaving(false); go(); }, 160); };
   const confirmed = !!boundSource(info);
-  const choosingMedium = L.manualRelease || L.needsMedium;
+  const reference = confirmed && isDigitalReference(info);
+  const freeEntry = L.manualRelease || L.pendingRelease;
+  const choosingMedium = freeEntry || L.needsMedium;
   const working = L.busy || L.verification === 'pending';
   const phase: Phase = working ? 'busy' : L.candidates.length ? 'choose' : L.miss ? 'miss'
-    : L.manualRelease ? 'manual' : confirmed && L.verification === 'verified' ? 'ok' : 'idle';
+    : freeEntry ? 'manual' : confirmed && L.verification === 'verified' ? (reference ? 'reference' : 'ok') : 'idle';
   const barcodeMiss = phase === 'miss' && L.miss === 'barcode';
   const openEditor = () => {
     const retry = barcodeMiss || (L.miss === 'catalog' && !L.manualRelease);
     flushSync(() => setEditor(retry ? {kind: 'retry', draft: barcodeMiss ? '' : text} : {kind: 'lookup'}));
   };
-  const manualActions = phase === 'miss' && !L.manualRelease ? <span className="lookup-miss-actions">
+  const manualActions = phase === 'miss' && !freeEntry ? <span className="lookup-miss-actions">
+    <button type="button" onClick={L.enterPending}>实体版本待核对</button>
     <button type="button" className={barcodeMiss ? undefined : 'quiet'} onClick={() => L.setUnofficial(true)}>非官方发行</button>
     <button type="button" onClick={L.enterManually}>按未收录版本录入</button>
   </span> : null;
   const link = sourceUrl(info);
   const choices = useLatched(L.candidates, L.candidates.length > 0);
-  // 已确认：来源链接只在这一行出现（摘要头部不再重复一个来源标）
-  const status = L.needsMedium && !working ? '请选择实物介质' : phase === 'ok' ? <>已确认 · <a className="lookup-source" href={link} target="_blank" rel="noopener noreferrer"
+  const linked = phase === 'ok' || phase === 'reference';
+  const status = L.needsMedium && !working ? '请选择实物介质' : linked ? <>{reference ? '作品已找到 · 实体版本待核对 · ' : '已确认 · '}<a className="lookup-source" href={link} target="_blank" rel="noopener noreferrer"
     aria-label={`在 ${sourceName(info)} 查看`}>{sourceName(info)} ↗</a></> : L.message
-    || (phase === 'manual' ? (info.unofficial === '1' ? '非官方发行 · 未经资料库核对' : '手动录入 · 未经资料库核对') : v.title && !confirmed ? '尚未确认发行版' : '');
+    || (phase === 'manual' ? (L.pendingRelease ? '实体版本待核对' : info.unofficial === '1' ? '非官方发行 · 未经资料库核对' : '手动录入 · 未经资料库核对') : v.title && !confirmed ? '尚未确认发行版' : '');
+  const statusLine = useLatched(status, !!status && !L.searching);
   return (
     <section className="record-barcode-entry form-section">
       <div className="lookup-head" data-error-anchor>
@@ -164,29 +156,30 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
         </ScanField>
         <button type="button" className="primary" aria-busy={working} onClick={() => void L.lookup()} disabled={working}>查询</button>
       </div>
-      {readMsg ? <p className="lookup-photo-read"><span role="status">{readMsg}</span></p> : null}
+      <Collapse id="record-photo-code" open={!!photo.hit}><p className="lookup-photo-read"><span role="status">{photoHit ? `照片条码 · ${photoHit.code}` : ''}</span>
+        {photoHit?.suggested ? <button type="button" className="quiet" onClick={photo.accept}>使用照片条码</button> : null}</p></Collapse>
       {L.searching ? <LookupProgress sources={lookupSources(L.searching, L.medium)} onCancel={L.cancelSearch}/> : null}
       {barcodeMiss ? <BarcodeMiss message={L.message} statusId={hintId} manualActions={manualActions}/>
-        : status && !L.searching ? <p className={`lookup-status is-${phase}` + (leaving ? ' is-leaving' : '')}>
+        : <Collapse open={!!status && !L.searching}><p className={`lookup-status is-${phase}` + (leaving ? ' is-leaving' : '')}>
         {phase === 'busy' ? <span className="lookup-spinner" aria-hidden="true"/> : <b aria-hidden="true">{phase === 'choose' ? L.candidates.length : MARK[phase]}</b>}
-        <span role="status">{status}</span>
+        <span className="lookup-status-text" key={phase} role="status">{statusLine}</span>
         {manualActions}
         {phase === 'manual' && canLeaveManual ? <button type="button" className="lookup-leave-manual" disabled={leaving} onClick={() => afterExit(L.leaveManual)}>改回查询</button> : null}
-      </p> : null}
+      </p></Collapse>}
       {/* 没有条码 / 编号时不会进入「查不到」状态，入口常驻，不等查询失败 */}
-      {!working && !L.manualRelease && !confirmed && !v.title && !L.candidates.length && phase !== 'miss' ?
+      <Collapse open={!working && !freeEntry && !confirmed && !v.title && !L.candidates.length && phase !== 'miss'}>
         <button type="button" className={'lookup-manual-entry' + (leaving ? ' is-leaving' : '')} disabled={leaving}
-          onClick={() => afterExit(L.enterManually)}>
-          <span>没有条码或编号？<b>按未收录版本手动录入</b></span><i aria-hidden="true">›</i>
-        </button> : null}
+          onClick={() => afterExit(L.enterPending)}>
+          <b>先记录，实体版本待核对</b><Chevron dir="right"/>
+        </button></Collapse>
       <IndistinctOffer candidates={L.candidates} busy={L.busy} onChoose={(c, group) => void L.chooseRelease(c, group)}/>
       <Collapse open={L.candidates.length > 0}><ul className="release-candidates" aria-label="选择发行版本">
         {choices.map(c => <ReleaseCandidateCard key={c.id} c={c} fold>{() =>
           <ReleaseChoice candidate={c} lookup={L}/>}</ReleaseCandidateCard>)}
       </ul></Collapse>
       <Collapse open={summaryShown(v, L)} className="lookup-confirmed"><div className="rcc is-confirmed">
-        <ReleaseSummary title={v.title} artist={v.artist} info={info} art={coverSrc} origin={coverOrigin}
-          source={phase === 'ok' ? undefined : confirmed ? sourceName(info) : info.unofficial === '1' ? '非官方' : L.manualRelease ? '手动' : '未确认'}
+        <ReleaseSummary title={v.title} artist={v.artist} info={info} art={coverSrc} origin={coverOrigin} copy legacyPressing={v.pressing}
+          source={linked ? undefined : confirmed ? sourceName(info) : info.unofficial === '1' ? '非官方' : L.manualRelease ? '手动' : '未确认'}
           url={confirmed ? link : undefined}/>
         <CoverPanel cover={cover} src={coverSrc} busy={cover.busy} inline/>
       </div></Collapse>

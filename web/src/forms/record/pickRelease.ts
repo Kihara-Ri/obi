@@ -1,8 +1,8 @@
 // 用户确认候选发行版：并行取详情与封面，把版本身份、资料与封面带入表单（旧查询结果随序号作废）。
 import type {Dispatch, MutableRefObject, SetStateAction} from 'react';
 import {api} from '../../core/api';
-import {displayReleaseTitle, releaseRegion} from '../../core/release-metadata';
-import {SOURCE_LABEL, identityFromCandidate, identityOf} from '../../core/release-source';
+import {copyPressing, displayReleaseTitle} from '../../core/release-metadata';
+import {SOURCE_LABEL, copyEvidence, copyReleaseInfo, identityFromCandidate, identityOf, isDigitalReference} from '../../core/release-source';
 import {mergeCatalogDetails, withLookupMedium, type LookupMedium} from '../../core/medium';
 import type {ReleaseCandidate, ReleaseInfo} from '../../types';
 import {groupPressing, mergeGroup} from '../../core/release-group';
@@ -42,7 +42,7 @@ export interface PickDeps {
 }
 
 /** group：用户按「看不出区别」把这几个候选当同一版保存，candidate 是其中的代表。 */
-export async function pickRelease(candidate: ReleaseCandidate, d: PickDeps, group?: ReleaseCandidate[], confirmedBarcode?: string) {
+export async function pickRelease(candidate: ReleaseCandidate, d: PickDeps, group?: ReleaseCandidate[], barcode?: string, observedBarcode?: string) {
   const {ctx, cover, sequence, verified} = d;
   const {v, set, dirty, formRef} = ctx;
   const seq = ++sequence.current;
@@ -54,29 +54,30 @@ export async function pickRelease(candidate: ReleaseCandidate, d: PickDeps, grou
   const coverTask = !cover.hasCover
     ? matchReleaseCover(candidate, () => seq === sequence.current) : null;
   d.setBusy(true); d.setMessage('读取曲目与资料…');
-  let releaseInfo: ReleaseInfo = {...candidate.releaseInfo, ...identity};
+  let releaseInfo: ReleaseInfo = {...candidate.releaseInfo, ...identity, ...(observedBarcode ? {barcode: observedBarcode} : {})};
   let detailUnavailable = false;
   if (releaseInfo.barcodeConfirmedByUser !== '1') {
     try {
       const detail = await api<{releaseInfo: ReleaseInfo}>('release-details?id=' + encodeURIComponent(candidate.id) + '&medium=' + d.medium);
-      releaseInfo = {...mergeCatalogDetails(releaseInfo, detail.releaseInfo), ...identity};
+      releaseInfo = mergeCatalogDetails(releaseInfo, detail.releaseInfo);
     } catch { detailUnavailable = true; } // 曲目请求失败时保留精确匹配的基本资料。
   }
   if (!current()) return;
-  releaseInfo = withLookupMedium(releaseInfo, d.medium);
+  releaseInfo = {...withLookupMedium(copyReleaseInfo(candidate, releaseInfo), d.medium), ...copyEvidence(ctx.live.current.releaseInfo)};
   if (group) releaseInfo = mergeGroup(releaseInfo, candidate, group);
-  if (confirmedBarcode && identity.ndlBibId) {
-    releaseInfo = {...releaseInfo, barcode: confirmedBarcode, barcodeConfirmedByUser: '1'};
+  if (barcode && identity.ndlBibId) {
+    releaseInfo = {...releaseInfo, barcode, barcodeConfirmedByUser: '1'};
   }
   d.setBarcode(releaseInfo.barcode || '');
   d.setCatalogNumber(releaseInfo.catalogNumber || '');
   verified.current = candidate.id;
   d.setVerification('verified');
-  set({title: displayReleaseTitle(candidate.title), artist: candidate.artist,
-    version: initialPackaging(releaseInfo),
+  const reference = isDigitalReference(releaseInfo);
+  set({title: displayReleaseTitle(candidate.title), artist: candidate.artist || ctx.live.current.artist,
+    version: reference ? ctx.live.current.version : initialPackaging(releaseInfo),
     // 地区归类只是元数据；侧标仍是副本实物属性。
-    pressing: group ? groupPressing(group) : releaseRegion(releaseInfo.country), releaseInfo,
-    ...(changed ? {packaging: null} : {})});
+    pressing: group && !releaseInfo.countryOverride ? groupPressing(group) : copyPressing(releaseInfo), releaseInfo,
+    ...(changed && !reference ? {packaging: null} : {})});
   d.setCandidates([]);
   d.setMessage(detailUnavailable ? '曲目详情暂不可用' : '');
   d.setBusy(false);
@@ -90,20 +91,22 @@ export async function refreshRelease(d: PickDeps) {
   const {v, set, live, dirty, formRef} = d.ctx;
   const id = v.releaseInfo.musicBrainzReleaseId;
   if (!id) return;
+  const seq = ++d.sequence.current;
+  const current = () => seq === d.sequence.current && !!formRef.current?.isConnected;
   d.setBusy(true); d.setMessage('补全资料中…');
   try {
     const result = await api<{releaseInfo: ReleaseInfo}>('release-details?id=' + encodeURIComponent(id));
-    if (!formRef.current?.isConnected || live.current.releaseInfo.musicBrainzReleaseId !== id) return;
+    if (!current() || live.current.releaseInfo.musicBrainzReleaseId !== id) return;
     const merged = fillMissing(live.current.releaseInfo, result.releaseInfo);
     d.setBarcode(merged.barcode || '');
     d.setCatalogNumber(merged.catalogNumber || '');
     set({releaseInfo: merged, version: live.current.version || merged.packaging || '',
-      pressing: releaseRegion(merged.country, live.current.pressing)});
+      pressing: copyPressing(merged, live.current.pressing)});
     d.setMessage('已补全缺失资料，人工修改保持不变');
     dirty();
   } catch (error) {
-    d.setMessage(error instanceof Error ? error.message : String(error));
-  } finally { d.setBusy(false); }
+    if (current()) d.setMessage(error instanceof Error ? error.message : String(error));
+  } finally { if (current()) d.setBusy(false); }
 }
 
 /** 把自动匹配到的封面写进表单：只有找到新封面才写入，没找到时保持无封面，不会动任何已有封面。

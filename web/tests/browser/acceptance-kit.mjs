@@ -12,6 +12,27 @@ export const fastFail = context => {
   return context;
 };
 
+/** Sample a real height transition at its start, midpoint, and end. */
+export async function collapseFrames(page, selector, action) {
+  const measure = page.waitForFunction(selector => {
+    const el = document.querySelector(selector);
+    const motion = el?.getAnimations().find(item => item.transitionProperty === 'grid-template-rows' && item.playState === 'running');
+    if (!motion) return false;
+    const time = motion.currentTime, duration = motion.effect.getTiming().duration;
+    motion.pause();
+    const heights = [0, duration / 2, duration - .1].map(frame => {
+      motion.currentTime = frame;
+      return el.getBoundingClientRect().height;
+    });
+    motion.currentTime = time;
+    motion.play();
+    return heights;
+  }, selector);
+  const [frames] = await Promise.all([measure, action()]);
+  await page.locator(selector).evaluate(el => Promise.allSettled(el.getAnimations().map(item => item.finished)));
+  return frames.jsonValue();
+}
+
 /**
  * 等界面稳定：给定元素的矩形连续 quiet 毫秒不变，且没有按时间推进的动画在跑。
  * 滚动驱动的动画（如书架横滑渐隐）随滚动位置变化，永远是 running，不算“还在动”。

@@ -1,10 +1,12 @@
 import {useState} from 'react';
 import {Chevron} from './ui/Chevron';
+import {Collapse} from './ui/Collapse';
 import type {ReleaseInfo, ReleaseMedium} from '../types';
 import {discLabel, trackDiscs, trackDuration, trackNo} from '../core/tracklist';
 
-function DiscTracks({disc, single = false}: {disc: ReleaseMedium; single?: boolean}) {
-  return <ol className="record-track-rows" aria-label={single ? '曲目' : `${discLabel(disc)} 的曲目`}>
+function DiscTracks({disc, single = false, reference = false}: {disc: ReleaseMedium; single?: boolean; reference?: boolean}) {
+  const name = reference ? `第 ${disc.position} 组` : discLabel(disc);
+  return <ol className="record-track-rows" aria-label={single ? '曲目' : `${name} 的曲目`}>
     {disc.tracks.map((track, index) => <li className="record-track-row" key={`${track.position}-${index}`}>
       <span className="record-track-number" aria-hidden="true">{trackNo(track)}</span>
       <span className="record-track-title">{track.title}</span>
@@ -15,8 +17,8 @@ function DiscTracks({disc, single = false}: {disc: ReleaseMedium; single?: boole
   </ol>;
 }
 
-/** Lightweight, accessible, independent multi-disc toggles. Single-disc releases stay flat. */
-export function Tracklist({releaseInfo}: {releaseInfo: ReleaseInfo}) {
+/** Lightweight, accessible, independent disc toggles or digital reference groups. */
+export function Tracklist({releaseInfo, reference = false}: {releaseInfo: ReleaseInfo; reference?: boolean}) {
   const discs = trackDiscs(releaseInfo);
   const [opened, setOpened] = useState<number[]>(() => discs.length <= 2 ? discs.map((_, i) => i) : [0]);
   if (!discs.length) return null;
@@ -27,7 +29,7 @@ export function Tracklist({releaseInfo}: {releaseInfo: ReleaseInfo}) {
     ? previous.filter(value => value !== index) : [...previous, index]);
   return <section className="record-tracklist" aria-label="专辑曲目">
     <div className="record-tracklist-head">
-      <h4>曲目 <span>· {count} 首{multiple ? ` · ${discs.length} 碟` : ''}</span></h4>
+      <h4>{reference ? '数字参考曲目' : '曲目'} <span>· {count} 首{multiple && !reference ? ` · ${discs.length} 碟` : ''}</span></h4>
       {multiple ? <button className="record-tracklist-all" type="button"
         onClick={() => setOpened(allOpen ? [] : discs.map((_, i) => i))}>
         {allOpen ? '全部收起' : '全部展开'}
@@ -46,13 +48,13 @@ export function Tracklist({releaseInfo}: {releaseInfo: ReleaseInfo}) {
               </svg>
             </span>
             <span className="record-track-disc-heading">
-              <strong>{discLabel(disc)}</strong>
+              <strong>{reference ? `第 ${disc.position} 组` : discLabel(disc)}</strong>
               {disc.title ? <small>{disc.title}</small> : null}
             </span>
             <span className="record-track-disc-count">{disc.tracks.length} 首</span>
             <Chevron open={isOpen}/>
           </button>
-          {isOpen ? <DiscTracks disc={disc}/> : null}
+          <Collapse open={isOpen}><DiscTracks disc={disc} reference={reference}/></Collapse>
         </section>;
       })}
     </div> : <div className="record-track-single">

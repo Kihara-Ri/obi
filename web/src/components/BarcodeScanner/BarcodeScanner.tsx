@@ -1,9 +1,11 @@
-// 相机扫码层：全屏覆盖，后置摄像头取景，识别到有效条码（校验位通过）就回调并关闭。
+// 相机扫码层：全屏取景。仅提交取景框内的有效码，有多个时由用户点选。
 // 相机需要 HTTPS 与用户授权；失败给出一句原因，调用方仍可手动输入。
 import {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {makeDetector} from '../../core/barcode-detector';
-import {gs1Valid} from '../../core/lookup';
+import {Collapse} from '../ui/Collapse';
+import {useLatched} from '../../hooks/useLatched';
+import {drawFrames, frameBarcodes} from './camera-frame';
 import './BarcodeScanner.css';
 
 /** 输入框右端的扫码图标按钮：children 是输入框本体，图标嵌在框内，不另占一格。 */
@@ -86,33 +88,14 @@ function settled(el: HTMLVideoElement, live: () => boolean): Promise<void> {
   });
 }
 
-/** 把视频帧按 cover 方式画到 canvas（逐帧：有 requestVideoFrameCallback 用它，否则 rAF）。返回停止函数。 */
-function drawFrames(video: HTMLVideoElement, cv: HTMLCanvasElement | null): () => void {
-  const ctx = cv?.getContext('2d', {alpha: false});
-  if (!cv || !ctx) return () => {};
-  let stop = false;
-  const paint = () => {
-    const vw = video.videoWidth, vh = video.videoHeight;
-    if (!vw || !vh) return;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.round(cv.clientWidth * ratio), h = Math.round(cv.clientHeight * ratio);
-    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    const k = Math.max(w / vw, h / vh), dw = vw * k, dh = vh * k;
-    ctx.drawImage(video, (w - dw) / 2, (h - dh) / 2, dw, dh);
-  };
-  const v = video as HTMLVideoElement & {requestVideoFrameCallback?: (cb: () => void) => number};
-  const loop = () => {
-    if (stop) return;
-    paint();
-    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(loop); else requestAnimationFrame(loop);
-  };
-  loop();
-  return () => { stop = true; };
-}
-
 export function BarcodeScanner({onDetect, onClose}: {onDetect: (code: string) => void; onClose: () => void}) {
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const retry = useRef(() => {});
+  const [choices, setChoices] = useState<string[]>([]);
+  const visible = useLatched(choices, choices.length > 0);
+  const accept = (code: string) => { navigator.vibrate?.(40); onDetect(code); };
   const track = useRef<MediaStreamTrack | undefined>(undefined);
   const [msg, setMsg] = useState('正在打开相机…');
   const [failed, setFailed] = useState(false);
@@ -122,7 +105,7 @@ export function BarcodeScanner({onDetect, onClose}: {onDetect: (code: string) =>
   const [cams, setCams] = useState<Cam[]>([]);
   const [lens, setLens] = useState<string | undefined>();
   useEffect(() => {
-    setShown(false); setArmed(false); setFailed(false); setMsg('正在打开相机…');
+    setShown(false); setArmed(false); setFailed(false); setChoices([]); setMsg('正在打开相机…');
     let live = true;
     let stream: MediaStream | null = null;
     let timer = 0;
@@ -140,6 +123,7 @@ export function BarcodeScanner({onDetect, onClose}: {onDetect: (code: string) =>
       if (!live) { stream.getTracks().forEach(t => t.stop()); return; }
       track.current = stream.getVideoTracks()[0];
       await tuneFocus(track.current);
+      if (!live) return;
       const el = video.current!;
       el.srcObject = stream;
       await el.play().catch(() => {});
@@ -156,13 +140,17 @@ export function BarcodeScanner({onDetect, onClose}: {onDetect: (code: string) =>
       const tick = async () => {
         if (!live) return;
         try {
-          if (el.readyState >= 2) {
-            const hit = (await detector.detect(el)).map(b => b.rawValue).find(gs1Valid);
-            if (hit) { navigator.vibrate?.(40); onDetect(hit); return; }
+          if (el.readyState >= 2 && canvas.current && frame.current) {
+            const preview = canvas.current.getBoundingClientRect(), finder = frame.current.getBoundingClientRect();
+            const hits = frameBarcodes(await detector.detect(el), el.videoWidth, el.videoHeight, preview, finder);
+            if (!live) return;
+            if (hits.length > 1) { setChoices(hits); return; }
+            if (hits.length === 1) { accept(hits[0]); return; }
           }
         } catch { /* 单帧识别失败忽略，继续下一帧 */ }
-        timer = window.setTimeout(tick, 160);
+        if (live) timer = window.setTimeout(tick, 160);
       };
+      retry.current = () => { setChoices([]); void tick(); };
       void tick();
     })();
     return () => { live = false; clearTimeout(timer); stopDraw(); stream?.getTracks().forEach(t => t.stop()); };
@@ -180,12 +168,17 @@ export function BarcodeScanner({onDetect, onClose}: {onDetect: (code: string) =>
           可能以自己的默认尺寸闪一下小窗，canvas 是普通图层，尺寸和显隐完全由 CSS 决定。 */}
       <video ref={video} className="scan-decoder" playsInline muted autoPlay controls={false} disablePictureInPicture aria-hidden="true"/>
       <canvas ref={canvas} className={'scan-video' + (shown ? ' is-live' : '')} aria-hidden="true"/>
-      <div className={'scan-frame' + (armed ? ' is-armed' : '')} aria-hidden="true"/>
+      <div ref={frame} className={'scan-frame' + (armed ? ' is-armed' : '')} aria-hidden="true"/>
       <p key={msg} className={'scan-msg' + (failed ? ' is-error' : '')} role="status">{msg}</p>
       {cams.length > 1 && !failed
         ? <button type="button" className="scan-lens" onClick={e => { e.stopPropagation(); next(); }}>
             切换镜头 {at + 1}/{cams.length}<small>{cams[at]?.label.replace(/,?\s*facing back/i, '')}</small>
           </button> : null}
       <button type="button" className="scan-close" onClick={onClose}>{failed ? '返回' : '取消'}</button>
+      <Collapse open={choices.length > 0} className="scan-choice-panel"><div className="scan-choices" role="group" aria-label="选择条码">
+        <span>选择条码</span>
+        {visible.map(code => <button type="button" className="num" key={code} onClick={event => { event.stopPropagation(); accept(code); }}>{code}</button>)}
+        <button type="button" className="quiet" onClick={event => { event.stopPropagation(); retry.current(); }}>重扫</button>
+      </div></Collapse>
     </div>, document.body);
 }

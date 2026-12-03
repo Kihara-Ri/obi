@@ -4,7 +4,7 @@
 import type {CSSProperties, ReactNode} from 'react';
 import type {AlbumRecord} from '../types';
 import {albumBackFacts, albumCatalog, albumYear} from '../core/album-back';
-import {displayRegion} from '../core/release-metadata';
+import {displayCopyRegion} from '../core/release-metadata';
 import {toneVars, useCoverTone} from './useCoverTone';
 import './GalleryFocusCaption.css';
 
@@ -21,7 +21,7 @@ export function GalleryFocusCaption({record, flipped, onVerify}: {
   const code = albumCatalog(record);
   const tone = useCoverTone(record.cover);   // 色块和封面上的侧标同一套配色
   const cells: [string, ReactNode][] = [
-    ['地区', displayRegion(record.releaseInfo?.country, record.pressing, record.releaseInfo?.regionCandidates) || '—'],
+    ['地区', displayCopyRegion(record.releaseInfo, record.pressing) || '—'],
     ['侧标', obiValue(record.obi?.trim(), toneVars(tone) as CSSProperties | undefined)],
     ['包装', physical.split(' · ')[1] || '—'],
     ['编号', pending

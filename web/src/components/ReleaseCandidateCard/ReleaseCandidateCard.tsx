@@ -5,9 +5,10 @@ import {api} from '../../core/api';
 import {dedupeCatalog, regionName} from '../../core/release-metadata';
 import {MEDIUM_LABEL, mergeCatalogDetails, reportedMedium} from '../../core/medium';
 import {OriginTag, ReleaseSummary, SourceTags, sourceName} from './ReleaseSummary';
-import {candidateSources, SOURCE_LABEL, sourceOf} from '../../core/release-source';
+import {candidateSources, identityFromCandidate, isDigitalReference, SOURCE_LABEL, sourceOf} from '../../core/release-source';
 import type {ReleaseCandidate, ReleaseInfo} from '../../types';
 import {Tracklist} from '../Tracklist';
+import {Collapse} from '../ui/Collapse';
 import {useArtExpand} from './useArtExpand';
 import {coverReveal} from '../../core/cover-reveal';
 import {BORROWED_NOTE, borrowedCover, ownCoverBase, type BorrowedCover, type CoverOrigin} from '../../core/version-cover';
@@ -133,9 +134,10 @@ export function ReleaseCandidateCard({c, fold, tag, fallbackArt, children}: {c: 
   };
   const toggle = () => { const next = !open; setOpen(next); if (next) void load(); };
   const info = full ?? c.releaseInfo;
+  const digital = identityFromCandidate(c).catalogKind === 'digital' || isDigitalReference(info);
   const extra: [string, string | undefined][] = [
     ['包装', info.packaging], ['版次说明', info.edition], ['介质', info.format],
-    ['碟数', info.discCount ? info.discCount + ' 张' : '']];
+    ['碟数', !digital && info.discCount ? info.discCount + ' 张' : '']];
 
   const i0 = c.releaseInfo;
   const medium = reportedMedium(info);
@@ -144,14 +146,14 @@ export function ReleaseCandidateCard({c, fold, tag, fallbackArt, children}: {c: 
     <button type="button" className="rcc-more" aria-expanded={open} onClick={toggle}>
       <span>曲目与版本资料</span><i aria-hidden="true">{open ? '−' : '+'}</i>
     </button>
-    {open ? <div className="rcc-detail">
+    <Collapse open={open}><div className="rcc-detail">
       {busy ? <p className="rcc-msg" role="status">读取详情中…</p> : null}
       {error ? <p className="rcc-msg">{error}</p> : null}
       <dl className="rcc-facts">
         {extra.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
       </dl>
-      <Tracklist releaseInfo={info}/>
-    </div> : null}
+      <Tracklist releaseInfo={info} reference={digital}/>
+    </div></Collapse>
     {artState === 'loading' ? <p className="rcc-msg" role="status">封面查找中…</p> : null}
     {fold && artState === 'ok' && cur && (cur.kind === 'album' || cur.kind === 'digital') ? <p className="rcc-msg">{BORROWED_NOTE[cur.kind]}</p> : null}
     {fold && artState === 'none' ? <p className="rcc-msg">暂时找不到这张专辑的封面：入库后可在表单里点「换一张封面」继续查找，或上传自己拍的。</p> : null}
@@ -169,7 +171,7 @@ export function ReleaseCandidateCard({c, fold, tag, fallbackArt, children}: {c: 
       <span className="rcc-break" aria-hidden="true"/>
       <span className="rcc-main">
         <strong>{dedupeCatalog(i0.catalogNumber) || c.title}{tag ? <em className="rcc-tag">{tag}</em> : null}</strong>
-        <span>{[medium && MEDIUM_LABEL[medium], regionName(i0.country), i0.releaseDate, i0.label].filter(Boolean).join(' · ')}</span>
+        <span>{[digital ? '数字参考' : medium && MEDIUM_LABEL[medium], !digital && regionName(i0.country), i0.releaseDate, i0.label].filter(Boolean).join(' · ')}</span>
         {i0.barcode ? <span className="num">{i0.barcode}</span> : null}
         <SourceTags names={candidateSources(c)}/>
       </span>

@@ -9,7 +9,9 @@ import {PACKAGING_PRESETS, confirmedPackagingName, packagingDisplay, packagingKi
 import {recordMedium} from '../../core/medium';
 import {VINYL_PACKAGING} from '../../core/vinyl';
 import {VinylFields} from './VinylFields';
-import {releaseRegion} from '../../core/release-metadata';
+import {copyPressing} from '../../core/release-metadata';
+import {isDigitalReference} from '../../core/release-source';
+import type {ReleaseInfo} from '../../types';
 import type {FormCtx, RecordValues} from './context';
 
 export function RecordCredits({ctx, show, editing, onTitle, onArtist}: {
@@ -28,16 +30,16 @@ export function RecordCredits({ctx, show, editing, onTitle, onArtist}: {
 
 export function ReleaseDetails({ctx, show, onUnofficial}: {ctx: FormCtx; show: boolean; onUnofficial: (on: boolean) => void}) {
   const {v, set, dirty} = ctx;
-  return <>
-    {show ? <ReleaseMetadataFields info={v.releaseInfo} oldPressing={v.pressing}
-      omit={['barcode', 'catalogNumber', 'packaging']} onUnofficial={onUnofficial}
+  const omit: (keyof ReleaseInfo)[] = ['barcode', 'catalogNumber', 'packaging'];
+  if (isDigitalReference(v.releaseInfo)) omit.push('label', 'releaseDate', 'discCount');
+  return <Collapse open={show}><ReleaseMetadataFields info={v.releaseInfo} oldPressing={v.pressing}
+      omit={omit} onUnofficial={onUnofficial}
       onChange={(key, value) => {
       const next = {...v.releaseInfo, [key]: value};
       set({releaseInfo: next,
-        ...(key === 'country' ? {pressing: releaseRegion(value)} : {})});
+        ...(key === 'countryOverride' ? {pressing: copyPressing(next)} : {})});
       dirty();
-    }}/> : null}
-  </>;
+    }}/></Collapse>;
 }
 
 /** 资料库缺包装与旧记录待核对都走同一必选入口，不从照片或数字发行推断。 */

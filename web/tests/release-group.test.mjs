@@ -25,7 +25,8 @@ test('同码同编号同厂牌、只差地区日期的候选归为一组', () =>
 test('日期只留共有部分', () => {
   assert.equal(commonDate(['2013-05-10', '2013-05-06', '2013-05-14']), '2013-05');
   assert.equal(commonDate(['2013-05-10', '2013-06-01']), '2013');
-  assert.equal(commonDate(['2014-01-01', '2013-12-30']), '2013');
+  assert.equal(commonDate(['2014-01-01', '2013-12-30']), '');
+  assert.equal(commonDate(['2013-05-10', '']), '');
   assert.equal(commonDate(['2013-05-10', '2013-05-10']), '2013-05-10');
   assert.equal(commonDate(['', '']), '');
 });

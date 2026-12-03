@@ -105,6 +105,12 @@ def barcode_confirmation_sample():
     return barcode, candidate, details
 
 
+def release_identification_samples():
+    """Fixed records reused for the edit, catalog fallback, and multi-code checks."""
+    records = dict(RECORDS)
+    return {key: records[key] for key in ('illinois', 'dsotm-jp', 'wywh', 'red', 'shall-we')}
+
+
 # ── 样本清单（32 副本 / 30 专辑 = 官网首屏封面墙 site/cover-wall.json 中展示的 30 张；金额、日期、备注均为虚构）──────────────
 # 渠道：多数为「示例…」；另有若干公开的连锁零售商名称（BOOKOFF、Disk union、Tower Records、tower.jp），
 # 只用于验证品牌归并与分店层级，不是任何人的真实购买记录。条码用 GS1 保留前缀（ean13），不对应真实商品。

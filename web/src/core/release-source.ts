@@ -1,6 +1,8 @@
 // 发行版来源的单一事实来源：候选 id / 已确认 releaseInfo → 来源名、身份字段、资料库链接。
 // 各页面不再写 `source === 'discogs' ? … : MusicBrainz` 的二选一；新增来源只改这里。
 import type {ReleaseCandidate, ReleaseInfo} from '../types';
+import {digitalFormat} from './medium';
+import {regionCode} from './regions';
 
 export type ReleaseSource = 'musicbrainz' | 'discogs' | 'deezer' | 'itunes' | 'ndl';
 
@@ -20,12 +22,13 @@ export function sourceOf(candidate: ReleaseCandidate | string): ReleaseSource {
 
 const NO_IDENTITY: Partial<ReleaseInfo> = {
   musicBrainzReleaseId: '', discogsReleaseId: '', deezerId: '', itunesId: '', ndlBibId: '', manualRelease: '',
-  regionCandidates: '', alternateReleaseIds: '', barcodeConfirmedByUser: '',
+  regionCandidates: '', alternateReleaseIds: '', barcodeConfirmedByUser: '', pendingRelease: '', catalogKind: '',
 };
 
 /** 候选 → releaseInfo 的身份字段。除此之外的字段（名称 / 曲目 / 封面）不在这里决定。 */
 export function identityFromCandidate(c: ReleaseCandidate): Partial<ReleaseInfo> {
   const identity = identityFromId(c.id);
+  if (isDigitalReference({...c.releaseInfo, ...identity, catalogKind: c.releaseInfo.catalogKind})) identity.catalogKind = 'digital';
   return identity.ndlBibId && c.releaseInfo.barcodeConfirmedByUser === '1'
     ? {...identity, barcodeConfirmedByUser: '1'} : identity;
 }
@@ -49,6 +52,35 @@ export function identityOf(info?: ReleaseInfo | null): string {
     || (info.deezerId ? 'deezer-' + info.deezerId : '')
     || (info.itunesId ? 'itunes-' + info.itunesId : '')
     || (info.ndlBibId ? 'ndl-' + info.ndlBibId : '');
+}
+
+export function isDigitalReference(info?: ReleaseInfo | null): boolean {
+  if (!info) return false;
+  if (info.catalogKind === 'digital' || info.itunesId || info.deezerId) return true;
+  const formats = info.media?.map(disc => disc.format).filter(Boolean);
+  const reported = formats?.length ? formats : (info.format || '').split(' + ');
+  return reported.every(digitalFormat);
+}
+
+export function releaseNeedsReview(info?: ReleaseInfo | null): boolean {
+  return info?.pendingRelease === '1' || (!identityOf(info) || isDigitalReference(info)) && info?.manualRelease !== '1';
+}
+
+/** An adopted catalog entry contributes only physical facts supported by that source. */
+export function copyReleaseInfo(c: ReleaseCandidate, details = c.releaseInfo): ReleaseInfo {
+  const identity = identityFromCandidate(c);
+  const info = {...details, ...identity, catalogKind: identity.catalogKind || details.catalogKind,
+    country: regionCode(details.country)};
+  if (!isDigitalReference(info)) return info;
+  return {...info, catalogKind: 'digital', country: '', releaseDate: '', label: '', catalogNumber: '',
+    packaging: '', discCount: '', edition: '', format: digitalFormat(info.format || '') ? '' : info.format,
+    media: info.media?.map(disc => ({...disc, format: ''}))};
+}
+
+export function copyEvidence(info?: ReleaseInfo | null): Partial<ReleaseInfo> {
+  if (!info) return {};
+  const {matrix, extras, observations, countryOverride} = info;
+  return {matrix, extras, observations, countryOverride};
 }
 
 /** 已绑定的资料库来源；不含手动录入。 */

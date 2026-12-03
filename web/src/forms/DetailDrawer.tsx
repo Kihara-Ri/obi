@@ -25,7 +25,8 @@ import {formatPackagingName} from '../core/album-packaging';
 import {recordMedium} from '../core/medium';
 import {gradeText, vinylSpecText} from '../core/vinyl';
 import {PackagingLabel} from '../components/PackagingIcon';
-import {dedupeCatalog, displayRegion, displayReleaseTitle} from '../core/release-metadata';
+import {dedupeCatalog, displayCopyRegion, displayReleaseTitle, physicalReleaseDate} from '../core/release-metadata';
+import {isDigitalReference} from '../core/release-source';
 import {Rows} from './detail/Rows';
 import {openReleasePage} from './detail/ReleasePage';
 import {openManagePage} from './detail/ManagePage';
@@ -66,10 +67,11 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
   const cut = shownTitle.search(/\s\S*$/);
   const titleHead = cut > 0 ? shownTitle.slice(0, cut + 1) : '';
   const titleTail = cut > 0 ? shownTitle.slice(cut + 1) : shownTitle;
-  const year = (info.releaseDate || r.releaseYear || '').slice(0, 4);
-  const sub = [displayRegion(info.country, r.pressing, info.regionCandidates), /^\d{4}$/.test(year) ? year : '', info.unofficial === '1' ? '非官方' : ''].filter(Boolean).join(' · ');
+  const reference = isDigitalReference(info);
+  const year = (physicalReleaseDate(info) || r.releaseYear || '').slice(0, 4);
+  const sub = [displayCopyRegion(info, r.pressing), /^\d{4}$/.test(year) ? year : '', info.unofficial === '1' ? '非官方' : ''].filter(Boolean).join(' · ');
   const pkg = info.packaging || formatPackagingName(r.version, r.packaging);
-  const catalog = dedupeCatalog(info.catalogNumber);
+  const catalog = reference ? '' : dedupeCatalog(info.catalogNumber);
   const vinyl = recordMedium(info) === 'vinyl';
   const approx = jpyCost(r);
   // 国内 / 海外库存是常态，摘要里不再显示位置标签；在途、售出中、已售、回收站才需要提示（位置在管理页）
@@ -135,9 +137,9 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
       <nav className="detail-entries" aria-label="更多">
         {/* 还没核对发行版：这一行直接带着这张去查询页查、选中即绑定；核对过的照常进发行资料页。
             「未核对」标记常驻在同一行里，核对后平滑收起（红线 6） */}
-        {releasePending(r) || hasRelease ? <NavRow icon={InfoIco} title="发行资料" value={<UnverifiedTag r={r}/>}
-            ariaLabel={releasePending(r) ? '发行资料：未核对，去核对' : undefined}
-            onClick={() => { if (!releasePending(r)) {openReleasePage(app, id); return;} queueConfirm(id); app.closeDrawerAndGo('#lookup'); }}/> : null}
+        {releasePending(r) || hasRelease || reference ? <NavRow icon={InfoIco} title="发行资料" value={<UnverifiedTag r={r}/>}
+            ariaLabel={releasePending(r) && !reference ? '发行资料：未核对，去核对' : undefined}
+            onClick={() => { if (!releasePending(r) || reference) {openReleasePage(app, id); return;} queueConfirm(id); app.closeDrawerAndGo('#lookup'); }}/> : null}
         <NavRow icon={SlidersIco} title="管理" onClick={() => openManagePage(app, id)}/>
       </nav>
     </div>
