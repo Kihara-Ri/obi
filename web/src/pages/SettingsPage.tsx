@@ -13,7 +13,6 @@ import {DataSettings} from './settings/DataSettings';
 import {FeedbackSection} from '../components/FeedbackSection';
 import {AppUpdateSection} from '../components/AppUpdateSection';
 import {useRef} from 'react';
-import {toggleRotLog} from '../hooks/rotationLog';
 
 type Tab = 'modules' | 'data' | 'advanced' | 'account';
 const TABS = [
@@ -30,7 +29,7 @@ export function SettingsPage() {
   const tapVersion = () => {
     const t = taps.current, now = Date.now();
     t.n = now - t.at < 1500 ? t.n + 1 : 1; t.at = now;
-    if (t.n >= 5) { t.n = 0; app.toast(toggleRotLog() ? '转屏日志已开启' : '转屏日志已关闭'); }
+    if (t.n >= 5) { t.n = 0; app.toast(app.toggleRotLog() ? '转屏日志已开启' : '转屏日志已关闭'); }
   };
   const {state} = app;
   // 标签记在会话里：进回收站等子页再返回，仍停在原来的标签（原来是组件内 useState，卸载后回到「功能」）

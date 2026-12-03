@@ -43,6 +43,7 @@ export interface AppCtx {
   mobileSelecting: boolean; setMobileSelecting(v: boolean): void;
   selected: ReadonlySet<string>; setSelected(s: Set<string>): void;
   theme: ThemePref; setTheme(v: ThemePref): void;
+  toggleRotLog(): boolean;
   rec(id: string): AlbumRecord | undefined;
   refresh(): Promise<void>;
   applyRecordMetadata(saved: RecordMetadataSave | RecordCorrectionSave): void;

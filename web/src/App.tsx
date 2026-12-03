@@ -131,7 +131,7 @@ export default function App() {
     openDrawer, closeDrawer, backDrawer, closeDrawerAndGo, setDrawerDirty} = useDrawerStack();
 
   useEffect(() => installReplaceNav(), []);
-  useRotationSettle();
+  const toggleRotLog = useRotationSettle();
   const {mainRef, veil, setVeil} = usePageTransition(page, showcaseTab, state?.records, modules);
 
   const {offline, installEvt, setInstallEvt} = usePwa();
@@ -158,7 +158,7 @@ export default function App() {
     shelfFilter, setShelfFilter,
     shelfView, setShelfView, mobileSelecting, setMobileSelecting,
     selected, setSelected,
-    theme, setTheme,
+    theme, setTheme, toggleRotLog,
     rec: id => state.records.find(r => r.id === id),
     refresh, applyRecordMetadata, toast, albumEngine, ...twinState,
     openDrawer, closeDrawer, backDrawer, closeDrawerAndGo, setDrawerDirty,

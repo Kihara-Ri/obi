@@ -1,5 +1,4 @@
 // 手机转屏过渡（2026-12-02 用户定案）：顶栏、底栏不动，内容区淡入，并保住正在看的那张专辑。
-// 网页拿不到转屏前的画面（收到 resize 时尺寸已经变了），所以：
 //   1. 平时滚动时记下顶栏下方第一块内容（锚点）及其离顶栏下沿的距离（见 headBottom）；转屏中和刚转完的一小段时间不记。
 //   2. 识别到转屏就给 <html> 加 .is-rotating：所有 CSS 过渡暂停（底栏胶囊、换位、展开收起不再乱滑）。
 //      系统自身没有转屏动画的设备再加 .rotate-dim 把内容区压暗；iPhone / iPad 系统会先转一张截图，
@@ -12,7 +11,7 @@
 // 只对触屏生效：桌面拖窗口改尺寸不算转屏。
 import {useEffect} from 'react';
 import {durationToken, easingToken} from '../core/flip';
-import {rotLog, rotLogOn} from './rotationLog';
+import {useRotationLog} from './rotationLog';
 
 const SETTLE_MS = 150;
 const MAX_MS = 700;
@@ -75,6 +74,7 @@ function fadeIn(): Animation[] {
 }
 
 export function useRotationSettle() {
+  const {rotLog, rotLogOn, toggleRotLog} = useRotationLog();
   useEffect(() => {
     let coarse: MediaQueryList;
     try { coarse = matchMedia('(pointer:coarse)'); } catch { return; }
@@ -195,5 +195,6 @@ export function useRotationSettle() {
       window.removeEventListener('resize', onChange);
       window.removeEventListener('orientationchange', onChange);
     };
-  }, []);
+  }, [rotLog, rotLogOn]);
+  return toggleRotLog;
 }
