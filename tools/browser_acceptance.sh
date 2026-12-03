@@ -80,6 +80,8 @@ stop_server
 step "OAuth 登录、审批、撤销与网页副本更正验收"
 start_server oauth --oauth-fixture
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/oauth-acceptance.mjs || fail "OAuth 登录、审批、撤销与网页副本更正验收"
+step "动态码自动登录与手机键盘视口验收"
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/login-acceptance.mjs || fail "动态码自动登录与手机键盘视口验收"
 stop_server
 step "条码人工确认与本地复用验收"
 start_server barcode --barcode-fixture

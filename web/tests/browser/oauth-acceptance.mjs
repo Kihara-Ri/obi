@@ -70,10 +70,9 @@ try {
     return state;
   };
   const state = await start('inventory:read record:correct');
-  const login = page.getByRole('button', {name: '登录', exact: true});
+  const login = page.getByRole('textbox', {name: /6 位动态码/});
   await login.waitFor();
-  await page.locator('#code').fill(fixtureCode());
-  await heightTransition(page, '.consent-card', true, () => login.click());
+  await heightTransition(page, '.consent-card', true, () => login.fill(fixtureCode()));
   await page.getByRole('heading', {name: '申请的权限'}).waitFor();
   assert.ok(await page.getByText('国内实物库存', {exact: true}).isVisible());
   assert.ok(await page.getByText('更正副本标题和版号', {exact: true}).isVisible());
