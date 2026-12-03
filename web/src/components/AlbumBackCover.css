@@ -1,4 +1,4 @@
-/* 灯箱封底内页纸（AlbumBackCover）与封面侧标（AlbumObi）。
+/* 灯箱封底（AlbumBackCover）：CD 内页纸；.is-vinyl 是黑胶纸板封套背面（无书脊、分面曲目）。
    尺寸一律按卡片宽度（cqw，容器是 .album-flip-face），手机 320px 到桌面 680px 版式一致；颜色是固定实物 token。 */
 .album-back{
   position:absolute;inset:0;display:grid;grid-template-columns:6.5cqw minmax(0,1fr) 6.5cqw;
@@ -21,11 +21,11 @@
   padding:7cqw 5.5cqw 5.5cqw;gap:1cqw;
 }
 .album-back-artist{
-  font-size:max(9px,2.3cqw);font-weight:650;letter-spacing:.16em;text-transform:uppercase;
+  flex:none;font-size:max(9px,2.3cqw);font-weight:650;letter-spacing:.16em;text-transform:uppercase;
   color:var(--album-inlay-ink-soft);overflow-wrap:anywhere;
 }
 .album-back-title{
-  font-size:max(15px,4.6cqw);font-weight:650;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance;
+  flex:none;font-size:max(15px,4.6cqw);font-weight:650;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
 /* 曲目多到放不下时底部渐隐，总数在底部「N 首」里 */
@@ -76,3 +76,22 @@
 .album-back-stamp-word{font-size:max(11px,3cqw);font-weight:700;letter-spacing:.2em;text-indent:.2em}
 .album-back-stamp-date{font-size:max(7.5px,1.6cqw);font-variant-numeric:tabular-nums}
 .album-back-stamp.is-undated .album-back-stamp-date{opacity:.7}
+
+/* 黑胶封套背面：换成纸板本色（只在这里改 inlay 变量），不要书脊，正文铺满；曲目按面分两栏 */
+.album-back.is-vinyl{
+  --album-inlay-base:var(--album-jacket-base);--album-inlay-edge:var(--album-jacket-edge);
+  --album-inlay-ink:var(--album-jacket-ink);--album-inlay-ink-soft:var(--album-jacket-ink-soft);
+  --album-inlay-vignette:var(--album-jacket-vignette);
+  grid-template-columns:minmax(0,1fr);
+}
+.album-back.is-vinyl .album-back-body{padding:7cqw 7cqw 5.5cqw}
+.album-back-sides{
+  flex:1 1 auto;min-height:0;margin-top:3cqw;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:start;gap:2.5cqw 5cqw;overflow:hidden;font-size:max(8.5px,2.1cqw);line-height:1.55;
+  mask-image:linear-gradient(to bottom,black 82%,transparent);
+}
+.album-back-side{display:flex;flex-direction:column;min-width:0}
+.album-back-side-label{
+  font-size:max(8px,1.8cqw);font-weight:700;letter-spacing:.22em;color:var(--album-inlay-ink-soft);
+  border-bottom:1px solid var(--album-inlay-edge);padding-bottom:.6cqw;margin-bottom:.8cqw;
+}

@@ -22,7 +22,7 @@
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   border-radius:13px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.20),0 18px 40px rgba(0,0,0,.38);
-  container-type:size;   /* 封底文字、侧标按卡片尺寸（cqw）缩放 */
+  container-type:size;   /* 封底文字按卡片尺寸（cqw）缩放 */
 }
 .album-flip-front{background:#15191e}
 .album-flip-front .gallery-focus-cover{
@@ -37,3 +37,23 @@
 @media(max-width:650px){
   .album-flip-card{width:min(82vw,60dvh)}
 }
+
+/* 黑胶：唱片（直径为卡宽的 94%）垫在封套后面，is-disc-out 时向右滑出卡宽的 --disc-out 并转过一段，
+   卡片同时左移一半，封套与唱片整体居中。卡片比 CD 窄一些，滑出后总宽仍在屏幕内。 */
+.album-flip-card.is-vinyl{--disc-out:.34;width:min(calc(86vw / 1.34),680px,calc(64dvh * var(--cover-ratio)));
+  transition:transform var(--slide-ms) var(--slide-ease)}
+.album-flip-card.is-disc-out{transform:translateX(calc(var(--disc-out) * -50%))}
+.album-flip-disc{position:absolute;z-index:-1;left:3%;top:50%;width:94%;aspect-ratio:1;translate:0 -50%;border-radius:50%;
+  border:1px solid var(--vinyl-rim);pointer-events:none;
+  background:var(--vinyl-light),repeating-radial-gradient(circle,var(--vinyl-ring) 0 1px,var(--vinyl-body) 1px 3px);
+  box-shadow:var(--vinyl-shadow),var(--vinyl-inner-shadow);
+  transition:transform var(--slide-ms) var(--slide-ease)}
+.album-flip-card.is-disc-out .album-flip-disc{transform:translateX(calc(var(--disc-out) / .94 * 100%)) rotate(70deg)}
+.album-flip-disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--vinyl-glint)}
+/* 唱片标签：本张封面的中心部分；没有封面时用强调色 */
+.album-flip-disc::after{content:"";position:absolute;inset:33%;border-radius:50%;
+  background:var(--label-url,radial-gradient(circle at 38% 32%,var(--accent-strong),var(--accent) 72%)) center/cover;
+  box-shadow:inset 0 0 0 1px var(--vinyl-label-edge)}
+.album-flip-disc-hole{position:absolute;z-index:1;inset:48.4%;border-radius:50%;background:var(--album-lightbox-bg);box-shadow:0 0 0 1px var(--vinyl-hole-edge)}
+@media(max-width:650px){.album-flip-card.is-vinyl{width:min(calc(86vw / 1.34),60dvh)}}
+@media(prefers-reduced-motion:reduce){.album-flip-card.is-vinyl,.album-flip-disc{transition:none}}

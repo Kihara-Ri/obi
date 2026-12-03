@@ -21,10 +21,20 @@ export interface AlbumBackFacts {
   summary: string;
 }
 
-/** 侧标是副本实物属性，只有明确选了「带侧标」才算（未填 ≠ 无侧标，但也不能假装有）。 */
-export const hasObi = (r: Pick<AlbumRecord, 'obi'>) => r.obi?.trim() === '带侧标';
-/** 灯箱要不要在封面上画侧标：自己上传的实拍封面里通常已经有真侧标，再画会重复。 */
-export const drawObi = (r: Pick<AlbumRecord, 'obi' | 'coverSource'>) => hasObi(r) && r.coverSource?.provider !== 'upload';
+export interface BackSide {side: string; tracks: BackTrack[]}
+/** 黑胶曲目按面分组（编号 A1 / B2，多碟带「1-」前缀，分面后去掉）；有一首认不出面就返回 null，封底退回单列。 */
+export function trackSides(tracks: BackTrack[]): BackSide[] | null {
+  const sides: BackSide[] = [];
+  for (const t of tracks) {
+    const m = /^(?:\d+-)?(([A-Z])\d*)$/i.exec(t.no);
+    if (!m) return null;
+    const side = m[2].toUpperCase();
+    const track = {...t, no: m[1]};   // 面字母已能分碟，去掉「1-」前缀
+    const last = sides[sides.length - 1];
+    if (last?.side === side) last.tracks.push(track); else sides.push({side, tracks: [track]});
+  }
+  return sides.length > 1 ? sides : null;
+}
 
 export function albumYear(r: AlbumRecord): string {
   const y = (r.releaseYear || physicalReleaseDate(r.releaseInfo)).trim().slice(0, 4);

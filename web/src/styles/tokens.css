@@ -28,18 +28,16 @@
   --album-plastic-dark:#34383e; --album-plastic-ink:#25282c;
   --album-paper-base:#cfc5b2; --album-paper-edge:#a79c86; --album-paper-ink:#464237; --album-paper-cut:#e9e2d6;
   --album-lightbox-bg:rgba(4,6,10,.9);
-  /* 灯箱封底内页纸、侧标与入藏印章：实物本色，不随主题 */
+  /* 灯箱封底（CD 内页纸 / 黑胶纸板封套）与入藏印章：实物本色，不随主题 */
   --album-inlay-base:#ece8de; --album-inlay-edge:#c9c3b4; --album-inlay-ink:#2c2c2a; --album-inlay-ink-soft:#5f5e5a; --album-inlay-vignette:rgba(0,0,0,.06);
-  --album-inlay-code:#fff; --album-stamp:#b3262d; --album-obi-base:#f4efe4; --album-obi-band:#b3262d; --album-obi-ink:#2c2c2a; --album-obi-on-band:#fff;
-  --album-obi-band-deep:#8e1b22; --album-obi-fold:rgba(0,0,0,.2); --album-obi-gloss:rgba(255,255,255,.34); --album-obi-sheen:rgba(255,255,255,.26); --album-obi-shade:rgba(0,0,0,.07); --album-obi-cast:rgba(0,0,0,.3);
+  --album-inlay-code:#fff; --album-stamp:#b3262d;
+  --album-jacket-base:#e2d9c6; --album-jacket-edge:#bcb09a; --album-jacket-ink:#38342b; --album-jacket-ink-soft:#6a6253; --album-jacket-vignette:rgba(70,50,20,.14);
   /* 灯箱顶栏（固定深色，不随主题）与照片长按面板的遮罩 */
   --lb-glass:rgba(20,22,28,.55); --lb-glass-strong:rgba(20,22,28,.75); --lb-line:rgba(255,255,255,.12); --lb-line-strong:rgba(255,255,255,.18); --lb-ink:rgba(255,255,255,.92); --photo-hold-scrim:rgba(4,6,10,.45);
   --album-tray-black:#151719; --album-tray-white:#f1f0e9; --album-tray-clear:rgba(203,211,218,.16);
   --album-disc-base:#b8bec2; --album-disc-light:#f2f5f4; --album-disc-shade:#858c92; --album-disc-edge:#91989e;
   --radius:14px; --radius-sm:10px;
   --brand-plate:#fff; /* 资料库图标底色 */
-  /* 侧标等印刷品上的明朝 / 宋体 */
-  --font-print:"Hiragino Mincho ProN","Songti SC","Noto Serif CJK SC","Source Han Serif SC",serif;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
 }
 /* 主题 token：浅色值 = 默认；跟随系统时由 prefers-color-scheme 切深色，设置页显式选择经 data-theme 覆盖。

@@ -68,6 +68,8 @@ export function GalleryFocus({record, records, originElement, onNavigate, onClos
   const [modelSession, setModelSession] = useState<{id: string; permission: Promise<AlbumOrientationPermission>} | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [flipped, setFlipped] = useState(false);
+  // 放大 / 滑入落定后才让黑胶唱片滑出；开始换张、关闭时收回
+  const [settled, setSettled] = useState(false);
   // 「实体设置」面板（D-015：数字实体入口在展示灯箱，不在编辑表单）；灯箱是 top-layer 的 dialog，面板必须画在它里面
   const [twinOpen, setTwinOpen] = useState(false);
   // A failed lazy load belongs to this explicit attempt; the next click may retry.
@@ -152,6 +154,7 @@ export function GalleryFocus({record, records, originElement, onNavigate, onClos
   };
 
   const showFull = (afterSwitch: boolean) => {
+    setSettled(true);
     if (visual.current) {
       visual.current.style.opacity = '1';
       visual.current.style.pointerEvents = '';
@@ -178,6 +181,7 @@ export function GalleryFocus({record, records, originElement, onNavigate, onClos
   const playIntro = (id: string, afterSwitch: boolean) => {
     const element = visual.current;
     if (!element) return;
+    setSettled(false);
     window.clearTimeout(exitTimer.current);
     element.getAnimations().forEach(item => item.cancel());
     visualAnimation.current = null;
@@ -205,8 +209,8 @@ export function GalleryFocus({record, records, originElement, onNavigate, onClos
       animation.finished.then(() => {
         if (coverAnimation.current !== animation) return;
         showFull(afterSwitch);
-        // 放大的只是封面像素：标题、说明和侧标在落定后淡入，不突然冒出来
-        element.querySelectorAll(':scope > h2, .gallery-focus-caption, .album-obi').forEach(node =>
+        // 放大的只是封面像素：标题和说明在落定后淡入，不突然冒出来
+        element.querySelectorAll(':scope > h2, .gallery-focus-caption').forEach(node =>
           node.animate([{opacity: 0}, {opacity: 1}], {duration: 220, easing: ZOOM_EASE}));
       }).catch(() => {});
       // Pause display of the backdrop until the exact first image frame is ready.
@@ -241,7 +245,7 @@ export function GalleryFocus({record, records, originElement, onNavigate, onClos
     let animation: Animation | null = null;
     if (current.current.record.cover && proxy && thumbnail && currentRect) {
       element.style.opacity = '0'; element.style.pointerEvents = 'none';
-      // 卡片（侧标、封底、说明）在封面开始缩回时快速淡出，而不是一下消失
+      // 卡片（唱片、封底、说明）在封面开始缩回时快速淡出，而不是一下消失
       if (!ongoing) element.animate([{opacity: 1}, {opacity: 0}], {duration: 140, easing: 'ease-out'});
       const [from, to] = coverRectFrames(currentRect, thumbnail, [currentRadius, THUMB_RADIUS]);
       Object.assign(proxy.style, {...from, opacity: '1'});
@@ -268,7 +272,7 @@ export function GalleryFocus({record, records, originElement, onNavigate, onClos
   requestClose.current = () => {
     if (closing.current) return;
     closing.current = true;
-    setFlipped(false);
+    setFlipped(false); setSettled(false);
     switching.current = false;
     setTransitionStatus('');
     animateOut(currentRecordId.current, () => current.current.onClose(), true);
@@ -311,7 +315,7 @@ export function GalleryFocus({record, records, originElement, onNavigate, onClos
     const next = list[index + by];
     if (!next) return;
     switching.current = true;
-    setFlipped(false);
+    setFlipped(false); setSettled(false);
     setTransitionStatus('正在切换到：' + next.title);
     slideOut(by, fromDx, () => current.current.onNavigate(next.id));
   };
@@ -449,7 +453,7 @@ export function GalleryFocus({record, records, originElement, onNavigate, onClos
         </EngineBoundary>
       </div>
         : <AlbumFlipCard record={record} flipped={flipped} liked={liked}
-            collectedAt={collectedAt}
+            collectedAt={collectedAt} discOut={settled}
             onFlip={() => {if (!closing.current && !switching.current) setFlipped(v => !v);}}/>}
       <h2 id="gallery-focus-title">{record.title}</h2>
       {showing3D ? null : <GalleryFocusCaption record={record} flipped={flipped}

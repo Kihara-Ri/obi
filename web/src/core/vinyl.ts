@@ -65,6 +65,12 @@ export function vinylSpecText(spec?: VinylSpec | null, info?: Partial<ReleaseInf
     spec?.color && `彩胶（${spec.color}）`].filter(Boolean).join(' · ');
 }
 
+/** 灯箱规格格的短写：12″ · 33⅓（彩胶等长信息留给详情页）；都没有返回 '' */
+export function vinylSpecShort(spec?: VinylSpec | null, info?: Partial<ReleaseInfo> | null): string {
+  const size = vinylSize(spec, info);
+  return [size && `${size}″`, speedLabel(spec?.speed)].filter(Boolean).join(' · ');
+}
+
 /** 品相一行：唱片 NM / 封套 VG+；都没评返回 '' */
 export function gradeText(spec?: VinylSpec | null): string {
   return [spec?.mediaGrade && `唱片 ${spec.mediaGrade}`, spec?.sleeveGrade && `封套 ${spec.sleeveGrade}`]

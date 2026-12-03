@@ -2,18 +2,14 @@
 .gallery-focus-caption{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,440px);padding:0 16px;text-align:center}
 .gallery-focus-sub{margin:-4px 0 0;font-size:13.5px;line-height:1.4;color:color-mix(in srgb,var(--lb-ink) 74%,transparent);overflow-wrap:anywhere}
 
-/* 四格规格签：上下细线框住，格间竖线；小字标签在上、值在下 */
-.gallery-focus-spec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;margin:0;
+/* 规格签（CD 三格、黑胶四格）：上下细线框住，格间竖线；小字标签在上、值在下 */
+.gallery-focus-spec{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;margin:0;
   border-top:1px solid var(--lb-line-strong);border-bottom:1px solid var(--lb-line-strong)}
 .gallery-focus-spec>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:52px;padding:7px 4px}
 .gallery-focus-spec>div+div{border-left:1px solid var(--lb-line)}
 .gallery-focus-spec dt{font-size:10.5px;letter-spacing:.16em;text-indent:.16em;color:color-mix(in srgb,var(--lb-ink) 48%,transparent)}
 .gallery-focus-spec dd{display:flex;align-items:center;gap:5px;max-width:100%;margin:0;font-size:13px;font-weight:500;line-height:1.3;color:var(--lb-ink)}
 .gallery-focus-code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
-/* 侧标色块：红顶带 + 米白纸，呼应封面上的侧标 */
-.gallery-focus-swatch{flex:none;width:6px;height:14px;border-radius:1px;box-shadow:0 0 0 1px var(--lb-line);
-  background:linear-gradient(var(--obi-band,var(--album-obi-band)) 0 36%,var(--obi-paper,var(--album-obi-base)) 36%)}
-
 /* 未核对：编号格里唯一能点的东西，强调色 + 虚线下划线；伪元素把触控区撑满整格 */
 .gallery-focus-spec>div:has(.gallery-focus-verify){position:relative;isolation:isolate}
 .gallery-focus-verify{position:static;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;white-space:nowrap;
