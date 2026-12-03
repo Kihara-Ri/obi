@@ -11,7 +11,7 @@
 - 日本 JAN（45 / 49 开头）只影响顺序：日本区实体版在前，数字发行 iTunes 在 Deezer 前；不决定查不查哪个来源。"""
 import re
 
-from domain import release_medium
+from domain import digital_release, region_code, release_medium
 from .catalog_numbers import catalog_number_keys as _catnos
 
 PHYSICAL = ('musicbrainz', 'discogs')   # NDL 也是实体版，但没有条码，单独按编号并入
@@ -50,6 +50,11 @@ def _media_compatible(a, b):
 
 def _same_physical(a, b):
     ia, ib = a.get('releaseInfo') or {}, b.get('releaseInfo') or {}
+    if digital_release(ia) or digital_release(ib):
+        return False
+    first, second = (region_code(info.get('country')) for info in (ia, ib))
+    if first and second and first != second:
+        return False  # Keep explicit regional alternatives selectable.
     code = _code(ia.get('barcode'))
     return (bool(code) and code == _code(ib.get('barcode'))
             and bool(_catnos(ia.get('catalogNumber')) & _catnos(ib.get('catalogNumber')))

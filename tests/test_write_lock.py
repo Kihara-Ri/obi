@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 from server import routes
 from storage import Store
@@ -18,17 +18,19 @@ class RecordWriteLockTests(unittest.TestCase):
 
     def test_catalog_check_runs_outside_the_lock_and_save_inside(self):
         seen = []
-        verify = lambda svc, barcode, edition: seen.append(('verify', routes.WRITE_LOCK.locked()))
+        barcode = '4988013047105'
+        def details(edition):
+            seen.append(('verify', routes.WRITE_LOCK.locked()))
+            return {'barcode': barcode}
         save = self.store.save
         def locked_save(body, **kw):
             seen.append(('save', routes.WRITE_LOCK.locked()))
             return save(body, **kw)
         self.store.save = locked_save
-        svc = SimpleNamespace(store=self.store, shops=None, artists=None)
-        with patch('server.routes.verify_barcode_release', verify):
-            routes.api_records(SimpleNamespace(send=Mock()), svc, {
-                'title': 'T', 'artist': 'A',
-                'releaseInfo': {'barcode': '4988005123456', 'musicBrainzReleaseId': '0' * 8 + '-0000-0000-0000-' + '0' * 12}})
+        svc = SimpleNamespace(store=self.store, shops=None, artists=None, releases=SimpleNamespace(release_details=details))
+        routes.api_records(SimpleNamespace(send=Mock()), svc, {
+            'title': 'T', 'artist': 'A',
+            'releaseInfo': {'barcode': barcode, 'musicBrainzReleaseId': '00000000-0000-0000-0000-000000000000'}})
         self.assertEqual(seen, [('verify', False), ('save', True)])
         self.assertEqual(routes.POST['/api/records'][2], False)
         self.assertEqual(routes.POST['/api/records/metadata'][2], False)

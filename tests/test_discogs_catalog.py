@@ -60,6 +60,7 @@ class DiscogsCatalogTests(unittest.TestCase):
         info = service.release_details('discogs-7714607')
         self.assertEqual(info['barcode'], '4582213912173')
         self.assertEqual(info['tracklist'], ['1-1 Red', '1-2 Fallen Angel'])
+        self.assertEqual(info['barcodes'], ['4582213912173'])
         self.assertEqual(info['media'][0]['tracks'][0]['lengthMs'], 252000)
         self.assertNotIn('lengthMs', info['media'][0]['tracks'][1])
         with self.assertRaises(ValidationError): service.release_details('discogs-abc')

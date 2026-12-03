@@ -12,7 +12,7 @@ import re
 import threading
 from urllib.parse import parse_qs, urlsplit
 
-from domain import ValidationError, clean_medium, clean_release_info, clean_start_page
+from domain import ValidationError, clean_medium, clean_start_page
 from photo_uploads import MAX_BYTES, stage
 from security import LoginThrottled, TotpRequired
 from storage import SCHEMA, metadata_update
@@ -29,6 +29,7 @@ from .state_sync import send_cached_state
 from .version import uptime, version
 from .listing_agent import authorize_listing_agent, api_agent_package
 from .local_barcode import local_barcode_candidates
+from .record_release import prepare_release_update, release_catalog as releases, verify_barcode_release
 from .mcp_files import PATH as MCP_PACKAGE, api_mcp_package, open_access
 from .mcp_server import api_mcp, authorize_mcp
 from .listing_photos import api_photo_archive
@@ -356,41 +357,12 @@ def api_records(h, svc, body, *, metadata_only=False):
         if 'releaseInfo' not in item: continue  # 没带发行资料（如只改买入金额）：保存时沿用旧值，无可核对
         info = item.get('releaseInfo') or {}
         if not isinstance(info, dict): continue
-        new_barcode = info.get('barcode') or ''
-        new_edition = release_identity(info)
-        manual = info.get('manualRelease') == '1' and not new_edition
-        old_barcode = old_edition = ''
         previous_info = {}
         if item.get('id'):
             with closing(svc.store.connect()) as db, db:
                 previous = svc.store.get(db, 'records', item['id'])
             previous_info = previous.get('releaseInfo') or {}
-            old_barcode = previous_info.get('barcode') or ''
-            old_edition = release_identity(previous_info)
-        if (new_barcode, new_edition) == (old_barcode, old_edition) and previous_info.get('barcodeConfirmedByUser'):
-            info.setdefault('barcodeConfirmedByUser', '1')  # 老客户端原样保存时保留核对来源
-        if info.get('barcodeConfirmedByUser'):
-            # The user attests to the printed barcode. NDL only authenticates the edition.
-            info = clean_release_info(info)
-            if (new_barcode, new_edition) != (old_barcode, old_edition) or not previous_info.get('barcodeConfirmedByUser'):
-                saved = local_barcode_candidates(svc.store, info['barcode'])
-                if not any(candidate['id'] == new_edition for candidate in saved):
-                    releases(svc).release_details(new_edition, 'cd')
-        elif previous_info.get('barcodeConfirmedByUser') and (new_barcode, new_edition) == (old_barcode, old_edition):
-            raise ValidationError('如需取消用户确认，请重新选择发行版')
-        elif manual:
-            pass  # 两个资料库都没有收录：按用户手动录入的版本保存，不做资料库核对，也不伪造来源。
-        elif (new_barcode, new_edition) != (old_barcode, old_edition):
-            if new_barcode:
-                verify_barcode_release(svc, new_barcode, new_edition)
-            elif old_barcode and new_edition:
-                # Removing an existing barcode cannot silently retain a release
-                # that MusicBrainz documents as having one.
-                details = releases(svc).release_details(new_edition)
-                if details.get('barcode'):
-                    raise ValidationError('该发行版在 MusicBrainz 中有条码，不能直接清除；请重新选择发行版')
-            elif not new_edition and (old_edition or new_barcode):
-                raise ValidationError('条码或发行版本已修改，请重新查询并确认发行版')
+        item['releaseInfo'] = prepare_release_update(svc, info, previous_info)
     with WRITE_LOCK:
         h.send(svc.store.save(body, metadata_only=True) if metadata_only else svc.store.save(body))
     if svc.shops and not metadata_only:
@@ -416,19 +388,6 @@ def api_modules(h, svc, body):
     start_page = clean_start_page(body['startPage']) if 'startPage' in body else None
     h.send(svc.store.set_modules(body.get('enabled'), start_page))
 def api_showcase_groups(h, svc, body): h.send(svc.store.change_showcase_groups(body))
-
-
-def releases(svc):
-    if svc.releases is None: raise ValidationError('发行资料服务未启动，请重启 Obi')
-    return svc.releases
-
-
-def release_identity(info):
-    """已绑定的资料库版本，与候选 id 同形（MusicBrainz 为裸 UUID）；与前端 core/release-source.ts 的 identityOf 一致。"""
-    if info.get('musicBrainzReleaseId'): return info['musicBrainzReleaseId']
-    for field, prefix in (('discogsReleaseId', 'discogs-'), ('deezerId', 'deezer-'), ('itunesId', 'itunes-'), ('ndlBibId', 'ndl-')):
-        if info.get(field): return prefix + info[field]
-    return ''
 
 
 def api_release(h, svc):
@@ -480,42 +439,13 @@ def api_barcode_lookup(h, svc, body):
     medium = clean_medium(body.get('medium'))
     local = local_barcode_candidates(getattr(svc, 'store', None), barcode, medium)
     if local:
-        return h.send({'barcode': barcode, 'candidates': local, 'sources': {'local': 'found'}})
-    candidates, sources = lookup_sources(svc, barcode, '', lambda found: [c for c in found if c['identifierMatch']
-        and re.sub(r'\D', '', c['releaseInfo'].get('barcode', '')).lstrip('0') == barcode.lstrip('0')],
-        medium=medium)
+        candidates, sources = local, {'local': 'found'}
+    else:
+        candidates, sources = lookup_sources(svc, barcode, '', lambda found: [c for c in found if c['identifierMatch']
+            and re.sub(r'\D', '', c['releaseInfo'].get('barcode', '')).lstrip('0') == barcode.lstrip('0')],
+            medium=medium)
+    candidates = [{**c, 'releaseInfo': {**c['releaseInfo'], 'barcode': barcode}} for c in candidates]
     h.send({'barcode': barcode, 'candidates': candidates, 'sources': sources})
-
-
-def verify_barcode_release(svc, barcode, release_id):
-    """Check the full barcode against the exact catalog release, never by title."""
-    from twins import clean_barcode, UUID
-    barcode = clean_barcode(barcode)
-    if not barcode: raise ValidationError('请输入完整的条形码')
-    if isinstance(release_id, str) and release_id.startswith('ndl-'):
-        # 国会图书馆不登记条码：无从核对，不能凭编号条目放行一个条码
-        raise ValidationError('国会图书馆（NDL）不登记条码，无法核对：请用条码重新查询选择版本，或清空条码后按编号保存')
-    if isinstance(release_id, str) and release_id.startswith('itunes-'):
-        # iTunes 详情不回带条码：按条码重新精确检索，看这一条目在不在结果里。
-        catalog = releases(svc).itunes
-        if not catalog: raise ValidationError('iTunes 发行资料来源未启用')
-        if not catalog.has_barcode(release_id, barcode):
-            raise ValidationError('iTunes 中该条码不属于当前发行版本，请重新查询并选择正确版本')
-        return {'barcode': barcode, 'releaseId': release_id, 'valid': True}
-    if isinstance(release_id, str) and (release_id.startswith('discogs-') or release_id.startswith('deezer-')):
-        source = 'Discogs' if release_id.startswith('discogs-') else 'Deezer'
-        published = releases(svc).release_details(release_id)
-        # Discogs 可能给 "4 582213 912173"；Deezer 的 UPC-A 与日本 EAN-13 只在左侧补零上不同。
-        if clean_barcode(published.get('barcode', '')).lstrip('0') != barcode.lstrip('0'):
-            raise ValidationError(f'{source} 中该条码不属于当前发行版本，请重新查询并选择正确版本')
-        return {'barcode': barcode, 'releaseId': release_id, 'valid': True}
-    if not isinstance(release_id, str) or not UUID.fullmatch(release_id):
-        raise ValidationError('请先查询并选择对应的发行版本')
-    published = releases(svc).release_details(release_id)
-    # 12 位 UPC-A 与补零的 13 位 EAN 是同一个码
-    if clean_barcode(published.get('barcode', '')).lstrip('0') != barcode.lstrip('0'):
-        raise ValidationError('MusicBrainz 中该条码不属于当前发行版本，请重新查询并选择正确版本')
-    return {'barcode': barcode, 'releaseId': release_id, 'valid': True}
 
 
 def api_verify_barcode(h, svc, body):

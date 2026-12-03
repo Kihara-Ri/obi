@@ -63,6 +63,11 @@ class MergeTests(unittest.TestCase):
         self.assertEqual([c['id'] for c in merge({'musicbrainz': [us, jp]}, JAN)], ['uuid-jp', 'uuid-us'])
         self.assertEqual([c['id'] for c in merge({'musicbrainz': [us, jp]}, '0602537000000')], ['uuid-us', 'uuid-jp'])
 
+    def test_known_different_countries_remain_selectable_across_sources(self):
+        us = cand('uuid-us', 'musicbrainz', JAN, 'AVCA-29189', country='US')
+        jp = cand('discogs-jp', 'discogs', JAN, 'AVCA-29189', country='JP')
+        self.assertEqual([c['id'] for c in merge({'musicbrainz': [us], 'discogs': [jp]}, JAN)], ['discogs-jp', 'uuid-us'])
+
     def test_known_different_media_are_separate_candidates(self):
         cd = cand('uuid-1', 'musicbrainz', JAN, 'AVCA-29189')
         lp = cand('discogs-1', 'discogs', JAN, 'AVCA-29189')

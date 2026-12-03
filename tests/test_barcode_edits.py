@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from domain import ValidationError
-from server.routes import api_barcode_lookup, api_records, api_verify_barcode, verify_barcode_release
+from server.routes import api_barcode_lookup, api_record_metadata, api_records, api_verify_barcode, verify_barcode_release
 from storage import Store
 
 EDITION = '11111111-1111-4111-8111-111111111111'
@@ -93,6 +93,12 @@ class VerificationTests(unittest.TestCase):
             self.save(self.new_record(barcode=BARCODE, itunesId='1458696389'))
         self.assertFalse(self.source.release_details.called)
 
+    def test_itunes_verifies_padding_without_changing_observed_barcode(self):
+        self.source.itunes = SimpleNamespace(has_barcode=Mock(side_effect=lambda ident, code: code == '888837168618'))
+        self.save(self.new_record(barcode='0888837168618', itunesId='1458696389'))
+        info = next(r for r in self.store.state()['records'] if r['title'] == 'Red')['releaseInfo']
+        self.assertEqual(info['barcode'], '0888837168618')
+
     def test_ndl_release_cannot_vouch_for_a_barcode(self):
         with self.assertRaisesRegex(ValidationError, '不登记条码'):
             self.save(self.new_record(barcode=BARCODE, ndlBibId='000010099246'))
@@ -154,6 +160,45 @@ class VerificationTests(unittest.TestCase):
     def test_legacy_unchanged_record_does_not_require_network(self):
         self.save(self.edited(BARCODE))
         self.source.release_details.assert_not_called()
+
+    def test_verified_discogs_accepts_any_registered_barcode_and_preserves_input(self):
+        self.source.release_details.return_value = {'barcode': OTHER, 'barcodes': [OTHER, BARCODE]}
+        self.save(self.new_record(barcode=BARCODE, discogsReleaseId='7714607'))
+        saved = next(r for r in self.store.state()['records'] if r['title'] == 'Red')
+        self.assertEqual(saved['releaseInfo']['barcode'], BARCODE)
+
+    def test_pending_can_save_its_own_barcode_but_not_an_invalid_one(self):
+        self.save(self.new_record(barcode=BARCODE, pendingRelease='1'))
+        saved = next(r for r in self.store.state()['records'] if r['title'] == 'Red')
+        self.assertEqual(saved['releaseInfo']['pendingRelease'], '1')
+        self.assertEqual(saved['releaseInfo']['barcode'], BARCODE)
+        with self.assertRaisesRegex(ValidationError, '校验位'):
+            self.save(self.new_record(barcode=BARCODE[:-1] + '6', manualRelease='1'))
+        self.source.release_details.assert_not_called()
+
+    def test_digital_reference_keeps_tracks_but_carries_no_physical_release_facts(self):
+        self.source.itunes = SimpleNamespace(has_barcode=Mock(return_value=True))
+        self.save(self.new_record(barcode=BARCODE, itunesId='1458696389', country='US',
+                                  format='CD', label='Digital label', releaseDate='2004-02-10',
+                                  discCount='2', tracklist=['1-1 Title']))
+        info = next(r for r in self.store.state()['records'] if r['title'] == 'Red')['releaseInfo']
+        self.assertEqual({k: info[k] for k in ('country', 'releaseDate', 'label', 'discCount', 'catalogNumber')},
+                         dict.fromkeys(('country', 'releaseDate', 'label', 'discCount', 'catalogNumber'), ''))
+        self.assertEqual((info['itunesId'], info['format'], info['tracklist']), ('1458696389', 'CD', ['1-1 Title']))
+
+    def test_region_validation_and_manual_provenance_on_both_save_routes(self):
+        self.source.release_details.return_value = {'barcode': BARCODE, 'country': 'US'}
+        with self.assertRaisesRegex(ValidationError, '有效.*地区'):
+            self.save(self.new_record(barcode=BARCODE, musicBrainzReleaseId=EDITION, country='JA'))
+        with self.assertRaisesRegex(ValidationError, '有效.*地区'):
+            self.save(self.new_record(pendingRelease='1', countryOverride='JA'))
+        self.save(self.new_record(barcode=BARCODE, musicBrainzReleaseId=EDITION, country='US'))
+        saved = next(r for r in self.store.state()['records'] if r['title'] == 'Red')
+        with patch('server.routes.prewarm'):
+            api_record_metadata(self.h, self.svc, {'id': saved['id'], 'revision': saved['revision'],
+                'releaseInfo': {**saved['releaseInfo'], 'countryOverride': 'jp'}})
+        info = self.h.send.call_args.args[0]['records'][0]['releaseInfo']
+        self.assertEqual((info['country'], info['countryOverride']), ('US', 'JP'))
 
 
 if __name__ == '__main__':

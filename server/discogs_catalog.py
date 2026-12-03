@@ -164,7 +164,7 @@ class DiscogsCatalog:
             if len(tracks) < 500: tracks.append(f"{disc}-{number} {row['title']}"[:500])
         quantity = next((int(f['qty']) for f in data.get('formats', []) if isinstance(f, dict) and str(f.get('qty', '')).isdigit()), 1)
         descriptions = [d for f in data.get('formats', []) if isinstance(f, dict) for d in f.get('descriptions', []) if isinstance(d, str)]
-        return clean_release_info({
+        info = clean_release_info({
             'catalogNumber': ' / '.join(dict.fromkeys(str(l['catno']) for l in labels if l.get('catno') and l['catno'] != 'none')),
             'barcode': codes[0] if codes else '', 'label': ' / '.join(dict.fromkeys(str(l['name']) for l in labels if l.get('name'))),
             'country': COUNTRIES.get(str(data.get('country', '')), str(data.get('country', ''))),
@@ -174,3 +174,5 @@ class DiscogsCatalog:
             'format': ' + '.join(dict.fromkeys(names)), 'discCount': str(max(quantity, len(discs) or 1)), 'tracklist': tracks,
             'media': [{'position': n, 'format': names[0] if names else '', 'title': '', 'tracks': rows} for n, rows in sorted(discs.items())],
             'discogsReleaseId': match[1]})
+        # This is evidence for verification. The copy keeps its observed barcode.
+        return {**info, 'barcodes': list(dict.fromkeys(codes))}

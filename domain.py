@@ -32,13 +32,39 @@ class ConflictError(ValidationError, EngineConflictError):
 RELEASE_FIELDS = ('catalogNumber', 'barcode', 'label', 'country', 'releaseDate', 'packaging',
                   'edition', 'format', 'discCount', 'matrix', 'extras', 'observations', 'musicBrainzReleaseId',
                   'discogsReleaseId', 'deezerId', 'itunesId', 'ndlBibId', 'manualRelease', 'unofficial',
-                  'regionCandidates', 'alternateReleaseIds', 'barcodeConfirmedByUser')
+                  'regionCandidates', 'alternateReleaseIds', 'barcodeConfirmedByUser', 'countryOverride',
+                  'pendingRelease', 'catalogKind')
+
+# ISO 3166-1 alpha-2 and the catalog's Europe, Unknown, and Worldwide codes.
+REGION_CODES = frozenset('''
+AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ
+CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR
+GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP
+KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT
+MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW
+SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG
+UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW XE XU XW
+'''.split())
+
+
+def region_code(value):
+    code = (value or '').strip().upper()
+    return 'GB' if code == 'UK' else code if code in REGION_CODES else ''
 
 
 # 介质（D-053）：录入时先选 CD / 黑胶 / 其他，发行版检索、确认与封面按所选介质过滤。
 # 不单独存字段：副本的介质由发行资料的 format / media[].format 推出，没有资料按 CD。
 MEDIA = ('cd', 'vinyl', 'other')
 _VINYL = re.compile(r'vinyl|\blp\b|(?<![\d.])(7|10|12)\s*(″|"|”|inch|in\b|吋|寸)|黑胶|レコード|アナログ', re.I)
+_DIGITAL = re.compile(r'\b(?:digital|file|mp3|flac|wav|download)\b', re.I)
+
+
+def digital_release(info):
+    if info.get('itunesId') or info.get('deezerId') or info.get('catalogKind') == 'digital':
+        return True
+    formats = [disc.get('format') for disc in info.get('media') or [] if isinstance(disc, dict)]
+    formats = [f for f in formats if f] or (info.get('format') or '').split(' + ')
+    return bool(formats and all(_DIGITAL.search(f) for f in formats))
 
 
 def clean_medium(value, default='cd'):
@@ -90,6 +116,12 @@ def clean_release_info(value):
         raise ValidationError('国会图书馆书目编号不正确')
     if result['manualRelease'] not in ('', '1'): raise ValidationError('手动录入标记不正确')
     if result['unofficial'] not in ('', '1'): raise ValidationError('非官方发行标记不正确')
+    if result['pendingRelease'] not in ('', '1') or result['catalogKind'] not in ('', 'digital'):
+        raise ValidationError('发行版核对状态不正确')
+    country_override = result['countryOverride']
+    if country_override and not region_code(country_override):
+        raise ValidationError('请选择有效的发行地区')
+    result['countryOverride'] = region_code(country_override)
     if result['barcodeConfirmedByUser']:
         if result['barcodeConfirmedByUser'] != '1' or not result['ndlBibId'] or any(result[key] for key in
                 ('musicBrainzReleaseId', 'discogsReleaseId', 'deezerId', 'itunesId', 'manualRelease', 'unofficial')):
