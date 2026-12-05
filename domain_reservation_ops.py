@@ -5,14 +5,16 @@
 from decimal import Decimal
 
 from domain import ValidationError
-from domain_reservations import (LIMIT, _delivered, _id, _list, _text, clean_item, clean_order, clean_person,
-                                 find_item, find_order, find_person, reserved_ids)
+from domain_reservations import (LIMIT, ME, MINE_LIMIT, _delivered, _id, _list, _text, clean_item, clean_order,
+                                 clean_person, find_item, find_order, find_person, linked_ids, mine_owner)
 
+ITEM_ACTIONS = {'save_item', 'add_items', 'delete_item', 'found', 'unlink'}   # 也可用于自己想要的（personId = ME）
 FIELDS = {
     'save_person': {'person'}, 'delete_person': {'personId'},
     'new_order': {'customer', 'order', 'items'}, 'save_order': {'personId', 'order'},
     'delete_order': {'personId', 'orderId'},
-    'save_item': {'personId', 'orderId', 'item'}, 'delete_item': {'personId', 'itemId'},
+    'save_item': {'personId', 'orderId', 'item'}, 'add_items': {'personId', 'orderId', 'items'},
+    'delete_item': {'personId', 'itemId'},
     'found': {'personId', 'itemId', 'recordId'}, 'unlink': {'personId', 'itemId'},
 }
 
@@ -52,7 +54,9 @@ def apply(doc, data, *, new_id, created_at):
             return '修改客户', None
         doc['people'].append(clean_person({**raw, 'id': new_id(), 'createdAt': created_at}, fresh=True))
         return '新增客户', None
-    person = find_person(doc, data['personId'])
+    mine = data['personId'] == ME and action in ITEM_ACTIONS
+    person = mine_owner(doc) if mine else find_person(doc, data['personId'])
+    limit = MINE_LIMIT if mine else LIMIT
     if action == 'delete_person':
         if any(_delivered(o) for o in person['orders']): raise ValidationError('已有交付记录，不能删除这位客户')
         doc['people'].remove(person)
@@ -69,15 +73,21 @@ def apply(doc, data, *, new_id, created_at):
         if _delivered(order): raise ValidationError('这次委托已有交付记录，不能删除')
         person['orders'].remove(order)
         return '删除委托', None
+    if action == 'add_items':
+        order, items = find_order(person, data['orderId']), _list(data['items'], '委托里的专辑')
+        if not items: raise ValidationError('请至少选一张专辑')
+        if len(order['items']) + len(items) > limit: raise ValidationError('专辑过多')
+        order['items'] += [clean_item({**_dict(i), 'id': new_id()}, fresh=True) for i in items]
+        return f'新增{"想要的专辑" if mine else "预定条目"} {len(items)} 张', None
     if action == 'save_item':
         raw = _dict(data['item'])
         if raw.get('id'):
             _, old = find_item(person, raw['id'])
             fresh = clean_item(raw, fresh=True)
-            old.update({k: fresh[k] for k in ('artist', 'title', 'requirement', 'note')})
+            old.update({k: fresh[k] for k in ('artist', 'title', 'requirement', 'note')})   # 专辑 id、封面不随编辑改
             return '修改预定条目', None
         order = find_order(person, data['orderId'])
-        if len(order['items']) >= LIMIT: raise ValidationError('委托里的专辑过多')
+        if len(order['items']) >= limit: raise ValidationError('专辑过多')
         order['items'].append(clean_item({**raw, 'id': new_id()}, fresh=True))
         return '新增预定条目', None
     order, item = find_item(person, data['itemId'])
@@ -91,9 +101,9 @@ def apply(doc, data, *, new_id, created_at):
         return '取消预定关联', None
     record_id = _id(data['recordId'], '副本编号')
     if item['status'] != 'wanted': raise ValidationError('这条预定已经找到，请刷新后重试')
-    if record_id in reserved_ids(doc): raise ValidationError('这张专辑已关联到其他预定')
+    if record_id in linked_ids(doc): raise ValidationError('这张专辑已关联到其他预定')
     item['status'] = 'found'; item['recordId'] = record_id
-    return '预定已找到', record_id
+    return ('想要的专辑已入手' if mine else '预定已找到'), record_id
 
 
 def deliver(doc, person_id, record_ids, sale_id):

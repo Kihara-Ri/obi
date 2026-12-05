@@ -18,7 +18,7 @@ const NAV = [
   {hash: 'domestic', ico: '▤', label: '国内库存'},
   {hash: 'shipping', ico: '◨', label: '售出中'},
   {hash: 'trades', ico: '↗', label: '交易记录'},
-  {hash: 'reserve', ico: '◔', label: '预定'},
+  {hash: 'reserve', ico: '◔', label: '找专辑'},
   {hash: 'stats', ico: '◷', label: '账本'},
   {hash: 'lookup', ico: '⌕', label: '查询'},
 ];

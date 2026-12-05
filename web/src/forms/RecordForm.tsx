@@ -29,6 +29,7 @@ import {PhotoEntry} from './record/PhotoEntry';
 import {PackageReview, RecordCredits, ReleaseDetails, reviewedPackaging} from './record/ReleaseDetails';
 import {ReleaseLookupSection} from './record/ReleaseLookupSection';
 import {useCostPreview} from './record/useCostPreview';
+import {ME} from '../core/reservations';
 import {afterRecordCreated, ReserveBanner, useReservePrefill, type ReserveTarget} from './record/ReserveLink';
 import {useCoverSearch} from './record/useCoverSearch';
 import {useRecordHints} from './record/useRecordHints';
@@ -135,7 +136,7 @@ export function RecordForm({id, seed, reserve}: {id?: string; seed?: ReleaseCand
         buildMetadataPayload(base.current, values, readyPhotos)));
       else prompt = await afterRecordCreated(app, (await api<{ids: string[]}>('records',
         buildPayload(base.current, values, where, readyPhotos, modules.acquisition))).ids?.[0], v.title, v.artist, reserve);
-    }, reserve ? `已入库，记为${reserve.name}的预定` : '已保存', {backOnSave: !!id, refresh: !id}).then(() => prompt?.());
+    }, reserve ? (reserve.personId === ME ? '已入库，记为已入手' : `已入库，记为${reserve.name}的预定`) : '已保存', {backOnSave: !!id, refresh: !id}).then(() => prompt?.());
   };
   return (
     <form id="record-form" ref={formRef} onSubmit={submit} noValidate

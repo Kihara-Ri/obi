@@ -7,7 +7,8 @@ import {deliveryOf, itemLabel, itemsOf, orderOpen, shortDate, type ReserveItem, 
 import {yuan} from '../core/format';
 import {Collapse} from '../components/ui/Collapse/Collapse';
 import {openItemForm, openPersonForm} from '../forms/ReservationForms';
-import {openOrderForm} from '../forms/ReservationOrderForm';
+import {openAddAlbumsForm, openOrderForm} from '../forms/ReservationOrderForm';
+import {ReserveCover} from '../forms/ReserveAlbumSearch';
 import {openRecordForm} from '../forms/RecordForm';
 import {openSaleForm} from '../forms/SaleForm';
 
@@ -66,7 +67,7 @@ function OrderBlock({person, order}: {person: ReservePerson; order: ReserveOrder
       {order.items.map(item => <ItemRow key={item.id} person={person} order={order} item={item}/>)}
     </ul>
     {orderOpen(order) ? <button type="button" className="link-button reserve-add-item"
-      onClick={() => openItemForm(app, person, order)}>＋ 添加专辑</button> : null}
+      onClick={() => openAddAlbumsForm(app, person, order)}>＋ 添加专辑</button> : null}
   </section>;
 }
 
@@ -76,10 +77,10 @@ function ItemRow({person, order, item}: {person: ReservePerson; order: ReserveOr
   const where = item.status === 'found' && rec?.status === 'transit' ? '在途' : '';
   return <li className={`reserve-item is-${item.status}`} data-id={item.id}>
     <button type="button" className="reserve-item-main" onClick={() => openItemForm(app, person, order, item)}>
-      <i className="reserve-dot" aria-hidden="true"/>
+      <ReserveCover item={item}/>
       <span className="reserve-item-text">
         <strong>{item.title || item.artist}</strong>
-        <small>{[item.title ? item.artist : '', item.requirement, item.note].filter(Boolean).join(' · ')}</small>
+        <small>{[item.title ? item.artist : '', item.year, item.requirement, item.note].filter(Boolean).join(' · ')}</small>
       </span>
     </button>
     {item.status === 'wanted'

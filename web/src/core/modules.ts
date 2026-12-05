@@ -90,7 +90,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
     {id: 's-domestic', label: m => m.circulation ? '国内库存' : '我的收藏', show: () => true},
     {id: 's-shipping', label: '售出中', show: m => m.trading},
     {id: 's-trades', label: '交易记录', show: m => m.trading},
-    {id: 's-reserve', label: '预定', show: m => m.trading},
+    {id: 's-reserve', label: '找专辑', show: m => m.trading},
     {id: 's-stats', label: '账本', show: m => m.acquisition || m.trading},
   ]},
   {id: 'form', title: '添加专辑', hint: '录入表单里的内容', items: [

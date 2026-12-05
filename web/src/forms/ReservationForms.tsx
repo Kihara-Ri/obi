@@ -1,24 +1,25 @@
-// 预定的客户表单（称呼、备注）与专辑表单（专辑名、艺人、版本要求、备注），以及交付表单里的定金说明。
-// 委托（约定日期、定金、要找的几张）在 ReservationOrderForm.tsx。
+// 预定的客户表单（称呼、备注）与已有专辑条目的表单（专辑名、艺人、版本要求、备注），以及交付表单里的定金说明。
+// 委托（约定日期、定金）与选要找的专辑（专辑搜索 / 手动）在 ReservationOrderForm.tsx。
 // 条目没有价格；已找到的条目在这里可以取消关联（回到待找），已交付的只能看。
 // 保存走 /api/reservations，带当前版本号，两台设备同时改时提示刷新（同展示组）。
 import {useState} from 'react';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
-import {itemsOf, reservationsOf, reserveAct, type Delivery, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
+import {ME, itemsOf, reservationsOf, reserveAct, type Delivery, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
 import {yuan} from '../core/format';
 import {AlbumLine} from '../components/AlbumLine';
 import {Field, TextareaField} from './fields';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit} from './shared';
+import {ReserveCover} from './ReserveAlbumSearch';
 import '../pages/ReservationsPage.css';
 
 export function openPersonForm(app: AppCtx, person: ReservePerson) {
   app.openDrawer({title: '编辑客户', asForm: true, content: <PersonForm person={person}/>});
 }
 
-export function openItemForm(app: AppCtx, person: ReservePerson, order: ReserveOrder, item?: ReserveItem) {
-  app.openDrawer({title: item ? '预定的专辑' : `${person.name} 要的专辑`, asForm: true,
+export function openItemForm(app: AppCtx, person: ReservePerson, order: ReserveOrder, item: ReserveItem) {
+  app.openDrawer({title: person.id === ME ? '想要的专辑' : '预定的专辑', asForm: true,
     content: <ItemForm person={person} order={order} item={item}/>});
 }
 
@@ -64,23 +65,28 @@ function PersonForm({person}: {person: ReservePerson}) {
   </form>;
 }
 
-function ItemForm({person, order, item}: {person: ReservePerson; order: ReserveOrder; item?: ReserveItem}) {
+function ItemForm({person, order, item}: {person: ReservePerson; order: ReserveOrder; item: ReserveItem}) {
   const {app, error, saving, act} = useReserveSubmit();
   const feedback = useFormFeedback();
-  const [v, setV] = useState({title: item?.title ?? '', artist: item?.artist ?? '', requirement: item?.requirement ?? '', note: item?.note ?? ''});
+  const [v, setV] = useState({title: item.title, artist: item.artist, requirement: item.requirement, note: item.note});
   const set = (patch: Partial<typeof v>) => { setV(prev => ({...prev, ...patch})); app.setDrawerDirty(true); };
-  const rec = item?.recordId ? app.rec(item.recordId) : undefined;
-  const locked = item?.status === 'delivered';
+  const rec = item.recordId ? app.rec(item.recordId) : undefined;
+  const locked = item.status === 'delivered';
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    void act('save_item', {personId: person.id, orderId: order.id, item: {...(item ? {id: item.id} : {}), ...v}}, item ? '已保存' : '已添加');
+    void act('save_item', {personId: person.id, orderId: order.id, item: {id: item.id, ...v}}, '已保存');
   };
-  const only = (action: string, msg: string) => item && void act(action, {personId: person.id, itemId: item.id}, msg);
+  const only = (action: string, msg: string) => void act(action, {personId: person.id, itemId: item.id}, msg);
   return <form id="reserve-item-form" onSubmit={submit} noValidate onSubmitCapture={feedback.onSubmitCapture}>
     <div className="drawer-body" inert={locked}>
       {feedback.feedback}
-      {item && item.status !== 'wanted' ? <>
-        <h3 className="section-title form-group-title">{locked ? '已交付' : '已找到'}</h3>
+      <div className="reserve-picked-row reserve-item-cover">
+        <ReserveCover item={item}/>
+        <span className="reserve-item-text"><strong>{item.title || item.artist}</strong>
+          <small>{[item.title ? item.artist : '', item.year, item.albumId ? '版本等买到后扫条码确定' : '手动填写'].filter(Boolean).join(' · ')}</small></span>
+      </div>
+      {item.status !== 'wanted' ? <>
+        <h3 className="section-title form-group-title">{locked ? '已交付' : person.id === ME ? '已入手' : '已找到'}</h3>
         {rec ? <AlbumLine r={rec} showCost={app.modules.acquisition}/> : <p className="reserve-hint">关联的专辑已不在库里</p>}
       </> : null}
       <div className="form-grid">
@@ -90,16 +96,15 @@ function ItemForm({person, order, item}: {person: ReservePerson; order: ReserveO
                value={v.requirement} onChange={e => set({requirement: e.target.value})}/>
         <TextareaField label="备注" name="reserve-item-note" value={v.note} onChange={note => set({note})}/>
       </div>
-      {!item ? <p className="reserve-hint">添加专辑时专辑名和艺人对上，会提示「{person.name}预定了这张」。</p> : null}
     </div>
     <div className="drawer-footer">
       <FormMessage error={error}/>
-      {item?.status === 'wanted' ? <button type="button" className="danger" disabled={saving}
-        onClick={() => confirm('删除这条预定？') && only('delete_item', '已删除')}>删除</button> : null}
-      {item?.status === 'found' ? <button type="button" disabled={saving}
+      {item.status === 'wanted' ? <button type="button" className="danger" disabled={saving}
+        onClick={() => confirm(person.id === ME ? '从想要清单里删除这张？' : '删除这条预定？') && only('delete_item', '已删除')}>删除</button> : null}
+      {item.status === 'found' ? <button type="button" disabled={saving}
         onClick={() => only('unlink', '已取消关联，回到待找')}>不是这张</button> : null}
       <button type="button" onClick={() => app.backDrawer()}>{locked ? '关闭' : '取消'}</button>
-      {locked ? null : <button type="submit" className="primary" aria-busy={saving} disabled={saving}>{item ? '保存' : '添加'}</button>}
+      {locked ? null : <button type="submit" className="primary" aria-busy={saving} disabled={saving}>保存</button>}
     </div>
   </form>;
 }

@@ -56,6 +56,42 @@ class ReservationTests(unittest.TestCase):
         self.act('delete_person', personId=pid)
         self.assertEqual(self.doc()['people'], [])
 
+    def test_picked_albums_and_add_items(self):
+        hit = {'title': 'Loveless', 'artist': 'My Bloody Valentine', 'albumId': 'f' * 36, 'source': 'musicbrainz',
+               'year': '1991', 'cover': 'https://coverartarchive.org/release-group/x/front-250'}
+        self.act('new_order', customer={'name': '小林'}, order={}, items=[hit])
+        pid = self.doc()['people'][0]['id']; o = self.doc()['people'][0]['orders'][0]
+        self.assertEqual({k: o['items'][0][k] for k in hit}, hit)
+        self.act('add_items', personId=pid, orderId=o['id'], items=[{'title': 'Ys', 'artist': 'Joanna Newsom'}, {**hit, 'title': 'Isn’t Anything'}])
+        items = self.doc()['people'][0]['orders'][0]['items']
+        self.assertEqual([i['title'] for i in items], ['Loveless', 'Ys', 'Isn’t Anything'])
+        self.assertNotIn('cover', items[1])
+        # 编辑只改文字，专辑 id 与封面保留
+        self.act('save_item', personId=pid, orderId=o['id'], item={'id': items[0]['id'], 'title': 'Loveless', 'artist': 'MBV', 'requirement': '日版'})
+        self.assertEqual((self.doc()['people'][0]['orders'][0]['items'][0]['albumId'], self.doc()['people'][0]['orders'][0]['items'][0]['requirement']), ('f' * 36, '日版'))
+        for bad in ({**hit, 'source': 'x'}, {**hit, 'cover': 'http://a/b.jpg'}):
+            with self.assertRaises(ValidationError): self.act('add_items', personId=pid, orderId=o['id'], items=[bad])
+        with self.assertRaises(ValidationError): self.act('add_items', personId=pid, orderId=o['id'], items=[])
+
+    def test_my_wanted_list(self):
+        hit = {'title': 'Loveless', 'artist': 'My Bloody Valentine', 'albumId': 'f' * 36, 'source': 'musicbrainz'}
+        self.act('add_items', personId='me', orderId='me', items=[hit, {'title': 'Ys', 'artist': 'Joanna Newsom'}])
+        mine = self.doc()['mine']
+        self.assertEqual(([i['title'] for i in mine], self.doc()['people']), (['Loveless', 'Ys'], []))
+        self.act('save_item', personId='me', orderId='me', item={'id': mine[1]['id'], 'title': 'Ys', 'artist': 'JN', 'note': '要黑胶'})
+        self.act('found', personId='me', itemId=mine[0]['id'], recordId=self.a)
+        self.assertEqual((self.doc()['mine'][0]['status'], self.doc()['mine'][0]['recordId']), ('found', self.a))
+        # 自己想要的不挡上架；已关联的副本不能再给客户
+        self.store.bulk({'action': 'list', 'ids': [self.a]})
+        pid, o = self.order({'name': '小林'})
+        with self.assertRaises(ValidationError): self.act('found', personId=pid, itemId=o['items'][0]['id'], recordId=self.a)
+        self.act('unlink', personId='me', itemId=mine[0]['id'])
+        self.act('delete_item', personId='me', itemId=mine[1]['id'])
+        self.assertEqual([(i['title'], i['status']) for i in self.doc()['mine']], [('Loveless', 'wanted')])
+        # 'me' 只用于条目操作
+        with self.assertRaises(ValidationError): self.act('delete_person', personId='me')
+        with self.assertRaises(ValidationError): self.act('add_items', personId='me', orderId='me', items=[])
+
     def test_found_blocks_listing_and_unlink(self):
         pid, o = self.order({'name': '小林'})
         items = [i['id'] for i in o['items']]

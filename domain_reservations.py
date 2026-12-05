@@ -1,9 +1,11 @@
-"""预定：客户 › 委托 › 专辑。客户长期保留，时不时来一次新委托。
+"""预定：自己想要的专辑（mine）+ 客户 › 委托 › 专辑。客户长期保留，时不时来一次新委托。
 
-一份 meta 文档 `reservations-v1` = {revision, people:[客户]}；客户 = {id, name, note, createdAt, orders:[委托]}；
+一份 meta 文档 `reservations-v1` = {revision, mine:[条目], people:[客户]}；客户 = {id, name, note, createdAt, orders:[委托]}；
 委托 = {id, createdAt, due, deposit, note, depositSaleId?, items:[条目]}；
-条目 = {id, artist, title, requirement, note, status, recordId?, saleId?}。
+条目 = {id, artist, title, requirement, note, status, albumId?, source?, year?, cover?, recordId?, saleId?}。
+条目通常从专辑搜索里选（只确认是哪张专辑，不确认版本；版本等买到后扫条码定），搜不到时手动填专辑名、艺人。
 status：wanted 待找 → found 已找到（关联库存副本 recordId）→ delivered 已交付（记在销售单 saleId 上）。
+自己想要的条目只有 wanted → found（已入手，关联入库的副本）；不挡上架、不交付。写操作用 personId = ME 指向它。
 条目没有价格：买入价记在副本上，成交价在交付（记录售出）时逐张填写；每次委托的定金在它第一次交付时抵扣。
 旧版（定金、约定日期、条目直接挂在人身上）读取时转成一次委托。条目 id 全局唯一，按 id 在客户名下查找。
 本模块只做纯校验与查找；写操作（apply / deliver / undeliver）在 domain_reservation_ops.py，事务和审计在 storage.py。
@@ -18,10 +20,12 @@ ID_RE = re.compile(r'[0-9a-f]{32}')
 STATUSES = ('wanted', 'found', 'delivered')
 DATE_RE = re.compile(r'\d{4}-\d{2}-\d{2}')
 LIMIT = 200   # 每位客户的委托数、每次委托的专辑数上限
+MINE_LIMIT = 1000   # 自己想要的条目上限（含已入手）
+ME = 'me'   # 写操作里指向自己想要清单的 personId
 
 
 def empty():
-    return {'revision': 0, 'people': []}
+    return {'revision': 0, 'mine': [], 'people': []}
 
 
 def _text(value, label, limit, required=False):
@@ -56,6 +60,17 @@ def _list(value, label):
     return value
 
 
+def _album(raw):
+    """从专辑搜索里选的：专辑 id（MusicBrainz release group / Discogs master）、来源、年份、封面地址。手动填写的没有。"""
+    source = raw.get('source') or ''
+    if source not in ('', 'musicbrainz', 'discogs'): raise ValidationError('专辑来源不正确')
+    cover = _text(raw.get('cover'), '封面地址', 500)
+    if cover and not cover.startswith('https://'): raise ValidationError('封面地址不正确')
+    album = {'albumId': _text(raw.get('albumId'), '专辑编号', 64), 'source': source,
+             'year': _text(raw.get('year'), '年份', 10), 'cover': cover}
+    return {k: v for k, v in album.items() if v}
+
+
 def clean_item(raw, *, fresh=False):
     if not isinstance(raw, dict): raise ValidationError('预定条目格式不正确')
     title = _text(raw.get('title'), '专辑名', 200)
@@ -63,7 +78,7 @@ def clean_item(raw, *, fresh=False):
     if not title and not artist: raise ValidationError('请至少填写专辑名或艺人')
     item = {'id': _id(raw.get('id'), '条目编号'), 'artist': artist, 'title': title,
             'requirement': _text(raw.get('requirement'), '版本要求', 200),
-            'note': _text(raw.get('note'), '备注', 500), 'status': 'wanted'}
+            'note': _text(raw.get('note'), '备注', 500), 'status': 'wanted', **_album(raw)}
     if fresh: return item
     status = raw.get('status', 'wanted')
     if status not in STATUSES: raise ValidationError('预定条目状态不正确')
@@ -105,7 +120,16 @@ def clean(doc):
     if type(revision) is not int or revision < 0: raise ValidationError('预定单版本不正确')
     people = doc.get('people', [])
     if not isinstance(people, list) or len(people) > 500: raise ValidationError('客户过多')
-    return {'revision': revision, 'people': [clean_person(p) for p in people]}
+    mine = doc.get('mine', [])
+    if not isinstance(mine, list) or len(mine) > MINE_LIMIT: raise ValidationError('想要的专辑过多')
+    mine = [clean_item(i) for i in mine]
+    if any(i['status'] == 'delivered' for i in mine): raise ValidationError('想要的专辑状态不正确')
+    return {'revision': revision, 'mine': mine, 'people': [clean_person(p) for p in people]}
+
+
+def mine_owner(doc):
+    """把自己想要的清单包成「一位客户、一次委托」的样子，条目操作（增删改、找到、取消）与客户共用。"""
+    return {'id': ME, 'name': '我', 'orders': [{'id': ME, 'items': doc['mine']}]}
 
 
 def find_person(doc, pid):
@@ -130,6 +154,12 @@ def find_item(person, iid):
 
 def _delivered(order):
     return bool(order.get('depositSaleId')) or any(i['status'] == 'delivered' for i in order['items'])
+
+
+def linked_ids(doc):
+    """已关联到任何条目（含自己想要的）的副本 id。"""
+    return {i['recordId'] for i in doc['mine'] if i.get('recordId')} | {
+        i['recordId'] for p in doc['people'] for o in p['orders'] for i in o['items'] if i.get('recordId')}
 
 
 def reserved_ids(doc):

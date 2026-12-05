@@ -1,6 +1,10 @@
-/* 预定页（ReservationsPage / ReservationCard）、委托表单的专辑行与预定表单的说明文字。颜色只用 token。 */
+/* 找专辑页（ReservationsPage 的「想要｜委托」、WantedList、ReservationCard）、委托表单的专辑行与预定表单的说明文字。颜色只用 token。 */
 .reserve-page{max-width:720px}
 .reserve-list{display:flex;flex-direction:column;gap:14px}
+.reserve-tabs{margin:0 0 14px}
+.reserve-mine .reserve-items{margin-top:0}
+.reserve-mine .reserve-items>.reserve-item:first-child{border-top:0}
+.reserve-mine .reserve-hint{margin-top:0}
 .reserve-card{background:var(--surface);border-radius:var(--radius);padding:14px 14px 12px}
 .reserve-head{display:flex;align-items:center;gap:12px}
 .reserve-name{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;padding:0;border:0;background:none;text-align:left;min-height:0}
@@ -19,9 +23,8 @@
 .reserve-item-text{min-width:0;display:flex;flex-direction:column;gap:1px}
 .reserve-item-text strong{font-size:14px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .reserve-item-text small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.reserve-dot{flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--faint);transition:background-color var(--dur) var(--ease-soft),border-color var(--dur) var(--ease-soft)}
-.reserve-item.is-found .reserve-dot{border-color:var(--green)}
-.reserve-item.is-delivered .reserve-dot{background:var(--green);border-color:var(--green)}
+.reserve-item.is-found .reserve-cover{box-shadow:0 0 0 2px var(--green)}
+.reserve-item.is-delivered .reserve-cover{opacity:.55}
 .reserve-item.is-delivered .reserve-item-text strong{color:var(--muted)}
 .reserve-found{flex:none;min-height:34px;padding:6px 12px;font-size:13px}
 .reserve-state{flex:none;font-size:12.5px;color:var(--muted);animation:reserve-fade var(--dur) var(--ease-out)}
@@ -49,9 +52,30 @@
 .reserve-history[aria-expanded=true] i{transform:rotate(90deg)}
 .reserve-history+.collapse .reserve-order:first-child{border-top:0;margin-top:2px}
 .reserve-history+.collapse .reserve-order{opacity:.85}
-/* 新委托表单：要找的专辑逐行，行增删走 Collapse 的高度过渡 */
-.reserve-row-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px;font-size:12px;color:var(--muted)}
-.reserve-row-head button{min-height:0;padding:4px 0;border:0;background:none;font-size:12.5px;color:var(--muted)}
-.reserve-row+.reserve-row .reserve-row-head{margin-top:14px}
-.reserve-add-row{width:100%;margin-top:12px;min-height:40px}
+/* 要找的专辑（ReserveAlbums / ReserveAlbumSearch）：封面、已选、搜索结果、手动填写；增删走 Collapse 的高度过渡 */
+.reserve-cover{flex:none;width:40px;height:40px;border-radius:6px;overflow:hidden;background:var(--surface-3);display:grid;place-items:center;
+  transition:box-shadow var(--dur) var(--ease-soft),opacity var(--dur) var(--ease-soft)}
+.reserve-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.reserve-cover i{font-style:normal;font-size:15px;font-weight:600;color:var(--faint)}
+.reserve-albums{margin-top:18px}
+.reserve-albums h3 small{font-weight:400;color:var(--muted)}
+.reserve-picked{list-style:none;margin:0 0 6px;padding:0}
+.reserve-picked-row{display:flex;align-items:center;gap:10px;padding:6px 0}
+.reserve-picked-row .reserve-item-text{flex:1}
+.reserve-item-cover{margin-bottom:12px}
+.reserve-text-button{flex:none;min-height:0;padding:6px 0;border:0;background:none;font-size:12.5px;color:var(--muted)}
+.reserve-search{margin-top:6px}
+.reserve-search-bar{display:flex;gap:8px}
+.reserve-search-bar input{flex:1;min-width:0}
+.reserve-search-bar button{flex:none;min-height:40px}
+.reserve-hint.is-error{color:var(--red)}
+.reserve-hits{list-style:none;margin:8px 0 0;padding:0;animation:reserve-fade var(--dur) var(--ease-out)}
+.reserve-hit{width:100%;display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:8px 2px;min-height:0;border:0;
+  border-top:1px solid var(--border);border-radius:0;background:none;text-align:left;transition:background-color var(--dur) var(--ease-soft)}
+.reserve-hit .reserve-item-text{flex:1}
+.reserve-check{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:14px;
+  color:var(--muted);background:var(--surface-2);transition:background-color var(--dur) var(--ease-soft),color var(--dur) var(--ease-soft)}
+.reserve-hit.is-picked .reserve-check{background:var(--green);color:var(--surface)}
+.reserve-row-head{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px;font-size:12px;color:var(--muted)}
+.reserve-manual{display:block;margin-top:10px}
 .reserve-history~.reserve-actions{border-top:0}

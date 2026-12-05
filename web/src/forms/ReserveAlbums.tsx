@@ -1,0 +1,68 @@
+// 委托里「要找的专辑」：已选列表 + 专辑搜索 + 「搜不到？手动填写」。新委托和给委托添加专辑共用。
+// 已选、手动行的增删都包在 Grow 里：挂载后下一帧展开，移除时先收起再卸载（Collapse 的高度过渡）。
+import {useEffect, useRef, useState, type ReactNode} from 'react';
+import type {PickedAlbum} from '../core/reservations';
+import {Collapse} from '../components/ui/Collapse/Collapse';
+import {Field} from './fields';
+import {ReserveAlbumSearch, ReserveCover, pickKey} from './ReserveAlbumSearch';
+
+export interface ManualRow {key: number; title: string; artist: string; requirement: string}
+export interface AlbumsDraft {picked: PickedAlbum[]; manual: ManualRow[]}
+export const emptyDraft = (): AlbumsDraft => ({picked: [], manual: []});
+const OUT_MS = 280;   // 与 --dur-slow 一致：收起后再卸载
+
+/** 提交用：选中的专辑在前，手动行去掉空行 */
+export const draftItems = (d: AlbumsDraft) => [...d.picked,
+  ...d.manual.filter(r => r.title.trim() || r.artist.trim()).map(({title, artist, requirement}) => ({title, artist, requirement}))];
+
+export function AlbumsField({value, onChange}: {value: AlbumsDraft; onChange: (d: AlbumsDraft) => void}) {
+  const latest = useRef(value); latest.current = value;
+  const nextKey = useRef(1);
+  const [leaving, setLeaving] = useState<Set<string>>(new Set());
+  const update = (patch: Partial<AlbumsDraft>) => onChange({...latest.current, ...patch});
+  // 移除：先标记收起，动画结束后从草稿里删掉
+  const drop = (id: string, apply: () => void) => {
+    setLeaving(s => new Set(s).add(id));
+    setTimeout(() => { apply(); setLeaving(s => { const n = new Set(s); n.delete(id); return n; }); }, OUT_MS);
+  };
+  const toggle = (a: PickedAlbum) => {
+    const k = pickKey(a);
+    if (value.picked.some(p => pickKey(p) === k)) drop(k, () => update({picked: latest.current.picked.filter(p => pickKey(p) !== k)}));
+    else update({picked: [...value.picked, a]});
+  };
+  const setRow = (key: number, patch: Partial<ManualRow>) => update({manual: latest.current.manual.map(r => r.key === key ? {...r, ...patch} : r)});
+  const count = value.picked.length + value.manual.length;
+  return <div className="reserve-albums">
+    <h3 className="section-title form-group-title">要找的专辑{count ? <small> · 已选 {count} 张</small> : null}</h3>
+    {value.picked.length ? <ul className="reserve-picked">{value.picked.map(a => <Grow key={pickKey(a)} leaving={leaving.has(pickKey(a))} as="li">
+      <div className="reserve-picked-row">
+        <ReserveCover item={a}/>
+        <span className="reserve-item-text"><strong>{a.title}</strong><small>{[a.artist, a.year].filter(Boolean).join(' · ')}</small></span>
+        <button type="button" className="reserve-text-button" onClick={() => toggle(a)}>移除</button>
+      </div>
+    </Grow>)}</ul> : null}
+    <ReserveAlbumSearch picked={value.picked} onToggle={toggle}/>
+    {value.manual.map((r, i) => <Grow key={r.key} leaving={leaving.has(`m${r.key}`)}>
+      <div className="reserve-row-head"><span>手动填写 {value.manual.length > 1 ? i + 1 : ''}</span>
+        <button type="button" className="reserve-text-button" onClick={() => drop(`m${r.key}`,
+          () => update({manual: latest.current.manual.filter(m => m.key !== r.key)}))}>移除</button></div>
+      <div className="form-grid">
+        <Field label="专辑名" name={`reserve-m${r.key}-title`} maxLength={200} value={r.title} onChange={e => setRow(r.key, {title: e.target.value})}/>
+        <Field label="艺人" name={`reserve-m${r.key}-artist`} maxLength={200} value={r.artist} onChange={e => setRow(r.key, {artist: e.target.value})}/>
+        <Field label="版本要求（选填）" name={`reserve-m${r.key}-req`} maxLength={200} placeholder="例如：初回限定、带侧标"
+               value={r.requirement} onChange={e => setRow(r.key, {requirement: e.target.value})}/>
+      </div>
+    </Grow>)}
+    <button type="button" className="reserve-text-button reserve-manual"
+      onClick={() => update({manual: [...value.manual, {key: nextKey.current++, title: '', artist: '', requirement: ''}]})}>
+      搜不到？手动填写</button>
+  </div>;
+}
+
+/** 挂载后下一帧展开、leaving 时收起：增删都走 Collapse 的高度过渡 */
+function Grow({leaving, children, as}: {leaving: boolean; children: ReactNode; as?: 'li'}) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => { const id = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(id); }, []);
+  const body = <Collapse open={shown && !leaving}>{children}</Collapse>;
+  return as === 'li' ? <li>{body}</li> : body;
+}

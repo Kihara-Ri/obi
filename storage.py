@@ -686,7 +686,8 @@ class Store:
                 record = self.get(db, 'records', record_id)
                 if record['status'] not in ('overseas', 'domestic', 'transit'):
                     raise ValidationError('只有库存或在途的专辑能记为已找到')
-                if record.get('listed'): raise ValidationError('这张专辑已上架，请先下架再记为预定')
+                if record.get('listed') and data.get('personId') != reservations.ME:   # 自己想要的不挡上架
+                    raise ValidationError('这张专辑已上架，请先下架再记为预定')
             self._put_reservations(db, doc)
             self.audit(db, label, {'request': data, 'beforeRevision': before['revision'],
                                    'afterRevision': doc['revision']})
