@@ -22,6 +22,10 @@ class RateBoundaryTests(unittest.TestCase):
         wanted={r['date'] for r in state['records'] if r['currency']=='JPY' and r['price']!='' and r['actual']==''}
         self.assertEqual(requested,wanted)
 
+    def transit(self):
+        # 样本库有在途与已签收两条包裹；汇率边界只针对在途的 JPY 包裹
+        return next(s for s in self.store.backup()['shipments'] if s['status']=='transit')
+
     def test_future_shipment_never_saves_even_with_cached_past_quote(self):
         before=self.store.backup()
         with self.assertRaisesRegex(ValidationError,'未来'):
@@ -29,12 +33,12 @@ class RateBoundaryTests(unittest.TestCase):
         self.assertEqual(self.store.backup()['records'],before['records'])
 
     def test_date_only_edit_revalues_and_prepared_snapshot_rejects_concurrent_edit(self):
-        shipment=self.store.backup()['shipments'][0]
+        shipment=self.transit()
         self.store.rates=RateService(fetch=lambda s,e:{e:'5.0'})
         payload={'id':shipment['id'],'date':'2026-08-21'}
         prepared=self.store.prepare_financial('update_shipment',payload)
         self.store.update_shipment(payload,prepared=prepared)
-        after=self.store.backup()['shipments'][0]
+        after=self.transit()
         self.assertEqual(after['cost'],'112.45')
         self.assertEqual(after['rateQuote']['quoteDate'],'2026-08-21')
         self.assertEqual(sum(Decimal(i['fee']) for i in after['items']),Decimal('112.45'))
@@ -42,20 +46,20 @@ class RateBoundaryTests(unittest.TestCase):
             self.store.update_shipment(payload,prepared=prepared)
 
     def test_prepared_write_cannot_fetch_and_membership_keeps_total(self):
-        shipment=self.store.backup()['shipments'][0]
+        shipment=self.transit()
         self.store.rates=RateService(fetch=lambda s,e:{e:'5.0'})
         payload={'id':shipment['id'],'cost':'1000','currency':'JPY'}
         prepared=self.store.prepare_financial('update_shipment',payload)
         self.store.rates.fetch=lambda s,e:self.fail('commit must not fetch')
         self.store.update_shipment(payload,prepared=prepared)
-        before=self.store.backup()['shipments'][0]
+        before=self.transit()
         self.store.update_shipment({'id':shipment['id'],'add':[self.ids['spiderland']]})
-        after=self.store.backup()['shipments'][0]
+        after=self.transit()
         self.assertEqual(before['cost'],after['cost'])
         self.assertEqual(before['rateQuote'],after['rateQuote'])
 
     def test_prepared_quote_expiring_before_commit_is_rejected_without_network(self):
-        shipment=self.store.backup()['shipments'][0]
+        shipment=self.transit()
         from datetime import date
         clock=[1000]
         self.store.rates=RateService(fetch=lambda s,e:{e:'5.0'},now=lambda:clock[0])
@@ -65,7 +69,7 @@ class RateBoundaryTests(unittest.TestCase):
         clock[0]=1301
         with self.assertRaisesRegex(ValidationError,'过期'):
             self.store.update_shipment(payload,prepared=prepared)
-        self.assertEqual(self.store.backup()['shipments'][0],shipment)
+        self.assertEqual(self.transit(),shipment)
 
     def test_financial_http_route_prepares_outside_global_write_lock(self):
         from types import SimpleNamespace

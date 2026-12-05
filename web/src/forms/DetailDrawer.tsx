@@ -33,6 +33,7 @@ import {openManagePage} from './detail/ManagePage';
 import {releasePending} from '../core/lookup';
 import {queueConfirm} from '../core/lookup-handoff';
 import {UnverifiedTag} from '../components/UnverifiedTag/UnverifiedTag';
+import {ShipmentEntry} from '../pages/ShipmentDrawer';
 
 export interface DetailBack {
   label?: string;
@@ -140,6 +141,8 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
         {releasePending(r) || hasRelease || reference ? <NavRow icon={InfoIco} title="发行资料" value={<UnverifiedTag r={r}/>}
             ariaLabel={releasePending(r) && !reference ? '发行资料：未核对，去核对' : undefined}
             onClick={() => { if (!releasePending(r) || reference) {openReleasePage(app, id); return;} queueConfirm(id); app.closeDrawerAndGo('#lookup'); }}/> : null}
+        {/* 走过运输的专辑：运回日期（在途则发货日），点开看这一批包裹；没运过不显示 */}
+        <ShipmentEntry r={r}/>
         <NavRow icon={SlidersIco} title="管理" onClick={() => openManagePage(app, id)}/>
       </nav>
     </div>

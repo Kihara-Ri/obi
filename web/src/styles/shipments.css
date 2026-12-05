@@ -28,3 +28,10 @@
 .join-parcel{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px}
 .join-parcel span{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
 .join-parcel.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+
+/* 运输批次抽屉（pages/ShipmentDrawer）：卡片不再半透明（这里它就是主角），专辑列表默认展开 */
+.shipment-sheet .shipment-card{margin-bottom:0}
+.shipment-sheet .shipment-card.arrived{opacity:1}
+/* 详情里的「运回 / 在途」入口：状态或日期变了，文字以 key 重挂淡入 */
+.ship-entry-value{animation:ship-entry-in var(--dur-fast) var(--ease-out)}
+@keyframes ship-entry-in{from{opacity:0}to{opacity:1}}

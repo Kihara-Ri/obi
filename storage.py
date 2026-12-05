@@ -40,6 +40,7 @@ def metadata_update(data):
 
 SHIPMENT_STATUSES = ('transit', 'arrived', 'cancelled')
 SALE_STATUSES = ('shipping', 'complete', 'cancelled', 'returned', 'refunded')
+RECORD_STATUS_NAMES = {'overseas': '海外库存', 'transit': '海外在途', 'domestic': '国内库存', 'shipping': '售出中', 'sold': '已售出', 'trash': '回收站'}
 PHOTO_RE = re.compile(r'^data:image/(jpeg|png|webp);base64,')
 MBID_RE = re.compile(r'^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$')
 RECORD_ID_RE = re.compile(r'^[0-9a-f]{32}$')
@@ -1075,9 +1076,12 @@ class Store:
                     r['status']='domestic';r['revision']+=1;self.put(db,'records',r)
             elif action=='undo_arrive':
                 if s['status']!='arrived': raise ValidationError('只有已签收的包裹能回滚')
-                for item in s['items']:
-                    r=self.get(db,'records',item['recordId'])
-                    if r['status']!='domestic': raise ValidationError('其中有专辑已售出或移除，无法回滚；请先处理对应交易')
+                # 只拦此刻不在国内库存的专辑（售出后已退货的已回到国内库存，不拦）；报错点名每一张和它现在的位置
+                stuck=[r for r in (self.get(db,'records',item['recordId']) for item in s['items']) if r['status']!='domestic']
+                if stuck:
+                    names='、'.join(f"《{r.get('title') or '未命名'}》（{RECORD_STATUS_NAMES.get(r['status'],r['status'])}）" for r in stuck[:5])
+                    more=f' 等 {len(stuck)} 张' if len(stuck)>5 else ''
+                    raise ValidationError(f'{names}{more}不在国内库存，无法回滚；请先处理这些专辑')
                 s['status']='transit';s['arrivedDate']=''
                 for item in s['items']:
                     r=self.get(db,'records',item['recordId']);r['status']='transit';r['revision']+=1;self.put(db,'records',r)

@@ -1,5 +1,5 @@
 // ShipmentStack：包裹内专辑的「摞起来」预览 + 展开成列表的开关。
-// 默认收起（一摞封面，最多 5 张，余数用 +N 表示），点击整摞或右侧按钮展开；展开后列表由调用方作为 children 提供。
+// 默认收起（批次抽屉里 defaultOpen 直接展开；一摞封面，最多 5 张，余数用 +N 表示），点击整摞或右侧按钮展开；展开后列表由调用方作为 children 提供。
 // 状态靠形状区分：收起是叠放封面，展开是列表且按钮箭头朝上；不要在这里放金额或操作。
 import {useId, useState, type ReactNode} from 'react';
 import type {AlbumRecord} from '../../types';
@@ -10,8 +10,8 @@ import './ShipmentStack.css';
 
 const MAX_LAYERS = 5;
 
-export function ShipmentStack({records, children}: {records: AlbumRecord[]; children: ReactNode}) {
-  const [open, setOpen] = useState(false);
+export function ShipmentStack({records, children, defaultOpen = false}: {records: AlbumRecord[]; children: ReactNode; defaultOpen?: boolean}) {
+  const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();
   if (!records.length) return null;
   const shown = records.slice(0, MAX_LAYERS);

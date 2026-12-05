@@ -8,7 +8,11 @@ import {openConfirm} from './SaleCard';
 import {openShipmentEdit} from '../forms/ShipmentEditForm';
 import {ShipmentStack} from '../components/ShipmentStack/ShipmentStack';
 
-export function ShipmentCard({s, arrived, onArtist}: {s: Shipment; arrived: boolean; onArtist: (artist: string) => void}) {
+export function ShipmentCard({s, arrived, onArtist, onDetail, expanded}: {
+  s: Shipment; arrived: boolean; onArtist: (artist: string) => void;
+  /** 批次抽屉里：点专辑回到带「返回」的详情；列表展开 */
+  onDetail?: (id: string) => void; expanded?: boolean;
+}) {
   const app = useApp();
   const days = daysSince(s.date);
   const feeOf = new Map(s.items.map(i => [i.recordId, i]));
@@ -43,10 +47,10 @@ export function ShipmentCard({s, arrived, onArtist}: {s: Shipment; arrived: bool
           )}
         </div>
       </div>
-      <ShipmentStack records={recs}>
+      <ShipmentStack records={recs} defaultOpen={expanded}>
         <div className="shipment-items">
           {recs.map(r => (
-            <AlbumSummary key={r.id} r={r} onDetail={() => openDetail(app, r.id)} onArtist={onArtist} packagingIconOnly={!arrived}
+            <AlbumSummary key={r.id} r={r} onDetail={() => onDetail ? onDetail(r.id) : openDetail(app, r.id)} onArtist={onArtist} packagingIconOnly={!arrived}
               money={<><small>{packed ? '运费+打包分摊' : '运费分摊'}</small><b>{share(feeOf.get(r.id))}</b></>}/>
           ))}
         </div>

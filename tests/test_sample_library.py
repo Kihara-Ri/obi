@@ -49,8 +49,8 @@ class SampleLibraryTests(unittest.TestCase):
     def sale(self, order_id):
         return next(s for s in self.state()['sales'] if s['orderId'] == order_id)
 
-    def shipment(self):
-        return self.state()['shipments'][0]
+    def shipment(self, status='transit'):
+        return next(s for s in self.state()['shipments'] if s['status'] == status)
 
     def test_roster_statuses_and_modules(self):
         st = self.state()
@@ -64,8 +64,28 @@ class SampleLibraryTests(unittest.TestCase):
                                                     'circulation': True, 'showcase': True})
         self.assertEqual(st['modules']['startPage'], 'domestic')
         self.assertEqual(st['modules']['needsSetup'], False)
-        self.assertEqual(len(st['sales']), 2)
-        self.assertEqual(len(st['shipments']), 1)
+        self.assertEqual(len(st['sales']), 3)
+        self.assertEqual(sorted(s['status'] for s in st['shipments']), ['arrived', 'transit'])
+
+    def test_arrived_shipment_with_returned_sale_can_roll_back(self):
+        # 已签收包裹里有一张签收后售出、买家退货的专辑：退货后回到国内库存，仍可回滚签收
+        s = self.shipment('arrived')
+        self.assertEqual((s['method'], s['date'], s['arrivedDate'], s['cost'], s['packing']),
+                         ('国际小包', '2026-09-12', '2026-09-20', '60.00', '6.00'))
+        keys = ('frengers', 'american-football', 'rmp')
+        self.assertEqual([i['recordId'] for i in s['items']], [self.ids[k] for k in keys])
+        self.assertEqual([self.record(k)['status'] for k in keys], ['domestic'] * 3)
+        self.assertEqual(self.record('rmp')['shipmentId'], s['id'])
+        sale = self.sale('DEMO-1003')
+        self.assertEqual((sale['status'], sale['refundDate'], sale['returnPostage']), ('returned', '2026-09-24', '12.00'))
+        self.assertNotIn('saleId', self.record('rmp'))
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / 'samples'
+            ids = self.seed.seed(copy)
+            store = self.seed.open_store(copy)
+            sid = next(x['id'] for x in store.state()['shipments'] if x['status'] == 'arrived')
+            store.shipment_action({'id': sid, 'action': 'undo_arrive'})
+            self.assertEqual(next(r for r in store.state()['records'] if r['id'] == ids['rmp'])['status'], 'transit')
 
     def test_barcode_confirmation_fixture_uses_existing_unconfirmed_copy(self):
         barcode, candidate, details = self.seed.barcode_confirmation_sample()

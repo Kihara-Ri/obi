@@ -107,3 +107,10 @@ export const CardViewIco = (
     <rect x="3" y="3" width="7.5" height="18" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="18" rx="1.6"/><path d="M3 12.5h7.5M13.5 12.5h7.5"/>
   </svg>
 );
+
+// 包裹（运输批次入口）：方盒 + 封箱带
+export const BoxIco = (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="M4 8.5 12 13l8-4.5M12 13v7M8 6.2l8 4.5"/>
+  </svg>
+);

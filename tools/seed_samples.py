@@ -11,7 +11,7 @@
     python3 app.py --port 8791 --data-dir /tmp/obi-samples --no-seed
 
 脱敏边界：样本骨架取自真实收藏的结构特征（日版/侧标、多副本、日元/人民币、
-在途/售出中/已售/回收站、新式包装资料），但金额、日期、渠道、订单号、备注、
+在途/已签收/售出中/已售/售出后退货/回收站、新式包装资料），但金额、日期、渠道、订单号、备注、
 存放位置全部为虚构；专辑名与艺人属公开音乐资料，取自官网首屏封面墙展示的 30 张（site/cover-wall.json）。默认不合成任何封面或
 模拟实物照片；需要真实资料时运行 tools/fetch_sample_covers.py，
 优先使用 iTunes 精确匹配的数字封面，再以 Cover Art Archive 为后备，
@@ -216,6 +216,7 @@ RECORDS = [
                         date='2026-07-25', location='示例唱片行·A 店', version='Jewel Case',
                         status='domestic')),
     # 封面墙其余专辑 wall（11，国内库存，只有基础资料）：与上面合起来正好是官网首屏封面墙的 30 张
+    # 其中 frengers / american-football / rmp 在 seed() 里先调回海外、再走一条已签收包裹回到国内库存（不改清单，素材锁不变）
     ('meddle', dict(title='Meddle', artist='Pink Floyd', currency='JPY', price='880', date='2026-09-02',
                       location='示例唱片行·A 店', version='Jewel Case', pressing='日版', status='domestic')),
     ('fainfinity', dict(title='F♯ A♯ ∞', artist='Godspeed You! Black Emperor', currency='JPY', price='1650', date='2026-09-02',
@@ -288,6 +289,19 @@ def seed(data_dir):
     # 在途：3 副本一条 JPY 包裹，运费分摊带尾差（2249 ÷ 3）
     store.ship({'ids': [ids['yehui'], ids['mbdtf'], ids['one-last-kiss']], 'currency': 'JPY',
                 'cost': '2249', 'method': 'EMS', 'date': '2026-08-20', 'note': '示例在途包裹'})
+
+    # 已签收包裹：3 副本一条 CNY 包裹（运费 + 打包费），签收后误卖其中一张、买家退回（售出后退货）；
+    # 退货后专辑回到国内库存，这批包裹仍可回滚签收；专辑详情的「运回」行指向这一批
+    store.bulk({'ids': [ids['frengers'], ids['american-football'], ids['rmp']], 'action': 'to_overseas'})
+    arrived = store.ship({'ids': [ids['frengers'], ids['american-football'], ids['rmp']], 'currency': 'CNY',
+                          'cost': '60', 'packing': '6', 'method': '国际小包', 'date': '2026-09-12',
+                          'note': '示例已签收包裹'})
+    store.shipment_action({'id': arrived['id'], 'action': 'arrive', 'date': '2026-09-20'})
+    returned = store.sell({'ids': [ids['rmp']], 'currency': 'CNY', 'gross': '150.00', 'fees': '7.50',
+                           'date': '2026-09-21', 'channel': '示例二手平台', 'orderId': 'DEMO-1003',
+                           'note': '示例：签收后售出，买家退货'})
+    store.sale_action({'id': returned['id'], 'action': 'refund', 'refund': '150.00', 'date': '2026-09-24',
+                       'returned': True, 'returnPostage': '12'})
 
     # 已售：3 副本一笔 JPY 订单，确认收货到账
     sale = store.sell({'ids': [ids['illinois-en'], ids['remain'], ids['carrie']],
