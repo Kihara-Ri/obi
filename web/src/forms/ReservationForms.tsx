@@ -1,10 +1,11 @@
-// 预定单的两张表单：预定人（称呼、约定日期、定金、备注）与预定条目（专辑名、艺人、版本要求、备注）。
+// 预定的客户表单（称呼、备注）与专辑表单（专辑名、艺人、版本要求、备注），以及交付表单里的定金说明。
+// 委托（约定日期、定金、要找的几张）在 ReservationOrderForm.tsx。
 // 条目没有价格；已找到的条目在这里可以取消关联（回到待找），已交付的只能看。
 // 保存走 /api/reservations，带当前版本号，两台设备同时改时提示刷新（同展示组）。
 import {useState} from 'react';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
-import {reservationsOf, reserveAct, type Delivery, type ReserveItem, type ReservePerson} from '../core/reservations';
+import {itemsOf, reservationsOf, reserveAct, type Delivery, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
 import {yuan} from '../core/format';
 import {AlbumLine} from '../components/AlbumLine';
 import {Field, TextareaField} from './fields';
@@ -12,16 +13,16 @@ import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit} from './shared';
 import '../pages/ReservationsPage.css';
 
-export function openPersonForm(app: AppCtx, person?: ReservePerson) {
-  app.openDrawer({title: person ? '编辑预定' : '添加预定', asForm: true, content: <PersonForm person={person}/>});
+export function openPersonForm(app: AppCtx, person: ReservePerson) {
+  app.openDrawer({title: '编辑客户', asForm: true, content: <PersonForm person={person}/>});
 }
 
-export function openItemForm(app: AppCtx, person: ReservePerson, item?: ReserveItem) {
+export function openItemForm(app: AppCtx, person: ReservePerson, order: ReserveOrder, item?: ReserveItem) {
   app.openDrawer({title: item ? '预定的专辑' : `${person.name} 要的专辑`, asForm: true,
-    content: <ItemForm person={person} item={item}/>});
+    content: <ItemForm person={person} order={order} item={item}/>});
 }
 
-function useReserveSubmit() {
+export function useReserveSubmit() {
   const app = useApp();
   const {error, saving, run} = useFormSubmit();
   const act = (action: string, payload: Record<string, unknown>, msg: string) =>
@@ -29,43 +30,41 @@ function useReserveSubmit() {
   return {app, error, saving, act};
 }
 
-function PersonForm({person}: {person?: ReservePerson}) {
+function PersonForm({person}: {person: ReservePerson}) {
   const {app, error, saving, act} = useReserveSubmit();
   const feedback = useFormFeedback();
-  const [v, setV] = useState({name: person?.name ?? '', due: person?.due ?? '', deposit: person && Number(person.deposit) ? person.deposit : '', note: person?.note ?? ''});
+  const [v, setV] = useState({name: person.name, note: person.note});
   const set = (patch: Partial<typeof v>) => { setV(prev => ({...prev, ...patch})); app.setDrawerDirty(true); };
-  const delivered = !!person && (person.items.some(i => i.status === 'delivered') || !!person.depositSaleId);
+  const items = itemsOf(person);
+  const delivered = person.orders.some(o => o.depositSaleId) || items.some(i => i.status === 'delivered');
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    void act('save_person', {person: {...(person ? {id: person.id} : {}), ...v}}, person ? '预定已保存' : '已添加预定');
+    void act('save_person', {person: {id: person.id, ...v}}, '已保存');
   };
   const remove = () => {
-    if (!person || !confirm(`删除「${person.name}」的预定？其中 ${person.items.length} 张专辑的记录一并删除，已入库的专辑不受影响。`)) return;
-    void act('delete_person', {personId: person.id}, '预定已删除');
+    if (!confirm(`删除客户「${person.name}」？${person.orders.length} 次委托、${items.length} 张专辑的记录一并删除，已入库的专辑不受影响。`)) return;
+    void act('delete_person', {personId: person.id}, '客户已删除');
   };
   return <form id="reserve-person-form" onSubmit={submit} noValidate onSubmitCapture={feedback.onSubmitCapture}>
     <div className="drawer-body">
       {feedback.feedback}
       <div className="form-grid">
-        <Field label="称呼" name="reserve-name" required maxLength={60} placeholder="例如：小林" value={v.name}
+        <Field label="称呼" name="reserve-name" required maxLength={60} value={v.name}
                onChange={e => set({name: e.target.value})}/>
-        <Field label="约定日期（选填）" name="reserve-due" type="date" value={v.due} onChange={e => set({due: e.target.value})}/>
-        <Field label="已收定金（选填，元）" name="reserve-deposit" inputMode="decimal" placeholder="0" value={v.deposit}
-               onChange={e => set({deposit: e.target.value})}/>
         <TextareaField label="备注" name="reserve-note" value={v.note} onChange={note => set({note})}/>
       </div>
-      <p className="reserve-hint">定金在第一次交付时从应收里抵扣。</p>
+      {delivered ? <p className="reserve-hint">这位客户已有交付记录，不能删除。</p> : null}
     </div>
     <div className="drawer-footer">
       <FormMessage error={error}/>
-      {person && !delivered ? <button type="button" className="danger" disabled={saving} onClick={remove}>删除</button> : null}
+      {!delivered ? <button type="button" className="danger" disabled={saving} onClick={remove}>删除</button> : null}
       <button type="button" onClick={() => app.backDrawer()}>取消</button>
-      <button type="submit" className="primary" aria-busy={saving} disabled={saving}>{person ? '保存' : '添加'}</button>
+      <button type="submit" className="primary" aria-busy={saving} disabled={saving}>保存</button>
     </div>
   </form>;
 }
 
-function ItemForm({person, item}: {person: ReservePerson; item?: ReserveItem}) {
+function ItemForm({person, order, item}: {person: ReservePerson; order: ReserveOrder; item?: ReserveItem}) {
   const {app, error, saving, act} = useReserveSubmit();
   const feedback = useFormFeedback();
   const [v, setV] = useState({title: item?.title ?? '', artist: item?.artist ?? '', requirement: item?.requirement ?? '', note: item?.note ?? ''});
@@ -74,7 +73,7 @@ function ItemForm({person, item}: {person: ReservePerson; item?: ReserveItem}) {
   const locked = item?.status === 'delivered';
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    void act('save_item', {personId: person.id, item: {...(item ? {id: item.id} : {}), ...v}}, item ? '已保存' : '已添加');
+    void act('save_item', {personId: person.id, orderId: order.id, item: {...(item ? {id: item.id} : {}), ...v}}, item ? '已保存' : '已添加');
   };
   const only = (action: string, msg: string) => item && void act(action, {personId: person.id, itemId: item.id}, msg);
   return <form id="reserve-item-form" onSubmit={submit} noValidate onSubmitCapture={feedback.onSubmitCapture}>
@@ -105,7 +104,7 @@ function ItemForm({person, item}: {person: ReservePerson; item?: ReserveItem}) {
   </form>;
 }
 
-/** 交付（记录售出）表单里的定金说明：首次交付从应收里抵扣定金，成交价仍按全价入账 */
+/** 交付（记录售出）表单里的定金说明：涉及的委托第一次交付时从应收里抵扣定金，成交价仍按全价入账 */
 export function DeliveryNote({delivery, gross}: {delivery: Delivery; gross: number | null}) {
   const deposit = Number(delivery.deposit);
   if (!deposit) return <p className="reserve-hint">渠道「私人」，交付后这些专辑在预定里记为已交付。</p>;

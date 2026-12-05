@@ -1,6 +1,8 @@
-"""预定单：增删改、找到关联、不能上架、交付抵定金与撤销回退；只使用临时库。"""
+"""预定（客户 › 委托 › 专辑）：增删改、找到关联、不能上架、交付按委托抵定金与撤销回退、旧版数据迁移；只使用临时库。"""
+import json
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 from domain import ConflictError, ValidationError
@@ -23,32 +25,42 @@ class ReservationTests(unittest.TestCase):
     def act(self, action, **kw):
         return self.store.change_reservations({'action': action, 'expectedRevision': self.doc()['revision'], **kw})
 
-    def person(self):
-        self.act('save_person', person={'name': '小林', 'due': '2026-12-20', 'deposit': '50'})
-        pid = self.doc()['people'][0]['id']
-        for title, artist in (('Ys', 'Joanna Newsom'), ('Pink', 'Boris'), ('Heaven', 'X')):
-            self.act('save_item', personId=pid, item={'title': title, 'artist': artist, 'requirement': '初版'})
-        return pid, [i['id'] for i in self.doc()['people'][0]['items']]
+    def order(self, customer, deposit='50', titles=(('Ys', 'Joanna Newsom'), ('Pink', 'Boris'), ('Heaven', 'X'))):
+        self.act('new_order', customer=customer, order={'due': '2026-12-20', 'deposit': deposit},
+                 items=[{'title': t, 'artist': a, 'requirement': '初版'} for t, a in titles])
+        person = next(p for p in self.doc()['people'] if p['name'] == (customer.get('name') or p['name']))
+        return person['id'], person['orders'][-1]
 
-    def test_crud_and_revision(self):
-        pid, items = self.person()
-        p = self.doc()['people'][0]
-        self.assertEqual((p['name'], p['deposit'], len(p['items']), p['items'][0]['status']), ('小林', '50.00', 3, 'wanted'))
-        self.act('save_person', person={'id': pid, 'name': '小林同学', 'due': '', 'deposit': ''})
-        self.assertEqual((self.doc()['people'][0]['name'], self.doc()['people'][0]['deposit']), ('小林同学', '0.00'))
-        self.act('delete_item', personId=pid, itemId=items[2])
-        self.assertEqual(len(self.doc()['people'][0]['items']), 2)
+    def test_customer_orders_and_revision(self):
+        pid, first = self.order({'name': '小林'})
+        self.assertEqual((first['deposit'], len(first['items']), first['items'][0]['status']), ('50.00', 3, 'wanted'))
+        # 同名客户沿用；按 id 也能加
+        self.order({'name': '小林'}, deposit='', titles=(('Loveless', ''),))
+        self.order({'id': pid}, deposit='', titles=(('Pink', ''),))
+        self.assertEqual((len(self.doc()['people']), len(self.doc()['people'][0]['orders'])), (1, 3))
+        self.act('save_person', person={'id': pid, 'name': '小林同学', 'note': '常客'})
+        self.act('save_order', personId=pid, order={'id': first['id'], 'due': '', 'deposit': '30', 'note': '急'})
+        o = self.doc()['people'][0]['orders'][0]
+        self.assertEqual((self.doc()['people'][0]['name'], o['deposit'], o['due'], o['note']), ('小林同学', '30.00', '', '急'))
+        self.act('save_item', personId=pid, orderId=first['id'], item={'title': 'Moon', 'artist': ''})
+        self.act('delete_item', personId=pid, itemId=first['items'][2]['id'])
+        self.assertEqual([i['title'] for i in self.doc()['people'][0]['orders'][0]['items']], ['Ys', 'Pink', 'Moon'])
+        self.act('delete_order', personId=pid, orderId=self.doc()['people'][0]['orders'][2]['id'])
+        self.assertEqual(len(self.doc()['people'][0]['orders']), 2)
         with self.assertRaises(ConflictError):
             self.store.change_reservations({'action': 'delete_person', 'expectedRevision': 0, 'personId': pid})
-        with self.assertRaises(ValidationError): self.act('save_person', person={'name': ' '})
-        with self.assertRaises(ValidationError): self.act('save_item', personId=pid, item={'title': '', 'artist': ''})
+        with self.assertRaises(ValidationError): self.act('new_order', customer={'name': ' '}, order={}, items=[{'title': 'A'}])
+        with self.assertRaises(ValidationError): self.act('new_order', customer={'id': pid}, order={}, items=[])
+        with self.assertRaises(ValidationError):
+            self.act('save_item', personId=pid, orderId=first['id'], item={'title': '', 'artist': ''})
         self.act('delete_person', personId=pid)
         self.assertEqual(self.doc()['people'], [])
 
     def test_found_blocks_listing_and_unlink(self):
-        pid, items = self.person()
+        pid, o = self.order({'name': '小林'})
+        items = [i['id'] for i in o['items']]
         self.act('found', personId=pid, itemId=items[0], recordId=self.a)
-        self.assertEqual(self.doc()['people'][0]['items'][0]['status'], 'found')
+        self.assertEqual(self.doc()['people'][0]['orders'][0]['items'][0]['status'], 'found')
         with self.assertRaises(ValidationError): self.act('found', personId=pid, itemId=items[1], recordId=self.a)
         with self.assertRaisesRegex(ValidationError, '小林'): self.store.bulk({'action': 'list', 'ids': [self.a]})
         self.act('unlink', personId=pid, itemId=items[0])
@@ -56,33 +68,50 @@ class ReservationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, '已上架'):
             self.act('found', personId=pid, itemId=items[0], recordId=self.a)
 
-    def test_deliver_partial_deposit_once_and_cancel(self):
-        pid, items = self.person()
-        self.act('found', personId=pid, itemId=items[0], recordId=self.a)
-        self.act('found', personId=pid, itemId=items[1], recordId=self.b)
-        sale = self.store.sell({'ids': [self.a], 'prices': {self.a: '150'}, 'fees': '0', 'date': '2026-09-08',
-                                'channel': '私人', 'address': '小林', 'reservation': pid})['id']
-        p = self.doc()['people'][0]
-        self.assertEqual([i['status'] for i in p['items']], ['delivered', 'found', 'wanted'])
-        self.assertEqual(p['depositSaleId'], sale)
+    def test_deliver_deposit_per_order_and_cancel(self):
+        pid, o1 = self.order({'name': '小林'}, titles=(('Ys', ''),))
+        _, o2 = self.order({'id': pid}, deposit='20', titles=(('Pink', ''), ('Heaven', '')))
+        self.act('found', personId=pid, itemId=o1['items'][0]['id'], recordId=self.a)
+        self.act('found', personId=pid, itemId=o2['items'][0]['id'], recordId=self.b)
+        # 一单交付两次委托的专辑：两份定金都抵
+        sale = self.store.sell({'ids': [self.a, self.b], 'prices': {self.a: '150', self.b: '90'}, 'fees': '0',
+                                'date': '2026-09-08', 'channel': '私人', 'address': '小林', 'reservation': pid})['id']
+        orders = self.doc()['people'][0]['orders']
+        self.assertEqual([[i['status'] for i in o['items']] for o in orders], [['delivered'], ['delivered', 'wanted']])
+        self.assertEqual([o.get('depositSaleId') for o in orders], [sale, sale])
         s = next(x for x in self.store.state()['sales'] if x['id'] == sale)
-        self.assertEqual((s['gross'], s['reservation']['deposit']), ('150.00', '50.00'))
-        sale2 = self.store.sell({'ids': [self.b], 'prices': {self.b: '90'}, 'fees': '0', 'date': '2026-09-09',
-                                 'channel': '私人', 'reservation': pid})['id']
-        s2 = next(x for x in self.store.state()['sales'] if x['id'] == sale2)
-        self.assertEqual(s2['reservation']['deposit'], '0.00')  # 定金只抵一次
+        self.assertEqual((s['gross'], s['reservation']['deposit']), ('240.00', '70.00'))
+        with self.assertRaises(ValidationError): self.act('delete_order', personId=pid, orderId=o2['id'])
         with self.assertRaises(ValidationError): self.act('delete_person', personId=pid)
+        # 已抵扣的定金不再改
+        self.act('save_order', personId=pid, order={'id': o2['id'], 'due': '', 'deposit': '99', 'note': ''})
+        self.assertEqual(self.doc()['people'][0]['orders'][1]['deposit'], '20.00')
         self.store.sale_action({'id': sale, 'action': 'cancel'})
-        p = self.doc()['people'][0]
-        self.assertEqual([i['status'] for i in p['items']], ['found', 'delivered', 'wanted'])
-        self.assertNotIn('depositSaleId', p)
+        orders = self.doc()['people'][0]['orders']
+        self.assertEqual([[i['status'] for i in o['items']] for o in orders], [['found'], ['found', 'wanted']])
+        self.assertEqual([o.get('depositSaleId') for o in orders], [None, None])
 
     def test_deliver_requires_found_item_and_rolls_back(self):
-        pid, _ = self.person()
+        pid, _ = self.order({'name': '小林'})
         with self.assertRaises(ValidationError):
             self.store.sell({'ids': [self.a], 'gross': '150', 'fees': '0', 'date': '2026-09-08', 'reservation': pid})
         self.assertEqual(self.store.state()['sales'], [])
         self.assertEqual(next(r for r in self.store.state()['records'] if r['id'] == self.a)['status'], 'domestic')
+
+    def test_legacy_person_becomes_one_order(self):
+        pid, iid = 'a' * 32, 'b' * 32
+        legacy = {'revision': 3, 'people': [
+            {'id': pid, 'name': '小林', 'due': '2026-12-20', 'deposit': '50.00', 'note': '老客', 'createdAt': 't',
+             'items': [{'id': iid, 'artist': '', 'title': 'Ys', 'requirement': '', 'note': '', 'status': 'wanted'}]},
+            {'id': 'c' * 32, 'name': '空的', 'due': '', 'deposit': '0.00', 'note': '', 'createdAt': 't', 'items': []}]}
+        with closing(self.store.connect()) as db, db:
+            db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)', ('reservations-v1', json.dumps(legacy)))
+        self.act('found', personId=pid, itemId=iid, recordId=self.a)
+        people = self.doc()['people']
+        self.assertEqual((people[0]['note'], len(people[0]['orders']), people[1]['orders']), ('老客', 1, []))
+        o = people[0]['orders'][0]
+        self.assertEqual((o['id'], o['due'], o['deposit'], o['items'][0]['status']), (pid, '2026-12-20', '50.00', 'found'))
+        self.assertNotIn('items', people[0])
 
 
 if __name__ == '__main__':

@@ -7,7 +7,7 @@ import {InstallNavItem} from '../components/InstallNavItem';
 import {ThemeToggle} from '../components/ThemeToggle';
 import {NavRow} from '../components/ui/NavRow';
 import {isLocalSite} from '../core/backend';
-import {reservationsOf} from '../core/reservations';
+import {orderOpen, reservationsOf} from '../core/reservations';
 
 // 线性图标与外观切换同风格（stroke 1.8、圆角端点）
 const Ico = ({d}: {d: string}) => (
@@ -25,7 +25,7 @@ export function MorePage({installEvt, onInstalled}: {installEvt: Event | null; o
   const {modules, state} = useApp();
   const trades = state.sales.filter(s => s.status === 'complete').length;
   const inStock = state.records.filter(r => ['overseas', 'transit', 'domestic'].includes(r.status)).length;
-  const waiting = reservationsOf(state.settings).people.filter(p => p.items.some(i => i.status !== 'delivered')).length;
+  const waiting = reservationsOf(state.settings).people.filter(p => p.orders.some(orderOpen)).length;
   const hasLedger = modules.acquisition || modules.trading;
   return <>
     <PageHead title="更多" label="YOUR LEDGER"/>

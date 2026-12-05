@@ -1,4 +1,4 @@
-/* 预定页（ReservationsPage / ReservationCard）与预定表单的说明文字。颜色只用 token。 */
+/* 预定页（ReservationsPage / ReservationCard）、委托表单的专辑行与预定表单的说明文字。颜色只用 token。 */
 .reserve-page{max-width:720px}
 .reserve-list{display:flex;flex-direction:column;gap:14px}
 .reserve-card{background:var(--surface);border-radius:var(--radius);padding:14px 14px 12px}
@@ -35,3 +35,23 @@
 .reserve-banner .line span{margin-left:6px}
 .reserve-match-title{margin:0 0 12px;font-size:16px}
 .reserve-match-title b{margin-right:2px}
+/* 委托：客户卡片里的一段（日期、约定、定金、进度、条目），交付完的折叠进「已完成 N 次委托」 */
+.reserve-order{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.reserve-order-head{width:100%;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:0;border:0;background:none;text-align:left;min-height:0}
+.reserve-order-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.reserve-order-title strong{font-size:13.5px;font-weight:600}
+.reserve-order-title span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reserve-order .reserve-items{margin-top:4px}
+.reserve-add-item{display:block;margin:4px 0 0;padding:6px 0;min-height:0;border:0;background:none;font-size:13px;color:var(--muted)}
+.reserve-history{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 0 0;
+  border:0;border-top:1px solid var(--border);border-radius:0;background:none;min-height:0;font-size:13px;color:var(--muted)}
+.reserve-history i{font-style:normal;transition:transform var(--dur) var(--ease-soft)}
+.reserve-history[aria-expanded=true] i{transform:rotate(90deg)}
+.reserve-history+.collapse .reserve-order:first-child{border-top:0;margin-top:2px}
+.reserve-history+.collapse .reserve-order{opacity:.85}
+/* 新委托表单：要找的专辑逐行，行增删走 Collapse 的高度过渡 */
+.reserve-row-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px;font-size:12px;color:var(--muted)}
+.reserve-row-head button{min-height:0;padding:4px 0;border:0;background:none;font-size:12.5px;color:var(--muted)}
+.reserve-row+.reserve-row .reserve-row-head{margin-top:14px}
+.reserve-add-row{width:100%;margin-top:12px;min-height:40px}
+.reserve-history~.reserve-actions{border-top:0}

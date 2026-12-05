@@ -1,0 +1,123 @@
+"""预定的写操作：按 action 修改已 clean 的预定单，以及记录售出 / 撤销时的交付与回退。
+
+数据形状与校验见 domain_reservations.py；本模块同样是纯函数，事务、副本校验和审计在 storage.py。
+"""
+from decimal import Decimal
+
+from domain import ValidationError
+from domain_reservations import (LIMIT, _delivered, _id, _list, _text, clean_item, clean_order, clean_person,
+                                 find_item, find_order, find_person, reserved_ids)
+
+FIELDS = {
+    'save_person': {'person'}, 'delete_person': {'personId'},
+    'new_order': {'customer', 'order', 'items'}, 'save_order': {'personId', 'order'},
+    'delete_order': {'personId', 'orderId'},
+    'save_item': {'personId', 'orderId', 'item'}, 'delete_item': {'personId', 'itemId'},
+    'found': {'personId', 'itemId', 'recordId'}, 'unlink': {'personId', 'itemId'},
+}
+
+
+def _dict(value): return value if isinstance(value, dict) else {}
+
+
+def _new_order(doc, data, new_id, created_at):
+    """新委托：客户给 id 就加到这位客户名下；只给称呼时，同名客户沿用，否则新建。"""
+    customer, raw, items = _dict(data['customer']), _dict(data['order']), _list(data['items'], '委托里的专辑')
+    if not items: raise ValidationError('请至少填一张要找的专辑')
+    if customer.get('id'): person = find_person(doc, customer['id'])
+    else:
+        name = _text(customer.get('name'), '称呼', 60, required=True)
+        person = next((p for p in doc['people'] if p['name'] == name), None)
+        if person is None:
+            person = clean_person({'id': new_id(), 'name': name, 'createdAt': created_at}, fresh=True)
+            doc['people'].append(person)
+    if len(person['orders']) >= LIMIT: raise ValidationError('委托过多')
+    order = clean_order({**raw, 'id': new_id(), 'createdAt': created_at}, fresh=True)
+    order['items'] = [clean_item({**_dict(i), 'id': new_id()}, fresh=True) for i in items]
+    person['orders'].append(order)
+    return f'新委托（{person["name"]}）'
+
+
+def apply(doc, data, *, new_id, created_at):
+    """按 action 修改 doc（已 clean 的副本），返回 (审计名, 涉及的新关联副本 id 或 None)。"""
+    action = data.get('action')
+    if action not in FIELDS or set(data) != FIELDS[action] | {'action', 'expectedRevision'}:
+        raise ValidationError('预定操作或字段不正确')
+    if action == 'new_order': return _new_order(doc, data, new_id, created_at), None
+    if action == 'save_person':
+        raw = _dict(data['person'])
+        if raw.get('id'):
+            find_person(doc, raw['id']).update(
+                {k: v for k, v in clean_person(raw, fresh=True).items() if k in ('name', 'note')})
+            return '修改客户', None
+        doc['people'].append(clean_person({**raw, 'id': new_id(), 'createdAt': created_at}, fresh=True))
+        return '新增客户', None
+    person = find_person(doc, data['personId'])
+    if action == 'delete_person':
+        if any(_delivered(o) for o in person['orders']): raise ValidationError('已有交付记录，不能删除这位客户')
+        doc['people'].remove(person)
+        return '删除客户', None
+    if action == 'save_order':
+        raw = _dict(data['order'])
+        order = find_order(person, raw.get('id'))
+        fresh = clean_order({**raw, 'createdAt': order['createdAt']}, fresh=True)
+        order.update({k: fresh[k] for k in ('due', 'note', 'deposit')} if not order.get('depositSaleId')
+                     else {k: fresh[k] for k in ('due', 'note')})   # 已抵扣的定金不再改
+        return '修改委托', None
+    if action == 'delete_order':
+        order = find_order(person, data['orderId'])
+        if _delivered(order): raise ValidationError('这次委托已有交付记录，不能删除')
+        person['orders'].remove(order)
+        return '删除委托', None
+    if action == 'save_item':
+        raw = _dict(data['item'])
+        if raw.get('id'):
+            _, old = find_item(person, raw['id'])
+            fresh = clean_item(raw, fresh=True)
+            old.update({k: fresh[k] for k in ('artist', 'title', 'requirement', 'note')})
+            return '修改预定条目', None
+        order = find_order(person, data['orderId'])
+        if len(order['items']) >= LIMIT: raise ValidationError('委托里的专辑过多')
+        order['items'].append(clean_item({**raw, 'id': new_id()}, fresh=True))
+        return '新增预定条目', None
+    order, item = find_item(person, data['itemId'])
+    if action == 'delete_item':
+        if item['status'] == 'delivered': raise ValidationError('已交付的条目不能删除')
+        order['items'].remove(item)
+        return '删除预定条目', None
+    if action == 'unlink':
+        if item['status'] != 'found': raise ValidationError('只有已找到的条目能取消关联')
+        item['status'] = 'wanted'; item.pop('recordId', None)
+        return '取消预定关联', None
+    record_id = _id(data['recordId'], '副本编号')
+    if item['status'] != 'wanted': raise ValidationError('这条预定已经找到，请刷新后重试')
+    if record_id in reserved_ids(doc): raise ValidationError('这张专辑已关联到其他预定')
+    item['status'] = 'found'; item['recordId'] = record_id
+    return '预定已找到', record_id
+
+
+def deliver(doc, person_id, record_ids, sale_id):
+    """记录售出时：该客户名下已找到且在本单里的条目 → 已交付；涉及的委托第一次交付时抵扣定金。返回抵扣合计。"""
+    person = find_person(doc, person_id)
+    used, hit = Decimal('0'), False
+    for order in person['orders']:
+        hits = [i for i in order['items'] if i['status'] == 'found' and i['recordId'] in record_ids]
+        if not hits: continue
+        hit = True
+        for item in hits: item['status'] = 'delivered'; item['saleId'] = sale_id
+        if not order.get('depositSaleId') and Decimal(order['deposit']) > 0:
+            order['depositSaleId'] = sale_id; used += Decimal(order['deposit'])
+    if not hit: raise ValidationError('这笔售出里没有这位客户已找到的专辑')
+    return str(used.quantize(Decimal('0.01')))
+
+
+def undeliver(doc, sale_id):
+    """销售单撤销：本单交付的条目回到已找到，抵扣的定金回到未用。返回是否有改动。"""
+    changed = False
+    for order in (o for p in doc['people'] for o in p['orders']):
+        for item in order['items']:
+            if item['status'] == 'delivered' and item.get('saleId') == sale_id:
+                item['status'] = 'found'; item.pop('saleId', None); changed = True
+        if order.get('depositSaleId') == sale_id:
+            order.pop('depositSaleId'); changed = True
+    return changed

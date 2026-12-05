@@ -20,6 +20,7 @@ import financial_rates
 import domain_trade_sync as trade_sync
 from domain_listing import clean_listing_preparation
 import domain_reservations as reservations
+import domain_reservation_ops as reservation_ops
 from photo_uploads import staged_bytes
 from twins import TWIN_KEY, SKILL_VERSION, ID as TWIN_ID, ASSET as TWIN_ASSET, UUID as TWIN_RELEASE_ID, appearance, same_appearance, clean_barcode, clean_registry, image_type, entity_assets
 
@@ -351,6 +352,8 @@ class Store:
                  'records': self.rows(db, 'records'), 'sales': self.rows(db, 'sales'),
                  'shipments': self.rows(db, 'shipments'), 'audit': audit,
                  'settings': {k: meta[k] for k in STATE_SETTINGS if k in meta}}
+            if reservations.KEY in b['settings']:   # 旧版预定（定金挂在人身上）下发前转成委托
+                b['settings'][reservations.KEY] = reservations.clean(b['settings'][reservations.KEY])
             for record in b['records']:
                 record.pop('listingOrder', None)
                 record.pop('xianyuItemId', None)
@@ -678,7 +681,7 @@ class Store:
             doc = self._reservations(db)
             if doc['revision'] != expected: raise ConflictError('预定单已在其他设备修改，请刷新后重试')
             before = json.loads(dumps(doc))
-            label, record_id = reservations.apply(doc, data, new_id=uid, created_at=now())
+            label, record_id = reservation_ops.apply(doc, data, new_id=uid, created_at=now())
             if record_id is not None:
                 record = self.get(db, 'records', record_id)
                 if record['status'] not in ('overseas', 'domestic', 'transit'):
@@ -1189,12 +1192,11 @@ class Store:
             if person_id is not None: db.execute('BEGIN IMMEDIATE')
             sale = self._write_sale(db, data, prepared=prepared)
             if person_id is not None:
-                # 预定交付：本单里该人已找到的专辑记为已交付；定金在第一次交付时抵扣（只记在单上，不改成交价）
+                # 预定交付：本单里该客户已找到的专辑记为已交付；涉及的委托第一次交付时抵扣定金（只记在单上，不改成交价）
                 doc = self._reservations(db)
-                first = reservations.deliver(doc, person_id, {i['recordId'] for i in sale['items']}, sale['id'])
+                used = reservation_ops.deliver(doc, person_id, {i['recordId'] for i in sale['items']}, sale['id'])
                 person = reservations.find_person(doc, person_id)
-                sale['reservation'] = {'personId': person_id, 'name': person['name'],
-                                       'deposit': person['deposit'] if first else '0.00'}
+                sale['reservation'] = {'personId': person_id, 'name': person['name'], 'deposit': used}
                 self.put(db, 'sales', sale); self._put_reservations(db, doc)
                 self.audit(db, '预定交付', {'saleId': sale['id'], 'personId': person_id})
         return {'id': sale['id']}
@@ -1372,7 +1374,7 @@ class Store:
             elif action=='cancel':
                 s['status']='cancelled'
                 doc=self._reservations(db)
-                if reservations.undeliver(doc, s['id']): self._put_reservations(db, doc)
+                if reservation_ops.undeliver(doc, s['id']): self._put_reservations(db, doc)
                 s.pop('xianyuSettlement', None)
                 for item in s['items']:
                     r=self.get(db,'records',item['recordId']);r['status']=r.get('previousStatus') if r.get('previousStatus') in ('overseas','domestic') else 'domestic';r.pop('saleId',None);r['revision']+=1;self.put(db,'records',r)
