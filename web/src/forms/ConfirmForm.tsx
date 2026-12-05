@@ -11,6 +11,7 @@ import type {BackupFile, Sale} from '../types';
 import {AmountInput, DateChipsRow} from './fields';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit} from './shared';
+import {RollbackBlocked, rollbackStuck} from './RollbackBlockers';
 
 export type ConfirmKind = 'arrive' | 'undo_arrive' | 'cancel_shipment' | 'receive' | 'cancel' | 'refund' | 'return_postage' | 'undo_refund' | 'restore';
 
@@ -81,6 +82,9 @@ export function ConfirmForm({kind, id, arriveCount, sale, restoreData, restoreFi
   // 退款场景：还没发货（unshipped）/ 已发货买家退回（returned）。默认不选，避免点错
   const [mode, setMode] = useState<'' | 'unshipped' | 'returned'>('');
   const [ack, setAck] = useState(false);
+  // 回滚签收预检：有卡住的专辑就换成「还不能回滚签收」，只留「知道了」（服务端仍兜底）
+  const stuck = kind === 'undo_arrive' ? rollbackStuck(app, id) : [];
+  const blocked = stuck.length > 0;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,7 +116,7 @@ export function ConfirmForm({kind, id, arriveCount, sale, restoreData, restoreFi
             <p className="small-note">误操作可在「最近签收」里回滚。</p>
           </>
         )}
-        {kind === 'undo_arrive' && <p>这批专辑将退回「海外在途」，签收日期清空。</p>}
+        {kind === 'undo_arrive' && (blocked ? <RollbackBlocked shipmentId={id} stuck={stuck}/> : <p>这批专辑将退回「海外在途」，签收日期清空。</p>)}
         {kind === 'cancel_shipment' && <p>包裹取消，专辑退回「海外库存」，运费分摊从成本中扣回。</p>}
         {kind === 'receive' && (
           <>
@@ -172,13 +176,15 @@ export function ConfirmForm({kind, id, arriveCount, sale, restoreData, restoreFi
           </>
         )}
       </div>
-      <div className="drawer-footer">
+      {blocked ? <div className="drawer-footer">
+        <button type="button" className="rollback-ack" onClick={() => app.backDrawer()}>知道了</button>
+      </div> : <div className="drawer-footer">
         <FormMessage error={error}/>
         <button type="button" onClick={() => app.backDrawer()}>取消</button>
         <button type="submit" className="primary" aria-busy={saving} disabled={saving || (kind === 'refund' && !mode)}>
           {kind === 'receive' ? '确认收货' : kind === 'refund' ? (mode === 'returned' ? '确认退货' : '确认退款') : kind === 'return_postage' ? '保存' : '确认'}
         </button>
-      </div>
+      </div>}
     </form>
   );
 }

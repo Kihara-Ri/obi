@@ -14,6 +14,7 @@ import {ShopMark} from '../components/ShopField';
 import {MoreIco, RefundIco, UndoIco} from '../components/icons';
 import {openDetail} from '../forms/DetailDrawer';
 import {CONFIRM_TITLES, ConfirmForm} from '../forms/ConfirmForm';
+import {rollbackTitle} from '../forms/RollbackBlockers';
 import {destOfStatus} from './cardFly';
 
 /** 售出中超过这么多天还没确认收货，天数徽标变提醒色 */
@@ -21,7 +22,8 @@ export const LONG_WAIT_DAYS = 7;
 
 function openConfirm(app: AppCtx, kind: keyof typeof CONFIRM_TITLES,
                     opts: {id?: string; sale?: Sale; arriveCount?: number} = {}) {
-  app.openDrawer({title: CONFIRM_TITLES[kind], asForm: true, compact: true,
+  const title = (kind === 'undo_arrive' && rollbackTitle(app, opts.id)) || CONFIRM_TITLES[kind];
+  app.openDrawer({title, asForm: true, compact: true,
     content: <ConfirmForm kind={kind} id={opts.id} sale={opts.sale} arriveCount={opts.arriveCount}/>});
 }
 
@@ -39,7 +41,8 @@ function openSaleMore(app: AppCtx, s: Sale) {
 }
 
 // 完整销售单；多张合单仍按独立副本展示。
-export function SaleCard({s, onArtist, onEditCosts}: {s: Sale; onArtist: (artist: string) => void; onEditCosts: () => void}) {
+export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtist: (artist: string) => void; onEditCosts: () => void;
+  /** 抽屉里打开时传入，让专辑详情带上返回 */ onDetail?: (id: string) => void}) {
   const app = useApp();
   const unknown = s.items.some(i => i.profit === null);
   const net = sum(s.items, 'net');
@@ -75,7 +78,7 @@ export function SaleCard({s, onArtist, onEditCosts}: {s: Sale; onArtist: (artist
           const r = app.rec(i.recordId);
           if (!r) return null;
           return (
-            <AlbumSummary key={i.recordId} r={r} onDetail={() => openDetail(app, r.id)} onArtist={onArtist} packagingIconOnly={shipping} money={<>
+            <AlbumSummary key={i.recordId} r={r} onDetail={() => onDetail ? onDetail(r.id) : openDetail(app, r.id)} onArtist={onArtist} packagingIconOnly={shipping} money={<>
               {app.modules.acquisition ? <small>{r.cost === null ? '成本待补' : `成本 ${yuan(r.cost)}`}</small> : null}
               <div className="album-money-main">
                 <small>{shipping ? '预计到手' : '到手'}</small>

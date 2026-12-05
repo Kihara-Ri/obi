@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch
 from decimal import Decimal
 from pathlib import Path
+from domain import ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -67,14 +68,14 @@ class SampleLibraryTests(unittest.TestCase):
         self.assertEqual(len(st['sales']), 3)
         self.assertEqual(sorted(s['status'] for s in st['shipments']), ['arrived', 'transit'])
 
-    def test_arrived_shipment_with_returned_sale_can_roll_back(self):
-        # 已签收包裹里有一张签收后售出、买家退货的专辑：退货后回到国内库存，仍可回滚签收
+    def test_arrived_shipment_blocked_by_shipping_then_rolls_back(self):
+        # 已签收包裹：glow 签收后售出未确认（挡住回滚），rmp 售出后买家退货（回到国内库存，不挡）
         s = self.shipment('arrived')
         self.assertEqual((s['method'], s['date'], s['arrivedDate'], s['cost'], s['packing']),
-                         ('国际小包', '2026-09-12', '2026-09-20', '60.00', '6.00'))
-        keys = ('frengers', 'american-football', 'rmp')
+                         ('国际小包', '2026-08-25', '2026-09-02', '60.00', '6.00'))
+        keys = ('frengers', 'american-football', 'rmp', 'glow')
         self.assertEqual([i['recordId'] for i in s['items']], [self.ids[k] for k in keys])
-        self.assertEqual([self.record(k)['status'] for k in keys], ['domestic'] * 3)
+        self.assertEqual([self.record(k)['status'] for k in keys], ['domestic'] * 3 + ['shipping'])
         self.assertEqual(self.record('rmp')['shipmentId'], s['id'])
         sale = self.sale('DEMO-1003')
         self.assertEqual((sale['status'], sale['refundDate'], sale['returnPostage']), ('returned', '2026-09-24', '12.00'))
@@ -84,8 +85,14 @@ class SampleLibraryTests(unittest.TestCase):
             ids = self.seed.seed(copy)
             store = self.seed.open_store(copy)
             sid = next(x['id'] for x in store.state()['shipments'] if x['status'] == 'arrived')
+            with self.assertRaises(ValidationError) as ctx:
+                store.shipment_action({'id': sid, 'action': 'undo_arrive'})
+            self.assertIn('《The Glow Pt. 2》（售出中）', str(ctx.exception))
+            glow = next(x for x in store.state()['sales'] if x['orderId'] == 'DEMO-1001')
+            store.sale_action({'id': glow['id'], 'action': 'refund', 'refund': '88.00', 'date': '2026-09-25', 'returned': True})
             store.shipment_action({'id': sid, 'action': 'undo_arrive'})
-            self.assertEqual(next(r for r in store.state()['records'] if r['id'] == ids['rmp'])['status'], 'transit')
+            status = {r['id']: r['status'] for r in store.state()['records']}
+            self.assertEqual([status[ids[k]] for k in keys], ['transit'] * 4)
 
     def test_barcode_confirmation_fixture_uses_existing_unconfirmed_copy(self):
         barcode, candidate, details = self.seed.barcode_confirmation_sample()
@@ -181,7 +188,8 @@ class SampleLibraryTests(unittest.TestCase):
         self.assertEqual(profit[self.ids['carrie']], None)
         m83 = self.sale('DEMO-1001')
         self.assertEqual(m83['status'], 'shipping')
-        self.assertEqual(next(i for i in m83['items'])['profit'], '51.50')
+        # glow 走过已签收包裹，分摊 (60 + 6) ÷ 4 = 16.50 运费：51.50 − 16.50
+        self.assertEqual(next(i for i in m83['items'])['profit'], '35.00')
 
     def test_court_reference_fixture_starts_without_invented_artwork_or_entity(self):
         self.assertIn('court-jp', self.ids)

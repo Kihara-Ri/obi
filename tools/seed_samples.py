@@ -275,6 +275,20 @@ def seed(data_dir):
     result = store.save({'items': [dict(item) for _, item in RECORDS]})
     ids = {key: rid for (key, _), rid in zip(RECORDS, result['ids'])}
 
+    # 已签收包裹：4 副本一条 CNY 包裹（运费 + 打包费），08-25 发货、09-02 签收。
+    # 签收后 glow 售出未确认（下面「售出中」），rmp 误卖后买家退回（售出后退货，回到国内库存）。
+    # glow 挡住回滚：回滚签收弹窗预先列出它，点进售出单处理；专辑详情的「运回」行指向这一批
+    batch = [ids['frengers'], ids['american-football'], ids['rmp'], ids['glow']]
+    store.bulk({'ids': batch, 'action': 'to_overseas'})
+    arrived = store.ship({'ids': batch, 'currency': 'CNY', 'cost': '60', 'packing': '6', 'method': '国际小包',
+                          'date': '2026-08-25', 'note': '示例已签收包裹'})
+    store.shipment_action({'id': arrived['id'], 'action': 'arrive', 'date': '2026-09-02'})
+    returned = store.sell({'ids': [ids['rmp']], 'currency': 'CNY', 'gross': '150.00', 'fees': '7.50',
+                           'date': '2026-09-21', 'channel': '示例二手平台', 'orderId': 'DEMO-1003',
+                           'note': '示例：签收后售出，买家退货'})
+    store.sale_action({'id': returned['id'], 'action': 'refund', 'refund': '150.00', 'date': '2026-09-24',
+                       'returned': True, 'returnPostage': '12'})
+
     # 售出中：上架（带渠道和链接）→ 成交，停在买家未确认收货
     store.bulk({'ids': [ids['glow']], 'action': 'list',
                 'listing': {'channel': '示例二手平台', 'url': 'https://example.com/listing/1001'}})
@@ -289,19 +303,6 @@ def seed(data_dir):
     # 在途：3 副本一条 JPY 包裹，运费分摊带尾差（2249 ÷ 3）
     store.ship({'ids': [ids['yehui'], ids['mbdtf'], ids['one-last-kiss']], 'currency': 'JPY',
                 'cost': '2249', 'method': 'EMS', 'date': '2026-08-20', 'note': '示例在途包裹'})
-
-    # 已签收包裹：3 副本一条 CNY 包裹（运费 + 打包费），签收后误卖其中一张、买家退回（售出后退货）；
-    # 退货后专辑回到国内库存，这批包裹仍可回滚签收；专辑详情的「运回」行指向这一批
-    store.bulk({'ids': [ids['frengers'], ids['american-football'], ids['rmp']], 'action': 'to_overseas'})
-    arrived = store.ship({'ids': [ids['frengers'], ids['american-football'], ids['rmp']], 'currency': 'CNY',
-                          'cost': '60', 'packing': '6', 'method': '国际小包', 'date': '2026-09-12',
-                          'note': '示例已签收包裹'})
-    store.shipment_action({'id': arrived['id'], 'action': 'arrive', 'date': '2026-09-20'})
-    returned = store.sell({'ids': [ids['rmp']], 'currency': 'CNY', 'gross': '150.00', 'fees': '7.50',
-                           'date': '2026-09-21', 'channel': '示例二手平台', 'orderId': 'DEMO-1003',
-                           'note': '示例：签收后售出，买家退货'})
-    store.sale_action({'id': returned['id'], 'action': 'refund', 'refund': '150.00', 'date': '2026-09-24',
-                       'returned': True, 'returnPostage': '12'})
 
     # 已售：3 副本一笔 JPY 订单，确认收货到账
     sale = store.sell({'ids': [ids['illinois-en'], ids['remain'], ids['carrie']],
