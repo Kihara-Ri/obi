@@ -5,12 +5,11 @@ import {yuan} from '../core/format';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import type {Currency} from '../types';
-import {Field, MoneyField, TextareaField} from './fields';
-import {Dropdown} from '../components/ui/Dropdown';
+import {TextareaField} from './fields';
 import {AlbumLine} from '../components/AlbumLine';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit, useRate} from './shared';
-import {methodOptions, costLineText, PackingField, roundFor, shipCny} from './shipShared';
+import {costLineText, ShipCostLine, ShipMoneyRows, shipCny} from './shipShared';
 
 export function openShipmentEdit(app: AppCtx, id: string) {
   app.openDrawer({title: '编辑包裹', asForm: true, content: <ShipmentEditForm id={id}/>});
@@ -72,23 +71,9 @@ function ShipmentEditForm({id}: {id: string}) {
     <form id="ship-edit-form" onSubmit={submit} noValidate onSubmitCapture={feedback.onSubmitCapture}>
       <div className="drawer-body">
         {feedback.feedback}
-        <div className="field">
-          <span className="field-label"><label>运输方式</label></span>
-          <Dropdown id="edit-method" label="运输方式" value={v.method}
-                    options={methodOptions(v.method)} onPick={m => set({method: m})}/>
-        </div>
-        <section className="money-block form-section">
-          <div className="money-row">
-            <MoneyField label="运费" name="edit-cost" currency={v.currency} value={v.cost}
-                        onCurrency={(c, val) => set({currency: c, cost: val, packing: roundFor(c, v.packing)})}
-                        onChange={val => set({cost: val})}/>
-            <Field label="发货日期" name="edit-date" type="date" required value={v.date}
-                   onChange={e => set({date: e.target.value})}/>
-          </div>
-          {v.currency === 'JPY' && <div className="cost-line">{!repricing && !basis ? `已记录折合成本 ${yuan(s.cost)}` : costLineText(v.currency, v.cost, rate, cny, basis)}</div>}
-          <PackingField name="edit-packing" currency={v.currency} value={v.packing} onChange={val => set({packing: val})}/>
-        </section>
-        <TextareaField label="备注" name="edit-note" value={v.note} onChange={val => set({note: val})}/>
+        <ShipMoneyRows prefix="edit" v={v} set={set}/>
+        <ShipCostLine show={v.currency === 'JPY'} text={!repricing && !basis ? `已记录折合成本 ${yuan(s.cost)}` : costLineText(v.currency, v.cost, rate, cny, basis)}/>
+        <TextareaField label="备注" name="edit-note" className="form-section" value={v.note} onChange={val => set({note: val})}/>
         <section className="form-section ship-items">
           <div className="field-label"><label>包内专辑 · {count} 张</label></div>
           {inPack.map(r => (

@@ -2,6 +2,7 @@
 export const BACK_TARGET: Record<string, {href: string; label: string}> = {
   lookup: {href: '#more', label: '更多'},
   trades: {href: '#more', label: '更多'},
+  reserve: {href: '#more', label: '更多'},
   stats: {href: '#more', label: '更多'},
   settings: {href: '#more', label: '更多'},
   trash: {href: '#settings', label: '设置与备份'},

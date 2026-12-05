@@ -15,11 +15,12 @@ export function buildPayload(base: Partial<AlbumRecord>, v: RecordValues, where:
   delete payload.rate;
   const openedPrice = base.currency === 'JPY' && base.price !== ''
     ? String(Math.round(Number(base.price))) : (base.price || '');
-  if (acquisition && (v.price !== openedPrice || v.currency !== base.currency || v.date !== base.date)) payload.actual = '';
+  if (acquisition && (v.price !== openedPrice || v.currency !== base.currency || v.date !== base.date
+      || moneyChanged(base, v))) payload.actual = '';
   if (!acquisition) {
     // 隐藏的购买信息沿用原值；编辑收藏资料不能补日期或清空原金额。
-    for (const key of ['price', 'date', 'currency', 'location', 'fees', 'actual'] as const)
-      payload[key] = base[key] ?? (key === 'currency' ? 'CNY' : key === 'fees' ? '0' : '');
+    for (const key of ['price', 'date', 'currency', 'location', 'fees', 'actual', 'buyPostage', 'coupon'] as const)
+      payload[key] = base[key] ?? (key === 'currency' ? 'CNY' : key === 'fees' || key === 'buyPostage' || key === 'coupon' ? '0' : '');
   }
   const ok = slots.map((_, i) => i).filter(i => !('error' in slots[i]));
   payload.photos = ok.map(i => {
@@ -34,6 +35,12 @@ export function buildPayload(base: Partial<AlbumRecord>, v: RecordValues, where:
     prefs.set('currency', v.currency);
   }
   return payload;
+}
+
+/** 买入运费 / 优惠与打开时不同（日元按取整后比较）：原先登记的实际人民币支出不再对应 */
+export function moneyChanged(base: Partial<AlbumRecord>, v: Pick<RecordValues, 'buyPostage' | 'coupon'>) {
+  return (['buyPostage', 'coupon'] as const).some(k => Number(v[k] || 0) !== Number(base[k] || 0)
+    && !(base.currency === 'JPY' && Math.round(Number(base[k] || 0)) === Number(v[k] || 0)));
 }
 
 /** 编辑只提交资料与照片；购买信息不回传，由服务器保留。 */

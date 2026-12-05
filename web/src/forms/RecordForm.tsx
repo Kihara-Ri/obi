@@ -29,16 +29,17 @@ import {PhotoEntry} from './record/PhotoEntry';
 import {PackageReview, RecordCredits, ReleaseDetails, reviewedPackaging} from './record/ReleaseDetails';
 import {ReleaseLookupSection} from './record/ReleaseLookupSection';
 import {useCostPreview} from './record/useCostPreview';
+import {afterRecordCreated, ReserveBanner, useReservePrefill, type ReserveTarget} from './record/ReserveLink';
 import {useCoverSearch} from './record/useCoverSearch';
 import {useRecordHints} from './record/useRecordHints';
 import {useReleaseLookup} from './record/useReleaseLookup';
 
-/** seed：从「查询」页带入已核对的发行版，作为新增表单的初始资料。 */
-export function openRecordForm(app: AppCtx, id?: string, seed?: ReleaseCandidate) {
-  app.openDrawer({title: id ? '编辑专辑' : '添加专辑', asForm: true, content: <RecordForm id={id} seed={seed}/>});
+/** seed：从「查询」页带入已核对的发行版；reserve：从预定页「找到了」打开，保存后记为已找到。 */
+export function openRecordForm(app: AppCtx, id?: string, seed?: ReleaseCandidate, reserve?: ReserveTarget) {
+  app.openDrawer({title: id ? '编辑专辑' : reserve ? '找到了 · 添加专辑' : '添加专辑', asForm: true, content: <RecordForm id={id} seed={seed} reserve={reserve}/>});
 }
 
-export function RecordForm({id, seed}: {id?: string; seed?: ReleaseCandidate}) {
+export function RecordForm({id, seed, reserve}: {id?: string; seed?: ReleaseCandidate; reserve?: ReserveTarget}) {
   const app = useApp();
   const {modules} = app;
   const r = id ? app.rec(id) : undefined;
@@ -86,6 +87,7 @@ export function RecordForm({id, seed}: {id?: string; seed?: ReleaseCandidate}) {
   const {manualRelease, identified} = lookup;
   const mbId = v.releaseInfo.musicBrainzReleaseId;
   const showCredits = !!(id || manualRelease || lookup.pendingRelease || v.releaseInfo.ndlBibId || isDigitalReference(v.releaseInfo));
+  useReservePrefill(ctx, showCredits, reserve);
   // 侧标只属于日版：确认是日版才出现且必填；其它版本不出现，保存时沿用打开时的原值（新增为空），不改历史数据
   const japan = (identified || !!id) && copyPressing(v.releaseInfo, v.pressing) === '日版';
   useEffect(() => {
@@ -125,19 +127,22 @@ export function RecordForm({id, seed}: {id?: string; seed?: ReleaseCandidate}) {
     if (japan && v.obi !== '带侧标' && v.obi !== '无侧标') { fieldError('.record-copy-edition [role="group"]', '日版请选择这张副本是带侧标还是无侧标'); return; }
     if (cover.busy) {setError('封面还在匹配中（通常约 10 秒），稍候再保存；也可以之后在编辑里补封面');return;}
     if (photos.hasPending) { setError('还有照片在处理中，等缩略图就绪后再保存'); return; }
-    run(app, async () => {
+    let prompt: (() => void) | null = null;   // 新专辑对上某条待找的预定：保存流程结束后弹出提示
+    void run(app, async () => {
       const readyPhotos = await photos.prepare();
       const values = japan ? v : {...v, obi: base.current.obi || ''};
       if (id) app.applyRecordMetadata(await api<RecordMetadataSave>('records/metadata',
         buildMetadataPayload(base.current, values, readyPhotos)));
-      else await api('records', buildPayload(base.current, values, where, readyPhotos, modules.acquisition));
-    }, '已保存', {backOnSave: !!id, refresh: !id});
+      else prompt = await afterRecordCreated(app, (await api<{ids: string[]}>('records',
+        buildPayload(base.current, values, where, readyPhotos, modules.acquisition))).ids?.[0], v.title, v.artist, reserve);
+    }, reserve ? `已入库，记为${reserve.name}的预定` : '已保存', {backOnSave: !!id, refresh: !id}).then(() => prompt?.());
   };
   return (
     <form id="record-form" ref={formRef} onSubmit={submit} noValidate
           data-status={where || r?.status} data-cur={v.currency}>
       <div className="drawer-body" inert={saving}>
         {feedback.feedback}
+        <ReserveBanner target={reserve}/>
         <PhotoEntry ctx={ctx} photos={photos} recordId={r?.id ?? null}/>
         <h3 className="section-title form-group-title">专辑资料</h3>
         <ReleaseLookupSection canLeaveManual={!id} v={v} lookup={lookup} cover={cover} coverSrc={base.current.cover || ''} coverOrigin={originOf(base.current.coverSource)}

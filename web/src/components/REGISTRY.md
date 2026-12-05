@@ -56,7 +56,8 @@
 | `WhatsNew` | 更新后第一次打开的更新说明弹窗：原生 `<dialog>`，列出上次看过的版本之后的 CHANGELOG 条目（最多 4 版），关闭即记下当前版本；首次安装不弹 | 无（读 `state.service.version`） |
 | `ReleaseCandidateCard` `ReleaseSummary` `OriginTag` | 发行版卡片（摘要与角标在同目录 `ReleaseSummary.tsx`）：封面（右下角 `OriginTag` 标来源：此版本 / 同专辑 / iTunes / 上传，样式 `.cover-origin` 与查询页专辑列表共用；封面按 `core/version-cover` 的顺序找）+ 名称 + 来源（艺人下一行小字）→ 关键信息网格 → 可展开的曲目与版本资料（按需取详情，不重复摘要字段）→ 调用方的操作区（render prop）。「查询」页（复制 / 入库）与专辑表单（选用此版本、已确认摘要）共用；头部封面点开放大用 `useArtExpand`（编辑页候选封面行同用）| 候选 `c` `children({info, load, busy})`；`fallbackArt?`；`ReleaseSummary` 另可 `title` `artist` `info` `source?` `url?` `origin?` |
 | `LookupProgress` | 查询进度卡：转圈 + 「正在查询 N 个资料库」+ 进度条（后端一次返回，按时间渐近填到九成，不假装完成）+ 「查找：」后列出正在查的资料库官方图标（`sourceIcons.ts` 内联 48px，白底圆形，悬停 / 读屏给全名），右侧「取消」丢弃本次请求。「查询」页与专辑表单的发行版检索共用 | `sources` `onCancel` |
-| `PurchaseForm` | 管理页「编辑买入信息」：金额 / 币种 / 日期 / 额外费用 / 渠道 | 复用 `MoneySection`、`ShopField`；管钱的编辑都放这里 |
+| `PurchaseForm` | 管理页「编辑买入信息」：金额 / 币种 / 买入运费 / 优惠 / 日期 / 额外费用 / 渠道（实付算法在 `core/purchase`） | 复用 `MoneySection`、`ShopField`；管钱的编辑都放这里 |
+| `ReservationForms` | 预定人表单、预定条目表单、交付时的定金说明 `DeliveryNote`（数据与匹配在 `core/reservations`） | 预定页 `ReservationsPage` / `ReservationCard` 用；添加专辑的「为 X 找」与匹配提示在 `forms/record/ReserveLink` |
 | `RecordCorrectionForm` | 管理页「更正标题和版号」：只更正选中的副本 | 复用 `Drawer`、`FocusField`、`FormMessage`；以打开时的副本版本保存 |
 | `ListingForm` | 详情、左滑和批量上架共用，管理页用同一表单编辑平台和链接。平台是渠道标签（`.shop-chips .chip` + `ShopMark`，「＋」自定义）；标记上架不显示链接 | 复用 `Field`、`AlbumLine`、`ShopMark`、抽屉输入层与表单反馈 |
 | `PhotoDownload` | 专辑详情「实物照片」下载图标。手机把原图交给系统分享面板，桌面经普通照片接口下载 ZIP | `id` `count` `revision` `artist` `title`。手机预取照片，分享在点击时同步调用。加载中禁用，图标有 aria-label |
@@ -73,7 +74,7 @@
 | `AppUpdateSection` | 设置「高级」里的「应用更新」（只在安卓壳里显示）：当前版本、自动更新进度、「检查更新」、Android 12+ 的「允许自动安装」 | 无（读 `window.ObiAndroid` 桥） | 状态行 role=status；检查中按钮 disabled + aria-busy | 状态文字 |
 | `ImmersiveDiag` | 收藏展示沉浸模式的界面内诊断（只在安卓壳里、某一步没成功时出现）：逐步 ✓/✗ 列出安装包是否支持、调用是否成功、原生是否收到、系统栏是否真的隐藏，并附安装包 / 网页版本与机型；判断逻辑在 `core/android-immersive.ts` | `probe`（`useImmersive` 返回） | role=alert；「知道了」关闭本次 | ✓/✗ 符号 + 失败行加粗 |
 | `FeedbackSection` | 设置「高级」里的「反馈问题」：打开 GitHub 新建 issue，正文预填版本、运行方式与 UA，不附带业务数据 | 无（读 `useApp().state.service.version`） | 两个外链 `target=_blank`，文字带 ↗ | 文字 |
-| `ShopField` | 购买渠道字段：品牌行两排横滑 + 连锁品牌的分店面板（文件夹标签），可加新店铺 / 新分店；历史店铺归并见 `core/shop-groups` | 子件 `ShopBranchPanel`、`ShopLines`、`ShopNameInput`、`useShopBrands`；样式 `ShopField.css` |
+| `ShopField` | 购买渠道字段：品牌行两排横滑 + 连锁品牌的分店面板（文件夹标签），可加新店铺 / 新分店；历史店铺归并见 `core/shop-groups` | 子件 `ShopBranchPanel`、`ShopLines`、`ShopNameInput`、`useShopBrands`；样式 `ShopField.css`。同文件导出 `ShopMark`（品牌图标，无图标时首字底块；「私人」渠道画 `PersonIco`，判断用 `core/channels`） |
 | `ShowcaseSwitch` | 手机顶栏的「库存｜展示」切换（仅以管理为主的用户显示） | `current` | 基于 `Seg` | 选中段 |
 | `ThemeToggle` | 浅色 / 深色 / 跟随系统 | 基于 `Seg` |
 | `BulkBar`（`pages/`，要打开表单） | 库存页底部悬浮的批量操作条；清空选择时先播放退出动画再卸载 | `page` `ids` `isTrash` | role=toolbar | 已选数量 |
@@ -85,10 +86,10 @@
 | `Cover` `Thumb` `PriceCell` | 封面、缩略图、价格格 | 卡片 / 详情 / 销售行共用 |
 | `PageHead` `Ledger` | 页头与侧栏账本 | |
 | `Sidebar` `MobileNav`（`AppNav`） | 桌面侧栏与手机底栏；`navCounts` 算两处共用的各页数量 | 仅供 `App` 外壳使用；入口按模块开关过滤 |
-| `forms/fields.tsx` | `Field` `MoneyField` `TextareaField` `DateChipsRow` | 表单字段构造；`MoneyField` 日元只保留整数部分 |
+| `forms/fields.tsx` | `Field` `TextareaField` `DateChipsRow` | 表单字段构造 |
 | `forms/record/*` | 专辑表单的拆分模块：`useReleaseLookup` / `pickRelease`（发行版检索、校验、确认、手动录入）、`releaseCover`（选版后封面匹配：此版本 CAA 正面图优先，其次 iTunes 精确）、`useCoverSearch`、`useRecordHints`、`useCostPreview`；区块 `ReleaseLookupSection` `PhotoEntry` `ReleaseDetails` `CoverPanel` `MoneySection`；`buildPayload` | 仅供 `RecordForm` 组合，行为与拆分前一致；检索逻辑只改 `useReleaseLookup`，不在区块组件里写请求 |
 | `forms/SalePrices.tsx` | `SalePrices` `priceTotal` `roundPrices` | 合单逐张成交价行（专辑 + 金额框），记录售出与修改销售费用共用；共享费用不在这里 |
-| `forms/shipShared.tsx` | `PackingField` `shipCny` `roundFor` 及运输方式、运费折算文案 | 打包运输、编辑包裹共用；打包费与运费同币种 |
+| `forms/shipShared.tsx` | `ShipMoneyRows` `ShipCostLine` `shipCny` `roundFor` 及运输方式、运费折算文案 | 打包运输、编辑包裹共用的行式费用组（运输方式、发货日期、运费 円｜元、打包费）；打包费与运费同币种 |
 | `forms/shared.ts` | `useFormSubmit` `useRate` `bulkAction` | 提交流程统一入口；元数据确认结果已合并时用 `refresh:false` 跳过财务刷新 |
 
 ## 约定

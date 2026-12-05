@@ -1,5 +1,5 @@
 // 打包运输表单（海外库存多选）；编辑包裹见 ShipmentEditForm。
-// 运输方式=日本邮政个人国际邮件全方案；运费复用「买入金额」的币种金额组，
+// 运输方式=日本邮政个人国际邮件全方案；费用行组见 shipShared.ShipMoneyRows（默认日元、记住上次币种），
 // 日元按发货日汇率折算人民币后均摊（服务端折算，见 storage.to_cny）。
 // 打包费（2026-12-03）与运费同币种，同样按张数平摊进每张成本。
 import {useState} from 'react';
@@ -9,12 +9,12 @@ import {avgTransitDays} from '../core/ledger';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import type {Currency} from '../types';
-import {Field, MoneyField, TextareaField} from './fields';
-import {Dropdown} from '../components/ui/Dropdown';
+import {TextareaField} from './fields';
+import {prefs} from '../core/prefs';
 import {AlbumLine} from '../components/AlbumLine';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit, useRate} from './shared';
-import {JP_METHODS, methodOptions, costLineText, PackingField, roundFor, shipCny} from './shipShared';
+import {JP_METHODS, costLineText, ShipCostLine, SHIP_CURRENCY_PREF, ShipMoneyRows, shipCny} from './shipShared';
 
 export function openShipForm(app: AppCtx, ids: string[]) {
   app.openDrawer({title: '打包运输', asForm: true, content: <ShipForm ids={ids}/>});
@@ -24,7 +24,7 @@ function ShipForm({ids}: {ids: string[]}) {
   const app = useApp();
   const {error, saving, run} = useFormSubmit();
   const feedback = useFormFeedback();
-  const [v, setV] = useState({method: JP_METHODS[0].value, date: today(), currency: 'CNY' as Currency, cost: '', packing: '0', note: ''});
+  const [v, setV] = useState({method: JP_METHODS[0].value, date: today(), currency: (prefs.get(SHIP_CURRENCY_PREF, 'JPY') === 'CNY' ? 'CNY' : 'JPY') as Currency, cost: '', packing: '0', note: ''});
   const set = (patch: Partial<typeof v>) => { setV(prev => ({...prev, ...patch})); app.setDrawerDirty(true); };
   const rs = ids.map(app.rec).filter((r): r is NonNullable<typeof r> => !!r);
   const rateInfo = useRate(v.date, v.currency === 'JPY' && (Number(v.cost) !== 0 || Number(v.packing) !== 0));
@@ -38,6 +38,7 @@ function ShipForm({ids}: {ids: string[]}) {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    prefs.set(SHIP_CURRENCY_PREF, v.currency);
     run(app, () => api('shipments', {...v, ids}));
   };
 
@@ -47,23 +48,9 @@ function ShipForm({ids}: {ids: string[]}) {
         {feedback.feedback}
         <p className="help">这 {rs.length} 张专辑打包为一趟运输，状态变为「海外在途」{days !== null ? `，按往期平均约 ${days} 天签收` : ''}。</p>
         {rs.map(r => <AlbumLine key={r.id} r={r} showCost={false}/>)}
-        <div className="field form-section">
-          <span className="field-label"><label>运输方式</label></span>
-          <Dropdown id="ship-method" label="运输方式" value={v.method}
-                    options={methodOptions(v.method)} onPick={m => set({method: m})}/>
-        </div>
-        <section className="money-block form-section">
-          <div className="money-row">
-            <MoneyField label="运费" name="ship-cost" currency={v.currency} value={v.cost}
-                        onCurrency={(c, val) => set({currency: c, cost: val, packing: roundFor(c, v.packing)})}
-                        onChange={val => set({cost: val})}/>
-            <Field label="发货日期" name="ship-date" type="date" required value={v.date}
-                   onChange={e => set({date: e.target.value})}/>
-          </div>
-          {v.currency === 'JPY' && <div className="cost-line">{costLineText(v.currency, v.cost, rate, cny, rateInfo.quote)}</div>}
-          <PackingField name="ship-packing" currency={v.currency} value={v.packing} onChange={val => set({packing: val})}/>
-        </section>
-        <TextareaField label="备注" name="ship-note" value={v.note} onChange={val => set({note: val})}/>
+        <ShipMoneyRows prefix="ship" v={v} set={set}/>
+        <ShipCostLine show={v.currency === 'JPY'} text={costLineText(v.currency, v.cost, rate, cny, rateInfo.quote)}/>
+        <TextareaField label="备注" name="ship-note" className="form-section" value={v.note} onChange={val => set({note: val})}/>
         <div className="preview">
           <strong>{rs.length} 张 · 运费 {cnyQ === null ? '—' : yuan(cnyQ)}{packQ ? ` · 打包 ${yuan(packQ)}` : ''}</strong>
           <p>{share === null || share === 0 ? '未填运费则不增加成本。'

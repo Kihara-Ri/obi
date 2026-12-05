@@ -388,6 +388,7 @@ def api_modules(h, svc, body):
     start_page = clean_start_page(body['startPage']) if 'startPage' in body else None
     h.send(svc.store.set_modules(body.get('enabled'), start_page))
 def api_showcase_groups(h, svc, body): h.send(svc.store.change_showcase_groups(body))
+def api_reservations(h, svc, body): h.send(svc.store.change_reservations(body))
 
 
 def api_release(h, svc):
@@ -693,6 +694,7 @@ POST = {
     '/api/restore': (api_restore, True, True),
     '/api/modules': (api_modules, True, True),
     '/api/showcase/groups': (api_showcase_groups, True, True),
+    '/api/reservations': (api_reservations, True, True),
     '/api/plugins/album-engine/install': (api_engine_install, True, True),
     '/api/plugins/album-engine/uninstall': (api_engine_uninstall, True, True),
     '/api/twins/accessories': (api_twin_accessories, True, True),

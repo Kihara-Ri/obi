@@ -5,6 +5,7 @@ import {ShopMark} from '../../components/ShopField';
 import {useApp} from '../../state/AppContext';
 import type {AppCtx} from '../../state/AppContext';
 import {fmt, fmtJPY, jpyCost, rmb, shipFeeText, yuan} from '../../core/format';
+import {hasPurchaseExtras, paidOf} from '../../core/purchase';
 import {SALE_NAMES} from '../../types';
 import {openPurchaseForm} from '../PurchaseForm';
 import {openListingForm} from '../ListingForm';
@@ -44,6 +45,7 @@ function ManageBody({id}: {id: string}) {
   const shipment = r.shipmentId ? app.state.shipments.find(s => s.id === r.shipmentId) : undefined;
   const shipItem = shipment?.items.find(i => i.recordId === id);
   const approx = jpyCost(r);
+  const money = (x: string) => r.currency === 'JPY' ? fmtJPY(x) + ' 円' : fmt(x) + ' 元';
   return <div className="detail-page">
     <Rows rows={[{label: '录入时间', value: r.createdAt?.replace('T', ' ') || '未记录'}]}/>
     <button type="button" className="entry-btn" onClick={() => openRecordCorrectionForm(app, r)}>
@@ -53,6 +55,10 @@ function ManageBody({id}: {id: string}) {
       <h3 className="section-title">买入</h3>
       <Rows rows={[
         {label: '金额', value: r.price === '' ? '待补' : <>{r.currency === 'JPY' ? fmtJPY(r.price) + ' 円' : fmt(r.price) + ' 元'}
+          {approx && !hasPurchaseExtras(r.buyPostage, r.coupon) ? <> <span className="rmb">{rmb(approx)}</span></> : null}</>},
+        Number(r.buyPostage || 0) > 0 && {label: '买入运费', value: money(r.buyPostage!)},
+        Number(r.coupon || 0) > 0 && {label: '优惠', value: <>−{money(r.coupon!)}</>},
+        hasPurchaseExtras(r.buyPostage, r.coupon) && r.price !== '' && {label: '实付', value: <>{money(String(paidOf(r.price, r.buyPostage, r.coupon)))}
           {approx ? <> <span className="rmb">{rmb(approx)}</span></> : null}</>},
         {label: '日期', value: r.date || '待补'},
         {label: '渠道', value: r.location || '—'},

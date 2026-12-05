@@ -16,21 +16,23 @@ import {AlbumLine} from '../components/AlbumLine';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit, useRate} from './shared';
 import {Details} from '../components/ui/Details';
+import {Collapse} from '../components/ui/Collapse';
+import {isPrivateChannel, PRIVATE_CHANNEL} from '../core/channels';
 import {priceTotal, roundPrices, SalePrices} from './SalePrices';
 import type {Prices} from './SalePrices';
+import type {Delivery} from '../core/reservations';
+import {DeliveryNote} from './ReservationForms';
 
 // 点这些渠道自动切日元；遇到新的日本平台就往这里加
 const JP_CHANNELS = new Set(['メルカリ']);
-// 整单共享的费用：合单时按张数平摊到每张
+// 整单共享的费用：合单时按张数平摊到每张。私人渠道没有平台，不显示平台扣费（按 0 提交）
 const SHARED_FEES = [['fees', '平台扣费合计'], ['postage', '寄出运费'], ['packing', '打包费']] as const;
 
-export function openSaleForm(app: AppCtx, ids: string[]) {
+/** delivery：预定交付，渠道固定「私人」，买家带入称呼，首次交付显示定金抵扣 */
+export function openSaleForm(app: AppCtx, ids: string[], delivery?: Delivery) {
   const rs = ids.map(app.rec).filter(Boolean);
-  app.openDrawer({
-    title: rs.length > 1 ? '合单售出' : '记录售出',
-    asForm: true,
-    content: <SaleForm ids={ids}/>,
-  });
+  app.openDrawer({title: delivery ? `交付给 ${delivery.name}` : rs.length > 1 ? '合单售出' : '记录售出',
+    asForm: true, content: <SaleForm ids={ids} delivery={delivery}/>});
 }
 
 // 历史售出渠道按频次排序，取前 6（与购买渠道 ShopField 同一套归并思路）
@@ -40,19 +42,20 @@ function saleChannels(channels: string[]): string[] {
   return [...freq.keys()].sort((a, b) => freq.get(b)! - freq.get(a)! || a.localeCompare(b, 'zh')).slice(0, 6);
 }
 
-function SaleForm({ids}: {ids: string[]}) {
+function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
   const app = useApp();
   const {error, saving, run} = useFormSubmit();
   const feedback = useFormFeedback();
-  const savedChannel = prefs.get('saleChannel', '闲鱼');
+  const savedChannel = delivery ? PRIVATE_CHANNEL : prefs.get('saleChannel', '闲鱼');
   const [v, setV] = useState({
     prices: Object.fromEntries(ids.map(id => [id, ''])) as Prices,
     date: today(), fees: '0', postage: '0', packing: '0',
-    channel: savedChannel, address: '',
+    channel: savedChannel, address: delivery?.name ?? '',
     orderId: '', note: '',
     currency: (JP_CHANNELS.has(savedChannel) ? 'JPY' : 'CNY') as Currency,
   });
   const [customChannel, setCustomChannel] = useState(false);
+  const priv = isPrivateChannel(v.channel);
   const set = (patch: Partial<typeof v>) => { setV(prev => ({...prev, ...patch})); app.setDrawerDirty(true); };
   // 切日元时金额取整（与买入金额/运费的币种切换同款）
   const round = (x: string) => x === '' ? '' : String(Math.round(Number(x)));
@@ -65,7 +68,7 @@ function SaleForm({ids}: {ids: string[]}) {
   const multi = ids.length > 1;
   const total = priceTotal(v.prices, ids);
   const gross = total === null ? '' : String(total);
-  const shared = [v.fees, v.postage, v.packing];
+  const shared = [priv ? '0' : v.fees, v.postage, v.packing];
   const unknown = rs.some(r => r.cost === null);
   const csum = sum(rs, 'cost');
   const unit = v.currency === 'JPY' ? '円' : '元';
@@ -77,8 +80,11 @@ function SaleForm({ids}: {ids: string[]}) {
   const costs = shared.map(x => toCny(x || '0'));
   const net = gc === null || costs.includes(null) ? null : costs.reduce<number>((n, x) => n - x!, gc);
 
-  const hist = saleChannels(app.state.sales.map(s => s.channel));
-  const channels = v.channel && !hist.includes(v.channel) ? [v.channel, ...hist] : hist;
+  const hist = saleChannels(app.state.sales.map(s => s.channel)).filter(c => !isPrivateChannel(c));
+  // 「私人」固定排在最后，不占历史渠道的名额
+  // 上次用过的渠道和当前输入的渠道即使不在历史里也留在列表中，切到别的渠道时不会消失
+  const extra = [...new Set([savedChannel, v.channel].filter(c => c && !hist.includes(c) && !isPrivateChannel(c)))];
+  const channels = [...extra, ...hist, PRIVATE_CHANNEL];
   const profit = net === null ? null : Number((net - csum).toFixed(2));
   const zero = [gross, ...shared].every(x => Number(x || 0) === 0);
   const curLine = gross === '' ? '—' : zero ? '折合 ¥0.00' : rate === null
@@ -89,8 +95,8 @@ function SaleForm({ids}: {ids: string[]}) {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     run(app, async () => {
-      prefs.set('saleChannel', v.channel);
-      await api('sales', {...v, ids});   // prices 逐件成交价，服务端合计为成交总价
+      if (!delivery) prefs.set('saleChannel', v.channel);
+      await api('sales', {...v, ...(priv ? {fees: '0'} : {}), ids, ...(delivery ? {reservation: delivery.personId} : {})});   // prices 逐件成交价，服务端合计为成交总价
     });
   };
 
@@ -118,7 +124,8 @@ function SaleForm({ids}: {ids: string[]}) {
             </div>
           </div>
           <DateChipsRow label="售出日期" value={v.date} onChange={d => set({date: d})}/>
-          {SHARED_FEES.map(([key, label]) => (
+          {SHARED_FEES.map(([key, label]) => {
+            const row = (
             <div className="row" key={key}>
               <label htmlFor={`f-${key}`}>{label}</label>
               <div className="row-value">
@@ -126,9 +133,10 @@ function SaleForm({ids}: {ids: string[]}) {
                        placeholder="0" value={v[key]} integer={v.currency === 'JPY'} onValue={x => set({[key]: x})}/>
                 <span className="unit">{unit}</span>
               </div>
-            </div>
-          ))}
-          <div className="row">
+            </div>);
+            return key === 'fees' ? <Collapse key={key} className="row-collapse" open={!priv}>{row}</Collapse> : row;
+          })}
+          {delivery ? null : <><div className="row">
             <label>渠道</label>
             <div className="row-value chips">
               {channels.map(c => (
@@ -139,7 +147,7 @@ function SaleForm({ids}: {ids: string[]}) {
                       onClick={() => setCustomChannel(x => !x)}>＋</button>
             </div>
           </div>
-          {customChannel ? (
+          <Collapse className="row-collapse" open={customChannel}>
             <div className="row">
               <label htmlFor="f-channel">自定义</label>
               <div className="row-value">
@@ -148,8 +156,9 @@ function SaleForm({ids}: {ids: string[]}) {
                          ...(JP_CHANNELS.has(e.target.value.trim()) ? {currency: 'JPY' as Currency} : {})})}/>
               </div>
             </div>
-          ) : null}
+          </Collapse></>}
         </div>
+        {delivery ? <DeliveryNote delivery={delivery} gross={gc}/> : null}
         {v.currency === 'JPY' ? <div className="cost-line">{curLine}</div> : null}
         <div className="preview sale-preview">
           <div className="line">
@@ -161,11 +170,12 @@ function SaleForm({ids}: {ids: string[]}) {
             {app.modules.acquisition && unknown ? <span className="hint">· 成本待补，利润稍后自动补齐</span> : null}
             {multi ? <span className="hint">· 扣费、运费、打包费按张数平摊</span> : null}
           </div>
-          <p>买家签收、钱款到账后点「确认收货」转为已售出；平台扣费和运费之后仍可修改。</p>
+          <p>买家签收、钱款到账后点「确认收货」转为已售出；{priv ? '运费' : '平台扣费和运费'}之后仍可修改。</p>
         </div>
         <Details className="adv" summary="更多信息">
           <div className="form-grid">
-            <Field label="买家地址（选填）" name="address" placeholder="用于后续数据分析"
+            <Field label={priv ? '买家（选填）' : '买家地址（选填）'} name="address"
+                   placeholder={priv ? '称呼，方便以后查找' : '用于后续数据分析'}
                    value={v.address} onChange={e => set({address: e.target.value})}/>
             <Field label="订单号" name="orderId" value={v.orderId} onChange={e => set({orderId: e.target.value})}/>
             <TextareaField label="备注" name="sale-note" value={v.note} onChange={val => set({note: val})}/>

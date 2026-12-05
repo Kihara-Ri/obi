@@ -1,0 +1,37 @@
+/* 预定页（ReservationsPage / ReservationCard）与预定表单的说明文字。颜色只用 token。 */
+.reserve-page{max-width:720px}
+.reserve-list{display:flex;flex-direction:column;gap:14px}
+.reserve-card{background:var(--surface);border-radius:var(--radius);padding:14px 14px 12px}
+.reserve-head{display:flex;align-items:center;gap:12px}
+.reserve-name{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;padding:0;border:0;background:none;text-align:left;min-height:0}
+.reserve-name strong{font-size:16px}
+.reserve-name span{font-size:12px;color:var(--muted)}
+.reserve-count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.reserve-count b{color:var(--text);font-size:16px}
+/* 进度条：已交付（绿）+ 已找到（淡绿），宽度变化沿 --dur-slow 过渡 */
+.reserve-bar{display:flex;height:6px;margin:10px 0 4px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.reserve-bar i{display:block;height:100%;background:var(--green);transition:width var(--dur-slow) var(--ease-soft)}
+.reserve-bar i.found{opacity:.4}
+.reserve-note{margin:6px 0 0;font-size:12.5px;color:var(--muted);white-space:pre-wrap}
+.reserve-items{list-style:none;margin:8px 0 0;padding:0}
+.reserve-item{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--border);background:var(--surface)}
+.reserve-item-main{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:8px 0;border:0;background:none;text-align:left;min-height:0}
+.reserve-item-text{min-width:0;display:flex;flex-direction:column;gap:1px}
+.reserve-item-text strong{font-size:14px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reserve-item-text small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reserve-dot{flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--faint);transition:background-color var(--dur) var(--ease-soft),border-color var(--dur) var(--ease-soft)}
+.reserve-item.is-found .reserve-dot{border-color:var(--green)}
+.reserve-item.is-delivered .reserve-dot{background:var(--green);border-color:var(--green)}
+.reserve-item.is-delivered .reserve-item-text strong{color:var(--muted)}
+.reserve-found{flex:none;min-height:34px;padding:6px 12px;font-size:13px}
+.reserve-state{flex:none;font-size:12.5px;color:var(--muted);animation:reserve-fade var(--dur) var(--ease-out)}
+.reserve-item.is-found .reserve-state{color:var(--green)}
+.reserve-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--border)}
+.reserve-actions button{min-height:38px}
+.reserve-hint{margin:10px 2px 0;font-size:12.5px;color:var(--muted)}
+@keyframes reserve-fade{from{opacity:0}to{opacity:1}}
+/* 添加专辑表单顶部「为 X 找」、匹配提示 */
+.reserve-banner{margin-bottom:14px}
+.reserve-banner .line span{margin-left:6px}
+.reserve-match-title{margin:0 0 12px;font-size:16px}
+.reserve-match-title b{margin-right:2px}

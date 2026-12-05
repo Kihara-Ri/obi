@@ -95,6 +95,8 @@ export interface AlbumRecord {
   currency: Currency;
   price: string;            // '' 表示待补
   rate?: string;            // 100日元兑人民币（state() 时由后端补）
+  buyPostage?: string;      // 买入运费，与 price 同币种（2026-12-05 起；旧记录没有，按 0）
+  coupon?: string;          // 优惠 / Coupon，与 price 同币种
   fees: string;
   actual: string;
   cost: string | null;      // null = 成本待补

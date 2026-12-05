@@ -126,6 +126,19 @@ class LedgerTests(unittest.TestCase):
     def test_actual_priority_beats_rate(self):
         id=self.buy(actual='102.25');r=self.record(id)
         self.assertEqual(r['cost'],'112.25');self.assertNotIn('rate',r)
+    def test_purchase_postage_and_coupon_in_purchase_currency(self):
+        r=self.record(self.buy(price='2000',buyPostage='500',coupon='300'))
+        # (2000 + 500 − 300) 円 × 4.8 / 100 + 10 = 115.60
+        self.assertEqual(r['cost'],'115.60');self.assertEqual((r['buyPostage'],r['coupon']),('500.00','300.00'))
+        c=self.record(self.buy(currency='CNY',price='100',buyPostage='12',coupon='20'))
+        self.assertEqual(c['cost'],'102.00')
+    def test_purchase_extras_default_zero_and_actual_still_wins(self):
+        r=self.record(self.buy());self.assertEqual((r['buyPostage'],r['coupon'],r['cost']),('0.00','0.00','106.00'))
+        a=self.record(self.buy(buyPostage='500',actual='90'))
+        self.assertEqual(a['cost'],'100.00')
+    def test_purchase_extras_validation(self):
+        for kw in [{'coupon':'3000'},{'price':'','buyPostage':'100'},{'coupon':'-1'}]:
+            with self.assertRaises(ValidationError):self.buy(**kw)
     def test_cny(self):self.assertEqual(self.record(self.buy(currency='CNY',price='100',date='2026-09-07'))['cost'],'110.00')
     def test_decimal_half_up(self):
         self.assertEqual(self.record(self.buy(price='1',fees='0'))['cost'],'0.05')

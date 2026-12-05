@@ -3,6 +3,7 @@ import {useState} from 'react';
 import type {AlbumRecord} from '../types';
 import {fmt, fmtJPY, jpyCost, rmb} from '../core/format';
 import {rememberCoverAspect} from '../core/cover-aspect';
+import {paidOf} from '../core/purchase';
 
 export function Cover({r}: {r: AlbumRecord}) {
   // 封面淡入：载入前透明，露出底色；已在缓存中的图片在挂载时直接标记为就绪，避免闪一下。
@@ -27,10 +28,12 @@ export function Thumb({r}: {r: AlbumRecord}) {
 export function PriceCell({r}: {r: AlbumRecord}) {
   if (r.price === '') return <span className="p">—</span>;
   const c = jpyCost(r);
+  // 显示实付（金额 + 买入运费 − 优惠），与右侧折算同一口径
+  const paid = String(paidOf(r.price, r.buyPostage, r.coupon));
   return (
     <>
       <span className="p">
-        {r.currency === 'JPY' ? fmtJPY(r.price) : fmt(r.price)}
+        {r.currency === 'JPY' ? fmtJPY(paid) : fmt(paid)}
         <small>{r.currency === 'JPY' ? '円' : '元'}</small>
       </span>
       {c ? <span className="rmb">{rmb(c)}</span> : null}

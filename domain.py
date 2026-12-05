@@ -314,6 +314,14 @@ def clean_record(data):
     if r['currency'] not in ('CNY','JPY'): raise ValidationError('买入币种应为日元或人民币')
     price = number(r.get('price'), '买入金额', optional=True)
     r['price'] = money(price) if price is not None else ''
+    # 买入运费与优惠（2026-12-05）：与买入金额同一币种；旧记录没有这两项，按 0。
+    for k, name in (('buyPostage', '买入运费'), ('coupon', '优惠')):
+        n = number(r.get(k) or 0, name, optional=True)
+        r[k] = money(n) if n else '0.00'
+    if r['price'] == '' and (Decimal(r['buyPostage']) or Decimal(r['coupon'])):
+        raise ValidationError('填写了买入运费或优惠，请同时填写买入金额')
+    if r['price'] != '' and Decimal(r['coupon']) > Decimal(r['price']) + Decimal(r['buyPostage']):
+        raise ValidationError('优惠不能超过买入金额加买入运费')
     fees = number(r.get('fees',0), '额外买入费用', optional=True)
     r['fees'] = money(fees) if fees is not None else '0.00'
     actual = number(r.get('actual'), '实际人民币支出', optional=True)
@@ -395,9 +403,12 @@ def cost(r, rate=None):
     fees = Decimal(r.get('fees') or 0)
     if r.get('actual') not in ('', None): base = Decimal(r['actual'])
     elif r.get('price') in ('', None): return None
-    elif r['currency'] == 'CNY': base = Decimal(r['price'])
-    elif rate in ('', None): return None
-    else: base = Decimal(r['price']) * Decimal(rate) / 100
+    else:
+        # 实付 = 买入金额 + 买入运费 − 优惠（同币种），再按买入日汇率折算
+        paid = Decimal(r['price']) + Decimal(r.get('buyPostage') or 0) - Decimal(r.get('coupon') or 0)
+        if r['currency'] == 'CNY': base = paid
+        elif rate in ('', None): return None
+        else: base = paid * Decimal(rate) / 100
     return Decimal(money(base + fees))
 
 

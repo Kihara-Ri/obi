@@ -8,6 +8,7 @@ import type {AlbumRecord, Currency, PackagingSpec, ReleaseCandidate, ReleaseInfo
 
 export interface RecordValues {
   title: string; artist: string; price: string; date: string; currency: Currency; location: string;
+  buyPostage: string; coupon: string;
   fees: string; version: string; packaging: PackagingSpec | null; pressing: string; obi: string;
   note: string; noteAlbum: string; storage: string; status: Status | undefined;
   releaseInfo: ReleaseInfo;
@@ -33,6 +34,8 @@ export function initialValues(base: Partial<AlbumRecord>, where: Status | null):
     date: base.date ?? '',
     currency: (base.currency || 'JPY') as Currency,
     location: base.location || '',
+    buyPostage: base.currency === 'JPY' && base.buyPostage ? String(Math.round(Number(base.buyPostage))) : (base.buyPostage || '0'),
+    coupon: base.currency === 'JPY' && base.coupon ? String(Math.round(Number(base.coupon))) : (base.coupon || '0'),
     fees: base.fees || '0',
     version: base.version || '',
     packaging: base.packaging ?? null,

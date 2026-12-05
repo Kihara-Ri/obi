@@ -35,12 +35,13 @@ const LookupPage = lazyPage(() => import('./pages/LookupPage').then(m => m.Looku
 const SettingsPage = lazyPage(() => import('./pages/SettingsPage').then(m => m.SettingsPage));
 const SetupPage = lazyPage(() => import('./pages/SetupPage').then(m => m.SetupPage));
 const MorePage = lazyPage(() => import('./pages/MorePage').then(m => m.MorePage));
+const ReservationsPage = lazyPage(() => import('./pages/ReservationsPage').then(m => m.ReservationsPage));
 const GalleryPage = lazyPage(() => import('./pages/GalleryPage').then(m => m.GalleryPage));
 
 /** 与下方 content 的分发一一对应：决定某个页面要等哪个 chunk */
 const PAGE_CHUNKS: Record<string, {load(): Promise<unknown>; readonly loaded: boolean}> = {gallery: GalleryPage,
   overseas: ShelfPage, domestic: ShelfPage, trash: ShelfPage, transit: TransitPage, shipping: ShippingPage,
-  trades: TradesPage, stats: StatsPage, lookup: LookupPage, more: MorePage};
+  trades: TradesPage, reserve: ReservationsPage, stats: StatsPage, lookup: LookupPage, more: MorePage};
 const pageModule = (page: string, needsSetup: boolean) => needsSetup ? SetupPage : PAGE_CHUNKS[page] ?? SettingsPage;
 const DEFAULT_SHELF_SORT: ShelfSortChoices = {base: 'new', listed: 'listed'};
 
@@ -170,6 +171,7 @@ export default function App() {
     : page === 'transit' ? <TransitPage/>
       : page === 'shipping' ? <ShippingPage/>
         : page === 'trades' ? <TradesPage/>
+        : page === 'reserve' ? <ReservationsPage/>
           : page === 'stats' ? <StatsPage/>
             : page === 'lookup' ? <LookupPage/>
             : page === 'more' ? <MorePage installEvt={installEvt} onInstalled={() => setInstallEvt(null)}/>

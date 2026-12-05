@@ -34,6 +34,8 @@ import {releasePending} from '../core/lookup';
 import {queueConfirm} from '../core/lookup-handoff';
 import {UnverifiedTag} from '../components/UnverifiedTag/UnverifiedTag';
 import {ShipmentEntry} from '../pages/ShipmentDrawer';
+import {paidOf} from '../core/purchase';
+import {reservationsOf, reservedBy} from '../core/reservations';
 
 export interface DetailBack {
   label?: string;
@@ -77,10 +79,12 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
   const approx = jpyCost(r);
   // 国内 / 海外库存是常态，摘要里不再显示位置标签；在途、售出中、已售、回收站才需要提示（位置在管理页）
   const special = !['overseas', 'domestic'].includes(r.status);
-  const showStatus = special || (modules.trading && !!r.listed);
+  const holder = modules.trading && r.status !== 'trash' ? reservedBy(reservationsOf(app.state.settings)).get(r.id) : undefined;
+  const showStatus = special || (modules.trading && !!r.listed) || !!holder;
   const hasRelease = !!(pkg || info.barcode || info.catalogNumber || info.releaseDate || info.label || info.tracklist?.length);
   const price = r.price === '' ? '待补' : <>
-    {r.currency === 'JPY' ? fmtJPY(r.price) + ' 円' : fmt(r.price) + ' 元'}
+    {/* 实付（金额 + 买入运费 − 优惠）；明细在管理页 */}
+    {r.currency === 'JPY' ? fmtJPY(String(paidOf(r.price, r.buyPostage, r.coupon))) + ' 円' : fmt(String(paidOf(r.price, r.buyPostage, r.coupon))) + ' 元'}
     {approx ? <> <span className="rmb">{rmb(approx)}</span></> : null}
     {r.date ? <span className="rmb"> · {r.date}</span> : null}</>;
   return (
@@ -108,6 +112,7 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
       {showStatus ? <div className="detail-status">
         {special ? <span className={`pill ${r.status}`}>{statusName(r.status, modules)}</span> : null}
         {modules.trading && r.listed ? <span className="pill listed">已上架</span> : null}
+        {holder ? <span className="pill reserved">已预定 · {holder}</span> : null}
       </div> : null}
       <Rows rows={[
         !!pkg && {label: '包装', value: pkg === '待核对' ? '包装待核对' : <PackagingLabel text={pkg}/>},
@@ -157,7 +162,7 @@ function DetailFooter({id}: {id: string}) {
   return (
     <div className="detail-footer-row" role="group" aria-label="主要操作">
       <button type="button" onClick={() => openRecordForm(app, id)}>编辑</button>
-      {app.modules.trading && inStock
+      {app.modules.trading && inStock && (r.listed || !reservedBy(reservationsOf(app.state.settings)).has(id))
         ? <button type="button" onClick={() => r.listed ? bulkAction(app, 'unlist', [id], '已取消上架')
           : openListingForm(app, [id], {back: '返回专辑详情'})}>
             {r.listed ? '取消上架' : '上架'}</button> : null}

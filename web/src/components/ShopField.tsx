@@ -15,6 +15,8 @@ import {ShopBranchPanel} from './ShopBranchPanel';
 import {ShopNameInput} from './ShopNameInput';
 import {ShopLines} from './ShopLines';
 import {useShopBrands} from './useShopBrands';
+import {PersonIco} from './icons';
+import {isPrivateChannel} from '../core/channels';
 import type {ShopBrand} from './useShopBrands';
 import './ShopField.css';
 
@@ -27,6 +29,7 @@ export function ShopMark({name, brands}: {name: string; brands?: Record<string, 
   }
   const icon = brands?.[normShop(name)]?.icon;
   if (icon && icon.startsWith('/api/shop-brand-icon/')) return <img data-no-reveal src={icon} alt=""/>;
+  if (isPrivateChannel(name)) return <span className="shop-letter shop-person">{PersonIco}</span>;
   const ch = [...(name || '').trim()][0];
   return ch ? <span className="shop-letter">{ch.toUpperCase()}</span> : null;
 }

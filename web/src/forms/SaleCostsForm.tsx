@@ -12,6 +12,7 @@ import {AlbumLine} from '../components/AlbumLine';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit, useRate} from './shared';
 import {SalePrices} from './SalePrices';
+import {isPrivateChannel} from '../core/channels';
 import type {Prices} from './SalePrices';
 
 export function openSaleCostsForm(app: AppCtx, sale: Sale) {
@@ -56,6 +57,8 @@ function SaleCostsForm({sale}: {sale: Sale}) {
   ];
   const net = parts.includes(null) ? null : parts.reduce<number>((n, x) => n + x!, 0);
   const shipping = sale.status === 'shipping';
+  // 私人渠道没有平台扣费：扣费为 0 时不显示这一项（旧单若记过扣费仍可改）
+  const priv = isPrivateChannel(sale.channel);
   const unit = jpy ? '日元' : '元';
   const onFee = (k: FeeKey) => (v: string) => { setFees(f => ({...f, [k]: v})); app.setDrawerDirty(true); };
   const onPrice = (id: string, v: string) => { setPrices(p => ({...p, [id]: v})); app.setDrawerDirty(true); };
@@ -71,7 +74,7 @@ function SaleCostsForm({sale}: {sale: Sale}) {
         : rs.map(r => <AlbumLine key={r.id} r={r} showCost={app.modules.acquisition}/>)}
       <p className="small-note">{sale.date} 售出 · {sale.channel} · 成交{editPrices ? '合计' : '价'} {shipFeeText(sale.currency, sale.grossOriginal, sale.gross)}</p>
       <div className="form-grid form-section">
-        {FEES.map(([k, label]) => (
+        {FEES.filter(([k]) => !(k === 'fees' && priv && !Number(fees.fees))).map(([k, label]) => (
           <div className="field" key={k}>
             <label htmlFor={`f-sale-${k}`}>{`${label}（${unit}）`}</label>
             <AmountInput id={`f-sale-${k}`} name={`sale-${k}`} required min="0" step={jpy ? 'any' : '0.01'}
@@ -79,7 +82,7 @@ function SaleCostsForm({sale}: {sale: Sale}) {
           </div>
         ))}
       </div>
-      <p className="small-note">平台有多项服务费时填写合计；确认收货后仍可补录、修改。</p>
+      {priv ? null : <p className="small-note">平台有多项服务费时填写合计；确认收货后仍可补录、修改。</p>}
       {jpy ? <p className="small-note">按售出日汇率折算人民币。</p> : null}
       <div className="preview sale-preview">
         <div className="line"><b>{yuan(net)}</b><span>{shipping ? '预计到手' : '到手'}</span>

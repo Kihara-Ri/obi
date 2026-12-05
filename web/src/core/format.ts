@@ -1,4 +1,5 @@
 // 数字 / 日期 / 金额格式化，全部纯函数。
+import {paidOf} from './purchase';
 import type {AlbumRecord} from '../types';
 
 export const today = (): string => {
@@ -26,8 +27,9 @@ export const yuan = (v: unknown): string =>
 export const rmb = (v: unknown): string =>
   v === null || v === undefined || v === '' ? '' : `≈ ¥${Number(Number(v).toFixed(1))}`;
 
+// 按实付（金额 + 买入运费 − 优惠）折算
 export const jpyCost = (r: AlbumRecord): number | null =>
-  r.currency === 'JPY' && r.rate && r.price !== '' ? Number(r.price) * Number(r.rate) / 100 : null;
+  r.currency === 'JPY' && r.rate && r.price !== '' ? paidOf(r.price, r.buyPostage, r.coupon)! * Number(r.rate) / 100 : null;
 
 export const sum = <T,>(xs: T[], key: keyof T & string): number =>
   xs.reduce((n, x) => n + Number((x as Record<string, unknown>)[key] || 0), 0);

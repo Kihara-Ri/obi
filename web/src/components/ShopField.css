@@ -1,8 +1,11 @@
 /* ShopField：购买渠道字段（品牌行 + 分店面板的文件夹标签）及共用的渠道标签样式（ListingForm 也用 .shop-chips / .chip-slot）。 */
 .shop-letter{display:flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:5px;background:var(--surface-3);color:var(--muted);font-size:10px;font-weight:650}
-.shop-mark-inline{display:inline-flex;vertical-align:-3px;margin-right:6px}
+/* 对齐文字中线：固定像素下沉随行盒基线漂移（同页两张卡片差 2px），text-bottom 再下移 1px 各处一致（2026-12-05） */
+.shop-mark-inline{display:inline-flex;vertical-align:text-bottom;position:relative;top:1px;margin-right:6px}
+/* 私人渠道：人形图标放进同款底块，图标居中 */
+.shop-letter.shop-person svg{width:68%;height:68%}
 .shop-mark-inline img,.shop-mark-inline .shop-letter{width:16px;height:16px;border-radius:4px}
-.shop-chips .chip .shop-mark-inline{margin-right:0;vertical-align:0}
+.shop-chips .chip .shop-mark-inline{margin-right:0;vertical-align:0;top:0}
 /* 可出现 / 消失的芯片：列宽 0fr ↔ 1fr 过渡，负右距抵掉收起时多出的 gap */
 .chip-slot{display:inline-grid;grid-template-columns:0fr;opacity:0;margin-right:calc(-1 * var(--chip-gap,7px));
   transition:grid-template-columns var(--dur-slow) var(--ease-out),margin var(--dur-slow) var(--ease-out),opacity var(--dur) var(--ease-soft)}

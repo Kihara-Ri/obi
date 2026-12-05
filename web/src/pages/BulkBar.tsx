@@ -10,6 +10,7 @@ import {openShipForm} from '../forms/ShipForm';
 import {openJoinShipment} from '../forms/JoinShipmentForm';
 import {bulkAction} from '../forms/shared';
 import './BulkBar.css';
+import {reservationsOf, reservedBy} from '../core/reservations';
 
 const LEAVE_MS = 180;   // 与 BulkBar.css 的退出动画时长一致
 const INLINE_MAX = 3;   // 手机一行最多放几个操作；再多就留前 2 个 + 「更多」
@@ -59,7 +60,9 @@ export function BulkBar({page, ids, allIds, isTrash}: {page: string; ids: string
     // 上架 / 下架只对会变的那几张生效：全未上架只给「标记上架」，全已上架只给「取消上架」；
     // 混选时两个都给并写明张数（未上架的排前、进操作条，已上架的进「更多」）。没选时留一个占位。
     const listed = new Set(app.state.records.filter(r => r.listed).map(r => r.id));
-    const on = sel.filter(id => listed.has(id)), off = sel.filter(id => !listed.has(id));
+    // 已预定的专辑不上架（只给下架）
+    const held = reservedBy(reservationsOf(app.state.settings));
+    const on = sel.filter(id => listed.has(id)), off = sel.filter(id => !listed.has(id) && !held.has(id));
     const mixed = on.length > 0 && off.length > 0;
     if (off.length || none) add(mixed ? `上架 ${off.length} 张` : '标记上架', () => openListingForm(app, off));
     if (on.length) add(mixed ? `下架 ${on.length} 张` : '取消上架', () => bulkAction(app, 'unlist', on, `已取消上架 ${on.length} 张`));

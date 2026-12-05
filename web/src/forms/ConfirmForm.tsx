@@ -45,7 +45,10 @@ function ReceiveSummary({sale: s}: {sale: Sale}) {
         {app.modules.acquisition && unknown ? <span className="hint">· 利润待补</span> : null}
         {s.items.length > 1 ? <span className="hint">· {s.items.length} 张合计</span> : null}
       </div>
-      <p>{`成交价 ${shipFeeText(s.currency, s.grossOriginal, s.gross)} − 平台扣费 ${shipFeeText(s.currency, s.feesOriginal, s.fees)} − 寄出运费 ${shipFeeText(s.currency, s.postageOriginal, s.postage || '0')}${Number(s.packing || 0) ? ` − 打包费 ${shipFeeText(s.currency, s.packingOriginal, s.packing || '0')}` : ''}`}</p>
+      <p>{[`成交价 ${shipFeeText(s.currency, s.grossOriginal, s.gross)}`,
+        Number(s.fees || 0) ? `平台扣费 ${shipFeeText(s.currency, s.feesOriginal, s.fees)}` : '',
+        Number(s.postage || 0) ? `寄出运费 ${shipFeeText(s.currency, s.postageOriginal, s.postage || '0')}` : '',
+        Number(s.packing || 0) ? `打包费 ${shipFeeText(s.currency, s.packingOriginal, s.packing || '0')}` : ''].filter(Boolean).join(' − ')}</p>
       <p>{[s.channel, `${s.date} 售出`].filter(Boolean).join(' · ')}</p>
     </div>
   );

@@ -1,6 +1,10 @@
-// 打包 / 编辑包裹两个表单共用：日本邮政运输方式清单、日元运费折算提示行与打包费输入。
+// 打包 / 编辑包裹两个表单共用：日本邮政运输方式清单、日元运费折算提示行与费用行组。
 import {yuan} from '../core/format';
-import {AmountInput} from './fields';
+import {AmountInput, DateChipsRow} from './fields';
+import {Seg} from '../components/ui/Seg';
+import {Dropdown} from '../components/ui/Dropdown';
+import {Collapse} from '../components/ui/Collapse';
+import {useLatched} from '../hooks/useLatched';
 import {quoteText} from '../core/rates';
 import type {RateQuote, Currency} from '../types';
 
@@ -40,21 +44,62 @@ export const shipCny = (currency: Currency, value: string, rate: number | null):
   value === '' ? null : Number(value) === 0 ? 0 : currency === 'CNY' ? Number(value)
     : rate === null ? null : Number(value) * rate / 100;
 
-// 打包费（2026-12-03）：与运费同币种（币种由运费行的分段决定），按张数平摊进成本
-export function PackingField({name, currency, value, onChange}: {
-  name: string; currency: Currency; value: string; onChange: (v: string) => void;
+// 打包 / 编辑包裹的费用组（2026-12-05 重做为与「记录售出」同一套 .row-group 行式布局）：
+// 运输方式 → 发货日期 → 运费（币种分段 円｜元 在右，对整组生效）→ 打包费（单位随币种）。
+// 原先的 .money-block / .money-row 样式早已不存在，运费与日期并排挤出屏幕。
+export interface ShipMoney {method: string; date: string; currency: Currency; cost: string; packing: string}
+
+export function ShipMoneyRows({prefix, v, set}: {
+  prefix: string; v: ShipMoney; set: (patch: Partial<ShipMoney>) => void;
 }) {
-  const jpy = currency === 'JPY';
+  const jpy = v.currency === 'JPY';
+  const step = jpy ? 'any' : '0.01';
   return (
-    <div className="field packing-field">
-      <label htmlFor={`f-${name}`}>打包费（{jpy ? '日元' : '人民币'}）</label>
-      <AmountInput id={`f-${name}`} name={name} min="0" step={jpy ? 'any' : '0.01'}
-                   inputMode={jpy ? 'numeric' : 'decimal'} integer={jpy} placeholder="0"
-                   value={value} onValue={onChange}/>
+    <div className="row-group ship-rows">
+      <div className="row">
+        <label>运输方式</label>
+        <div className="row-value">
+          <Dropdown id={`${prefix}-method`} label="运输方式" value={v.method}
+                    options={methodOptions(v.method)} onPick={m => set({method: m})}/>
+        </div>
+      </div>
+      <DateChipsRow label="发货日期" value={v.date} onChange={d => set({date: d})}/>
+      <div className="row amount-row">
+        <label htmlFor={`f-${prefix}-cost`}>运费</label>
+        <div className="row-value amount">
+          {/* 日元不设步进限制（1145 円这类非整十金额）；整数口径由 integer 输入过滤保证 */}
+          <AmountInput id={`f-${prefix}-cost`} name={`${prefix}-cost`} required min="0" step={step}
+                       inputMode={jpy ? 'numeric' : 'decimal'} placeholder={jpy ? '0' : '0.00'}
+                       value={v.cost} integer={jpy} zeroOnEmpty={false} onValue={x => set({cost: x})}/>
+          <Seg className="seg-cur" ariaLabel="币种"
+               options={[{value: 'JPY', label: '円'}, {value: 'CNY', label: '元'}]}
+               value={v.currency}
+               onValue={c => set({currency: c as Currency,
+                 cost: roundFor(c as Currency, v.cost), packing: roundFor(c as Currency, v.packing)})}/>
+        </div>
+      </div>
+      <div className="row">
+        <label htmlFor={`f-${prefix}-packing`}>打包费</label>
+        <div className="row-value">
+          <AmountInput id={`f-${prefix}-packing`} name={`${prefix}-packing`} min="0" step={step}
+                       inputMode={jpy ? 'numeric' : 'decimal'} integer={jpy} placeholder="0"
+                       value={v.packing} onValue={x => set({packing: x})}/>
+          <span className="unit">{jpy ? '円' : '元'}</span>
+        </div>
+      </div>
     </div>
   );
 }
 
-// 切到日元时打包费取整（运费由 MoneyField 自己取整）
+// 切到日元时运费、打包费取整
 export const roundFor = (currency: Currency, value: string) =>
   currency === 'JPY' && value !== '' ? String(Math.round(Number(value))) : value;
+
+// 打包运输默认日元（日本邮政按日元收费），记住上次所选
+export const SHIP_CURRENCY_PREF = 'shipCurrency';
+
+// 日元折算提示行：切到人民币时随高度收起（收起期间保留上一次的文字），切回日元时展开
+export function ShipCostLine({show, text}: {show: boolean; text: string}) {
+  const shown = useLatched(text, show);
+  return <Collapse open={show}><div className="cost-line">{shown}</div></Collapse>;
+}

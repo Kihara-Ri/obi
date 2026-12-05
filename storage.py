@@ -19,12 +19,13 @@ from decimal import Decimal
 import financial_rates
 import domain_trade_sync as trade_sync
 from domain_listing import clean_listing_preparation
+import domain_reservations as reservations
 from photo_uploads import staged_bytes
 from twins import TWIN_KEY, SKILL_VERSION, ID as TWIN_ID, ASSET as TWIN_ASSET, UUID as TWIN_RELEASE_ID, appearance, same_appearance, clean_barcode, clean_registry, image_type, entity_assets
 
 SCHEMA = 4; RETIRED_META = ('rym-links', 'rym-token')  # 已退役功能留下的设置键：启动迁移删除，恢复备份时丢弃
 # 随 /api/state 下发的设置：前端只读展示分组（core/gallery.ts）。新增前端读取的设置要在这里登记。
-STATE_SETTINGS = ('showcase-groups-v1',)
+STATE_SETTINGS = ('showcase-groups-v1', 'reservations-v1')
 # Metadata-only editor contract; never accepts purchase/status/derived money.
 RECORD_METADATA_FIELDS = ('title', 'artist', 'cover', 'coverSource', 'version', 'packaging',
                           'pressing', 'obi', 'note', 'noteAlbum', 'storage', 'releaseInfo', 'vinyl')
@@ -652,6 +653,42 @@ class Store:
                        {'groupId': ident, 'before': old, 'after': incoming,
                         'beforeRevision': before['revision'], 'afterRevision': after['revision']})
         return {'ok': True, **after}
+
+    def _reservations(self, db):
+        stored = self.meta_get(db, reservations.KEY)
+        return reservations.clean(stored) if stored is not None else reservations.empty()
+
+    def _put_reservations(self, db, doc):
+        doc['revision'] += 1
+        db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)', (reservations.KEY, dumps(doc)))
+
+    def _check_not_reserved(self, db, ids):
+        held = reservations.reserved_ids(self._reservations(db))
+        name = next((held[i] for i in ids if i in held), None)
+        if name is not None: raise ValidationError(f'这张专辑是「{name}」的预定，不能上架')
+
+    def change_reservations(self, data):
+        """预定单 CRUD 与「找到了」关联；全清单版本避免两台设备静默覆盖（同展示组）。"""
+        if not isinstance(data, dict): raise ValidationError('预定请求格式不正确')
+        expected = data.get('expectedRevision')
+        if type(expected) is not int or expected < 0: raise ValidationError('请提供有效的预定单版本')
+        with closing(self.connect()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            self.require_module('trading', db)
+            doc = self._reservations(db)
+            if doc['revision'] != expected: raise ConflictError('预定单已在其他设备修改，请刷新后重试')
+            before = json.loads(dumps(doc))
+            label, record_id = reservations.apply(doc, data, new_id=uid, created_at=now())
+            if record_id is not None:
+                record = self.get(db, 'records', record_id)
+                if record['status'] not in ('overseas', 'domestic', 'transit'):
+                    raise ValidationError('只有库存或在途的专辑能记为已找到')
+                if record.get('listed'): raise ValidationError('这张专辑已上架，请先下架再记为预定')
+            self._put_reservations(db, doc)
+            self.audit(db, label, {'request': data, 'beforeRevision': before['revision'],
+                                   'afterRevision': doc['revision']})
+        return {'ok': True, **doc}
+
     def prepare_photos(self, rid, entries):
         """Validate photo entries against the current set; returns [(ext, bytes | Path)].
 
@@ -920,6 +957,7 @@ class Store:
                 has_other_link = record.get('listingUrl') and trade_sync.listing_item_id(record) != item_id
                 if record.get('listed') and (has_other_link or channel and not trade_sync.xianyu_channel(channel)):
                     raise ConflictError('这张副本已有不同的上架资料，请先核对原商品')
+                if not record.get('listed'): self._check_not_reserved(db, [record['id']])
                 _mark_listed(record, clean_listing({'channel': trade_sync.CHANNEL, 'url': url}))
                 record['revision'] += 1
                 self.put(db, 'records', record)
@@ -949,6 +987,7 @@ class Store:
                 if record['revision'] != revision or bool(record.get('listed')) != editing:
                     raise ConflictError('专辑的上架状态或资料已变更，请重新打开表单')
                 before = dict(record)
+                if not editing: self._check_not_reserved(db, [record_id])
                 _mark_listed(record, listing)
                 if editing and all(before.get(key, '') == value for key, value in listing.items()):
                     continue
@@ -998,6 +1037,7 @@ class Store:
                         raise ValidationError('这张专辑之后又有变动，无法撤销；请手动处理')
                     r['status']='overseas'
                 elif action=='list':
+                    self._check_not_reserved(db, [r['id']])
                     _mark_listed(r, listing)
                 elif action=='unlist':
                     if r['status'] not in ('overseas','domestic'): raise ValidationError('只有库存中的专辑能取消上架')
@@ -1144,8 +1184,19 @@ class Store:
     def sell(self,data, *, prepared=None):
         prepared = prepared or self.prepare_financial('sell', data)
         self.require_module('trading')
+        person_id = data.get('reservation')
         with closing(self.connect()) as db, db:
+            if person_id is not None: db.execute('BEGIN IMMEDIATE')
             sale = self._write_sale(db, data, prepared=prepared)
+            if person_id is not None:
+                # 预定交付：本单里该人已找到的专辑记为已交付；定金在第一次交付时抵扣（只记在单上，不改成交价）
+                doc = self._reservations(db)
+                first = reservations.deliver(doc, person_id, {i['recordId'] for i in sale['items']}, sale['id'])
+                person = reservations.find_person(doc, person_id)
+                sale['reservation'] = {'personId': person_id, 'name': person['name'],
+                                       'deposit': person['deposit'] if first else '0.00'}
+                self.put(db, 'sales', sale); self._put_reservations(db, doc)
+                self.audit(db, '预定交付', {'saleId': sale['id'], 'personId': person_id})
         return {'id': sale['id']}
 
     def _write_sale(self, db, data, *, prepared=None, xianyu_order=None):
@@ -1320,6 +1371,8 @@ class Store:
                 self._receive_sale(db, s, data.get('date'))
             elif action=='cancel':
                 s['status']='cancelled'
+                doc=self._reservations(db)
+                if reservations.undeliver(doc, s['id']): self._put_reservations(db, doc)
                 s.pop('xianyuSettlement', None)
                 for item in s['items']:
                     r=self.get(db,'records',item['recordId']);r['status']=r.get('previousStatus') if r.get('previousStatus') in ('overseas','domestic') else 'domestic';r.pop('saleId',None);r['revision']+=1;self.put(db,'records',r)

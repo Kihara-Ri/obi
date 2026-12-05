@@ -13,6 +13,7 @@ import {releasePending} from '../core/lookup';
 import {CamIco} from './icons';
 import {Cover, PriceCell} from './Cover';
 import {useApp} from '../state/AppContext';
+import {reservationsOf, reservedBy} from '../core/reservations';
 import {SwipeRow} from './ui/SwipeRow';
 import type {SwipeAction} from './ui/SwipeRow';
 import './Cards.css';
@@ -31,11 +32,13 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
   onArtist?: (artist: string) => void;
   actions: ReactNode;
 }) {
-  const {modules, shelfView} = useApp();
+  const {modules, shelfView, state} = useApp();
+  const holder = modules.trading && page !== 'trash' ? reservedBy(reservationsOf(state.settings)).get(r.id) : undefined;
   const listed = modules.trading && r.listed && page !== 'trash';
   const tags = labelTags(r);   // 与手机列表同一套：地区写成「X版」，包装用中文名
   const badges = <>
     {listed ? <span className="badge listed">已上架</span> : null}
+    {holder ? <span className="badge reserved">已预定 · {holder}</span> : null}
     {!modules.circulation && r.status === 'transit' ? <span className="badge transit">历史在途</span> : null}
     {r.cover ? null : <span className="badge nocover">待抓取</span>}
   </>;

@@ -18,13 +18,14 @@ const NAV = [
   {hash: 'domestic', ico: '▤', label: '国内库存'},
   {hash: 'shipping', ico: '◨', label: '售出中'},
   {hash: 'trades', ico: '↗', label: '交易记录'},
+  {hash: 'reserve', ico: '◔', label: '预定'},
   {hash: 'stats', ico: '◷', label: '账本'},
   {hash: 'lookup', ico: '⌕', label: '查询'},
 ];
 
 // 手机把国内 / 海外收进库存页；低频入口通过独立「更多」页访问。底栏顺序见 core/page-motion.ts（切页方向也按它算）。
 const ACTIVE_WEIGHT = 2.3;
-const MORE_HASHES = new Set(['more', 'lookup', 'trades', 'stats', 'settings', 'trash']);
+const MORE_HASHES = new Set(['more', 'lookup', 'trades', 'reserve', 'stats', 'settings', 'trash']);
 
 export function navCounts(state: AppState, modules: ModuleFlags): Record<string, number> {
   const counts: Record<string, number> = {

@@ -40,7 +40,7 @@ export function measureCovers(card: HTMLElement, r: DOMRect): CoverBox[] {
 }
 
 const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-const MORE = new Set(['trades', 'stats', 'lookup', 'settings', 'trash']);
+const MORE = new Set(['trades', 'reserve', 'stats', 'lookup', 'settings', 'trash']);
 
 /** 导航里该去处的入口：手机底栏或桌面侧栏，取当前可见的那个。手机上交易记录、回收站在「更多」里，
  *  库存标签指向上次看的那一边（海外 / 国内）；桌面侧栏没有回收站，落到设置 */

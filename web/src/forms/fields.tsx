@@ -4,9 +4,7 @@ import {useEffect, useState} from 'react';
 import type {ChangeEvent, FocusEvent, InputHTMLAttributes, MouseEvent} from 'react';
 import {AutoTextarea} from '../components/ui/AutoTextarea';
 import {FocusInput} from '../components/ui/FocusInput/FocusInput';
-import {Seg} from '../components/ui/Seg';
 import {today, yesterday} from '../core/format';
-import type {Currency} from '../types';
 import {MOBILE_QUERY} from '../core/media';
 
 // 金额输入：清空后回到 0（费用类金额 0 是合法值），0 在聚焦时整体选中，直接输入即覆盖而不是接在 0 后面。
@@ -75,31 +73,6 @@ export function Field({label, name, ...rest}: FieldProps) {
 }
 
 // 币种分段 + 金额输入（与专辑「买入金额」同一组件）：切到日元时金额取整。
-export function MoneyField({label, name, currency, value, onCurrency, onChange}: {
-  label: string; name: string; currency: Currency; value: string;
-  onCurrency: (c: Currency, value: string) => void; onChange: (v: string) => void;
-}) {
-  return (
-    <div className="field">
-      <label htmlFor={`f-${name}`}>{label}</label>
-      <div className="amount-group">
-        <Seg className="seg-cur" ariaLabel="币种"
-             options={[{value: 'JPY', label: '日元'}, {value: 'CNY', label: '人民币'}]}
-             value={currency}
-             onValue={c => onCurrency(c as Currency,
-               c === 'JPY' && value !== '' ? String(Math.round(Number(value))) : value)}/>
-        {/* 日元不设步进限制：step=10 会把 1145 円这类非整十金额判为无效，表单提交被浏览器静默拦截；
-           整数口径由输入过滤保证（numeric 键盘无小数点；粘贴 1234.5 取整数部分 1234，不会把小数点吞掉变成 12345） */}
-        <AmountInput id={`f-${name}`} name={name} required min="0"
-               step={currency === 'JPY' ? 'any' : '0.01'}
-               inputMode={currency === 'JPY' ? 'numeric' : 'decimal'}
-               placeholder="按币种填写" value={value} integer={currency === 'JPY'} zeroOnEmpty={false}
-               onValue={onChange}/>
-      </div>
-    </div>
-  );
-}
-
 export function TextareaField({label, name, value, onChange, className = ''}: {
   label: string; name: string; value: string;
   onChange: (v: string) => void; className?: string;
