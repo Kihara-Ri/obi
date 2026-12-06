@@ -486,6 +486,24 @@ def api_album_search(h, svc, body):
     h.send({'text': text.strip(), 'albums': groups, 'sources': sources})
 
 
+def api_catalog_artists(h, svc, body):
+    """找专辑按艺人找：艺人候选 + 名字完全一致的那位（不要求在库里）。"""
+    from server.artist_browse import search_artists
+    try:
+        h.send(search_artists(artists(svc), body.get('text', '')))
+    except SourceUnavailableError as exc:
+        _unavailable(h, exc)
+
+
+def api_catalog_artist_works(h, svc, body):
+    """找专辑按艺人找：按 MusicBrainz 艺人编号分页读作品。"""
+    from server.artist_browse import browse_works
+    try:
+        h.send(browse_works(artists(svc), body.get('mbid'), body.get('offset', 0)))
+    except SourceUnavailableError as exc:
+        _unavailable(h, exc)
+
+
 def api_album_versions(h, svc, body):
     """展开一张专辑：列出它所选介质的版本（与条码检索同形的候选）；带上专辑名 / 艺人时并入 Discogs 同一张专辑的版本。"""
     from server.text_search import group_versions
@@ -670,6 +688,8 @@ POST = {
     '/api/catalog/barcode/verify': (api_verify_barcode, True, False),
     '/api/catalog/number': (api_catalog_number_lookup, True, False),
     '/api/catalog/search': (api_album_search, True, False),
+    '/api/catalog/artists': (api_catalog_artists, True, False),
+    '/api/catalog/artist-works': (api_catalog_artist_works, True, False),
     '/api/catalog/versions': (api_album_versions, True, False),
     '/api/shops/retry': (api_shop_retry, True, False),
     '/api/covers/search': (api_covers_search, True, False),

@@ -61,7 +61,8 @@
 | `ReservationOrderForm` | 委托表单：新委托（客户称呼 + 约定日期、定金、备注 + `AlbumsField` 选专辑）、编辑委托，以及给已有委托添加专辑 `openAddAlbumsForm` | 预定页页头「新委托」、客户卡片「＋ 新委托」、委托标题行、「＋ 添加专辑」 |
 | `WantedList` | 找专辑页「想要」一侧：自己想找的专辑逐条（封面、「找到了」），已入手的收进「已入手 N 张」（`Collapse`）；添加、编辑复用 `openAddAlbumsForm` / `openItemForm`（`mineOwner` 包成一位客户一次委托） | `ReservationsPage` 的「想要」 |
 | `ReserveAlbums` | `AlbumsField`：已选专辑列表 + 专辑搜索 + 「搜不到？手动填写」行，增删走 `Collapse`（挂载下一帧展开、移除先收起再卸载） | `ReservationOrderForm` 两个表单 |
-| `ReserveAlbumSearch` | 预定的专辑搜索（`/api/catalog/search`，只到专辑不选版本，点选 / 取消）与 `ReserveCover`（封面，失败退回 CAA 专辑封面，再退回首字占位） | `ReserveAlbums`；`ReserveCover` 也给预定卡片、条目表单用 |
+| `ReserveArtistWorks` | 找专辑按艺人挑：艺人头、分类胶囊（默认专辑）、作品点选，逐页读 `/api/catalog/artist-works`，限流自动重试 | `ReserveAlbumSearch` |
+| `ReserveAlbumSearch` | 预定的专辑搜索（`/api/catalog/search` + `/api/catalog/artists`，艺人名完全一致直接进 `ReserveArtistWorks`，只到专辑不选版本，点选 / 取消）与 `ReserveCover`（封面，失败退回 CAA 专辑封面，再退回首字占位） | `ReserveAlbums`；`ReserveCover` 也给预定卡片、条目表单用 |
 | `RecordCorrectionForm` | 管理页「更正标题和版号」：只更正选中的副本 | 复用 `Drawer`、`FocusField`、`FormMessage`；以打开时的副本版本保存 |
 | `ListingForm` | 详情、左滑和批量上架共用，管理页用同一表单编辑平台和链接。平台是渠道标签（`.shop-chips .chip` + `ShopMark`，「＋」自定义）；标记上架不显示链接 | 复用 `Field`、`AlbumLine`、`ShopMark`、抽屉输入层与表单反馈 |
 | `PhotoDownload` | 专辑详情「实物照片」下载图标。手机把原图交给系统分享面板，桌面经普通照片接口下载 ZIP | `id` `count` `revision` `artist` `title`。手机预取照片，分享在点击时同步调用。加载中禁用，图标有 aria-label |

@@ -69,6 +69,7 @@
 | POST | `/api/covers/download` | 读，可缓存封面 | 下载已选封面，`stash: true` 时保存封面文件。 |
 | POST | `/api/catalog/barcode`、`/api/catalog/barcode/verify`、`/api/catalog/number` | 读和缓存 | 精确查找条码或唱片编号，核对选择的发行版是否对应条码。查找可带 `medium`（`auto` 跨介质，或 `cd` / `vinyl` / `other`，缺省 `cd`），见 D-053。 |
 | POST | `/api/catalog/search`、`/api/catalog/versions` | 读和缓存 | 从公开目录查找专辑及其发行版本。`versions` 可带 `medium`，`auto` 查各介质，缺省只列 CD 版本。 |
+| POST | `/api/catalog/artists`、`/api/catalog/artist-works` | 读和缓存 | 找专辑按艺人找：`artists` 按名字搜 MusicBrainz 艺人，`exact` 是名字或别名完全一致（忽略大小写与开头 The）的那位；`artist-works` 按艺人编号 `mbid` 和 `offset` 分页读作品，与艺人目录共用页缓存。不要求艺人在库里。 |
 | GET | `/api/release-details` | 读和缓存 | 读取指定发行版的元数据与曲目资料。带 `medium` 时核对这一版有该介质。 |
 | GET | `/api/catalog/front-cover` | 读，可缓存封面 | 查已确认版本的正面封面，`stash=1` 时保存封面文件。 |
 | GET | `/api/artists/profile`、`/api/artists/catalog` | 读和缓存 | 读取艺人面板、收藏摘要及作品目录。 |
