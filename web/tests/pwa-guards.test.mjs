@@ -47,9 +47,8 @@ test('输入框在手机上不小于 16px（否则 iOS 聚焦时自动放大页�
       if (size && Number(size) < 16 && !/checkbox|radio|range|:not\(/.test(sel)) small.push(`${relative(src, file)}: ${sel.trim()} → ${size}px`);
     }
   }
-  // 抽屉里的文字框在手机上由 useFloatingFields 接管（点按弹出 FocusInput，原框不聚焦），字号可以小于 16px
-  const IN_DRAWER = /#panel|\.rmf-grid|\.cover-url/;
-  assert.deepEqual(small.filter(line => !IN_DRAWER.test(line)), []);
+  // 抽屉里也是就地输入（2026-12-07 取消聚焦输入层），没有例外
+  assert.deepEqual(small, []);
 });
 
 test('长按：应用内 # 链接不弹 iOS 链接预览（预览里的「打开」会新开页面）', () => {

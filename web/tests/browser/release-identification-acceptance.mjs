@@ -14,7 +14,8 @@ const copy = initial.records.find(r => r.title === 'Illinois' && r.status === 'd
 const codeFor = number => initial.records.find(r => r.releaseInfo?.catalogNumber === number).releaseInfo.barcode;
 const codes = {outside: codeFor('EMI-0004'), wrong: codeFor('UICE-0003'), reference: codeFor('WPCR-0001')};
 const form = page.locator('#record-form');
-const editor = page.getByRole('dialog', {name: '查询发行版'});
+const lookupInput = form.locator('#record-lookup');
+const lookupButton = form.locator('.record-barcode-row').getByRole('button', {name: '查询', exact: true});
 const detail = page.getByRole('dialog', {name: '专辑详情'});
 const choose = (text, options) => form.getByRole('button', {name: text, exact: true}).click(options);
 const open = async () => {
@@ -24,8 +25,8 @@ const open = async () => {
 const edit = () => detail.getByRole('button', {name: '编辑', exact: true}).click();
 const lookup = async code => {
   await form.locator('#record-lookup').click();
-  await editor.getByRole('textbox').fill(code);
-  await editor.getByRole('button', {name: '查询', exact: true}).click();
+  await lookupInput.fill(code);
+  await lookupButton.click();
 };
 const save = async () => {
   const [response] = await Promise.all([
@@ -93,11 +94,11 @@ try {
     await route.fulfill({status: 400, json: {error: '旧条码模拟失败'}}).catch(() => {});
   });
   await form.locator('#record-lookup').click();
-  await editor.getByRole('textbox').fill(codes.wrong);
+  await lookupInput.fill(codes.wrong);
   await oldRequest;
-  await editor.getByRole('textbox').fill(codes.reference);
+  await lookupInput.fill(codes.reference);
   failOld();
-  await editor.getByRole('button', {name: '查询', exact: true}).click();
+  await lookupButton.click();
   await form.locator('.release-candidates').getByRole('button', {name: /Illinois/}).first().click();
   await choose('使用作品资料');
   await choose('CD');
@@ -177,10 +178,10 @@ try {
   const photoOpen = await collapseFrames(page, '#record-photo-code', () => page.evaluate(() => window.finishPhotoRead()));
   assert.ok(photoOpen[0] < photoOpen[1] && photoOpen[1] < photoOpen[2]);
   await form.getByRole('button', {name: '使用照片条码', exact: true}).waitFor();
-  assert.equal(await form.locator('#record-lookup').innerText(), codes.reference);
+  assert.equal(await form.locator('#record-lookup').inputValue(), codes.reference);
   const photoClose = await collapseFrames(page, '#record-photo-code', () => choose('使用照片条码'));
   assert.ok(photoClose[0] > photoClose[1] && photoClose[1] > photoClose[2]);
-  assert.equal(await form.locator('#record-lookup').innerText(), codes.wrong);
+  assert.equal(await form.locator('#record-lookup').inputValue(), codes.wrong);
   assert.deepEqual(errors, []);
   console.log('手机验收通过，含选码动画、丢弃过期请求、数字参考保存及地区更正的正反过渡');
 } catch (error) {

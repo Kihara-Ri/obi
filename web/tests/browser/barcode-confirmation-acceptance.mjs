@@ -17,9 +17,8 @@ const form = page.locator('#record-form');
 const openAdd = () => page.getByRole('button', {name: '添加专辑', exact: true}).click();
 const enter = async (value) => {
   await form.locator('#record-lookup').click();
-  const editor = page.getByRole('dialog', {name: '查询发行版'});
-  await editor.getByRole('textbox').fill(value);
-  await editor.getByRole('button', {name: '查询', exact: true}).click();
+  await form.locator('#record-lookup').fill(value);
+  await form.locator('.record-barcode-row').getByRole('button', {name: '查询', exact: true}).click();
 };
 
 async function verifyHeightTransition(selector, expands, action) {
@@ -70,9 +69,7 @@ try {
   if (await card.getAttribute('aria-expanded') === 'false') await card.click();
   await verifyHeightTransition('#record-credits', true, () => confirm.click());
   await credits.getByRole('textbox', {name: '艺人', exact: true}).click();
-  const artistEditor = page.getByRole('dialog', {name: '艺人', exact: true});
-  await artistEditor.getByRole('textbox').fill(sample.artist);
-  await artistEditor.getByRole('button', {name: '完成', exact: true}).click();
+  await credits.getByRole('textbox', {name: '艺人', exact: true}).fill(sample.artist);
   await form.getByText('条码（用户确认）', {exact: true}).waitFor();
   await form.getByRole('radio', {name: '标准塑料盒', exact: true}).click();
   await form.getByRole('button', {name: '无侧标', exact: true}).click();

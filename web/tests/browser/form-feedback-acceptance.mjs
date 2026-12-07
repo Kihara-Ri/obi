@@ -16,14 +16,10 @@ async function visibleInBody(page, selector) {
 }
 
 async function setField(page, selector, value) {
+  // 手机抽屉里也是就地输入（2026-12-07 取消聚焦输入层）：点按后直接在原框里填
   const field = page.locator(selector);
-  const floating = await field.evaluate(el => el.readOnly || (el.tagName === 'TEXTAREA' && matchMedia('(max-width:840px)').matches));
-  if (floating) {
-    await field.click();
-    const dialog = page.getByRole('dialog').last();
-    await dialog.locator('input,textarea').fill(value);
-    await dialog.getByRole('button', {name: '完成', exact: true}).click();
-  } else await field.fill(value);
+  await field.click();
+  await field.fill(value);
 }
 
 async function openRecord(page) {

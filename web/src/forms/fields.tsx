@@ -3,7 +3,6 @@
 import {useEffect, useState} from 'react';
 import type {ChangeEvent, FocusEvent, InputHTMLAttributes, MouseEvent} from 'react';
 import {AutoTextarea} from '../components/ui/AutoTextarea';
-import {FocusInput} from '../components/ui/FocusInput/FocusInput';
 import {today, yesterday} from '../core/format';
 import {MOBILE_QUERY} from '../core/media';
 
@@ -12,8 +11,6 @@ import {MOBILE_QUERY} from '../core/media';
 export function AmountInput({value, onValue, integer = false, zeroOnEmpty = true, ...rest}:
   Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> &
   {value: string; onValue: (v: string) => void; integer?: boolean; zeroOnEmpty?: boolean}) {
-  const sheet = useSheet();
-  const [open, setOpen] = useState(false);
   const selectZero = (el: HTMLInputElement) => {
     if (el.value !== '' && Number(el.value) === 0) requestAnimationFrame(() => el.select());
   };
@@ -27,26 +24,9 @@ export function AmountInput({value, onValue, integer = false, zeroOnEmpty = true
     onValue(raw);
     if (raw === '0') requestAnimationFrame(() => el.select());
   };
-  if (!sheet) {
-    return <input {...rest} type="number" value={value} onChange={change}
-                  onFocus={(e: FocusEvent<HTMLInputElement>) => { selectZero(e.currentTarget); rest.onFocus?.(e); }}/>;
-  }
-  // 手机：输入框只读（不拉键盘、不触发抽屉的键盘避让），点一下升起悬浮输入层，页面全程不动
-  const draft = (v: string) => {
-    let raw = v.replace(integer ? /[^\d]/g : /[^\d.]/g, '');
-    if (!integer) { const i = raw.indexOf('.'); if (i >= 0) raw = raw.slice(0, i + 1) + raw.slice(i + 1).replace(/\./g, ''); }
-    if (raw === '' && zeroOnEmpty) raw = '0';
-    else raw = raw.replace(/^0+(?=\d)/, '');
-    onValue(raw);
-  };
-  const title = (rest.id && document.querySelector(`label[for="${rest.id}"]`)?.textContent) || '输入金额';
-  return <>
-    <input {...rest} type="number" readOnly inputMode="none" value={value} onChange={() => {}}
-           onClick={() => setOpen(true)}/>
-    <FocusInput open={open} title={title} value={value} placeholder={rest.placeholder}
-                inputMode={integer ? 'numeric' : 'decimal'} submitLabel="完成" enterKeyHint="done"
-                onChange={draft} onSubmit={() => setOpen(false)} onClose={() => setOpen(false)}/>
-  </>;
+  // 手机抽屉里也是就地输入：键盘与对齐由 Drawer 的 useInPlaceFields 负责（2026-12-07 用户定案）
+  return <input {...rest} type="number" value={value} onChange={change}
+                onFocus={(e: FocusEvent<HTMLInputElement>) => { selectZero(e.currentTarget); rest.onFocus?.(e); }}/>;
 }
 
 export function useSheet() {

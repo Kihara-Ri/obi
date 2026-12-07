@@ -1,10 +1,9 @@
 // 发行版检索区块：一个输入框（自动识别条码 / 唱片编号，与「查询」页同一套识别）+ 一条状态行（检索中换成与查询页同款的进度卡）+ 候选卡片 / 已确认摘要。
 // 条码与唱片编号只在这里编辑，「发行资料」折叠区不再重复提供；状态一律走 phase，文案保持一行。
 import {useEffect, useId, useRef, useState, type ReactNode} from 'react';
-import {flushSync} from 'react-dom';
 import {Chevron} from '../../components/ui/Chevron';
 import {Collapse} from '../../components/ui/Collapse';
-import {FocusInput} from '../../components/ui/FocusInput';
+import {isPlainEnter} from '../../core/ime';
 import {BarcodeScanner, ScanField} from '../../components/BarcodeScanner';
 import {ReleaseCandidateCard, ReleaseSummary, sourceName} from '../../components/ReleaseCandidateCard/ReleaseCandidateCard';
 import type {CoverOrigin} from '../../core/version-cover';
@@ -64,7 +63,7 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
   const info = v.releaseInfo;
   const [typed, setTyped] = useState<string | null>(null);
   const [editor, setEditor] = useState<{kind: 'lookup'} | {kind: 'retry'; draft: string} | null>(null);
-  const lookupField = useRef<HTMLButtonElement>(null);
+  const lookupField = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const [scanning, setScanning] = useState(false);
   const retryDraft = editor?.kind === 'retry' ? editor.draft : null;
@@ -77,15 +76,12 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
     if (kind !== L.mode) L.setMode(kind);
     if (kind === 'barcode') L.changeBarcode(raw); else L.changeCatalogNumber(raw);
   };
-  const closeEditor = () => {
-    setEditor(null);
-    if (retryDraft !== null) lookupField.current?.focus({preventScroll: true});
-  };
-  // 提交后收起输入层，把输入框那一行滚到内容区顶部，下面的状态 / 候选随即可见
+  // 回车 / 查询提交：收起键盘，把输入框那一行滚到内容区顶部，下面的状态 / 候选随即可见
   const submit = () => {
     const replacement = retryDraft?.trim();
     if (retryDraft !== null && !replacement) return;
     setEditor(null);
+    lookupField.current?.blur();
     if (replacement) {
       const result = classify(replacement);
       if (result.ok && result.kind === 'barcode') {
@@ -123,9 +119,10 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
   const phase: Phase = working ? 'busy' : L.candidates.length ? 'choose' : L.miss ? 'miss'
     : freeEntry ? 'manual' : confirmed && L.verification === 'verified' ? (reference ? 'reference' : 'ok') : 'idle';
   const barcodeMiss = phase === 'miss' && L.miss === 'barcode';
+  // 聚焦即开始编辑：查不到之后再点，是另起一个编号重查（草稿与原值分开，失焦不提交就丢掉草稿）
   const openEditor = () => {
     const retry = barcodeMiss || (L.miss === 'catalog' && !L.manualRelease);
-    flushSync(() => setEditor(retry ? {kind: 'retry', draft: barcodeMiss ? '' : text} : {kind: 'lookup'}));
+    setEditor(retry ? {kind: 'retry', draft: barcodeMiss ? '' : text} : {kind: 'lookup'});
   };
   const manualActions = phase === 'miss' && !freeEntry ? <span className="lookup-miss-actions">
     <button type="button" onClick={L.enterPending}>实体版本待核对</button>
@@ -149,12 +146,14 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
       </div>
       <div className="record-barcode-row" data-error-anchor>
         <ScanField onScan={() => setScanning(true)}>
-          <button type="button" id="record-lookup" ref={lookupField} aria-describedby={barcodeMiss ? hintId : undefined}
-            className={'lookup-field' + (text ? '' : ' is-empty')} onClick={openEditor}>
-            {text || '条码或唱片编号'}
-          </button>
+          <input id="record-lookup" ref={lookupField} aria-describedby={barcodeMiss ? hintId : undefined} className="lookup-field"
+            autoComplete="off" enterKeyHint="search" placeholder={retryDraft === null ? '条码或唱片编号' : '唱片编号'}
+            value={retryDraft ?? text} onFocus={openEditor} onBlur={() => setEditor(null)}
+            onChange={e => retryDraft === null ? change(e.target.value) : setEditor({kind: 'retry', draft: e.target.value})}
+            onKeyDown={e => { if (isPlainEnter(e)) { e.preventDefault(); submit(); } }}/>
         </ScanField>
-        <button type="button" className="primary" aria-busy={working} onClick={() => void L.lookup()} disabled={working}>查询</button>
+        <button type="button" className="primary" aria-busy={working} disabled={working}
+          onMouseDown={e => { if (editor) e.preventDefault(); }} onClick={() => editor ? submit() : void L.lookup()}>查询</button>
       </div>
       <Collapse id="record-photo-code" open={!!photo.hit}><p className="lookup-photo-read"><span role="status">{photoHit ? `照片条码 · ${photoHit.code}` : ''}</span>
         {photoHit?.suggested ? <button type="button" className="quiet" onClick={photo.accept}>使用照片条码</button> : null}</p></Collapse>
@@ -183,10 +182,6 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
           url={confirmed ? link : undefined}/>
         <CoverPanel cover={cover} src={coverSrc} busy={cover.busy} inline/>
       </div></Collapse>
-      <FocusInput open={editor !== null} title="查询发行版"
-        value={retryDraft ?? text} placeholder={retryDraft === null ? '条码或唱片编号' : '唱片编号'}
-        submitLabel="查询" onChange={retryDraft === null ? change : draft => setEditor({kind: 'retry', draft})}
-        onSubmit={submit} onClose={closeEditor}/>
       {scanning ? <BarcodeScanner onDetect={scanned} onClose={() => setScanning(false)}/> : null}
     </section>
   );

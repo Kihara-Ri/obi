@@ -64,9 +64,7 @@ export async function verifyRecordCorrection(page, base, out) {
 
   async function enter(label, text) {
     await form.getByLabel(label, {exact: true}).click();
-    const input = page.getByRole('dialog', {name: label, exact: true});
-    await input.getByRole('textbox').fill(text);
-    await input.getByRole('button', {name: '完成'}).click();
+    await form.getByLabel(label, {exact: true}).fill(text);
   }
   const requests = [];
   const observe = request => {

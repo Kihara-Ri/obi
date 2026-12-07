@@ -2,6 +2,7 @@
 // 被点开的品牌标签向下延伸、和面板连成文件夹标签，表示分店从属于它；单店品牌直接选中。
 // 当前值即使不在历史里（刚加的新分店）也归进所属品牌；「＋ 新店铺」输入时模糊匹配已有店铺。
 // 店铺数据与同店不同写法归并见 core/shop-groups，品牌图标见 shopIcons.ts，分店面板见 ShopBranchPanel。
+import {focusInPlace} from './ui/KeyboardFocus/useInPlaceFields';
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {flushSync} from 'react-dom';
 import type {AlbumRecord} from '../types';
@@ -93,13 +94,13 @@ export function ShopField({value, records, defaultShop, onChange}: {
     if (typing === kind) return;
     before.current = typing ? before.current : value;
     flip.current = chips(); // 输入期间当前值暂不入组，其余标签顺势挪位
-    // 在点按手势内同步展开并聚焦，手机上的聚焦输入层才能弹出键盘
+    // 在点按手势内同步展开并聚焦，iOS 才会弹出键盘；手机抽屉里走就地输入的平滑对齐
     flushSync(() => {
       setDraft('');
       setTyping(kind);
       if (kind === 'shop') setOpen(null);
     });
-    (kind === 'shop' ? shopInput : branchInput).current?.focus({preventScroll: true});
+    focusInPlace((kind === 'shop' ? shopInput : branchInput).current);
   };
   const editDraft = (v: string) => {
     setDraft(v);

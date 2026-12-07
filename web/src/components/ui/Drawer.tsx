@@ -6,7 +6,7 @@ import {flushSync} from 'react-dom';
 import type {DrawerSpec} from '../../state/AppContext';
 import {ChevLeftIco} from '../icons';
 import {commitsBack, installEdgeSwipe} from '../../core/edge-swipe';
-import {useFloatingFields} from './FocusInput/useFloatingFields';
+import {useInPlaceFields} from './KeyboardFocus/useInPlaceFields';
 import {MOBILE_QUERY} from '../../core/media';
 
 const SHEET_QUERY = MOBILE_QUERY;
@@ -31,8 +31,8 @@ export function Drawer({spec, closing, pages, pageKey = 0, direction = 'forward'
   onClosed: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
-  // 手机 sheet：抽屉里的文字输入一律转交键盘上方的聚焦输入层，原框不拿焦点，抽屉不为键盘做任何避让
-  const floating = useFloatingFields(panelRef, SHEET_QUERY);
+  // 手机 sheet：就地输入，键盘盖在抽屉上，正文补余量并把聚焦的框平滑滚到键盘上方（2026-12-07 用户定案）
+  useInPlaceFields(panelRef, SHEET_QUERY);
   const sheetRef = useRef<HTMLElement>(null);
   const exitedRef = useRef(false);
   const dragRef = useRef<{startY: number; dy: number; v: number; lastY: number; lastT: number} | null>(null);
@@ -99,7 +99,7 @@ export function Drawer({spec, closing, pages, pageKey = 0, direction = 'forward'
   // 手机 sheet 打开期间锁定文档滚动（横竖都钉）：sheet 盖不住系统级滚动指示器；浮层输入聚焦时
   // WebKit 也可能滚动文档，背景一动 Safari 底部地址栏就会重新展开盖住底部。
   // html overflow:hidden 挡不住 iOS 的这脚程序滚动，需把 scrollY 钉在开抽屉时的值。
-  // 键盘不再需要避让：抽屉里的输入框不弹键盘，打字在 useFloatingFields 的浮层里（2026-10-28 用户定案）。
+  // 键盘弹出时抽屉本身不平移、不缩：露出输入框由 useInPlaceFields 在正文里滚动完成。
   useEffect(() => {
     if (!panelRef.current || !window.matchMedia(SHEET_QUERY).matches) return;
     const html = document.documentElement;
@@ -446,7 +446,6 @@ export function Drawer({spec, closing, pages, pageKey = 0, direction = 'forward'
           })}
         </div>
       </section>
-      {floating}
     </div>
   );
 }

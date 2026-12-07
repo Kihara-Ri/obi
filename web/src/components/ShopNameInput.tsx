@@ -1,6 +1,5 @@
-// 购买渠道的店名输入框（新店铺 / 新分店共用）。手机上抽屉里的输入框由聚焦输入层接管（useFloatingFields），
-// 所以不靠失焦收尾：回车（输入层会转发）或原生 change（桌面失焦、输入层点「完成」时补发）才算提交。
-// 聚焦由调用方在点按手势里 flushSync 打开后直接调 ref.focus()，iOS 才会弹出键盘。
+// 购买渠道的店名输入框（新店铺 / 新分店共用）。不靠失焦收尾：回车或原生 change（失焦时）才算提交。
+// 聚焦由调用方在点按手势里 flushSync 打开后用 focusInPlace 聚焦（手机抽屉里走就地输入的平滑对齐），iOS 才会弹出键盘。
 import {useEffect, useRef} from 'react';
 import type {Ref} from 'react';
 import {isPlainEnter} from '../core/ime';
