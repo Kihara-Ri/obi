@@ -2,7 +2,7 @@
 
 - **作者**：Claude
 - **范围**：
-  - 服务端：新增 `server/lookup_cache.py`；改 `server/routes.py`（`api_album_search`、`api_catalog_artists`、`api_album_versions`、`api_release`）、`server/release_catalog.py`（`release_details` 可传 `fetch`）、`server/context.py`（`Services.lookup_cache`）；新增 `tests/test_lookup_cache.py`。
+  - 服务端：新增 `server/lookup_cache.py`；改 `server/routes.py`（`api_album_search`、`api_catalog_artists`、`api_album_versions`、`api_release`）、`server/context.py`（`Services.lookup_cache`）；新增 `tests/test_lookup_cache.py`。
   - 文档：`CHANGELOG.md`、`docs/界面与功能定案.md`。
 
 ## 为什么改
@@ -19,7 +19,7 @@
   - 专辑文字搜索：键是搜索词（NFKC、casefold、合并空格），14 天；有来源失败（`sources` 里不是 found / none）的结果不存。封面照常在取出后再挂。
   - 艺人搜索：30 天（空词照旧直接报错）。
   - 专辑版本：键是 专辑编号 | 专辑名 | 艺人 | 介质，14 天；空列表不存。
-  - 发行版详情（曲目）：90 天；介质核对每次照做，只缓存取资料那一步。
+  - 发行版详情（曲目）：键是 发行版编号 | 介质，90 天；介质不符照常报错、不会存下。在接口外层整体缓存，不依赖资料源内部方法（验收用的假资料源也能走）。
 - 不进备份，可随时删除重建。前端不用改。
 
 ## 过渡检查

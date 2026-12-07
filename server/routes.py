@@ -394,11 +394,11 @@ def api_reservations(h, svc, body): h.send(svc.store.change_reservations(body))
 def api_release(h, svc):
     from server.lookup_cache import lookup_cache, DAY
     q = query(h)
-    cat = releases(svc)
-    # 发行版资料几乎不变：存盘 90 天，来源失败时用存下的（介质核对每次照做）
-    fetch = lambda ident: lookup_cache(svc).get('release', str(ident), lambda: cat._details(ident), 90 * DAY,
-                                               keep=lambda info: isinstance(ident, str))
-    h.send({'releaseInfo': cat.release_details(q.get('id'), clean_medium(q.get('medium'), None), fetch=fetch)})
+    ident, medium = q.get('id'), clean_medium(q.get('medium'), None)
+    fetch = lambda: releases(svc).release_details(ident, medium)
+    # 发行版资料几乎不变：按 编号|介质 存盘 90 天，来源失败时用存下的（介质不符照常报错，不会被存下）
+    h.send({'releaseInfo': lookup_cache(svc).get('release', f'{ident}|{medium}', fetch, 90 * DAY)
+            if isinstance(ident, str) and ident else fetch()})
 LOOKUP_DEADLINE = 20.0   # 秒：并发检索的总时限，到点没答复的来源不再等
 
 
