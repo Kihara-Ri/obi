@@ -23,16 +23,29 @@ interface Result {text: string; hits: Hit[]; note: string; artists: FoundArtist[
 
 export const pickKey = (a: Pick<PickedAlbum, 'source' | 'albumId'>) => `${a.source}:${a.albumId}`;
 
+/** 已读到的封面：留住一个 Image 引用，浏览器内存缓存就保留着解码好的图；同一地址再出现时（卡片 → 条目表单、
+ *  搜索结果 → 已选）不走懒加载、不再等 CAA 的跳转，直接显示。失败过的地址记下来，下次直接从下一个候选开始。 */
+const loaded = new Map<string, HTMLImageElement>();
+const failed = new Set<string>();
+const LOADED_MAX = 400;
+function remember(src: string) {
+  if (loaded.has(src)) return;
+  const img = new Image(); img.src = src;
+  loaded.set(src, img);
+  if (loaded.size > LOADED_MAX) loaded.delete(loaded.keys().next().value!);
+}
+
 /** 条目封面：存下的地址失败时，MusicBrainz 的退回 CAA 专辑封面，再不行显示占位。
  *  给了 full（含空串）就可点开灯箱（.cover-zoom）：大图用 full，退回 CAA 时用 CAA 的 500 图 */
 export function ReserveCover({item, className = 'reserve-cover', full}: {item: Pick<ReserveItem, 'cover' | 'albumId' | 'source' | 'title'>; className?: string; full?: string}) {
   const caa = item.source === 'musicbrainz' && item.albumId ? `https://coverartarchive.org/release-group/${item.albumId}/front-250` : '';
-  const [src, setSrc] = useState(item.cover || caa);
+  const [src, setSrc] = useState(() => [item.cover, caa].find(u => u && !failed.has(u)) ?? '');
   const zoom = full !== undefined && !!src;
   return <span className={`${className}${zoom ? ' cover-zoom' : ''}`} aria-hidden={zoom ? undefined : true}>
-    {src ? <img src={src} alt={zoom ? `《${item.title}》封面，点开放大` : ''} loading="lazy"
+    {src ? <img src={src} alt={zoom ? `《${item.title}》封面，点开放大` : ''} loading={loaded.has(src) ? 'eager' : 'lazy'}
                 data-full={zoom ? (src === caa ? caa.replace('front-250', 'front-500') : full || src) : undefined}
-                onError={() => setSrc(s => s !== caa && caa ? caa : '')}/>
+                onLoad={() => remember(src)}
+                onError={() => { failed.add(src); setSrc(s => s !== caa && caa && !failed.has(caa) ? caa : ''); }}/>
       : <i>{(item.title || '♪').slice(0, 1)}</i>}
   </span>;
 }

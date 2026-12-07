@@ -22,9 +22,9 @@
 
 /* 灯箱：背景点按关闭；照片排在滑动轨道上（邻张预挂载），跟手拖动、惯性落位；
    开合从被点缩略图的位置与尺寸缩放过渡，背景与操作键随之淡入淡出（.lb-intro/.lb-closing）。
-   背景独立成 ::before 层：收起时背景先隐、照片不透明地缩回缩略图。 */
+   背景独立成 ::before 层：收起时背景先隐、照片不透明地缩回缩略图。背景半透明、轻模糊，后面的页面仍看得见。 */
 #lightbox{position:fixed;inset:0;z-index:80;overflow:hidden;cursor:zoom-out;touch-action:none}
-#lightbox::before{content:'';position:absolute;inset:0;background:rgba(4,6,10,.88);backdrop-filter:blur(24px) saturate(.8);-webkit-backdrop-filter:blur(24px) saturate(.8);animation:lb-in var(--dur) var(--ease-soft)}
+#lightbox::before{content:'';position:absolute;inset:0;background:var(--lb-backdrop);backdrop-filter:blur(6px) saturate(.85);-webkit-backdrop-filter:blur(6px) saturate(.85);animation:lb-in var(--dur) var(--ease-soft)}
 #lightbox.lb-closing::before{animation:lb-out .26s ease forwards}
 #lightbox[hidden]{display:none}
 .lb-track{position:absolute;inset:0}
