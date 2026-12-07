@@ -26,3 +26,4 @@ class Services:
     agent_clients: Optional[Any] = None  # agent_clients.ClientRegistry —— 按调用方与权限授权，热加载（D-050）
     auth_setup: Optional[Any] = None  # auth_setup.AuthSetup —— 新公网实例首次绑定
     oauth: Optional[Any] = None      # Owns MCP client registrations and authorization grants.
+    lookup_cache: Optional[Any] = None  # lookup_cache.LookupCache —— 搜索过的资料存盘（首次用时建）

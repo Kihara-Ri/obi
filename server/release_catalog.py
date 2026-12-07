@@ -154,9 +154,10 @@ class ReleaseCatalog:
             return jobs
         return []
 
-    def release_details(self, ident, medium=None):
-        """发行版详情；带 medium 时核对这一版有没有所选介质（选用候选时），不带则只取资料（保存核对条码等）。"""
-        info = self._details(ident)
+    def release_details(self, ident, medium=None, fetch=None):
+        """发行版详情；带 medium 时核对这一版有没有所选介质（选用候选时），不带则只取资料（保存核对条码等）。
+        fetch 可换成带存盘缓存的取法（/api/release-details 用 lookup_cache），默认直接取。"""
+        info = (fetch or self._details)(ident)
         # Deezer / iTunes 不给介质，界面会提示确认实物介质。
         formats = [f for f in [str(m.get('format') or '') for m in info.get('media') or []] + [info.get('format') or ''] if f]
         if medium and formats and not medium_accepts(medium, formats):

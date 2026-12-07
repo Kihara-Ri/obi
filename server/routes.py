@@ -392,8 +392,13 @@ def api_reservations(h, svc, body): h.send(svc.store.change_reservations(body))
 
 
 def api_release(h, svc):
+    from server.lookup_cache import lookup_cache, DAY
     q = query(h)
-    h.send({'releaseInfo': releases(svc).release_details(q.get('id'), clean_medium(q.get('medium'), None))})
+    cat = releases(svc)
+    # 发行版资料几乎不变：存盘 90 天，来源失败时用存下的（介质核对每次照做）
+    fetch = lambda ident: lookup_cache(svc).get('release', str(ident), lambda: cat._details(ident), 90 * DAY,
+                                               keep=lambda info: isinstance(ident, str))
+    h.send({'releaseInfo': cat.release_details(q.get('id'), clean_medium(q.get('medium'), None), fetch=fetch)})
 LOOKUP_DEADLINE = 20.0   # 秒：并发检索的总时限，到点没答复的来源不再等
 
 
@@ -478,9 +483,14 @@ def api_catalog_number_lookup(h, svc, body):
 def api_album_search(h, svc, body):
     """查询页文字搜索：返回按专辑去重的结果（MusicBrainz release group，Discogs master 兜底）。"""
     from server.text_search import search_albums
+    from server.lookup_cache import lookup_cache, text_key, DAY
     text = body.get('text', '')
     if not isinstance(text, str) or len(text) > 120: raise ValidationError('搜索内容不正确')
-    groups, sources = search_albums(releases(svc), text)
+    # 搜过的词存盘 14 天；有来源失败的半截结果不存；来源不可用时退回上次结果
+    found = lookup_cache(svc).get('album-search', text_key(text),
+        lambda: dict(zip(('albums', 'sources'), search_albums(releases(svc), text))), 14 * DAY,
+        keep=lambda r: all(v in ('found', 'none') for v in r['sources'].values()))
+    groups, sources = found['albums'], found['sources']
     from server.group_covers import attach_covers
     attach_covers(svc.covers, groups)
     h.send({'text': text.strip(), 'albums': groups, 'sources': sources})
@@ -489,8 +499,11 @@ def api_album_search(h, svc, body):
 def api_catalog_artists(h, svc, body):
     """找专辑按艺人找：艺人候选 + 名字完全一致的那位（不要求在库里）。"""
     from server.artist_browse import search_artists
-    try:
-        h.send(search_artists(artists(svc), body.get('text', '')))
+    from server.lookup_cache import lookup_cache, text_key, DAY
+    text = body.get('text', '')
+    try:   # 艺人候选存盘 30 天，来源不可用时退回上次结果
+        h.send(lookup_cache(svc).get('artist-search', text_key(text), lambda: search_artists(artists(svc), text), 30 * DAY)
+               if isinstance(text, str) and text.strip() else search_artists(artists(svc), text))
     except SourceUnavailableError as exc:
         _unavailable(h, exc)
 
@@ -509,8 +522,12 @@ def api_album_versions(h, svc, body):
     from server.text_search import group_versions
     title, artist = body.get('title', ''), body.get('artist', '')
     if not isinstance(title, str) or not isinstance(artist, str) or len(title) > 200 or len(artist) > 200: title = artist = ''
-    h.send({'candidates': group_versions(releases(svc), body.get('id', ''), title.strip(), artist.strip(),
-                                         clean_medium(body.get('medium')))})
+    from server.lookup_cache import lookup_cache, DAY
+    ident, medium = body.get('id', ''), clean_medium(body.get('medium'))
+    fetch = lambda: group_versions(releases(svc), ident, title.strip(), artist.strip(), medium)
+    # 一张专辑的版本列表存盘 14 天；空列表多半是一时异常，不存
+    h.send({'candidates': lookup_cache(svc).get('versions', '|'.join([str(ident), title.strip(), artist.strip(), str(medium)]),
+                                                fetch, 14 * DAY, keep=bool) if isinstance(ident, str) and ident else fetch()})
 
 
 def catalog_art(svc):

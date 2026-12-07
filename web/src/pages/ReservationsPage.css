@@ -2,6 +2,7 @@
 .reserve-page{max-width:720px}
 .reserve-list{display:flex;flex-direction:column;gap:14px}
 .reserve-tabs{margin:0 0 14px}
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){.reserve-tabs{display:none}}
 .reserve-mine .reserve-items{margin-top:0}
 .reserve-mine .reserve-items>.reserve-group-head:first-child+.reserve-item{border-top:0}
 .reserve-mine .reserve-hint{margin-top:0}
