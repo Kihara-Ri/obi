@@ -63,6 +63,7 @@
 | `ReserveTag` | 库存里委托专辑的标签：「已预定 · 客户」＋「定金已结 / 未结」（`reservedBy` 的 `Hold`），`kind` 为 badge（卡片、列表行）或 pill（专辑详情） | `Cards`（`AlbumCard`）、`DetailDrawer` |
 | `ReserveGroups` | `ArtistGroups`：按艺人自动整理（`core/reservations` 的 `byArtist`），列表不止一张时每位艺人组前标头、没写艺人的归「未写艺人」（`Collapse` 展开 / 收起），`row(item, grouped)` 渲染各行 | `ReservationCard`、`WantedList`、`ReserveAlbums`、`ReserveDeposit` |
 | `ReserveDeposit` | 逐张定金：行内 `DepositInput`（`AmountInput`，留空＝未定）、`DepositBadges`（张数 / ¥合计 / N 未定徽标）、编辑委托的 `OrderDeposits`（交付过且没有逐张定金的不给框、不算未定） | `ReserveAlbums`、`ReservationOrderForm` |
+| `ReserveItemHead` | 预定条目表单头部：一张专辑只出现一次；待找时显示要找的专辑（`ReserveCover`），已找到 / 已交付时换成关联的库存副本（`Cover`、版本标签、成本），状态 / 到手扫码用 `reserve-badge` 小标签 | `ReservationForms`（`ItemForm`） |
 | `ReserveAlbums` | `AlbumsField`：已选专辑列表（`withDeposit` 时每张带定金框）+ 专辑搜索 + 虚线「手动填写」钮（笔图标），移除用 × 圆钮，标题旁 `DepositBadges` 徽标，增删走 `Collapse`（挂载下一帧展开、移除先收起再卸载） | `ReservationOrderForm` 两个表单 |
 | `ReserveArtistWorks` | 找专辑按艺人挑：艺人头、分类胶囊（默认专辑）、作品列表（`ReserveHit`），逐页读 `/api/catalog/artist-works`，限流自动重试 | `ReserveAlbumSearch` |
 | `ReserveAlbumSearch` | 预定的专辑搜索（`/api/catalog/search` + `/api/catalog/artists`，艺人名完全一致直接进 `ReserveArtistWorks`，只到专辑不选版本；还没搜时是「艺人 › 专辑 › 到手扫码」图标引导，有结果后 `Collapse` 收起）与 `ReserveCover`（封面，失败退回 CAA 专辑封面，再退回首字占位；给 `full` 时可点开灯箱） | `ReserveAlbums`；`ReserveCover` 也给预定卡片、条目表单用 |

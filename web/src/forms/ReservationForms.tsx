@@ -1,17 +1,16 @@
 // 预定的客户表单（称呼、备注）与已有专辑条目的表单（专辑名、艺人、版本要求、定金、备注），以及交付表单里的定金说明。
 // 委托（约定日期、定金）与选要找的专辑（专辑搜索 / 手动）在 ReservationOrderForm.tsx。
-// 条目没有价格；已找到的条目在这里可以取消关联（回到待找），已交付的只能看。
+// 条目表单：头部一张专辑只出现一次（ReserveItemHead），下面是行式分组（label 左、值右）；条目没有价格；已找到的条目在这里可以取消关联（回到待找），已交付的只能看。
 // 保存走 /api/reservations，带当前版本号，两台设备同时改时提示刷新（同展示组）。
 import {useState} from 'react';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import {ME, itemsOf, reservationsOf, reserveAct, type Delivery, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
 import {yuan} from '../core/format';
-import {AlbumLine} from '../components/AlbumLine';
-import {Field, TextareaField} from './fields';
+import {AmountInput, Field, TextareaField} from './fields';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit} from './shared';
-import {ReserveCover} from './ReserveAlbumSearch';
+import {ReserveItemHead} from './ReserveItemHead';
 import '../pages/ReservationsPage.css';
 
 export function openPersonForm(app: AppCtx, person: ReservePerson) {
@@ -78,27 +77,38 @@ function ItemForm({person, order, item}: {person: ReservePerson; order: ReserveO
     const {deposit, ...rest} = v;
     void act('save_item', {personId: person.id, orderId: order.id, item: {id: item.id, ...rest, ...(mine ? {} : {deposit})}}, '已保存');
   };
+  const textRow = (key: 'title' | 'artist' | 'requirement', label: string, placeholder: string) => <div className="row">
+    <label htmlFor={`ri-${key}`}>{label}</label>
+    <div className="row-value"><input id={`ri-${key}`} name={`reserve-${key}`} maxLength={200} placeholder={placeholder}
+                                      value={v[key]} onChange={e => set({[key]: e.target.value})}/></div>
+  </div>;
   const only = (action: string, msg: string) => void act(action, {personId: person.id, itemId: item.id}, msg);
   return <form id="reserve-item-form" onSubmit={submit} noValidate onSubmitCapture={feedback.onSubmitCapture}>
     <div className="drawer-body" inert={locked}>
       {feedback.feedback}
-      <div className="reserve-picked-row reserve-item-cover">
-        <ReserveCover item={item}/>
-        <span className="reserve-item-text"><strong>{item.title || item.artist}</strong>
-          <small>{[item.title ? item.artist : '', item.year, item.albumId ? '版本等买到后扫条码确定' : '手动填写'].filter(Boolean).join(' · ')}</small></span>
-      </div>
-      {item.status !== 'wanted' ? <>
-        <h3 className="section-title form-group-title">{locked ? '已交付' : person.id === ME ? '已入手' : '已找到'}</h3>
-        {rec ? <AlbumLine r={rec} showCost={app.modules.acquisition}/> : <p className="reserve-hint">关联的专辑已不在库里</p>}
-      </> : null}
-      <div className="form-grid">
-        <Field label="专辑名" name="reserve-title" maxLength={200} value={v.title} onChange={e => set({title: e.target.value})}/>
-        <Field label="艺人" name="reserve-artist" maxLength={200} value={v.artist} onChange={e => set({artist: e.target.value})}/>
-        <Field label="版本要求（选填）" name="reserve-req" maxLength={200} placeholder="例如：初回限定、带侧标"
-               value={v.requirement} onChange={e => set({requirement: e.target.value})}/>
-        {!mine ? <Field label={locked ? '定金（已抵扣）' : '定金（选填，元）'} name="reserve-item-deposit" inputMode="decimal"
-               placeholder="价格没定可先空着" value={v.deposit} onChange={e => set({deposit: e.target.value})}/> : null}
-        <TextareaField label="备注" name="reserve-item-note" value={v.note} onChange={note => set({note})}/>
+      <ReserveItemHead item={item} rec={rec} mine={mine} showCost={app.modules.acquisition}/>
+      {item.status !== 'wanted' && !rec ? <p className="reserve-hint">关联的专辑已不在库里</p> : null}
+      <div className="row-group reserve-item-rows">
+        {item.status === 'wanted' ? <>
+          {textRow('title', '专辑名', '')}
+          {textRow('artist', '艺人', '')}
+        </> : null}
+        {textRow('requirement', '版本要求', '选填，如初回限定')}
+        {!mine ? <div className="row">
+          <label htmlFor="ri-deposit">{locked ? '定金 · 已抵扣' : '定金'}</label>
+          <div className="row-value">
+            <AmountInput id="ri-deposit" name="reserve-item-deposit" min="0" step="0.01" inputMode="decimal" placeholder="未定"
+                         zeroOnEmpty={false} value={v.deposit} onValue={deposit => set({deposit})}/>
+            <span className="unit">元</span>
+          </div>
+        </div> : null}
+        <div className="row reserve-note-row">
+          <label htmlFor="ri-note">备注</label>
+          <div className="row-value">
+            <textarea id="ri-note" name="reserve-item-note" rows={1} placeholder="选填" maxLength={2000}
+                      value={v.note} onChange={e => set({note: e.target.value})}/>
+          </div>
+        </div>
       </div>
     </div>
     <div className="drawer-footer">
