@@ -41,10 +41,12 @@ export const mineOwner = (doc: Reservations): {person: ReservePerson; order: Res
 /** 委托还没交付完（或还没有专辑）：显示在客户卡片上；交付完的折叠进历史 */
 export const orderOpen = (o: ReserveOrder) => !o.items.length || o.items.some(i => i.status !== 'delivered');
 
-/** 已找到、尚未交付的副本 → 客户称呼：带「已预定」标签，不能上架 */
-export function reservedBy(doc: Reservations): Map<string, string> {
-  return new Map(doc.people.flatMap(p => itemsOf(p).filter(i => i.status === 'found' && i.recordId)
-    .map(i => [i.recordId!, p.name] as const)));
+export interface Hold {name: string; paid: boolean}
+/** 已找到、尚未交付的副本 → 客户称呼与定金是否已结：带「已预定」标签，不能上架。
+ *  定金已结 = 这张记了定金（大于 0），或所在委托还有没抵扣的旧版整次定金；记下定金即视为已收（2026-12-07 用户定案）。 */
+export function reservedBy(doc: Reservations): Map<string, Hold> {
+  return new Map(doc.people.flatMap(p => p.orders.flatMap(o => o.items.filter(i => i.status === 'found' && i.recordId)
+    .map(i => [i.recordId!, {name: p.name, paid: Number(i.deposit || 0) > 0 || (!o.depositSaleId && Number(o.deposit || 0) > 0)}] as const))));
 }
 
 const norm = (s: string) => s.normalize('NFKC').toLocaleLowerCase().replace(/[\s'’"“”·・.,，。!！?？:：\-–—_()（）[\]【】]/g, '');

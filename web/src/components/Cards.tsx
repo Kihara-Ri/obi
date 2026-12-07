@@ -14,6 +14,7 @@ import {CamIco} from './icons';
 import {Cover, PriceCell} from './Cover';
 import {useApp} from '../state/AppContext';
 import {reservationsOf, reservedBy} from '../core/reservations';
+import {ReserveTag} from './ReserveTag';
 import {SwipeRow} from './ui/SwipeRow';
 import type {SwipeAction} from './ui/SwipeRow';
 import './Cards.css';
@@ -38,7 +39,7 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
   const tags = labelTags(r);   // 与手机列表同一套：地区写成「X版」，包装用中文名
   const badges = <>
     {listed ? <span className="badge listed">已上架</span> : null}
-    {holder ? <span className="badge reserved">已预定 · {holder}</span> : null}
+    {holder ? <ReserveTag hold={holder}/> : null}
     {!modules.circulation && r.status === 'transit' ? <span className="badge transit">历史在途</span> : null}
     {r.cover ? null : <span className="badge nocover">待抓取</span>}
   </>;

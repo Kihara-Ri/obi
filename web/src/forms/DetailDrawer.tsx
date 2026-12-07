@@ -36,6 +36,7 @@ import {UnverifiedTag} from '../components/UnverifiedTag/UnverifiedTag';
 import {ShipmentEntry} from '../pages/ShipmentDrawer';
 import {paidOf} from '../core/purchase';
 import {reservationsOf, reservedBy} from '../core/reservations';
+import {ReserveTag} from '../components/ReserveTag';
 
 export interface DetailBack {
   label?: string;
@@ -112,7 +113,7 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
       {showStatus ? <div className="detail-status">
         {special ? <span className={`pill ${r.status}`}>{statusName(r.status, modules)}</span> : null}
         {modules.trading && r.listed ? <span className="pill listed">已上架</span> : null}
-        {holder ? <span className="pill reserved">已预定 · {holder}</span> : null}
+        {holder ? <ReserveTag hold={holder} kind="pill"/> : null}
       </div> : null}
       <Rows rows={[
         !!pkg && {label: '包装', value: pkg === '待核对' ? '包装待核对' : <PackagingLabel text={pkg}/>},

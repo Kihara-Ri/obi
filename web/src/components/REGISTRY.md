@@ -60,7 +60,8 @@
 | `ReservationForms` | 客户表单、已有条目的编辑表单（封面 + 专辑名、艺人、版本要求、定金、备注）、交付时的定金说明 `DeliveryNote`，以及共用的提交钩子 `useReserveSubmit`（数据与匹配在 `core/reservations`） | 找专辑页 `ReservationsPage`（`WantedList` / `ReservationCard`）用；委托表单在 `ReservationOrderForm`；添加专辑的「为 X 找」与匹配提示在 `forms/record/ReserveLink` |
 | `ReservationOrderForm` | 委托表单：新委托（客户称呼 + 约定日期、备注 + `AlbumsField` 选专辑并逐张填定金）、编辑委托（逐张定金 `OrderDeposits`，旧版整次定金有金额时才显示），以及给已有委托添加专辑 `openAddAlbumsForm` | 预定页页头「新委托」、客户卡片「＋ 新委托」、委托标题行、「＋ 添加专辑」 |
 | `WantedList` | 找专辑页「想要」一侧：自己想找的专辑逐条（封面、「找到了」），已入手的收进「已入手 N 张」（`Collapse`）；添加、编辑复用 `openAddAlbumsForm` / `openItemForm`（`mineOwner` 包成一位客户一次委托） | `ReservationsPage` 的「想要」 |
-| `ReserveGroups` | `ArtistGroups`：按艺人自动整理（`core/reservations` 的 `byArtist`），同艺人 ≥2 张时组前标头（`Collapse` 展开 / 收起），`row(item, grouped)` 渲染各行 | `ReservationCard`、`WantedList`、`ReserveAlbums`、`ReserveDeposit` |
+| `ReserveTag` | 库存里委托专辑的标签：「已预定 · 客户」＋「定金已结 / 未结」（`reservedBy` 的 `Hold`），`kind` 为 badge（卡片、列表行）或 pill（专辑详情） | `Cards`（`AlbumCard`）、`DetailDrawer` |
+| `ReserveGroups` | `ArtistGroups`：按艺人自动整理（`core/reservations` 的 `byArtist`），列表不止一张时每位艺人组前标头、没写艺人的归「未写艺人」（`Collapse` 展开 / 收起），`row(item, grouped)` 渲染各行 | `ReservationCard`、`WantedList`、`ReserveAlbums`、`ReserveDeposit` |
 | `ReserveDeposit` | 逐张定金：行内 `DepositInput`（`AmountInput`，留空＝未定）、`DepositBadges`（张数 / ¥合计 / N 未定徽标）、编辑委托的 `OrderDeposits`（交付过且没有逐张定金的不给框、不算未定） | `ReserveAlbums`、`ReservationOrderForm` |
 | `ReserveAlbums` | `AlbumsField`：已选专辑列表（`withDeposit` 时每张带定金框）+ 专辑搜索 + 虚线「手动填写」钮（笔图标），移除用 × 圆钮，标题旁 `DepositBadges` 徽标，增删走 `Collapse`（挂载下一帧展开、移除先收起再卸载） | `ReservationOrderForm` 两个表单 |
 | `ReserveArtistWorks` | 找专辑按艺人挑：艺人头、分类胶囊（默认专辑）、作品列表（`ReserveHit`），逐页读 `/api/catalog/artist-works`，限流自动重试 | `ReserveAlbumSearch` |
