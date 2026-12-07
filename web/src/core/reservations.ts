@@ -1,5 +1,6 @@
 // 预定（服务端 domain_reservations.py）：自己想要的专辑（mine）+ 客户 › 委托 › 专辑。随 state.settings['reservations-v1'] 下发，
-// 写入走 /api/reservations。客户长期保留；每次委托有自己的约定日期和定金，第一次交付时抵扣。
+// 写入走 /api/reservations。客户长期保留；每次委托有自己的约定日期，定金按张记（价格没定的先空着），
+// 这张交付时抵扣；委托上的 deposit 是旧版整次定金，仍计入合计，第一次交付时抵扣。
 // 条目没有价格：待找 wanted → 已找到 found（关联库存副本）→ 已交付 delivered（记在销售单上）。
 // 自己想要的只有 wanted → found（已入手）；条目操作用 personId / orderId = ME，不挡上架、不交付。
 import {api} from './api';
@@ -8,11 +9,13 @@ export type ReserveStatus = 'wanted' | 'found' | 'delivered';
 export interface ReserveItem {
   id: string; artist: string; title: string; requirement: string; note: string;
   status: ReserveStatus; recordId?: string; saleId?: string;
+  /** 这张收的定金；没有 = 还没定 */
+  deposit?: string;
   /** 从专辑搜索里选的：MusicBrainz release group / Discogs master；手动填写的没有 */
   albumId?: string; source?: 'musicbrainz' | 'discogs'; year?: string; cover?: string;
 }
 /** 专辑搜索里选中的一张（只确认专辑，不确认版本；版本等买到后扫条码定） */
-export type PickedAlbum = Required<Pick<ReserveItem, 'title' | 'artist' | 'albumId' | 'source'>> & Pick<ReserveItem, 'year' | 'cover'>;
+export type PickedAlbum = Required<Pick<ReserveItem, 'title' | 'artist' | 'albumId' | 'source'>> & Pick<ReserveItem, 'year' | 'cover' | 'deposit'>;
 export interface ReserveOrder {
   id: string; createdAt: string; due: string; deposit: string; note: string;
   depositSaleId?: string; items: ReserveItem[];
@@ -20,7 +23,7 @@ export interface ReserveOrder {
 export interface ReservePerson {id: string; name: string; note: string; createdAt: string; orders: ReserveOrder[]}
 export interface Reservations {revision: number; mine: ReserveItem[]; people: ReservePerson[]}
 export const ME = 'me';
-/** 交付（记录售出）时带进售出表单的客户；deposit = 本次涉及、还没抵扣过的委托定金合计 */
+/** 交付（记录售出）时带进售出表单的客户；deposit = 本次交付这几张的定金，加涉及委托还没抵扣的旧版整次定金 */
 export interface Delivery {personId: string; name: string; deposit: string}
 
 export function reservationsOf(settings: Record<string, unknown>): Reservations {
@@ -56,17 +59,50 @@ export function matchWanted(doc: Reservations, title: string, artist: string): {
   return mine ? {personId: ME, name: '我', item: mine} : null;
 }
 
-/** 交付这些副本时抵扣的定金：涉及的委托里还没抵扣过的定金合计（服务端 deliver 同口径） */
+/** 交付这些副本时抵扣的定金（服务端 deliver 同口径） */
 export function deliveryOf(person: ReservePerson, recordIds: string[]): Delivery {
   const ids = new Set(recordIds);
-  const deposit = person.orders.filter(o => !o.depositSaleId && o.items.some(i => i.status === 'found' && ids.has(i.recordId!)))
-    .reduce((sum, o) => sum + Number(o.deposit), 0);
+  let deposit = 0;
+  for (const o of person.orders) {
+    const hits = o.items.filter(i => i.status === 'found' && ids.has(i.recordId!));
+    if (!hits.length) continue;
+    deposit += hits.reduce((sum, i) => sum + Number(i.deposit ?? 0), 0);
+    if (!o.depositSaleId) deposit += Number(o.deposit);
+  }
   return {personId: person.id, name: person.name, deposit: deposit.toFixed(2)};
 }
+
+/** 一次委托的定金：合计（逐张 + 旧版整次）、其中已抵扣的、还没定定金的张数（没交付的） */
+export function orderDeposit(o: ReserveOrder) {
+  const legacy = Number(o.deposit) || 0;
+  let total = legacy, used = o.depositSaleId ? legacy : 0, unset = 0;
+  for (const i of o.items) {
+    if (i.deposit === undefined) { if (i.status !== 'delivered') unset++; continue; }
+    total += Number(i.deposit);
+    if (i.status === 'delivered') used += Number(i.deposit);
+  }
+  return {total, used, unset};
+}
+
 
 export const itemLabel = (i: Pick<ReserveItem, 'title' | 'artist'>) => [i.title, i.artist].filter(Boolean).join(' — ');
 export const shortDate = (d: string) => d ? d.slice(5, 10).replace('-', '/') : '';
 
 export function reserveAct(revision: number, action: string, payload: Record<string, unknown>) {
   return api<Reservations>('reservations', {action, expectedRevision: revision, ...payload});
+}
+
+/** 比较艺人名：忽略大小写、多余空格和开头的 The（服务端 artist_browse._bare 同口径） */
+export const bareName = (s: string) => s.toLocaleLowerCase().replace(/\s+/g, ' ').trim().replace(/^the /, '');
+
+/** 自动整理：同一位艺人的专辑排在一起。组按艺人第一次出现的先后，组内保持原顺序；只调显示顺序，不改存的顺序。
+ *  没写艺人的（手动只填了名字）各自成组。 */
+export function byArtist<T extends {artist: string}>(items: T[]): {artist: string; items: T[]}[] {
+  const groups = new Map<string, {artist: string; items: T[]}>();
+  items.forEach((item, i) => {
+    const key = bareName(item.artist) || `\0${i}`;
+    const g = groups.get(key);
+    if (g) g.items.push(item); else groups.set(key, {artist: item.artist.trim(), items: [item]});
+  });
+  return [...groups.values()];
 }

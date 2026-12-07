@@ -1,14 +1,15 @@
-// 预定页的一位客户：称呼、备注，进行中的委托逐个列出（日期、约定、定金、进度、逐条专辑），
-// 交付完的委托折叠在「已完成 N 次委托」里。待找的条目点「找到了」打开添加专辑表单，保存后自动关联；
-// 已找到且在库的专辑不分委托汇总成「交付 N 张」（记录售出，渠道固定「私人」，抵扣涉及委托的定金）。
+// 预定页的一位客户：称呼、备注，进行中的委托逐个列出（日期、约定、定金合计与未定张数、进度、逐条专辑及各自定金），
+// 委托里的专辑按艺人自动整理（ArtistGroups）。交付完的委托折叠在「已完成 N 次委托」里。待找的条目点「找到了」打开添加专辑表单，保存后自动关联；
+// 已找到且在库的专辑不分委托汇总成「交付 N 张」（记录售出，渠道固定「私人」，抵扣这几张的定金）。
 import {useState} from 'react';
 import {useApp} from '../state/AppContext';
-import {deliveryOf, itemLabel, itemsOf, orderOpen, shortDate, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
+import {deliveryOf, itemLabel, itemsOf, orderDeposit, orderOpen, shortDate, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
 import {yuan} from '../core/format';
 import {Collapse} from '../components/ui/Collapse/Collapse';
 import {openItemForm, openPersonForm} from '../forms/ReservationForms';
 import {openAddAlbumsForm, openOrderForm} from '../forms/ReservationOrderForm';
 import {ReserveCover} from '../forms/ReserveAlbumSearch';
+import {ArtistGroups} from '../forms/ReserveGroups';
 import {openRecordForm} from '../forms/RecordForm';
 import {openSaleForm} from '../forms/SaleForm';
 
@@ -51,10 +52,12 @@ function OrderBlock({person, order}: {person: ReservePerson; order: ReserveOrder
   const total = order.items.length;
   const delivered = order.items.filter(i => i.status === 'delivered').length;
   const found = order.items.filter(i => i.status === 'found').length;
-  const deposit = Number(order.deposit);
+  const dep = orderDeposit(order);
   const pct = (n: number) => total ? `${(n / total) * 100}%` : '0%';
-  const meta = [order.due ? `约定 ${shortDate(order.due)}` : '',
-    deposit ? `定金 ${yuan(deposit)}${order.depositSaleId ? '（已抵扣）' : ''}` : '', order.note].filter(Boolean).join(' · ');
+  // 一张都没填定金时不提「未定」；填了一些才提示还有几张没定
+  const money = dep.total ? [`定金 ${yuan(Number(dep.total.toFixed(2)))}`,
+    dep.used ? `已抵扣 ${yuan(Number(dep.used.toFixed(2)))}` : '', dep.unset ? `${dep.unset} 张未定` : ''].filter(Boolean).join('，') : '';
+  const meta = [order.due ? `约定 ${shortDate(order.due)}` : '', money, order.note].filter(Boolean).join(' · ');
   return <section className="reserve-order" data-id={order.id}>
     <button type="button" className="reserve-order-head" onClick={() => openOrderForm(app, person, order)} aria-label="编辑这次委托">
       <span className="reserve-order-title"><strong>委托 {shortDate(order.createdAt)}</strong>{meta ? <span>{meta}</span> : null}</span>
@@ -64,14 +67,14 @@ function OrderBlock({person, order}: {person: ReservePerson; order: ReserveOrder
       <i className="done" style={{width: pct(delivered)}}/><i className="found" style={{width: pct(found)}}/>
     </div>
     <ul className="reserve-items">
-      {order.items.map(item => <ItemRow key={item.id} person={person} order={order} item={item}/>)}
+      <ArtistGroups items={order.items} row={(item, grouped) => <ItemRow key={item.id} person={person} order={order} item={item} grouped={grouped}/>}/>
     </ul>
     {orderOpen(order) ? <button type="button" className="link-button reserve-add-item"
       onClick={() => openAddAlbumsForm(app, person, order)}>＋ 添加专辑</button> : null}
   </section>;
 }
 
-function ItemRow({person, order, item}: {person: ReservePerson; order: ReserveOrder; item: ReserveItem}) {
+function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: ReserveOrder; item: ReserveItem; grouped: boolean}) {
   const app = useApp();
   const rec = item.recordId ? app.rec(item.recordId) : undefined;
   const where = item.status === 'found' && rec?.status === 'transit' ? '在途' : '';
@@ -80,7 +83,8 @@ function ItemRow({person, order, item}: {person: ReservePerson; order: ReserveOr
       <ReserveCover item={item}/>
       <span className="reserve-item-text">
         <strong>{item.title || item.artist}</strong>
-        <small>{[item.title ? item.artist : '', item.year, item.requirement, item.note].filter(Boolean).join(' · ')}</small>
+        <small>{[item.deposit !== undefined ? `定金 ${yuan(Number(item.deposit))}` : '', item.title && !grouped ? item.artist : '', item.year,
+          item.requirement, item.note].filter(Boolean).join(' · ')}</small>
       </span>
     </button>
     {item.status === 'wanted'

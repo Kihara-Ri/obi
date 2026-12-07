@@ -1193,7 +1193,7 @@ class Store:
             if person_id is not None: db.execute('BEGIN IMMEDIATE')
             sale = self._write_sale(db, data, prepared=prepared)
             if person_id is not None:
-                # 预定交付：本单里该客户已找到的专辑记为已交付；涉及的委托第一次交付时抵扣定金（只记在单上，不改成交价）
+                # 预定交付：本单里该客户已找到的专辑记为已交付，抵扣这几张的定金（及旧版整次定金；只记在单上，不改成交价）
                 doc = self._reservations(db)
                 used = reservation_ops.deliver(doc, person_id, {i['recordId'] for i in sale['items']}, sale['id'])
                 person = reservations.find_person(doc, person_id)

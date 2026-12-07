@@ -1,4 +1,4 @@
-// 预定的客户表单（称呼、备注）与已有专辑条目的表单（专辑名、艺人、版本要求、备注），以及交付表单里的定金说明。
+// 预定的客户表单（称呼、备注）与已有专辑条目的表单（专辑名、艺人、版本要求、定金、备注），以及交付表单里的定金说明。
 // 委托（约定日期、定金）与选要找的专辑（专辑搜索 / 手动）在 ReservationOrderForm.tsx。
 // 条目没有价格；已找到的条目在这里可以取消关联（回到待找），已交付的只能看。
 // 保存走 /api/reservations，带当前版本号，两台设备同时改时提示刷新（同展示组）。
@@ -68,13 +68,15 @@ function PersonForm({person}: {person: ReservePerson}) {
 function ItemForm({person, order, item}: {person: ReservePerson; order: ReserveOrder; item: ReserveItem}) {
   const {app, error, saving, act} = useReserveSubmit();
   const feedback = useFormFeedback();
-  const [v, setV] = useState({title: item.title, artist: item.artist, requirement: item.requirement, note: item.note});
+  const mine = person.id === ME;
+  const [v, setV] = useState({title: item.title, artist: item.artist, requirement: item.requirement, note: item.note, deposit: item.deposit ?? ''});
   const set = (patch: Partial<typeof v>) => { setV(prev => ({...prev, ...patch})); app.setDrawerDirty(true); };
   const rec = item.recordId ? app.rec(item.recordId) : undefined;
   const locked = item.status === 'delivered';
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    void act('save_item', {personId: person.id, orderId: order.id, item: {id: item.id, ...v}}, '已保存');
+    const {deposit, ...rest} = v;
+    void act('save_item', {personId: person.id, orderId: order.id, item: {id: item.id, ...rest, ...(mine ? {} : {deposit})}}, '已保存');
   };
   const only = (action: string, msg: string) => void act(action, {personId: person.id, itemId: item.id}, msg);
   return <form id="reserve-item-form" onSubmit={submit} noValidate onSubmitCapture={feedback.onSubmitCapture}>
@@ -94,6 +96,8 @@ function ItemForm({person, order, item}: {person: ReservePerson; order: ReserveO
         <Field label="艺人" name="reserve-artist" maxLength={200} value={v.artist} onChange={e => set({artist: e.target.value})}/>
         <Field label="版本要求（选填）" name="reserve-req" maxLength={200} placeholder="例如：初回限定、带侧标"
                value={v.requirement} onChange={e => set({requirement: e.target.value})}/>
+        {!mine ? <Field label={locked ? '定金（已抵扣）' : '定金（选填，元）'} name="reserve-item-deposit" inputMode="decimal"
+               placeholder="价格没定可先空着" value={v.deposit} onChange={e => set({deposit: e.target.value})}/> : null}
         <TextareaField label="备注" name="reserve-item-note" value={v.note} onChange={note => set({note})}/>
       </div>
     </div>
@@ -109,7 +113,7 @@ function ItemForm({person, order, item}: {person: ReservePerson; order: ReserveO
   </form>;
 }
 
-/** 交付（记录售出）表单里的定金说明：涉及的委托第一次交付时从应收里抵扣定金，成交价仍按全价入账 */
+/** 交付（记录售出）表单里的定金说明：从应收里抵扣这几张的定金（及旧版整次定金），成交价仍按全价入账 */
 export function DeliveryNote({delivery, gross}: {delivery: Delivery; gross: number | null}) {
   const deposit = Number(delivery.deposit);
   if (!deposit) return <p className="reserve-hint">渠道「私人」，交付后这些专辑在预定里记为已交付。</p>;

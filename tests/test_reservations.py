@@ -127,6 +127,39 @@ class ReservationTests(unittest.TestCase):
         self.assertEqual([[i['status'] for i in o['items']] for o in orders], [['found'], ['found', 'wanted']])
         self.assertEqual([o.get('depositSaleId') for o in orders], [None, None])
 
+    def test_deposit_per_album(self):
+        # 新委托逐张填定金，没定价的空着；只交付其中一张时只抵这一张（加旧版整次定金）
+        self.act('new_order', customer={'name': '小林'}, order={'deposit': '5'},
+                 items=[{'title': 'Ys', 'deposit': '30'}, {'title': 'Pink', 'deposit': ''}, {'title': 'Heaven', 'deposit': '12.5'}])
+        pid = self.doc()['people'][0]['id']
+        o = self.doc()['people'][0]['orders'][0]
+        ys, pink, heaven = o['items']
+        self.assertEqual((ys['deposit'], 'deposit' in pink, heaven['deposit']), ('30.00', False, '12.50'))
+        with self.assertRaisesRegex(ValidationError, '定金'):
+            self.act('new_order', customer={'id': pid}, order={}, items=[{'title': 'A', 'deposit': '-1'}])
+        # 编辑委托时补定 / 清空某张；编辑条目时也能改
+        self.act('save_order', personId=pid, order={'id': o['id'], 'due': '', 'deposit': '5', 'note': '',
+                                                    'deposits': {pink['id']: '20', heaven['id']: ''}})
+        self.act('save_item', personId=pid, orderId=o['id'], item={'id': ys['id'], 'title': 'Ys', 'artist': '', 'deposit': '40'})
+        items = self.doc()['people'][0]['orders'][0]['items']
+        self.assertEqual([i.get('deposit') for i in items], ['40.00', '20.00', None])
+        with self.assertRaises(ValidationError):
+            self.act('save_order', personId=pid, order={'id': o['id'], 'deposits': {'f' * 32: '1'}})
+        self.act('found', personId=pid, itemId=ys['id'], recordId=self.a)
+        sale = self.store.sell({'ids': [self.a], 'prices': {self.a: '150'}, 'fees': '0', 'date': '2026-09-08',
+                                'channel': '私人', 'address': '小林', 'reservation': pid})['id']
+        s = next(x for x in self.store.state()['sales'] if x['id'] == sale)
+        self.assertEqual(s['reservation']['deposit'], '45.00')
+        # 已交付的那张定金不再改；撤销后可以改
+        self.act('save_item', personId=pid, orderId=o['id'], item={'id': ys['id'], 'title': 'Ys', 'artist': '', 'deposit': '1'})
+        self.assertEqual(self.doc()['people'][0]['orders'][0]['items'][0]['deposit'], '40.00')
+        self.store.sale_action({'id': sale, 'action': 'cancel'})
+        self.act('save_item', personId=pid, orderId=o['id'], item={'id': ys['id'], 'title': 'Ys', 'artist': '', 'deposit': '1'})
+        self.assertEqual(self.doc()['people'][0]['orders'][0]['items'][0]['deposit'], '1.00')
+        # 自己想要的没有定金
+        self.act('add_items', personId='me', orderId='me', items=[{'title': 'Moon', 'deposit': '9'}])
+        self.assertNotIn('deposit', self.doc()['mine'][0])
+
     def test_deliver_requires_found_item_and_rolls_back(self):
         pid, _ = self.order({'name': '小林'})
         with self.assertRaises(ValidationError):

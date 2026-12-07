@@ -1,4 +1,4 @@
-// 实物照片灯箱：监听全局点击（表单缩略图 / 详情照片墙 / 识别导入 / 展示页）打开。
+// 实物照片灯箱：监听全局点击（表单缩略图 / 详情照片墙 / 识别导入 / 展示页）打开；专辑封面（.cover-zoom，找专辑的搜索结果）同样可点开。
 // 同一容器内的照片排在滑动轨道上连续翻看：触屏跟手拖动，松手沿用展示板块的
 // 惯性物理（core/gallery-motion 的临界阻尼对齐，灯箱用更紧的归位速率落回整数张），
 // 邻张随轨道提前挂载，不再有换图解码空窗；桌面另有左右按钮与方向键，连按会延展目标。
@@ -11,6 +11,7 @@ import {ChevLeftIco, ChevRightIco} from '../icons';
 import {advanceGalleryMotion, clampGalleryPosition, galleryReleaseVelocity, releaseGalleryMotion} from '../../core/gallery-motion';
 import {currentClip, thumbnailZoomFrames, thumbRadius} from '../../core/gallery-zoom';
 import {useLightboxZoom} from './lightboxZoom';
+import {lightboxSource} from './lightboxSource';
 import type {GalleryMotionState} from '../../core/gallery-motion';
 
 type View = {list: string[]; pos: number};
@@ -168,21 +169,15 @@ export function Lightbox() {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       const t = e.target as HTMLElement;
-      const ph = t.closest?.('.photo-thumb img,.photo-strip a') as HTMLElement | null;
-      if (ph && !latest.current.view) {
-        if (ph.tagName === 'A') e.preventDefault();
-        const img = (ph.tagName === 'A' ? ph.querySelector('img') : ph) as HTMLImageElement;
-        const box = ph.closest('.photo-thumbs,.batch-photos,.photo-strip,.import-photo-line');
-        const els = box ? Array.from(box.querySelectorAll('img')) : [img];
-        const list = els.map(el => el.currentSrc || el.src);
-        const index = Math.max(0, els.indexOf(img));
-        posRef.current = index;
+      const src = latest.current.view ? null : lightboxSource(t);
+      if (src) {
+        if (src.isLink) e.preventDefault();
+        posRef.current = src.index;
         // 记录容器内逐张对应的缩略图与圆角；位置到动画启动时再量（见下）。
-        const radius = thumbRadius(img); // 圆角常在外层容器上，img 自己是 0（否则收回时先变直角）
-        origin.current = {radius: Number.isFinite(radius) ? radius : 0,
-          thumbs: els.map(el => el instanceof HTMLImageElement ? el : null)};
+        const radius = thumbRadius(src.img); // 圆角常在外层容器上，img 自己是 0（否则收回时先变直角）
+        origin.current = {radius: Number.isFinite(radius) ? radius : 0, thumbs: src.thumbs};
         introDone.current = false;
-        setView({list: list.length ? list : [img.currentSrc || img.src], pos: index});
+        setView({list: src.list, pos: src.index});
         return;
       }
       if (!latest.current.view) return;

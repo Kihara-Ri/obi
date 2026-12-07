@@ -3,7 +3,7 @@
 .reserve-list{display:flex;flex-direction:column;gap:14px}
 .reserve-tabs{margin:0 0 14px}
 .reserve-mine .reserve-items{margin-top:0}
-.reserve-mine .reserve-items>.reserve-item:first-child{border-top:0}
+.reserve-mine .reserve-items>.reserve-group-head:first-child+.reserve-item{border-top:0}
 .reserve-mine .reserve-hint{margin-top:0}
 .reserve-card{background:var(--surface);border-radius:var(--radius);padding:14px 14px 12px}
 .reserve-head{display:flex;align-items:center;gap:12px}
@@ -58,32 +58,36 @@
 .reserve-cover img{width:100%;height:100%;object-fit:cover;display:block}
 .reserve-cover i{font-style:normal;font-size:15px;font-weight:600;color:var(--faint)}
 .reserve-albums{margin-top:18px}
-.reserve-albums h3 small{font-weight:400;color:var(--muted)}
 .reserve-picked{list-style:none;margin:0 0 6px;padding:0}
 .reserve-picked-row{display:flex;align-items:center;gap:10px;padding:6px 0}
 .reserve-picked-row .reserve-item-text{flex:1}
 .reserve-item-cover{margin-bottom:12px}
 .reserve-text-button{flex:none;min-height:0;padding:6px 0;border:0;background:none;font-size:12.5px;color:var(--muted)}
 .reserve-search{margin-top:6px}
-.reserve-search-bar{display:flex;gap:8px}
-.reserve-search-bar input{flex:1;min-width:0}
-.reserve-search-bar button{flex:none;min-height:40px}
 .reserve-hint.is-error{color:var(--red)}
 .reserve-hits{list-style:none;margin:8px 0 0;padding:0;animation:reserve-fade var(--dur) var(--ease-out)}
-.reserve-hit{width:100%;display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:8px 2px;min-height:0;border:0;
-  border-top:1px solid var(--border);border-radius:0;background:none;text-align:left;transition:background-color var(--dur) var(--ease-soft)}
-.reserve-hit .reserve-item-text{flex:1}
-.reserve-check{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:14px;
-  color:var(--muted);background:var(--surface-2);transition:background-color var(--dur) var(--ease-soft),color var(--dur) var(--ease-soft)}
+.reserve-hit{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid var(--border)}
+.reserve-hit-main{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:44px;padding:0;border:0;
+  border-radius:0;background:none;color:inherit;text-align:left;font:inherit}
+.reserve-hit-main:hover{background:none}
+.reserve-hit-main .reserve-item-text{flex:1}
+.reserve-check{flex:none;width:34px;height:34px;min-height:0;padding:0;border:0;border-radius:50%;display:grid;place-items:center;font-size:15px;
+  color:var(--muted);background:var(--surface-2);transition:background-color var(--dur) var(--ease-soft),color var(--dur) var(--ease-soft),transform var(--dur) var(--ease-out)}
+.reserve-check:active{transform:scale(.9)}
+.reserve-check svg{width:16px;height:16px}
+.cover-zoom img{cursor:zoom-in}
+button.reserve-hit{width:100%;justify-content:flex-start;min-height:0;border:0;border-top:1px solid var(--border);border-radius:0;background:none;
+  color:inherit;text-align:left;font:inherit}
+button.reserve-hit .reserve-item-text{flex:1}
 .reserve-hit.is-picked .reserve-check{background:var(--green);color:var(--surface)}
 .reserve-row-head{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px;font-size:12px;color:var(--muted)}
-.reserve-manual{display:block;margin-top:10px}
 .reserve-history~.reserve-actions{border-top:0}
 /* 按艺人找（ReserveArtistWorks）：艺人头、分类胶囊（同艺人目录的口径）、回到其他结果；分类切换列表淡入、胶囊底色过渡 */
-.reserve-hits-title{margin:14px 0 0;font-size:12px;font-weight:500;color:var(--muted)}
-.reserve-go{flex:none;font-style:normal;font-size:18px;color:var(--faint)}
+.reserve-hits-title{display:flex;align-items:center;gap:5px;margin:14px 0 0;font-size:12px;font-weight:500;color:var(--muted)}
+.reserve-hits-title svg{width:14px;height:14px}
 .reserve-artist-mark{border-radius:50%}
-.reserve-back{display:block;margin-top:6px}
+.reserve-back{display:inline-flex;align-items:center;gap:2px;margin-top:6px}
+.chev-back{transform:rotate(90deg)}
 .reserve-artist-head{display:flex;align-items:center;gap:10px;margin:8px 0 10px}
 .reserve-artist-head .reserve-item-text{flex:1}
 .reserve-cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px;touch-action:pan-x}
@@ -95,3 +99,54 @@
 .reserve-cat.on{background:var(--accent);color:var(--accent-ink);font-weight:650}
 .reserve-cat.on b{color:var(--accent-ink)}
 .reserve-retry{display:flex;align-items:center;justify-content:space-between;gap:12px}
+/* 展开的详情（ReserveAlbumDetail）：与文字左对齐（封面 40 + 间距 10），曲目沿用全站 Tracklist */
+.reserve-detail{padding:0 2px 12px 52px;display:flex;flex-direction:column;gap:10px;animation:reserve-fade var(--dur) var(--ease-out)}
+.reserve-detail .reserve-hint{margin:0}
+.reserve-detail-facts{margin:0;font-size:12.5px;color:var(--muted)}
+.reserve-detail-sec h5{margin:0 0 4px;font-size:12.5px;font-weight:600;color:var(--text)}
+.reserve-detail-sec h5 small{font-weight:400;color:var(--muted)}
+.reserve-versions{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}
+.reserve-versions .is-more{color:var(--faint)}
+.reserve-detail-tracks .record-tracklist{margin:0}
+.reserve-detail-link{align-self:flex-start;font-size:12.5px;color:var(--muted)}
+/* 逐张定金：已选行、编辑委托的定金表里一个窄的行内金额框，留空 = 未定 */
+.reserve-deposit-input{display:flex;align-items:center;gap:6px;flex:none;font-size:12px;color:var(--muted)}
+.reserve-deposit-input input{width:76px;min-height:36px;padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums}
+.reserve-deposit-input input:disabled{opacity:.6}
+/* 少字、图标化（2026-12-07）：搜索框左放大镜、右侧提交钮；还没搜时「艺人 › 专辑 › 到手扫码」引导；
+   移除用 × 圆钮，手动填写是虚线钮；标题旁徽标（张数 / ¥合计 / 未定）；入库提醒用铃铛 + 示意徽标 */
+.reserve-search-bar{position:relative;display:flex;gap:8px}
+.reserve-search-bar input{flex:1;min-width:0}
+#panel .reserve-search-bar input,.reserve-search-bar input{padding-left:38px}
+.reserve-search-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;color:var(--faint);pointer-events:none}
+.reserve-search-go{flex:none;width:46px;min-height:40px;padding:0;display:grid;place-items:center;border-color:transparent;
+  background:var(--accent);color:var(--accent-text);transition:background-color var(--dur) var(--ease-soft),color var(--dur) var(--ease-soft)}
+.reserve-search-go:disabled{background:var(--surface-2);color:var(--faint);opacity:1}
+.reserve-search-go .chev{color:inherit;width:16px;height:16px}
+.reserve-guide{display:flex;align-items:flex-start;justify-content:center;gap:10px;margin:22px 0 8px;font-size:12px;color:var(--muted)}
+.reserve-guide>span:not(.chev){display:flex;flex-direction:column;align-items:center;gap:6px;min-width:56px}
+.reserve-guide>span:not(.chev) svg{box-sizing:content-box;width:22px;height:22px;padding:12px;border-radius:50%;background:var(--surface-2);color:var(--text)}
+.reserve-guide .chev{margin-top:17px;color:var(--faint)}
+.reserve-empty{display:flex;align-items:center;justify-content:center;gap:6px;margin:18px 0 6px;font-size:13px;color:var(--muted);animation:reserve-fade var(--dur) var(--ease-out)}
+.reserve-remove{flex:none;width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:none;color:var(--faint);
+  transition:background-color var(--dur) var(--ease-soft),color var(--dur) var(--ease-soft)}
+.reserve-remove:hover{background:var(--surface-2);color:var(--text)}
+.reserve-remove svg{width:16px;height:16px}
+.reserve-row-head>span{display:inline-flex;align-items:center;gap:5px}
+.reserve-manual{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:42px;margin-top:12px;
+  border:1px dashed var(--border-strong);border-radius:10px;background:none;color:var(--muted);font-size:13px}
+.reserve-badges{display:inline-flex;flex-wrap:wrap;gap:5px;margin-left:8px;vertical-align:2px}
+.reserve-badge{padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--text);font-size:11.5px;font-weight:500;
+  font-variant-numeric:tabular-nums;animation:reserve-fade var(--dur) var(--ease-out)}
+.reserve-badge.is-money{background:var(--accent-wash);color:var(--accent-deep)}
+.reserve-badge.is-unset{background:none;box-shadow:inset 0 0 0 1px var(--border-strong);color:var(--muted)}
+.reserve-note{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:16px 2px 0;font-size:12.5px;color:var(--muted)}
+.reserve-done{display:inline-flex;align-items:center;gap:3px;color:var(--green)!important}
+.reserve-done svg{width:13px;height:13px}
+.reserve-deposit-input>span{font-size:13px;font-weight:500}
+/* 按艺人自动整理（ReserveGroups）：同一艺人两张以上时组前一行艺人标头，标头随 Collapse 展开 / 收起 */
+.reserve-group-head{list-style:none;padding:0;border:0}
+.reserve-group-label{display:flex;align-items:center;gap:6px;padding:12px 0 2px;font-size:12px;font-weight:600;color:var(--muted)}
+.reserve-group-label svg{width:14px;height:14px;flex:none}
+.reserve-group-label span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reserve-group-label b{flex:none;padding:0 7px;border-radius:999px;background:var(--surface-2);font-size:11px;font-weight:500;color:var(--muted)}

@@ -2,11 +2,14 @@
 
 一份 meta 文档 `reservations-v1` = {revision, mine:[条目], people:[客户]}；客户 = {id, name, note, createdAt, orders:[委托]}；
 委托 = {id, createdAt, due, deposit, note, depositSaleId?, items:[条目]}；
-条目 = {id, artist, title, requirement, note, status, albumId?, source?, year?, cover?, recordId?, saleId?}。
+条目 = {id, artist, title, requirement, note, status, deposit?, albumId?, source?, year?, cover?, recordId?, saleId?}。
 条目通常从专辑搜索里选（只确认是哪张专辑，不确认版本；版本等买到后扫条码定），搜不到时手动填专辑名、艺人。
 status：wanted 待找 → found 已找到（关联库存副本 recordId）→ delivered 已交付（记在销售单 saleId 上）。
 自己想要的条目只有 wanted → found（已入手，关联入库的副本）；不挡上架、不交付。写操作用 personId = ME 指向它。
-条目没有价格：买入价记在副本上，成交价在交付（记录售出）时逐张填写；每次委托的定金在它第一次交付时抵扣。
+条目没有价格：买入价记在副本上，成交价在交付（记录售出）时逐张填写。
+定金按张记（2026-12-07）：条目的 deposit 是这张收的定金，没有这个字段 = 还没定（价格未定的专辑先空着）；
+这张交付时抵扣，交付后不能再改，撤销交付随之回到未抵扣。委托上的 deposit 是旧版「整次委托一笔定金」，
+仍计入合计，在这次委托第一次交付时抵扣（depositSaleId）；新委托不再填它。自己想要的条目没有定金。
 旧版（定金、约定日期、条目直接挂在人身上）读取时转成一次委托。条目 id 全局唯一，按 id 在客户名下查找。
 本模块只做纯校验与查找；写操作（apply / deliver / undeliver）在 domain_reservation_ops.py，事务和审计在 storage.py。
 """
@@ -49,6 +52,11 @@ def _deposit(value):
     return str(amount)
 
 
+def item_deposit(value):
+    """条目定金：空 = 还没定（返回 None），否则同 _deposit。"""
+    return None if value in (None, '') else _deposit(value)
+
+
 def _due(value):
     value = _text(value, '约定日期', 10)
     if value and not DATE_RE.fullmatch(value): raise ValidationError('约定日期格式不正确')
@@ -79,6 +87,8 @@ def clean_item(raw, *, fresh=False):
     item = {'id': _id(raw.get('id'), '条目编号'), 'artist': artist, 'title': title,
             'requirement': _text(raw.get('requirement'), '版本要求', 200),
             'note': _text(raw.get('note'), '备注', 500), 'status': 'wanted', **_album(raw)}
+    deposit = item_deposit(raw.get('deposit'))
+    if deposit is not None: item['deposit'] = deposit
     if fresh: return item
     status = raw.get('status', 'wanted')
     if status not in STATUSES: raise ValidationError('预定条目状态不正确')
@@ -122,7 +132,7 @@ def clean(doc):
     if not isinstance(people, list) or len(people) > 500: raise ValidationError('客户过多')
     mine = doc.get('mine', [])
     if not isinstance(mine, list) or len(mine) > MINE_LIMIT: raise ValidationError('想要的专辑过多')
-    mine = [clean_item(i) for i in mine]
+    mine = [{k: v for k, v in clean_item(i).items() if k != 'deposit'} for i in mine]
     if any(i['status'] == 'delivered' for i in mine): raise ValidationError('想要的专辑状态不正确')
     return {'revision': revision, 'mine': mine, 'people': [clean_person(p) for p in people]}
 
