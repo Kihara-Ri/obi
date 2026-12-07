@@ -27,9 +27,19 @@
 .reserve-item.is-found .reserve-cover{box-shadow:0 0 0 2px var(--green)}
 .reserve-item.is-delivered .reserve-cover{opacity:.55}
 .reserve-item.is-delivered .reserve-item-text strong{color:var(--muted)}
-.reserve-found{flex:none;min-height:34px;padding:6px 12px;font-size:13px}
-.reserve-state{flex:none;font-size:12.5px;color:var(--muted);animation:reserve-fade var(--dur) var(--ease-out)}
-.reserve-item.is-found .reserve-state{color:var(--green)}
+/* 行尾状态圆圈（ReserveStatus）：待找空心圈按钮 → 找到实心绿圈打勾；在途纸飞机、已交付方盒 */
+.reserve-found,.reserve-item .reserve-state{flex:none;display:grid;place-items:center;width:32px;height:32px;min-height:0;padding:0;border-radius:50%}
+.reserve-found{position:relative;border:1.5px solid var(--border-strong);background:none;color:var(--muted);transition:border-color var(--dur) var(--ease-out),color var(--dur) var(--ease-out)}
+.reserve-found::after{content:"";position:absolute;inset:-6px;border-radius:50%}
+.reserve-found svg{width:16px;height:16px;opacity:.55}
+@media (hover:hover){.reserve-found:hover{border-color:var(--green);color:var(--green)}.reserve-found:hover svg{opacity:1}}
+.reserve-item .reserve-state{animation:reserve-pop var(--dur) var(--ease-out)}
+.reserve-item .reserve-state.is-found{background:var(--green);color:var(--bg)}
+.reserve-item .reserve-state.is-found svg{width:17px;height:17px}
+.reserve-item .reserve-state.is-transit{background:none;box-shadow:inset 0 0 0 1.5px var(--green);color:var(--green)}
+.reserve-item .reserve-state.is-transit svg{width:17px;height:17px}
+.reserve-item .reserve-state.is-delivered{color:var(--muted)}
+@keyframes reserve-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 .reserve-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--border)}
 .reserve-actions button{min-height:38px}
 .reserve-hint{margin:10px 2px 0;font-size:12.5px;color:var(--muted)}
@@ -72,8 +82,8 @@
 .reserve-head-text small{font-size:13px;color:var(--muted)}
 .reserve-head-text .reserve-badges{margin:4px 0 0}
 .reserve-badge svg{width:12px;height:12px;margin-right:3px;vertical-align:-2px}
-.reserve-state.is-found,.reserve-state.is-delivered{background:none;box-shadow:inset 0 0 0 1px currentColor;color:var(--green)}
-.reserve-state.is-wanted{color:var(--muted)}
+.reserve-badge.is-found,.reserve-badge.is-delivered{background:none;box-shadow:inset 0 0 0 1px currentColor;color:var(--green)}
+.reserve-badge.is-wanted{color:var(--muted)}
 .reserve-item-rows .row>label{min-width:4.5em}
 #panel .reserve-note-row textarea{flex:1;min-width:0;min-height:0;resize:none;field-sizing:content;max-height:8em;padding:6px 0;
   background:none;border:0;border-radius:0;box-shadow:none;text-align:right;font-size:16px;line-height:1.45}

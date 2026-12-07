@@ -9,6 +9,7 @@ import {openItemForm} from '../forms/ReservationForms';
 import {openAddAlbumsForm} from '../forms/ReservationOrderForm';
 import {ReserveCover} from '../forms/ReserveAlbumSearch';
 import {ArtistGroups} from '../forms/ReserveGroups';
+import {FoundButton, StateMark} from '../forms/ReserveStatus';
 import {openRecordForm} from '../forms/RecordForm';
 
 export function WantedList() {
@@ -32,9 +33,9 @@ export function WantedList() {
       </span>
     </button>
     {item.status === 'wanted'
-      ? <button type="button" className="reserve-found" onClick={() => openRecordForm(app, undefined, undefined,
-          {personId: ME, itemId: item.id, name: '我', label: itemLabel(item), title: item.title, artist: item.artist})}>找到了</button>
-      : <span key={item.status} className="reserve-state">已入手</span>}
+      ? <FoundButton label="找到了" onClick={() => openRecordForm(app, undefined, undefined,
+          {personId: ME, itemId: item.id, name: '我', label: itemLabel(item), title: item.title, artist: item.artist})}/>
+      : <StateMark status={item.status} found="已入手"/>}
   </li>;
   return <article className="reserve-card reserve-mine">
     {wanted.length ? <ul className="reserve-items"><ArtistGroups items={wanted} row={row}/></ul>

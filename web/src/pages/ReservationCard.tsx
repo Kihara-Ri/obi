@@ -10,10 +10,9 @@ import {openItemForm, openPersonForm} from '../forms/ReservationForms';
 import {openAddAlbumsForm, openOrderForm} from '../forms/ReservationOrderForm';
 import {ReserveCover} from '../forms/ReserveAlbumSearch';
 import {ArtistGroups} from '../forms/ReserveGroups';
+import {FoundButton, StateMark} from '../forms/ReserveStatus';
 import {openRecordForm} from '../forms/RecordForm';
 import {openSaleForm} from '../forms/SaleForm';
-
-const STATUS_TEXT = {wanted: '待找', found: '已找到', delivered: '已交付'} as const;
 
 export function ReservationCard({person}: {person: ReservePerson}) {
   const app = useApp();
@@ -77,7 +76,7 @@ function OrderBlock({person, order}: {person: ReservePerson; order: ReserveOrder
 function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: ReserveOrder; item: ReserveItem; grouped: boolean}) {
   const app = useApp();
   const rec = item.recordId ? app.rec(item.recordId) : undefined;
-  const where = item.status === 'found' && rec?.status === 'transit' ? '在途' : '';
+  const transit = item.status === 'found' && rec?.status === 'transit';
   return <li className={`reserve-item is-${item.status}`} data-id={item.id}>
     <button type="button" className="reserve-item-main" onClick={() => openItemForm(app, person, order, item)}>
       <ReserveCover item={item}/>
@@ -88,7 +87,7 @@ function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: 
       </span>
     </button>
     {item.status === 'wanted'
-      ? <button type="button" className="reserve-found" onClick={() => openRecordForm(app, undefined, undefined, {personId: person.id, itemId: item.id, name: person.name, label: itemLabel(item), title: item.title, artist: item.artist})}>找到了</button>
-      : <span key={item.status} className="reserve-state">{where || STATUS_TEXT[item.status]}</span>}
+      ? <FoundButton label="找到了" onClick={() => openRecordForm(app, undefined, undefined, {personId: person.id, itemId: item.id, name: person.name, label: itemLabel(item), title: item.title, artist: item.artist})}/>
+      : <StateMark status={item.status} transit={transit} found="已找到"/>}
   </li>;
 }
