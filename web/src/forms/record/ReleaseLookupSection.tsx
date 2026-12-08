@@ -6,7 +6,7 @@ import {Collapse} from '../../components/ui/Collapse';
 import {Seg} from '../../components/ui/Seg';
 import {isPlainEnter} from '../../core/ime';
 import {BarcodeScanner, ScanField} from '../../components/BarcodeScanner';
-import {ReleaseCandidateCard, ReleaseSummary, sourceName} from '../../components/ReleaseCandidateCard/ReleaseCandidateCard';
+import {ReleaseSummary, sourceName} from '../../components/ReleaseCandidateCard/ReleaseCandidateCard';
 import {LookupProgress} from '../../components/LookupProgress/LookupProgress';
 import type {CoverOrigin} from '../../core/version-cover';
 import {identityOf, sourceUrl} from '../../core/release-source';
@@ -15,7 +15,7 @@ import {LOOKUP_MEDIUM_OPTIONS} from '../../core/medium';
 import {ENTRY_KINDS, flowPhase, flowStatus, type Phase} from '../../core/release-flow';
 import {useLatched} from '../../hooks/useLatched';
 import {CoverPanel} from './CoverPanel';
-import {IndistinctOffer} from './IndistinctOffer';
+import {CandidateList} from './RegionGroup';
 import {ReleaseChoice} from './ReleaseChoice';
 import {usePhotoLookup, type PhotoLookupSource} from './usePhotoLookup';
 import type {CoverSearch} from './useCoverSearch';
@@ -115,7 +115,7 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
         <div className={`lookup-status is-${checking ? 'searching' : shownStatus.phase}`}>
           <p className="lookup-status-line">
             {checking ? <span className="lookup-spinner" aria-hidden="true"/>
-              : <b aria-hidden="true">{shownStatus.phase === 'choosing' ? L.candidates.length || choices.length : mark}</b>}
+              : <b aria-hidden="true">{shownStatus.phase === 'choosing' && L.flow.state.phase === 'choosing' ? L.flow.state.count : shownStatus.phase === 'choosing' ? '' : mark}</b>}
             <span id={statusId} className="lookup-status-text" key={shownStatus.phase} role="status">{shownStatus.status}</span>
           </p>
           <Collapse open={shownStatus.actions}>
@@ -129,12 +129,9 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
         </div>
       </Collapse>
       <Collapse open={phase === 'choosing'}>
-        <IndistinctOffer candidates={choices} busy={L.busy} onChoose={(c, group) => void L.chooseRelease(c, group)}/>
+        <CandidateList choices={choices} busy={L.busy} onGroup={(c, group) => void L.chooseRelease(c, group)}
+          choice={c => <ReleaseChoice candidate={c} lookup={L}/>}/>
       </Collapse>
-      <Collapse open={phase === 'choosing'}><ul className="release-candidates" aria-label="选择发行版本">
-        {choices.map(c => <ReleaseCandidateCard key={c.id} c={c} fold>{() =>
-          <ReleaseChoice candidate={c} lookup={L}/>}</ReleaseCandidateCard>)}
-      </ul></Collapse>
       <Collapse open={summary} className="lookup-confirmed collapse-overflow"><div className="rcc is-confirmed">
         <ReleaseSummary title={v.title} artist={v.artist} info={info} art={coverSrc} origin={coverOrigin} copy legacyPressing={v.pressing}
           source={phase === 'entry' && !reference ? entryLabel : undefined} url={phase === 'bound' || reference ? link : undefined}/>

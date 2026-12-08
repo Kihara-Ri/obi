@@ -2,6 +2,7 @@
 // 纯函数：useReleaseLookup 持有状态并发请求，界面只读 flowPhase / flowStatus，不再各自拼判断。
 import type {ReleaseCandidate, ReleaseInfo} from '../types';
 import {SOURCE_LABEL, identityFromCandidate, identityOf, isDigitalReference, sourceOf} from './release-source';
+import {indistinctGroup} from './release-group';
 
 export type QueryKind = 'barcode' | 'catalog';
 /** 手动录入的三种类型：实物待核对 / 资料库未收录的正式版 / 私版·Bootleg。数字参考固定按「待核对」。 */
@@ -93,7 +94,7 @@ export function flowStatus(flow: Flow, offline: boolean): string {
   switch (s.phase) {
     case 'searching': return s.retry ? `资料库没有答复，第 ${s.retry + 1} 次重试…` : '';
     case 'choosing': return (s.lead === 'digital' ? `仅找到 ${s.count} 条数字参考` : `${s.lead} ${s.count} 个版本，请选择`)
-      + (s.note ? ` · 结果可能不全（${s.note}）` : '');
+      + (s.note ? ` · ${s.note} 没连上` : '');
     case 'missed':
       if (more) return s.kind === 'barcode' ? '条码还是查不到，可以手动录入' : '这个编号也查不到，可以手动录入';
       return s.kind === 'barcode' ? '条码查不到，试试唱片编号（侧标或背面的编号，如 SRCL-1234）' : '这个编号查不到，核对一下再查一次';
@@ -110,12 +111,20 @@ function leadOf(candidates: ReleaseCandidate[], sources: Record<string, string>)
   return candidates.every(c => sourceOf(c) !== 'musicbrainz') ? `${SOURCE_LABEL[sourceOf(candidates[0])]} 找到` : '找到';
 }
 
-/** 一次请求的结果归类：有候选即找到；没有候选但有来源出错 → 暂不可用（自动重试）；否则查不到。 */
+/** 一次请求的结果归类：有候选即找到；没有候选但有来源出错 → 暂不可用（自动重试）；否则查不到。
+ *  找到时的数目按列表里的卡片算：只差地区 / 日期的一组算一张；附注只写没连上的资料库名。 */
 export function outcomeOf(candidates: ReleaseCandidate[], sources: Record<string, string> = {}): Outcome {
   const note = failedSources(sources);
-  const count = candidates.length;
-  if (count) return {kind: 'found', count, note, lead: leadOf(candidates, sources)};
+  if (candidates.length) {
+    const group = indistinctGroup(candidates).length;
+    return {kind: 'found', count: candidates.length - (group ? group - 1 : 0), note: failedNames(sources), lead: leadOf(candidates, sources)};
+  }
   return note ? {kind: 'unavailable', note} : {kind: 'none', note: ''};
+}
+
+/** 出错的资料库名（「Discogs、MusicBrainz」）；都正常返回空串。 */
+export function failedNames(sources: Record<string, string> = {}): string {
+  return Object.entries(sources).filter(([, s]) => s !== 'none' && s !== 'found').map(([key]) => SOURCE_NAME[key] ?? key).join('、');
 }
 
 /** 请求失败的归类：断网 / 超时 / 5xx / 全部来源不可用 → 暂不可用；其余（号码格式等）按输入问题。 */

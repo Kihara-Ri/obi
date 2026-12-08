@@ -31,7 +31,10 @@ export function ReleaseSummary({title, artist, info, source, url, art, origin, h
   const link = (label: string, href?: string) => href
     ? <a href={href} target="_blank" rel="noopener noreferrer">{label} ↗</a> : label;
   // 并发检索合并：同一版本在其他资料库的条目（折叠卡片没有头部，就单独一行，连同主来源）
-  const also = alsoIn?.length ? alsoIn.map((ref, i) => <span key={ref.id}>{i ? ' · ' : ''}
+  // 同一资料库只列一次（合并进来的重复条目不再重复列名）
+  const names = new Set([source]);
+  const refs = (alsoIn ?? []).filter(ref => { const n = SOURCE_LABEL[ref.source as ReleaseSource] ?? ref.source; return !names.has(n) && !!names.add(n); });
+  const also = refs.length ? refs.map((ref, i) => <span key={ref.id}>{i ? ' · ' : ''}
     {link(SOURCE_LABEL[ref.source as ReleaseSource] ?? ref.source, ref.url)}</span>) : null;
   const medium = reportedMedium(info);
   const reference = isDigitalReference(info);

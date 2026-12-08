@@ -83,7 +83,7 @@ try {
   assert.ok(close[0] > close[1] && close[1] > close[2]);
   await page.evaluate(() => {window.pauseScanHits = false;});
   await tray.getByRole('button', {name: codes.reference, exact: true}).click();
-  await form.getByText(/结果可能不全/).waitFor();
+  await form.getByText(/没连上/).waitFor();
   assert.deepEqual(searches, [codes.reference]);
 
   let started, failOld;

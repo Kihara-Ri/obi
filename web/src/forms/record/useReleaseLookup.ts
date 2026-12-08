@@ -8,6 +8,7 @@ import {copyRegion} from '../../core/record-requirements';
 import {FLOW_START, RETRY_DELAYS, entryFlags, entryKindOf, failureOf, flowStep, manualOffered, outcomeOf,
   type EntryKind, type Outcome, type QueryKind} from '../../core/release-flow';
 import {identityFromId, isDigitalReference} from '../../core/release-source';
+import {collapseSame} from '../../core/release-merge';
 import type {AlbumRecord, ReleaseCandidate, ReleaseInfo} from '../../types';
 import {initialPackaging, type FormCtx} from './context';
 import {identityOf, pickRelease, refreshRelease} from './pickRelease';
@@ -76,7 +77,9 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
     try {
       const result = await api<LookupResult>(kind === 'barcode' ? 'catalog/barcode' : 'catalog/number',
         kind === 'barcode' ? {barcode: value, medium} : {catalogNumber: value, medium}, {signal: controller.signal});
-      return seq === sequence.current ? {outcome: outcomeOf(result.candidates, result.sources), candidates: result.candidates} : null;
+      // 同一版本的重复条目先合并（core/release-merge），数目与列表都按合并后的算
+      const list = collapseSame(result.candidates);
+      return seq === sequence.current ? {outcome: outcomeOf(list, result.sources), candidates: list} : null;
     } catch (error) {
       return seq === sequence.current ? {outcome: failureOf(error, controller.signal.aborted), candidates: []} : null;
     } finally { window.clearTimeout(timer); }
