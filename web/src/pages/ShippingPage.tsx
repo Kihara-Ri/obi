@@ -17,6 +17,7 @@ export function ShippingPage() {
   const sales = oldestFirst(state.sales.filter(s => s.status === 'shipping'));
   const items = sales.flatMap(s => s.items);
   const ks = items.filter(i => i.profit !== null);
+  const deposits = sales.reduce((t, s) => t + (Number(s.reservation?.deposit) || 0), 0);   // 委托交付的已收定金，含在预计到手里
   const longWait = sales.filter(s => daysSince(s.date) > LONG_WAIT_DAYS).length;
   // 确认收货 → 交易记录、撤销售出 → 原库存、退货 → 国内库存：封面飞向专辑的新去处（按第一张专辑的状态）
   const pageRef = useRef<HTMLDivElement>(null);
@@ -37,6 +38,7 @@ export function ShippingPage() {
         </div> : null}
         <p className="sale-summary-note">
           <span>{sales.length} 笔待确认收货{rs.length !== sales.length ? ` · 共 ${rs.length} 张` : ''}</span>
+          {deposits ? <span className="sale-summary-deposit">含已收定金 {yuan(Number(deposits.toFixed(2)))}</span> : null}
           {longWait ? <span className="is-long">{longWait} 笔已超过 {LONG_WAIT_DAYS} 天</span> : null}
           {modules.acquisition && items.length - ks.length ? <span>{items.length - ks.length} 张成本待补</span> : null}
         </p>

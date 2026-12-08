@@ -30,12 +30,15 @@ try {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  let held = '';
+  let held = '', deliveredGross = 0;
   await page.route(/\/api\/state(\?|$)/u, async route => {
     const response = await route.fetch();
     const state = await response.json();
     if (!state.settings) return route.fulfill({response, json: state});
     if (Array.isArray(state.records)) held = state.records.find(r => r.status === 'domestic' && r.cover)?.id ?? '';
+    // 售出中第一笔当作委托交付，先收了 20 定金（成交价仍是全价）
+    const sold = Array.isArray(state.sales) ? state.sales.find(x => x.status === 'shipping') : null;
+    if (sold) { sold.reservation = {personId: 'p1', name: '小林', deposit: '20.00'}; deliveredGross = Number(sold.gross); }
     const item = (id, title, extra) => ({id, artist: 'Sample Band', title, requirement: '', note: '', ...extra});
     state.settings['reservations-v1'] = {revision: 1, mine: [], people: [{id: 'p1', name: '小林', note: '', createdAt: '2026-12-01',
       orders: [{id: 'o1', createdAt: '2026-12-01', due: '', deposit: '15', note: '', items: [
@@ -72,6 +75,12 @@ try {
   for (const hash of ['shipping', 'trades']) {
     await page.goto(`${base}/#${hash}`);
     await settle(page, ['main']);
+    if (hash === 'shipping') {   // 委托交付那笔写已收定金和还需收多少，统计里写含已收定金
+      const rest = Math.max(0, deliveredGross - 20).toLocaleString('zh-CN', {maximumFractionDigits: 0});
+      assert.match(await page.locator('.sale-deposit').first().innerText(), new RegExp(`已收定金 ¥20(\\.00)?，还需收 ¥${rest}(\\.00)?`, 'u'));
+      assert.match(await page.locator('.sale-summary-note').innerText(), /含已收定金 ¥20/u);
+      await page.screenshot({path: join(output, 'shipping-deposit.png')});
+    }
     const row = page.locator('.album-summary .album-cover-button').first();
     if (!await row.count() || !await page.locator('.album-summary').first().locator('img.cover').count()) continue;
     await expectFlight(page, () => row.tap(), '#panel .big');

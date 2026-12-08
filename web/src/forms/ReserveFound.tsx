@@ -1,6 +1,7 @@
 // 预定条目点「找到了」（空心圆圈）：库里已有同名、还没关联预定的副本时，先列出来点选关联（取消关联后再找回、
 // 或先入库后才想起有人要；上次取消关联的那张排第一，其次专辑名一致、同一艺人的）；也可以「入库新的一张」走添加专辑。库里没有就直接打开添加专辑，和以前一样。
 // （2026-12-08 用户：取消了已找到就加不回去了）
+// 行尾圆圈不再走这里：点圆圈直接记为找到（markFound，不弹任何表单，2026-12-08 用户），之后在条目详情里「扫码入库」才走这里关联。
 import {useState} from 'react';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
@@ -11,6 +12,27 @@ import {FormMessage} from './form-feedback';
 import {useFormSubmit} from './shared';
 import {openRecordForm} from './RecordForm';
 import type {ReserveTarget} from './record/ReserveLink';
+
+const pending = new Set<string>();
+
+/** 点圆圈：直接记为找到 / 入手，不关联副本；提示里可撤销 */
+export async function markFound(app: AppCtx, target: ReserveTarget) {
+  if (pending.has(target.itemId)) return;
+  pending.add(target.itemId);
+  const {personId, itemId} = target, mine = personId === ME;
+  try {
+    await reserveAct(reservationsOf(app.state.settings).revision, 'found', {personId, itemId, recordId: null});
+    await app.refresh();
+    app.toast(mine ? '已记为入手' : '已记为找到，之后点开这张扫码入库', 'ok', {label: '撤销', run: () => { void undoFound(app, personId, itemId); }});
+  } catch (e) {
+    app.toast(e instanceof Error ? e.message : String(e), 'err');
+  } finally { pending.delete(itemId); }
+}
+
+async function undoFound(app: AppCtx, personId: string, itemId: string) {
+  try { await reserveAct(reservationsOf(app.state.settings).revision, 'unlink', {personId, itemId}); await app.refresh(); app.toast('已撤销'); }
+  catch (e) { app.toast(e instanceof Error ? e.message : String(e), 'err'); }
+}
 
 export function openFound(app: AppCtx, target: ReserveTarget, item: ReserveItem) {
   const hits = stockMatches(reservationsOf(app.state.settings), app.state.records, item);

@@ -1,17 +1,21 @@
 // 预定的客户表单（称呼、备注）与已有专辑条目的表单（专辑名、艺人、版本要求、定金、备注），以及交付表单里的定金说明。
 // 委托（约定日期、定金）与选要找的专辑（专辑搜索 / 手动）在 ReservationOrderForm.tsx。
 // 条目表单：头部一张专辑只出现一次（ReserveItemHead），下面是行式分组（label 左、值右）；条目没有价格；已找到的条目在这里可以取消关联（回到待找），已交付的只能看。
+// 点圆圈先记为找到、还没入库的，头部下面一张「扫码入库」卡片：库里有同名的先列出来选，否则打开添加专辑扫条码，保存后关联上。
 // 保存走 /api/reservations，带当前版本号，两台设备同时改时提示刷新（同展示组）。
 import {useState} from 'react';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
-import {ME, itemsOf, reservationsOf, reserveAct, type Delivery, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
+import {ME, itemLabel, itemsOf, reservationsOf, reserveAct, type Delivery, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
 import {yuan} from '../core/format';
 import {AmountInput, Field, TextareaField} from './fields';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit} from './shared';
 import {ReserveItemHead} from './ReserveItemHead';
+import {openFound} from './ReserveFound';
+import {BarcodeIco} from '../components/icons';
 import '../pages/ReservationsPage.css';
+import './ReserveFound.css';
 
 export function openPersonForm(app: AppCtx, person: ReservePerson) {
   app.openDrawer({title: '编辑客户', asForm: true, content: <PersonForm person={person}/>});
@@ -87,9 +91,14 @@ function ItemForm({person, order, item}: {person: ReservePerson; order: ReserveO
     <div className="drawer-body" inert={locked}>
       {feedback.feedback}
       <ReserveItemHead item={item} rec={rec} mine={mine} showCost={app.modules.acquisition}/>
-      {item.status !== 'wanted' && !rec ? <p className="reserve-hint">关联的专辑已不在库里</p> : null}
+      {item.status !== 'wanted' && item.recordId && !rec ? <p className="reserve-hint">关联的专辑已不在库里</p> : null}
+      {item.status === 'found' && !item.recordId ? <div className="reserve-unlinked-card">
+        <span><b>{mine ? '已入手' : '已找到'}，还没入库</b><small>到手后扫条码定版本，保存后就关联上</small></span>
+        <button type="button" className="primary" onClick={() => openFound(app, {personId: person.id, itemId: item.id, name: mine ? '我' : person.name,
+          label: itemLabel(item), title: item.title, artist: item.artist}, item)}>{BarcodeIco}扫码入库</button>
+      </div> : null}
       <div className="row-group reserve-item-rows">
-        {item.status === 'wanted' ? <>
+        {!item.recordId && item.status !== 'delivered' ? <>
           {textRow('title', '专辑名', '')}
           {textRow('artist', '艺人', '')}
         </> : null}
@@ -116,7 +125,7 @@ function ItemForm({person, order, item}: {person: ReservePerson; order: ReserveO
       {item.status === 'wanted' ? <button type="button" className="danger" disabled={saving}
         onClick={() => confirm(person.id === ME ? '从想要清单里删除这张？' : '删除这条预定？') && only('delete_item', '已删除')}>删除</button> : null}
       {item.status === 'found' ? <button type="button" disabled={saving}
-        onClick={() => only('unlink', '已取消关联，回到待找')}>不是这张</button> : null}
+        onClick={() => only('unlink', item.recordId ? '已取消关联，回到待找' : '已回到待找')}>{item.recordId ? '不是这张' : '还没找到'}</button> : null}
       <button type="button" onClick={() => app.backDrawer()}>{locked ? '关闭' : '取消'}</button>
       {locked ? null : <button type="submit" className="primary" aria-busy={saving} disabled={saving}>保存</button>}
     </div>

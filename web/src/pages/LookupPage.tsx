@@ -18,14 +18,14 @@ import {openRecordForm} from '../forms/RecordForm';
 import type {AlbumRecord, ReleaseCandidate, ReleaseInfo} from '../types';
 import type {ReleaseSource} from '../core/release-source';
 import {LookupCard} from './LookupCard';
-import {AlbumResults, type AlbumHit} from './AlbumResults';
+import {LookupText, searchText, type TextFound} from './LookupText';
 import {PendingReleases} from './PendingReleases';
 import {confirmRelease, markHandled} from './confirmRelease';
 import {BarcodeScanner, ScanField} from '../components/BarcodeScanner';
 import {LookupProgress} from '../components/LookupProgress/LookupProgress';
 import './LookupPage.css';
 
-interface Found {kind: LookupKind | 'text'; value: string; candidates: ReleaseCandidate[]; albums: AlbumHit[]; note: string}
+interface Found {kind: LookupKind | 'text'; value: string; candidates: ReleaseCandidate[]; note: string; text?: TextFound}
 
 export function LookupPage() {
   const app = useApp();
@@ -54,7 +54,7 @@ export function LookupPage() {
     setText(input); setError(''); setFound(null); setBusy(true);
     try {
       const opts = {signal: controller.signal};
-      let query = parsed.value, kind: Found['kind'] = parsed.kind, note = '', candidates: ReleaseCandidate[] = [], albums: AlbumHit[] = [];
+      let query = parsed.value, kind: Found['kind'] = parsed.kind, note = '', candidates: ReleaseCandidate[] = [], textFound: TextFound | undefined;
       if (parsed.kind !== 'text') {
         setQuerying(lookupSources(parsed.kind, want));
         const result = await api<{candidates: ReleaseCandidate[]; sources?: Record<string, string>}>(
@@ -68,13 +68,11 @@ export function LookupPage() {
       }
       if (kind === 'text') {
         setQuerying(lookupSources('text', want));
-        const result = await api<{albums: AlbumHit[]; sources?: Record<string, string>}>(
-          'catalog/search', {text: query}, opts);
-        albums = result.albums; note = failedSources(result.sources);
+        textFound = await searchText(query, controller.signal);  // 与找专辑同一套：专辑 + 艺人
       }
       if (abort.current !== controller) return;
       if (query !== parsed.value) setText(query);
-      setFound({kind, value: query, candidates, albums, note});
+      setFound({kind, value: query, candidates, note, text: textFound});
       const next = pushRecent(recent, parsed.value); setRecent(next); saveRecent(next);
     } catch (err) {
       if (abort.current !== controller) return;
@@ -163,10 +161,9 @@ export function LookupPage() {
       </div> : null}
       {busy ? <LookupProgress sources={querying} onCancel={cancel}/> : null}
       {!found && !busy && !error ? <PendingReleases onPick={startConfirm}/> : null}
-      {found && isText ? <section aria-label="专辑搜索结果" className="lookup-results">
-        <h2>{found.albums.length ? `找到 ${found.albums.length} 张专辑，点开看版本` : '没有找到相近的专辑'}</h2>
-        {found.note ? <p className="lookup-msg">{found.note} 暂不可用，结果可能不全</p> : null}
-        <AlbumResults albums={found.albums} medium={medium} records={state.records} confirming={!!target} onAdd={addToLibrary}/>
+      {found?.text ? <section aria-label="专辑搜索结果" className="lookup-results">
+        <LookupText key={found.value} found={found.text} medium={medium} records={state.records} confirming={!!target}
+          busy={busy} onAdd={addToLibrary} onRetry={() => void search(found.value)}/>
       </section> : null}
       {found && !isText ? <>
         {local.length ? <section aria-label="库里已有" className="lookup-local">

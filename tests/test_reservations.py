@@ -56,6 +56,24 @@ class ReservationTests(unittest.TestCase):
         self.act('delete_person', personId=pid)
         self.assertEqual(self.doc()['people'], [])
 
+    def test_found_first_then_link_record(self):
+        """点圆圈只记找到（不关联副本），之后再扫码入库 / 从库里选一张关联；取消找到回到待找。"""
+        pid, o = self.order({'name': '小林'})
+        ys, pink = o['items'][0]['id'], o['items'][1]['id']
+        self.act('found', personId=pid, itemId=ys, recordId=None)
+        item = self.doc()['people'][0]['orders'][0]['items'][0]
+        self.assertEqual((item['status'], 'recordId' in item), ('found', False))
+        with self.assertRaises(ValidationError): self.act('found', personId=pid, itemId=ys, recordId=None)
+        self.act('found', personId=pid, itemId=ys, recordId=self.a)   # 之后入库关联上
+        item = self.doc()['people'][0]['orders'][0]['items'][0]
+        self.assertEqual((item['status'], item['recordId']), ('found', self.a))
+        with self.assertRaises(ValidationError): self.act('found', personId=pid, itemId=ys, recordId=self.b)
+        # 只记找到的那张取消：回到待找，不留 lastRecordId
+        self.act('found', personId=pid, itemId=pink, recordId='')
+        self.act('unlink', personId=pid, itemId=pink)
+        item = self.doc()['people'][0]['orders'][0]['items'][1]
+        self.assertEqual((item['status'], 'lastRecordId' in item), ('wanted', False))
+
     def test_picked_albums_and_add_items(self):
         hit = {'title': 'Loveless', 'artist': 'My Bloody Valentine', 'albumId': 'f' * 36, 'source': 'musicbrainz',
                'year': '1991', 'cover': 'https://coverartarchive.org/release-group/x/front-250'}

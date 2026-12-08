@@ -10,6 +10,8 @@ import {openDetail} from '../forms/DetailDrawer';
 import type {AlbumRecord, ReleaseCandidate, ReleaseInfo} from '../types';
 import {coverReveal} from '../core/cover-reveal';
 import {LookupCard} from './LookupCard';
+import {ReserveAlbumDetail} from '../forms/ReserveAlbumDetail';
+import '../pages/ReservationsPage.css';
 import {SourceTags} from '../components/ReleaseCandidateCard/ReleaseSummary';
 import {SOURCE_LABEL, type ReleaseSource} from '../core/release-source';
 
@@ -28,6 +30,7 @@ function Album({hit, owned, confirming, medium, onAdd}: {hit: AlbumHit; owned: A
   const [open, setOpen] = useState(false);
   const [more, setMore] = useState(false);
   const [versions, setVersions] = useState<ReleaseCandidate[] | null>(null);
+  const [listing, setListing] = useState(confirming);   // 先看专辑简介；为库里那张确认版本时直接列版本
   const [error, setError] = useState('');
   const [src, setSrc] = useState(hit.cover);
   const [shown, setShown] = useState(false);
@@ -40,12 +43,14 @@ function Album({hit, owned, confirming, medium, onAdd}: {hit: AlbumHit; owned: A
     return () => clearTimeout(t);
   }, [src, shown]);   // eslint-disable-line react-hooks/exhaustive-deps
   const label = src && src === hit.cover && hit.coverSource === 'itunes' ? 'iTunes' : src ? 'CAA' : '';
-  const toggle = () => {
-    setOpen(!open);
-    if (open || versions) return;
+  // 资料库繁忙时读不到版本：错误旁边给「重试」，重新读之前先清掉旧错误
+  const load = () => {
+    setError('');
     api<{candidates: ReleaseCandidate[]}>('catalog/versions', {id: hit.id, title: hit.title, artist: hit.artist, medium})
       .then(r => setVersions(r.candidates)).catch(err => setError(err instanceof Error ? err.message : String(err)));
   };
+  const toggle = () => { setOpen(!open); if (!open && listing && !versions) load(); };
+  const showVersions = () => { setListing(true); if (!versions) load(); };
   const note = owned.length ? `已有 ${owned.length} 张（${owned.map(r => statusName(r.status, app.modules)).join('、')}）` : '还没有';
   // 库里这张的唱片编号（没有条码的旧记录靠它认）：对上的版本打标并排最前
   const mine = new Set(owned.flatMap(r => (r.releaseInfo?.catalogNumber || '').split(' / ').map(normalizeCatno)).filter(Boolean));
@@ -64,7 +69,11 @@ function Album({hit, owned, confirming, medium, onAdd}: {hit: AlbumHit; owned: A
       {owned.length ? <button type="button" className="ah-owned" onClick={() => openDetail(app, owned[0].id)}>库里已有</button> : null}
     </div>
     {open ? <div className="ah-versions">
-      {error ? <p className="lookup-msg is-error" role="alert">{error}</p> : !versions ? <p className="lookup-msg" role="status">读取版本中…</p>
+      {!confirming && (hit.source === 'musicbrainz' || hit.source === 'discogs') ? <ReserveAlbumDetail
+        pick={{title: hit.title, artist: hit.artist, albumId: hit.id, source: hit.source, year: hit.year, cover: ''}}/> : null}
+      {!listing ? <button type="button" className="ah-list" onClick={showVersions}>看版本、以此入库</button>
+        : error ? <p className="lookup-msg is-error ah-retry" role="alert"><span>{error}</span>
+        <button type="button" className="quiet" onClick={load}>重试</button></p> : !versions ? <p className="lookup-msg" role="status">读取版本中…</p>
         : !versions.length ? <p className="lookup-msg">没有找到匹配的版本</p> : <ul>
           {list.map(c => <LookupCard key={c.id} c={c} owned={note} tag={isMine(c) ? '库里这张' : undefined} fallbackArt={src}
             medium={medium} confirming={confirming} onAdd={info => onAdd(c, info)}/>)}

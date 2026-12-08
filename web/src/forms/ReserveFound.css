@@ -1,0 +1,9 @@
+/* 点圆圈先记为找到、还没入库关联的条目：列表行里一枚「待入库」小标，条目详情里一张「扫码入库」卡片 */
+.reserve-item-text .reserve-unlinked{color:var(--orange);font-weight:600}
+.reserve-unlinked-card{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 14px;background:var(--inset);
+  border:1px solid var(--border);border-radius:var(--radius)}
+.reserve-unlinked-card>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.reserve-unlinked-card b{font-size:14px;color:var(--green)}
+.reserve-unlinked-card small{font-size:12px;color:var(--muted)}
+.reserve-unlinked-card button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.reserve-unlinked-card button svg{width:18px;height:18px}

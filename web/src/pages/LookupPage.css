@@ -21,7 +21,9 @@
 .lookup-local .pill{flex:none}
 .album-hit{border:1px solid var(--border);border-radius:14px;background:var(--surface-2);overflow:hidden}
 .ah-row{display:flex;align-items:center;gap:8px;padding-right:10px}
-.ah-main{display:flex;gap:12px;align-items:center;flex:1;min-width:0;padding:10px 12px;text-align:left}
+.ah-main{display:flex;gap:12px;align-items:center;justify-content:flex-start;flex:1;min-width:0;padding:10px 12px;text-align:left;
+  border:0;border-radius:0;background:none}
+.ah-main:hover{background:none}  /* 全站 button 自带边框与底色：整张卡片才是框，行本身不再套一层 */
 .ah-art{position:relative;flex:none;width:52px;height:52px;border-radius:8px;background:var(--surface-3);overflow:hidden}
 .ah-art img{width:100%;height:100%;object-fit:cover;display:block}
 .ah-none{display:grid;place-items:center;width:100%;height:100%;color:var(--muted);font-size:20px}
@@ -32,3 +34,8 @@
 .lookup-target span{flex:1 1 100%;font-weight:550}
 .lookup-target button{font-size:12px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2)}
 .lookup-target .quiet{border:0;background:none;color:var(--faint);text-decoration:underline}
+.ah-retry{display:flex;align-items:baseline;gap:8px}.ah-retry span{flex:1}.ah-retry .quiet{flex:none}
+/* 查询页专辑展开：先是专辑简介（ReserveAlbumDetail，与文字左对齐），再是「看版本、以此入库」；版本列表淡入 */
+.ah-versions .reserve-detail{padding:2px 2px 10px 66px}
+.ah-list{display:flex;width:100%;padding:10px;border:0;border-radius:10px;background:var(--surface-3);font-size:13px;font-weight:600;color:var(--text)}
+.ah-versions>ul,.ah-versions>.lookup-msg{animation:reserve-fade var(--dur) var(--ease-out)}

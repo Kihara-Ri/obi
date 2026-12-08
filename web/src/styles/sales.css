@@ -33,6 +33,7 @@
 /* 费用明细一行（成交 − 扣费 − 运费），小字；窄屏放不下时按项折行，不在金额中间断开 */
 .sale-fees{margin:0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.5}
 .sale-fees span{white-space:nowrap}
+.sale-fees .sale-deposit{display:block;color:var(--accent-text);font-weight:600}
 /* 售出中：等待天数徽标；久等（> 7 天）变提醒色 */
 .pill.wait-days{background:var(--surface-3);color:var(--muted);border:1px solid var(--border);font-variant-numeric:tabular-nums}
 .pill.wait-days.is-long{background:color-mix(in srgb,var(--orange) 12%,transparent);color:var(--orange);border-color:color-mix(in srgb,var(--orange) 30%,transparent)}

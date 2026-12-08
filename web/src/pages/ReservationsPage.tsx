@@ -34,7 +34,7 @@ export function ReservationsPage() {
   const found = items.filter(i => i.status === 'found').length;
   const mineWanted = doc.mine.filter(i => i.status === 'wanted').length;
   const pageRef = useRef<HTMLDivElement>(null);
-  useListFlip(pageRef, `${doc.mine.map(i => i.id + i.status).join('.')}/` + people.map(p => `${p.id}:${p.orders.map(o => o.id + ':' + o.items.map(i => i.id + i.status).join('.')).join('|')}`).join(','),
+  useListFlip(pageRef, `${doc.mine.map(i => i.id + i.status + (i.recordId ? '' : '?')).join('.')}/` + people.map(p => `${p.id}:${p.orders.map(o => o.id + ':' + o.items.map(i => i.id + i.status + (i.recordId ? '' : '?')).join('.')).join('|')}`).join(','),
     `reserve|${tab}`, {selector: '.reserve-item[data-id]'});
   const switcher = <Seg ariaLabel="找专辑" persistKey="reserve-tab" value={tab} onValue={v => setTab(v as Tab)}
     options={[{value: 'mine', label: `想要${mineWanted ? ` ${mineWanted}` : ''}`},

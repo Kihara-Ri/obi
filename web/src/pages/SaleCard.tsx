@@ -49,6 +49,7 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
   const net = sum(s.items, 'net');
   const profit = sum(s.items, 'profit');
   const shipping = s.status === 'shipping';
+  const paid = Number(s.reservation?.deposit) || 0;
   const refunded = s.status === 'refunded' || s.status === 'returned';
   const days = daysSince(s.date);
   const badge = shipping
@@ -104,6 +105,9 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
           {Number(s.packing || 0) ? <>{' '}<span>− 打包 {shipFeeText(s.currency, s.packingOriginal, s.packing || '0')}</span></> : null}
           {refunded ? <>{' '}<span>− 退款 {yuan(sum(s.items, 'refund'))}</span></> : null}
           {s.returnPostage ? <>{' '}<span>− 寄回运费 {yuan(s.returnPostage)}</span></> : null}
+          {/* 委托交付：成交价里已经先收了定金，售出中写还需收多少（成交价 − 定金） */}
+          {paid ? <span className="sale-deposit">已收定金 {yuan(paid)}{shipping
+            ? `，还需收 ${yuan(Number(Math.max(0, Number(s.gross) - paid).toFixed(2)))}` : ''}</span> : null}
         </p>
         {s.items.length > 1 ? <div className="cell total"><span>{shipping ? '预计到手合计' : '到手合计'}</span><b>{yuan(net)}</b></div> : null}
         {s.items.length > 1 && app.modules.acquisition ? <div className="cell total">

@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {join} from 'node:path';
 
 const {output, require} = compiledSources();
-const {byArtist, orderDeposit} = require(join(output, 'core/reservations.js'));
+const {byArtist, orderDeposit, openArtistFirst} = require(join(output, 'core/reservations.js'));
 
 test('找专辑自动整理：同一艺人排在一起，组按首次出现、组内保持原顺序', () => {
   const items = [
@@ -27,4 +27,11 @@ test('委托定金：旧版整次定金单独返回，逐张定金另算；没�
   const dep = orderDeposit(order);
   assert.deepEqual(dep, {total: 315, used: 0, unset: 1, legacy: 95});
   assert.equal(dep.total - dep.legacy, 220);
+});
+
+test('名字正好是艺人：有别人的同名专辑先不进艺人，结果里有他自己的作品照样进', () => {
+  assert.equal(openArtistFirst('Rust in Peace', [{title: 'Rust in Peace', artist: 'Megadeth'}]), false);
+  assert.equal(openArtistFirst('kate bush', [{title: 'Kate Bush', artist: 'Viva City'}, {title: 'Hounds of Love', artist: 'Kate Bush'}]), true);
+  assert.equal(openArtistFirst('The Cure', [{title: 'Disintegration', artist: 'Cure'}]), true);
+  assert.equal(openArtistFirst('boris', []), true);
 });

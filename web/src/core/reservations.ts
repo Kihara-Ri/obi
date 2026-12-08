@@ -54,11 +54,15 @@ export function reservedBy(doc: Reservations): Map<string, Hold> {
 
 const norm = (s: string) => s.normalize('NFKC').toLocaleLowerCase().replace(/[\s'’"“”·・.,，。!！?？:：\-–—_()（）[\]【】]/g, '');
 
-/** 新增专辑时找待找条目：专辑名一致，且艺人一致（条目没写艺人时只比专辑名）。客户的委托优先，其次自己想要的 */
+/** 新增专辑时找待找条目：专辑名一致，且艺人一致（条目没写艺人时只比专辑名）。客户的委托优先，其次自己想要的。
+ *  已记为找到、还没入库关联的（点圆圈先记的）也算，入库时正好关联上 */
+/** 还没关联库里副本的：待找，或已记为找到但还没入库 */
+export const unlinked = (i: ReserveItem) => i.status === 'wanted' || (i.status === 'found' && !i.recordId);
+
 export function matchWanted(doc: Reservations, title: string, artist: string): {personId: string; name: string; item: ReserveItem} | null {
   const t = norm(title), a = norm(artist);
   if (!t) return null;
-  const hit = (item: ReserveItem) => item.status === 'wanted' && norm(item.title) === t && (!item.artist || norm(item.artist) === a);
+  const hit = (item: ReserveItem) => unlinked(item) && norm(item.title) === t && (!item.artist || norm(item.artist) === a);
   for (const person of doc.people) for (const item of itemsOf(person)) if (hit(item)) return {personId: person.id, name: person.name, item};
   const mine = doc.mine.find(hit);
   return mine ? {personId: ME, name: '我', item: mine} : null;
@@ -100,6 +104,12 @@ export function reserveAct(revision: number, action: string, payload: Record<str
 
 /** 比较艺人名：忽略大小写、多余空格和开头的 The（服务端 artist_browse._bare 同口径） */
 export const bareName = (s: string) => s.toLocaleLowerCase().replace(/\s+/g, ' ').trim().replace(/^the /, '');
+/** 名字正好是艺人时要不要直接进他的作品：结果里有别的艺人的同名专辑（搜「Rust in Peace」要的是 Megadeth 的专辑，
+ *  不是同名致敬乐队）就先不进；但结果里本来就有这位艺人自己的作品时照样进（搜「Kate Bush」，翻唱专辑也叫 Kate Bush）。 */
+export const openArtistFirst = (query: string, hits: {title: string; artist: string}[]) => {
+  const q = bareName(query);
+  return hits.some(h => bareName(h.artist) === q) || !hits.some(h => bareName(h.title) === q);
+};
 
 /** 自动整理：同一位艺人的专辑排在一起。组按艺人第一次出现的先后，组内保持原顺序；只调显示顺序，不改存的顺序。
  *  没写艺人的（手动只填了名字）各自成组。 */

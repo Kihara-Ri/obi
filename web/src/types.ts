@@ -71,6 +71,8 @@ export interface Sale {
   orderId: string;
   createdAt: string;
   items: SaleItem[];
+  /** 委托交付：给谁交付、抵扣了多少定金（成交价仍是全价，定金是先收的那部分） */
+  reservation?: {personId: string; name: string; deposit: string};
 }
 
 export interface ShipmentItem {

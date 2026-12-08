@@ -11,7 +11,8 @@ import {openAddAlbumsForm, openOrderForm} from '../forms/ReservationOrderForm';
 import {ReserveCover} from '../forms/ReserveAlbumSearch';
 import {ArtistGroups} from '../forms/ReserveGroups';
 import {FoundButton, StateMark} from '../forms/ReserveStatus';
-import {openFound} from '../forms/ReserveFound';
+import {markFound} from '../forms/ReserveFound';
+import '../forms/ReserveFound.css';
 import {openSaleForm} from '../forms/SaleForm';
 import {openExportList} from '../forms/ExportListForm';
 import {DownloadIco} from '../components/icons';
@@ -91,10 +92,11 @@ function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: 
         <strong>{item.title || item.artist}</strong>
         <small>{[item.deposit !== undefined ? `定金 ${yuan(Number(item.deposit))}` : '', item.title && !grouped ? item.artist : '', item.year,
           item.requirement, item.note].filter(Boolean).join(' · ')}</small>
+        {item.status === 'found' && !item.recordId ? <small className="reserve-unlinked">待入库</small> : null}
       </span>
     </button>
     {item.status === 'wanted'
-      ? <FoundButton label="找到了" onClick={() => openFound(app, {personId: person.id, itemId: item.id, name: person.name, label: itemLabel(item), title: item.title, artist: item.artist}, item)}/>
+      ? <FoundButton label="找到了" onClick={() => void markFound(app, {personId: person.id, itemId: item.id, name: person.name, label: itemLabel(item), title: item.title, artist: item.artist})}/>
       : <StateMark status={item.status} transit={transit} found="已找到"/>}
   </li>;
 }

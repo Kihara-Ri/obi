@@ -2,7 +2,8 @@
 // 默认第一个有作品的分类（通常是专辑）。每部作品是 ReserveHit：点封面放大、点文字看详情、点右侧圆钮选中 / 取消。
 // 作品逐页读取（/api/catalog/artist-works，最多 MAX_PAGES 页），边读边显示，分类数字后的「+」表示还在读。
 // 不要求艺人在库里；封面走艺人目录同一个 /api/artists/artwork/<mbid>，失败退回 CAA 再退回首字占位。
-import {useEffect, useState} from 'react';
+// 查询页也用它（2026-12-08 用户：查询做成和找专辑一样）：传 list 时每个分类的作品交给调用方渲染（查询页是点开看版本），不出选中圆钮。
+import {useEffect, useState, type ReactNode} from 'react';
 import {api} from '../core/api';
 import {CATEGORY_LABELS, CATEGORY_ORDER, artistTypeText, artistsApi, workTypeText, dedupeWorks, isAbort, statusOf,
   type ArtistWork, type CatalogCategory} from '../core/artists';
@@ -22,8 +23,9 @@ const wait = (ms: number, signal: AbortSignal) => new Promise<void>(done => {
 
 export const artistLine = (a: FoundArtist) => [artistTypeText(a.type), a.area, a.disambiguation].filter(Boolean).join(' · ');
 
-export function ReserveArtistWorks({artist, chosen, onToggle, onBack}: {
-  artist: FoundArtist; chosen: Set<string>; onToggle: (a: PickedAlbum) => void; onBack?: () => void;
+export function ReserveArtistWorks({artist, chosen = new Set(), onToggle = () => {}, onBack, list}: {
+  artist: FoundArtist; chosen?: Set<string>; onToggle?: (a: PickedAlbum) => void; onBack?: () => void;
+  list?: (works: ArtistWork[], category: CatalogCategory) => ReactNode;
 }) {
   const [works, setWorks] = useState<ArtistWork[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,7 +81,8 @@ export function ReserveArtistWorks({artist, chosen, onToggle, onBack}: {
     </div>
     {error ? <p className="reserve-hint is-error reserve-retry" role="alert"><span>{works.length ? '后面的作品没读完：' : ''}{error}</span>
       <button type="button" className="reserve-text-button" onClick={() => setAttempt(n => n + 1)}>重试</button></p> : null}
-    {shown.length ? <ul className="reserve-hits cover-zoom-group" key={category}>{shown.map(w => {
+    {shown.length && list ? <div key={category}>{list(shown, category)}</div>
+      : shown.length ? <ul className="reserve-hits cover-zoom-group" key={category}>{shown.map(w => {
       const pick = toPick(w), art = artistsApi.artworkUrl(w.mbid);
       return <ReserveHit key={w.mbid} pick={pick} cover={art} full={art} on={chosen.has(pickKey(pick))} onToggle={onToggle}
         meta={[pick.year || '年份不详', category === 'other' ? workTypeText(w) : null].filter(Boolean).join(' · ')}

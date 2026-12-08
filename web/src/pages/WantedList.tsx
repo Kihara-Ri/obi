@@ -10,7 +10,7 @@ import {openAddAlbumsForm} from '../forms/ReservationOrderForm';
 import {ReserveCover} from '../forms/ReserveAlbumSearch';
 import {ArtistGroups} from '../forms/ReserveGroups';
 import {FoundButton, StateMark} from '../forms/ReserveStatus';
-import {openFound} from '../forms/ReserveFound';
+import {markFound} from '../forms/ReserveFound';
 
 export function WantedList() {
   const app = useApp();
@@ -33,8 +33,8 @@ export function WantedList() {
       </span>
     </button>
     {item.status === 'wanted'
-      ? <FoundButton label="找到了" onClick={() => openFound(app,
-          {personId: ME, itemId: item.id, name: '我', label: itemLabel(item), title: item.title, artist: item.artist}, item)}/>
+      ? <FoundButton label="找到了" onClick={() => void markFound(app,
+          {personId: ME, itemId: item.id, name: '我', label: itemLabel(item), title: item.title, artist: item.artist})}/>
       : <StateMark status={item.status} found="已入手"/>}
   </li>;
   return <article className="reserve-card reserve-mine">

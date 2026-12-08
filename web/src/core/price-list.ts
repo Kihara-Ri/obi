@@ -5,7 +5,7 @@
 // 成本待补的写「待定」，不算进合计（红线 3：成本缺失不当 0）。这里的数只用于显示，不回写账本。
 import type {AlbumRecord} from '../types';
 import {labelTags} from '../types';
-import {bareName, deliveryOf, orderOpen, reservedBy, type Reservations, type ReservePerson} from './reservations';
+import {bareName, deliveryOf, orderOpen, reservedBy, type ReserveItem, type Reservations, type ReservePerson} from './reservations';
 
 export type Tone = 'ready' | 'wait' | 'far';
 export interface ListRow {key: string; cover: string; title: string; artist: string; meta: string; price: number | null; cost: number | null; note: string;
@@ -89,13 +89,15 @@ export function orderList(person: ReservePerson, rec: (id: string) => AlbumRecor
   const found = open.filter(i => i.status === 'found' && i.recordId && rec(i.recordId));
   const ready = found.filter(i => rec(i.recordId!)!.status === 'domestic');
   const coming = found.filter(i => rec(i.recordId!)!.status !== 'domestic');
-  const wanted = open.filter(i => !found.includes(i));
+  const bought = open.filter(i => i.status === 'found' && !i.recordId);   // 记了找到、还没入库：列在已买到，价格待定
+  const wanted = open.filter(i => !found.includes(i) && !bought.includes(i));
+  const itemRow = (i: ReserveItem) => ({key: i.id, cover: i.cover || caa(i), title: i.title,
+    artist: i.artist, meta: i.requirement, price: null, cost: null, note: deposit(i.deposit)});
   const foundRows = (items: typeof found) => items.map(i => rowOf(rec(i.recordId!)!, opt, deposit(i.deposit))).sort(order);
   const sections: ListSection[] = [
     {title: '已到货', hint: '可以交付', tone: 'ready' as Tone, rows: foundRows(ready)},
-    {title: '已买到', hint: '正在运回，到了就交付', tone: 'wait' as Tone, rows: foundRows(coming)},
-    {title: '还在找', hint: '找到后再定价格', tone: 'far' as Tone, rows: wanted.map(i => ({key: i.id, cover: i.cover || caa(i), title: i.title,
-      artist: i.artist, meta: i.requirement, price: null, cost: null, note: deposit(i.deposit)})).sort(order)},
+    {title: '已买到', hint: '正在运回，到了就交付', tone: 'wait' as Tone, rows: [...foundRows(coming), ...bought.map(itemRow).sort(order)]},
+    {title: '还在找', hint: '找到后再定价格', tone: 'far' as Tone, rows: wanted.map(itemRow).sort(order)},
   ].filter(s => s.rows.length);
   const priced = sections.slice(0, 2).flatMap(s => s.rows).filter(r => r.price !== null);
   const sum = priced.reduce((n, r) => n + r.price!, 0);

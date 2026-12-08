@@ -7,7 +7,7 @@ import {useRef, useState} from 'react';
 import {TabPanel} from '../components/ui/TabPanel/TabPanel';
 import {api} from '../core/api';
 import {isPlainEnter} from '../core/ime';
-import {bareName, type PickedAlbum, type ReserveItem} from '../core/reservations';
+import {openArtistFirst, type PickedAlbum, type ReserveItem} from '../core/reservations';
 import {failedSources} from './record/pickRelease';
 import {ReserveArtistWorks, artistLine, type FoundArtist} from './ReserveArtistWorks';
 import {ReserveHit} from './ReserveHit';
@@ -51,7 +51,6 @@ export function ReserveCover({item, className = 'reserve-cover', full, fly}: {it
   </span>;
 }
 
-const bare = bareName;
 
 export function ReserveAlbumSearch({picked, onToggle}: {picked: PickedAlbum[]; onToggle: (a: PickedAlbum) => void}) {
   const [text, setText] = useState('');
@@ -84,9 +83,7 @@ export function ReserveAlbumSearch({picked, onToggle}: {picked: PickedAlbum[]; o
       const hits = albums.status === 'fulfilled' ? albums.value.albums : [];
       setResult({text: query, hits, note: notes.filter(Boolean).join('；'), artists: found.artists,
         retry: albums.status === 'rejected' || people.status === 'rejected'});
-      // 同名的专辑（别的艺人的）也在结果里时不直接进艺人：搜「Rust in Peace」要的是专辑，不是同名的致敬乐队
-      const q = bare(query), albumNamed = hits.some(h => bare(h.title) === q && bare(h.artist) !== q);
-      setArtist(albumNamed ? null : found.artists.find(a => a.mbid === found.exact) ?? null);
+      setArtist(openArtistFirst(query, hits) ? found.artists.find(a => a.mbid === found.exact) ?? null : null);
     } catch (err) {
       if (abort.current === controller) setError(controller.signal.aborted ? '搜索超时，请稍后重试' : err instanceof Error ? err.message : String(err));
     } finally {

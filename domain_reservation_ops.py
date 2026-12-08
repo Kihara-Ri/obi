@@ -118,12 +118,17 @@ def apply(doc, data, *, new_id, created_at):
         return '删除预定条目', None
     if action == 'unlink':
         if item['status'] != 'found': raise ValidationError('只有已找到的条目能取消关联')
-        item['status'] = 'wanted'; item['lastRecordId'] = item.pop('recordId')   # 再点「找到了」时先列出这张，方便找回
+        item['status'] = 'wanted'
+        if item.get('recordId'): item['lastRecordId'] = item.pop('recordId')   # 再点「找到了」时先列出这张，方便找回
         return '取消预定关联', None
-    record_id = _id(data['recordId'], '副本编号')
-    if item['status'] != 'wanted': raise ValidationError('这条预定已经找到，请刷新后重试')
-    if record_id in linked_ids(doc): raise ValidationError('这张专辑已关联到其他预定')
-    item['status'] = 'found'; item['recordId'] = record_id; item.pop('lastRecordId', None)
+    # 找到了：recordId 为空 = 只记找到（点圆圈，2026-12-08 用户：不弹任何表单，之后再扫码）；有 = 关联库里这张。
+    # 先只记找到的，之后入库 / 从库里选一张时再关联上
+    record_id = None if data['recordId'] in (None, '') else _id(data['recordId'], '副本编号')
+    if item['status'] == 'delivered' or item.get('recordId') or (item['status'] == 'found' and record_id is None):
+        raise ValidationError('这条预定已经找到，请刷新后重试')
+    if record_id is not None and record_id in linked_ids(doc): raise ValidationError('这张专辑已关联到其他预定')
+    item['status'] = 'found'; item.pop('lastRecordId', None)
+    if record_id is not None: item['recordId'] = record_id
     return ('想要的专辑已入手' if mine else '预定已找到'), record_id
 
 
@@ -133,7 +138,7 @@ def deliver(doc, person_id, record_ids, sale_id):
     person = find_person(doc, person_id)
     used, hit = Decimal('0'), False
     for order in person['orders']:
-        hits = [i for i in order['items'] if i['status'] == 'found' and i['recordId'] in record_ids]
+        hits = [i for i in order['items'] if i['status'] == 'found' and i.get('recordId') in record_ids]
         if not hits: continue
         hit = True
         for item in hits:
