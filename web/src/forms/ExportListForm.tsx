@@ -3,7 +3,9 @@
 // （默认 15%、10 元、50 元）。个别专辑可手动定价（ExportPrices），导出时存到专辑上。可选显示售价、显示对外成本。
 // 「页脚说明」（联系方式、价格有效期）写在每页底部，同样记住。
 // 抽屉里先就地显示各段张数（委托另显示合计与还需支付），点「导出 PDF」在页面里生成（core/list-canvas），手机上走系统分享面板。
-import {useMemo, useState} from 'react';
+// iOS 只许在点按后很短时间内打开分享面板，清单大、照片多时生成完已经过了（NotAllowedError，2026-12-08 用户导出时报错）：
+// 这时留着生成好的文件，按钮换成「分享 PDF」再点一下（新的点按）就能分享；改了任何选项就作废重来。
+import {useEffect, useMemo, useState} from 'react';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import {prefs} from '../core/prefs';
@@ -46,6 +48,7 @@ function ExportListForm({personId}: {personId?: string}) {
   const [showPhotos, setShowPhotos] = useState(() => flag('list-photos', true));
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [ready, setReady] = useState<File | null>(null);
   const doc = reservationsOf(app.state.settings);
   const person = personId ? doc.people.find(p => p.id === personId) : undefined;
   const options: ListOptions = {profit: Number(profit) || 0, laborRate: Number(laborRate) || 0, laborFee: Number(laborFee) || 0,
@@ -59,16 +62,27 @@ function ExportListForm({personId}: {personId?: string}) {
   const count = list.sections.reduce((n, s) => n + s.rows.length, 0);
   const toggle = (key: string, on: boolean, set: (v: boolean) => void) => { set(!on); prefs.set(key, on ? '0' : '1'); };
 
+  const content = JSON.stringify([options, asks]);
+  useEffect(() => setReady(null), [content]);
+  const share = async (file: File) => {
+    try { await saveFile(file); }
+    catch (e) {   // 点按已过期：留着文件，等再点一下
+      if (e instanceof DOMException && e.name === 'NotAllowedError') { setReady(file); app.toast('PDF 已生成，点「分享 PDF」保存或发送', 'warn'); return; }
+      throw e;
+    }
+    app.closeDrawer(true);
+    app.toast('已导出清单');
+  };
   const exportPdf = async () => {
-    setError(''); setBusy('正在生成…');
+    setError('');
+    if (ready) { try { await share(ready); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } return; }
+    setBusy('正在生成…');
     try {
       const changed = changedAsks(priced, asks);
       if (changed.length) { setBusy('正在保存价格…'); await api('records', {items: changed}); await app.refresh(); }
       const blob = await renderListPdf(list, loadListIcons, setBusy);
       const name = `${person ? `${person.name}-委托清单` : '唱片一览'}-${options.date}.pdf`.replace(/[\\/:*?"<>|]/g, ' ');
-      await saveFile(new File([blob], name, {type: 'application/pdf'}));
-      app.closeDrawer(true);
-      app.toast('已导出清单');
+      await share(new File([blob], name, {type: 'application/pdf'}));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -136,7 +150,7 @@ function ExportListForm({personId}: {personId?: string}) {
     <div className="drawer-footer">
       <FormMessage error={error}/>
       <button type="button" onClick={() => app.backDrawer()}>取消</button>
-      <button type="submit" className="primary" aria-busy={!!busy} disabled={!!busy || !count}>{busy || '导出 PDF'}</button>
+      <button type="submit" className="primary" aria-busy={!!busy} disabled={!!busy || !count}>{busy || (ready ? '分享 PDF' : '导出 PDF')}</button>
     </div>
   </form>;
 }

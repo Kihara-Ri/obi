@@ -109,6 +109,27 @@ try {
     orderDrawer.getByRole('button', {name: '导出 PDF'}).tap()]);
   assert.match(order.suggestedFilename(), /^小林-委托清单-\d{4}-\d{2}-\d{2}\.pdf$/u);
   keepPdf(readFileSync(await order.path()), 'order-list');
+  // 手机上生成太久、点按过期时 iOS 拒绝打开分享面板（NotAllowedError，2026-12-08 用户实际导出时报错）：
+  // 不报错，按钮换成「分享 PDF」，再点一下就分享这份已生成的文件
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    w.__shared = [];
+    navigator.canShare = () => true;
+    navigator.share = async data => {
+      if (!w.__shared.length && !w.__denied) { w.__denied = true; throw new DOMException('denied', 'NotAllowedError'); }
+      w.__shared.push(data.files[0].name);
+    };
+  });
+  await page.getByRole('button', {name: '导出 小林 的委托清单'}).tap();
+  await settle(page, ['.export-form']);
+  await orderDrawer.getByRole('button', {name: '导出 PDF'}).tap();
+  await orderDrawer.getByRole('button', {name: '分享 PDF'}).waitFor({timeout: 60000});
+  assert.equal(await orderDrawer.getByRole('alert').count(), 0, '点按过期不应显示错误');
+  await orderDrawer.getByRole('button', {name: '分享 PDF'}).tap();
+  await orderDrawer.waitFor({state: 'detached'});
+  const shared = await page.evaluate(() => /** @type {any} */ (window).__shared);
+  assert.equal(shared.length, 1);
+  assert.match(shared[0], /^小林-委托清单-/u);
   assert.deepEqual(errors, []);
   console.log(`库存清单 ${stockPages} 页、委托清单导出通过，页面图在 ${output}`);
 } catch (error) {
