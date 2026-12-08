@@ -1,14 +1,13 @@
-// 把导出清单（price-list 的 ListDoc）画成手机比例的页面（9:16，360×640 逻辑像素 ×6 倍，放大看也清楚；2026-12-08 用户：放大明显发糊），再交给 pdf-pages 装订。
-// 一行一张：封面、专辑名（长的折成两行，行高随之加 17）、艺人、版本标签（包装带图标）/ 定金，右侧价格（可带成本，没有价格写 doc.pending）。
-// 每段开头一条带色的段头：段的图标 + 段名 + 张数（2026-12-08 用户：去掉右边的说明，状态加图标；图标由调用方读好传入，见 forms/list-icons）；
-// 跨页的段在新页重复段头并标「续」；有页脚说明时每页底部左边写说明、右边页码。颜色与封面见 list-ink，照片条见 list-photos。
-import {jpegPagesToPdf, type PdfPage} from './pdf-pages';
+// 把导出清单（price-list 的 ListDoc）画成手机比例的页面（9:16，480×852 逻辑像素 ×4.5 倍 = 2160 像素宽），再交给 pdf-pages 装订。2026-12-08 用户：内容再小一点、一页多放
+// （逻辑页面从 360 宽加到 480，字号不变，一页约多放三成），图片尽可能清楚（封面、实物照片不画进整页图，各自作为高清图叠在页面上，见 pdf-pages 的 images）。
+// 一行一张：封面、专辑名（长的折成两行）、艺人、版本标签（包装带图标）/ 定金，右侧价格；每段开头带色段头（图标见 forms/list-icons），跨页重复并标「续」；页脚说明在左、页码在右。
+import {jpegPagesToPdf, type PdfImage, type PdfPage, type PendingImage} from './pdf-pages';
 import type {ListDoc, ListRow, ListSection, SectionIcon} from './price-list';
-import {closeThumbs, drawStrip, loadThumbs, openThumbs, STRIP, type Thumb} from './list-photos';
-import {inkOf, loadCover, wrapLines} from './list-ink';
+import {closeThumbs, drawMasked, thumbJpeg, layStrip, loadThumbs, openThumbs, PHOTO_PX, STRIP, type Thumb} from './list-photos';
+import {inkOf, loadCover, squareJpeg, wrapLines} from './list-ink';
 
-const W = 360, H = 640, SCALE = 6, M = 20, ROW = 64, LINE = 17, COVER = 46, HEAD = 46, BOTTOM = 34;
-const PT = 0.75;   // 360×640 逻辑像素 → 270×480 pt（约 95×169 毫米），阅读器按宽度铺满手机屏
+const W = 480, H = 852, SCALE = 4.5, M = 20, ROW = 64, LINE = 17, COVER = 46, HEAD = 46, BOTTOM = 34;
+const PT = 270 / W;   // 页面 270×479 pt（约 95×169 毫米），阅读器按宽度铺满手机屏
 
 const yuan = (v: number) => `¥${Number(v.toFixed(2)).toLocaleString('zh-CN')}`;
 
@@ -30,18 +29,15 @@ export async function renderListPdf(doc: ListDoc, loadIcons: IconLoader, onStatu
   const sectionIcon = (s: ListSection) => `s:${s.icon}:${ink.tone[s.tone][0]}`;
   const photoUrls = all.flatMap(r => r.photos ?? []);
   const thumbs: Map<string, Thumb | null> = photoUrls.length
-    ? await loadThumbs(photoUrls, STRIP * SCALE, (n, total) => onStatus?.(`正在读取照片 ${n}/${total}…`)) : new Map();
+    ? await loadThumbs(photoUrls, PHOTO_PX, (n, total) => onStatus?.(`正在读取照片 ${n}/${total}…`)) : new Map();
   const shots = (r: ListRow) => (r.photos ?? []).map(u => thumbs.get(u)).filter((t): t is Thumb => !!t);
   const canvas = document.createElement('canvas');
-  canvas.width = W * SCALE; canvas.height = H * SCALE;
+  canvas.width = Math.round(W * SCALE); canvas.height = Math.round(H * SCALE);
   const ctx = canvas.getContext('2d')!;
   const font = (size: number, weight = 400) => { ctx.font = `${weight} ${size}px ${ink.font}`; };
-  const fit = (text: string, max: number) => {
-    if (ctx.measureText(text).width <= max) return text;
-    let t = text;
+  const fit = (text: string, max: number) => { let t = text; if (ctx.measureText(t).width <= max) return t;
     while (t && ctx.measureText(t + '…').width > max) t = t.slice(0, -1);
-    return t + '…';
-  };
+    return t + '…'; };
   /** 画一个图标：左边 x、垂直居中 cy、宽 w（高按图标比例） */
   const icon = (key: string, x: number, cy: number, w: number) => {
     const img = icons.get(key);
@@ -63,6 +59,7 @@ export async function renderListPdf(doc: ListDoc, loadIcons: IconLoader, onStatu
   const pages: PdfPage[] = [];
   let i = 0, page = 0, current: ListSection | null = null;
   const open = new Set<Thumb>();
+  let marks: PendingImage[] = [];   // 这一页要叠上去的高清图（逻辑像素坐标），装订时换成 pt
   while (i < blocks.length || page === 0) {
     page++;
     ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
@@ -82,7 +79,7 @@ export async function renderListPdf(doc: ListDoc, loadIcons: IconLoader, onStatu
       i++; placed++;
     }
     pages.push(await snapshot(page));
-    closeThumbs(open); open.clear();
+    closeThumbs(open); open.clear(); marks = [];
     onStatus?.(`正在生成第 ${page} 页…`);
     if (!blocks.length) break;
   }
@@ -124,8 +121,8 @@ export async function renderListPdf(doc: ListDoc, loadIcons: IconLoader, onStatu
     const top = y + (ROW - COVER) / 2, img = covers.get(r.cover);
     ctx.save(); round(M, top, COVER, COVER, 5); ctx.clip();
     if (img) {
-      const side = Math.min(img.naturalWidth, img.naturalHeight);
-      ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, M, top, COVER, COVER);
+      const box: PdfImage['box'] = [M, top, COVER, COVER];
+      marks.push({jpeg: () => squareJpeg(img, 600), box, place: box, radius: 5});
     } else {
       ctx.fillStyle = ink.wash; ctx.fillRect(M, top, COVER, COVER);
       font(18, 600); ctx.fillStyle = ink.faint; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -148,7 +145,12 @@ export async function renderListPdf(doc: ListDoc, loadIcons: IconLoader, onStatu
     }
     ctx.textAlign = 'left';
     const photos = shots(r);
-    const h = ROW + more + (photos.length ? drawStrip(ctx, photos, tx, right, y + ROW + more - 2, ink, `700 15px ${ink.font}`) + 10 : 0);
+    const tiles = layStrip(photos, tx, right, y + ROW + more - 2);
+    for (const tile of tiles) {
+      if (tile.masked) drawMasked(ctx, tile, photos.length - tiles.length, ink, `700 15px ${ink.font}`);
+      else marks.push({jpeg: () => thumbJpeg(tile.t), box: tile.box, place: tile.place, radius: 4});
+    }
+    const h = ROW + more + (photos.length ? STRIP + 10 : 0);
     if (!last) { ctx.fillStyle = ink.line; ctx.fillRect(tx, y + h - 0.5, right - tx, 0.5); }
     return y + h;
   }
@@ -189,6 +191,9 @@ export async function renderListPdf(doc: ListDoc, loadIcons: IconLoader, onStatu
     ctx.textAlign = 'left';
     const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, 'image/jpeg', 0.9));
     if (!blob) throw new Error('页面生成失败');
-    return {jpeg: new Uint8Array(await blob.arrayBuffer()), width: canvas.width, height: canvas.height};
+    const pt = (v: number[]) => v.map(n => n * PT) as PdfImage['box'];
+    const images = await Promise.all(marks.map(async m => ({...await m.jpeg(), box: pt(m.box), place: pt(m.place), radius: m.radius * PT})));
+    return {jpeg: new Uint8Array(await blob.arrayBuffer()), width: canvas.width, height: canvas.height, images};
   }
 }
+

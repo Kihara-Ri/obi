@@ -19,16 +19,19 @@ function keepPdf(bytes, name) {
   const xref = Number(/startxref\n(\d+)/u.exec(text)[1]);
   assert.equal(text.slice(xref, xref + 4), 'xref', `${name} 的 xref 偏移不对`);
   const pages = (text.match(/\/Type \/Page /gu) || []).length;
-  // 页面按 6 倍画布（2160 像素宽），放大看也清楚（2026-12-08 用户：放大明显发糊）
-  assert.match(text, /\/Width 2160 \/Height 3840 /u, `${name} 的页面分辨率不够`);
+  // 每页一张 2160 像素宽的整页图（放大看也清楚），封面和实物照片另作高清图叠在上面（2026-12-08 用户：图片要尽可能清楚）
+  const pageImages = (text.match(/\/Width 2160 \/Height 3834 /gu) || []).length;
+  assert.equal(pageImages, pages, `${name} 的整页图分辨率不对`);
   writeFileSync(join(output, `${name}.pdf`), bytes);
-  let at = 0, n = 0;
+  let at = 0, n = 0, extra = 0;
   while ((at = text.indexOf('\xFF\xD8\xFF', at)) >= 0) {
     const end = text.indexOf('\xFF\xD9\nendstream', at);
-    writeFileSync(join(output, `${name}-${++n}.jpg`), bytes.subarray(at, end + 2));
+    if (/\/Width 2160 /u.test(text.slice(text.lastIndexOf(' obj', at), at))) writeFileSync(join(output, `${name}-${++n}.jpg`), bytes.subarray(at, end + 2));
+    else extra++;
     at = end;
   }
-  assert.equal(n, pages, `${name} 的页数与图片数不一致`);
+  assert.equal(n, pages, `${name} 的页数与整页图数不一致`);
+  assert.ok(extra > 0, `${name} 里没有叠加的封面高清图`);
   return pages;
 }
 

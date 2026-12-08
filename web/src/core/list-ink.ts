@@ -1,6 +1,7 @@
 // 导出清单画页用的颜色与封面（从 list-canvas 拆出）：颜色取 tokens.css 里固定浅色的 --print-*（纸面不随深色主题变）；
 // 外站封面以 crossOrigin=anonymous 加载，读不到就返回 null，由画页那边画首字占位，不污染画布。
 import type {Tone} from './price-list';
+import type {Jpeg} from './pdf-pages';
 
 export interface Ink {paper: string; ink: string; muted: string; faint: string; line: string; wash: string; accent: string; font: string;
   tone: Record<Tone, [string, string]>}
@@ -38,4 +39,17 @@ export function wrapLines(text: string, width: number, measure: (t: string) => n
   let t = rest;
   while (t && measure(t + '…') > width) t = t.slice(0, -1);
   return [...out, t.trimEnd() + '…'];
+}
+
+/** 封面居中裁成正方形，最多 px 见方，压成 JPEG 叠进 PDF */
+export function squareJpeg(img: HTMLImageElement, px: number): Promise<Jpeg> {
+  const side = Math.min(img.naturalWidth, img.naturalHeight), size = Math.min(side, px);
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  c.getContext('2d')!.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+  return new Promise((resolve, reject) => c.toBlob(async b => {
+    c.width = c.height = 0;
+    if (!b) { reject(new Error('封面生成失败')); return; }
+    resolve({jpeg: new Uint8Array(await b.arrayBuffer()), width: size, height: size});
+  }, 'image/jpeg', 0.88));
 }
