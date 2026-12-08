@@ -7,6 +7,7 @@ import {Collapse} from '../../components/ui/Collapse';
 import {Dropdown} from '../../components/ui/Dropdown';
 import {Seg} from '../../components/ui/Seg';
 import {CopyEditionFields} from '../../components/CopyEditionFields';
+import {EditionPicker} from '../../components/ReleasePickers/ReleasePickers';
 import {MEDIUM_OPTIONS, reportedMedium} from '../../core/medium';
 import {copyObi, maybeJapan} from '../../core/record-requirements';
 import {ENTRY_HINT, ENTRY_KINDS, MANUAL_AFTER, type EntryKind} from '../../core/release-flow';
@@ -67,8 +68,8 @@ export function CopyCard({ctx, lookup: L, editing, credits, creditsInFix, onTitl
       <CopyEditionFields obi={copyObi(v.obi, info)} japan={japan} onChange={change => { set(change); dirty(); }}/>
     </div>
     <Collapse open={!!entry}>
-      <CopyField inline id="record-edition" label="版本说明" labelFor="f-edition">
-        <input type="text" id="f-edition" placeholder="选填：初回限定、再版…" value={info.edition || ''} onChange={e => update({edition: e.target.value})}/>
+      <CopyField id="record-edition" label="版本说明" empty="选填" value={info.edition || ''}>
+        <EditionPicker value={info.edition || ''} onChange={edition => update({edition})}/>
       </CopyField>
     </Collapse>
   </CopyFields>;

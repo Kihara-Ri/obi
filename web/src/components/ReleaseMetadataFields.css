@@ -1,10 +1,8 @@
-/* 发行资料更正：两列紧凑（手机端也不退成单列） */
-#panel .rmf-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
-.rmf-grid .field label,.rmf-grid .rmf-label{display:block;margin-bottom:3px;font-size:11.5px;color:var(--muted)}
-.rmf-grid input{padding:7px 10px;font-size:16px}
-.rmf-region .dd-btn{width:100%;min-height:44px;justify-content:space-between;text-align:left;font-size:15px}
+/* 发行资料更正：CopyField 行；地区下拉和刻码输入在行内，其余展开选择 */
+.rmf-region .dd-btn{max-width:170px;justify-content:space-between;font-size:14px}
 .rmf-region .dd-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.rmf-region .dd-list{width:100%;max-width:none;overscroll-behavior:contain}
+.rmf-region .dd-list{overscroll-behavior:contain}
 .rmf-region .dd-label{animation:dd-label-in var(--dur-fast) var(--ease-soft)}
-.pkg-picker button{min-height:68px;font-size:12px;padding:8px 2px}
-.pkg-picker .option-cards-label{text-align:center}
+.rmf-label-box{width:100%}
+.rmf-label-box input{font-size:16px}
+.copy-field-control input.rmf-matrix{font-family:var(--mono,ui-monospace,SFMono-Regular,Menlo,monospace);letter-spacing:.02em}

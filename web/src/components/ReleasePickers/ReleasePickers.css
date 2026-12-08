@@ -1,0 +1,22 @@
+/* ReleasePickers：发行日期三联下拉、版本标签多选、碟数步进 */
+.rp-date{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}
+.rp-dd .dd-btn{width:100%;min-height:42px;justify-content:space-between;font-size:15px}
+.rp-dd .dd-btn:disabled{opacity:.4}
+.rp-dd .dd-label{animation:dd-label-in var(--dur-fast) var(--ease-soft)}
+.rp-dd .dd-list{max-height:260px}
+.rp-edition{display:flex;flex-direction:column;gap:10px}
+.rp-tags{display:flex;flex-wrap:wrap;gap:7px}
+.rp-tags .chip{min-height:34px;padding:5px 13px;font-size:13.5px;
+  transition:background var(--dur) var(--ease-soft),border-color var(--dur) var(--ease-soft),color var(--dur) var(--ease-soft)}
+.rp-extra{width:100%;font-size:16px}
+.rp-stepper{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--border);border-radius:99px;background:var(--surface)}
+.rp-stepper button{width:34px;height:34px;padding:0;border:0;border-radius:99px;background:none;font-size:18px;line-height:1;color:var(--text);
+  transition:background var(--dur) var(--ease-soft),opacity var(--dur) var(--ease-soft)}
+.rp-stepper button:disabled{opacity:.3}
+@media (hover:hover) and (pointer:fine){.rp-stepper button:not(:disabled):hover{background:var(--surface-3)}}
+.rp-stepper output{min-width:26px;text-align:center;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;
+  animation:rp-num var(--dur) var(--ease-out)}
+.rp-stepper output.is-empty{color:var(--faint);font-weight:400}
+@keyframes rp-num{from{opacity:0;transform:translateY(3px)}}
+@media (prefers-reduced-motion:reduce){.rp-stepper output{animation:rp-fade var(--dur) linear}}
+@keyframes rp-fade{from{opacity:0}}
