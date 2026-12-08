@@ -5,6 +5,7 @@ import {join} from 'node:path';
 
 const {output, require} = compiledSources();
 const {shownCost, pricing, pricedRecords, stockList, orderList} = require(join(output, 'core/price-list.js'));
+const {wrapLines} = require(join(output, 'core/list-ink.js'));
 const {jpegPagesToPdf} = require(join(output, 'core/pdf-pages.js'));
 
 const opt = {profit: 50, laborRate: 15, laborFee: 10, showPrice: true, showCost: false, date: '2026-12-08'};
@@ -46,6 +47,13 @@ test('库存清单：国内现货 / 在途 / 海外分段，已被委托占用�
   assert.deepEqual(list.totals, []);
 });
 
+test('没有价格时：库存清单写「询价」，委托清单写「待定」；页脚说明去掉首尾空白', () => {
+  assert.deepEqual([stockList(records, doc, {...opt, footer: ' 微信 abc '}).pending, stockList(records, doc, opt).footer], ['询价', '']);
+  const order = orderList(person, id => records.find(r => r.id === id), {...opt, footer: '微信 abc'});
+  assert.deepEqual([order.pending, order.footer], ['待定', '微信 abc']);
+  assert.equal(stockList(records, doc, {...opt, footer: ' 微信 abc '}).footer, '微信 abc');
+});
+
 test('委托清单：到货 / 买到 / 还在找三段，合计扣掉这几张的定金，还在找的不算价', () => {
   const list = orderList(person, id => records.find(r => r.id === id), opt);
   assert.deepEqual(list.sections.map(s => [s.title, s.rows.map(r => r.price)]),
@@ -75,4 +83,12 @@ test('PDF 装订：每页一张 JPEG，xref 偏移指向各对象', async () => 
   const xref = Number(/startxref\n(\d+)/u.exec(text)[1]);
   const offsets = text.slice(xref).split('\n').slice(3, 12).map(line => Number(line.slice(0, 10)));
   offsets.forEach((at, i) => assert.ok(text.startsWith(`${i + 1} 0 obj`, at), `对象 ${i + 1} 的偏移不对`));
+});
+
+test('长标题折两行：拉丁文在空格处断，第二行放不下补「…」；中文按字断', () => {
+  const m = t => t.length;   // 每个字宽 1
+  assert.deepEqual(wrapLines('Red', 10, m), ['Red']);
+  assert.deepEqual(wrapLines('In the Court of the Crimson King', 16, m), ['In the Court of', 'the Crimson King']);
+  assert.deepEqual(wrapLines('Lift Your Skinny Fists Like Antennas to Heaven', 16, m), ['Lift Your Skinny', 'Fists Like Ante…']);
+  assert.deepEqual(wrapLines('夏草が邪魔をする夏草が邪魔をする', 10, m), ['夏草が邪魔をする夏草', 'が邪魔をする']);
 });

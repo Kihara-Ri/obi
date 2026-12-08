@@ -1,6 +1,6 @@
-// 导出清单：手机上从库存页导出专辑清单、从委托卡片导出一位客户的委托清单，都得到能打开的 PDF。
+// 导出清单：手机上从库存页导出唱片一览、从委托卡片导出一位客户的委托清单，都得到能打开的 PDF。
 // 委托数据在浏览器测试响应里注入（固定样本没有委托）：一张到货、一张在路上、一张还在找；
-// 被委托占用的两张不应出现在库存清单里。每页 JPEG 另存到截图目录，方便人眼看排版。
+// 被委托占用的两张不应出现在库存清单里。页脚说明填一次两种清单都用（随改随存）。每页 JPEG 另存到截图目录，方便人眼看排版。
 import assert from 'node:assert/strict';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -61,8 +61,8 @@ try {
 
   // 库存清单
   await page.goto(base + '/#domestic');
-  await page.getByRole('button', {name: '导出专辑清单（PDF）'}).tap();
-  const drawer = page.getByRole('dialog', {name: '导出专辑清单'});
+  await page.getByRole('button', {name: '导出唱片一览（PDF）'}).tap();
+  const drawer = page.getByRole('dialog', {name: '导出唱片一览'});
   await settle(page, ['.export-form']);
   const ready = await drawer.locator('.export-sections .is-ready b').textContent();
   assert.equal(Number(ready), domestic, '库存清单的国内现货应去掉被委托占用的那张');
@@ -74,6 +74,9 @@ try {
   // 利润改了不导出也记住
   await drawer.locator('#export-profit').fill('60');
   assert.equal(await page.evaluate(() => localStorage.getItem('album-list-profit')), '60', '利润没有随改随存');
+  // 页脚说明：随改随存，委托清单打开时还在
+  await drawer.getByRole('textbox', {name: '页脚说明（每页底部）'}).fill('微信 obi-sample，价格本月有效');
+  assert.equal(await page.evaluate(() => localStorage.getItem('album-list-footer')), '微信 obi-sample，价格本月有效', '页脚说明没有记住');
   // 个别专辑手动定价：展开「调整个别价格」改第一张，导出时存到专辑上
   await drawer.getByText('调整个别价格').tap();
   const first = drawer.locator('.export-prices li').first();
@@ -84,7 +87,7 @@ try {
   await page.screenshot({path: join(output, 'export-drawer.png')});
   const [stock] = await Promise.all([page.waitForEvent('download', {timeout: 60000}),
     drawer.getByRole('button', {name: '导出 PDF'}).tap()]);
-  assert.match(stock.suggestedFilename(), /^专辑清单-\d{4}-\d{2}-\d{2}\.pdf$/u);
+  assert.match(stock.suggestedFilename(), /^唱片一览-\d{4}-\d{2}-\d{2}\.pdf$/u);
   const stockPages = keepPdf(readFileSync(await stock.path()), 'stock-list');
   assert.ok(stockPages >= 1);
   await drawer.waitFor({state: 'detached'});
@@ -97,6 +100,7 @@ try {
   await page.getByRole('button', {name: '导出 小林 的委托清单'}).tap();
   const orderDrawer = page.getByRole('dialog', {name: '导出 小林 的委托'});
   await settle(page, ['.export-form']);
+  assert.equal(await orderDrawer.getByRole('textbox', {name: '页脚说明（每页底部）'}).inputValue(), '微信 obi-sample，价格本月有效');
   const totals = await orderDrawer.locator('.export-totals').innerText();
   assert.match(totals, /合计 \d 张/u);
   assert.match(totals, /已付定金\s*−¥20/u);

@@ -33,3 +33,27 @@ export async function loadThumbs(urls: string[], height: number, onProgress?: (d
   await Promise.all(Array.from({length: 4}, worker));
   return out;
 }
+
+export const STRIP = 56, STRIP_GAP = 4;
+
+/** 在 [left, right] 里画一条等高照片（保持比例不裁），放不下的在最后一张上蒙一层写「+N」；返回条高 */
+export function drawStrip(ctx: CanvasRenderingContext2D, photos: Thumb[], left: number, right: number, top: number,
+  ink: {ink: string; paper: string}, font: string) {
+  const clip = (x: number, w: number) => { ctx.beginPath(); ctx.roundRect(x, top, w, STRIP, 4); ctx.clip(); };
+  let x = left, shown = 0, lx = left, lw = 0;
+  for (const t of photos) {
+    let w = t.width / t.height * STRIP;
+    if (x + w > right) { if (shown) break; w = right - x; }   // 第一张就太宽（全景）时压到整行宽
+    const sw = Math.min(t.width, w / STRIP * t.height);
+    ctx.save(); clip(x, w);
+    ctx.drawImage(t, (t.width - sw) / 2, 0, sw, t.height, x, top, w, STRIP);
+    ctx.restore();
+    lx = x; lw = w; x += w + STRIP_GAP; shown++;
+  }
+  if (shown < photos.length) {   // 最后一张蒙一层，写还有几张
+    ctx.save(); clip(lx, lw); ctx.globalAlpha = 0.55; ctx.fillStyle = ink.ink; ctx.fillRect(lx, top, lw, STRIP); ctx.restore();
+    ctx.font = font; ctx.fillStyle = ink.paper; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`+${photos.length - shown}`, lx + lw / 2, top + STRIP / 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+  return STRIP;
+}

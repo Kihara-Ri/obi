@@ -142,7 +142,7 @@ export function ShelfPage() {
         actions={isTrash ? null : (
         <>
           {modules.showcase ? <a className="link-button gallery-link" href="#gallery">展示收藏</a> : null}
-          <button className="link-button head-text" aria-label="导出专辑清单（PDF）" onClick={() => openExportList(app)}>
+          <button className="link-button head-text" aria-label="导出唱片一览（PDF）" onClick={() => openExportList(app)}>
             <span className="btn-long">导出清单</span><span className="btn-short" aria-hidden="true">导出</span></button>
           <button className="primary head-add" aria-label="添加专辑" onClick={() => openRecordForm(app)}>
             <span className="btn-long">＋ 添加专辑</span><span className="btn-short" aria-hidden="true">＋</span></button>

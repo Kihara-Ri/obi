@@ -1,6 +1,7 @@
 // 导出清单（PDF，2026-12-08 用户）：库存清单给别人看哪些能立即发货、哪些要等；委托清单给一位客户看找到了什么、各多少钱、
 // 还需付多少。对外成本 = 成本 + 人工费（成本 × 比例 + 固定费），售价 = 对外成本 + 利润，都进到整元；三个数一改就记住
 // （默认 15%、10 元、50 元）。个别专辑可手动定价（ExportPrices），导出时存到专辑上。可选显示售价、显示对外成本。
+// 「页脚说明」（联系方式、价格有效期）写在每页底部，同样记住。
 // 抽屉里先就地显示各段张数（委托另显示合计与还需支付），点「导出 PDF」在页面里生成（core/list-canvas），手机上走系统分享面板。
 import {useMemo, useState} from 'react';
 import {useApp} from '../state/AppContext';
@@ -11,17 +12,18 @@ import {saveFile} from '../core/download';
 import {api} from '../core/api';
 import {orderList, pricedRecords, stockList, type ListDoc, type ListOptions} from '../core/price-list';
 import {renderListPdf} from '../core/list-canvas';
+import {loadListIcons} from './list-icons';
 import {reservationsOf, type ReservePerson} from '../core/reservations';
 import {Collapse} from '../components/ui/Collapse/Collapse';
 import {Switch} from '../components/ui/Switch/Switch';
-import {AmountInput} from './fields';
+import {AmountInput, Field} from './fields';
 import {asksOf, changedAsks, ExportPrices} from './ExportPrices';
 import {FormMessage} from './form-feedback';
 import './ExportListForm.css';
 
 /** person 缺省 = 库存清单；给了 = 这位客户的委托清单 */
 export function openExportList(app: AppCtx, person?: ReservePerson) {
-  app.openDrawer({title: person ? `导出 ${person.name} 的委托` : '导出专辑清单', asForm: true, compact: true,
+  app.openDrawer({title: person ? `导出 ${person.name} 的委托` : '导出唱片一览', asForm: true, compact: true,
     content: <ExportListForm personId={person?.id}/>});
 }
 
@@ -38,6 +40,7 @@ function ExportListForm({personId}: {personId?: string}) {
   const [profit, setProfit] = useRemembered('list-profit', '50');
   const [laborRate, setLaborRate] = useRemembered('list-labor-rate', '15');
   const [laborFee, setLaborFee] = useRemembered('list-labor-fee', '10');
+  const [footer, setFooter] = useRemembered('list-footer', '');
   const [showPrice, setShowPrice] = useState(() => flag('list-price', true));
   const [showCost, setShowCost] = useState(() => flag('list-cost', false));
   const [showPhotos, setShowPhotos] = useState(() => flag('list-photos', true));
@@ -46,7 +49,7 @@ function ExportListForm({personId}: {personId?: string}) {
   const doc = reservationsOf(app.state.settings);
   const person = personId ? doc.people.find(p => p.id === personId) : undefined;
   const options: ListOptions = {profit: Number(profit) || 0, laborRate: Number(laborRate) || 0, laborFee: Number(laborFee) || 0,
-    showPrice, showCost, date: today(), photos: !personId && showPhotos};
+    showPrice, showCost, date: today(), photos: !personId && showPhotos, footer};
   const priced = useMemo(() => pricedRecords(app.state.records, doc, person), [app.state.records]);
   const [asks, setAsks] = useState(() => asksOf(priced));
   // 清单按草稿里的手动定价画（还没存也能预览合计）
@@ -61,8 +64,8 @@ function ExportListForm({personId}: {personId?: string}) {
     try {
       const changed = changedAsks(priced, asks);
       if (changed.length) { setBusy('正在保存价格…'); await api('records', {items: changed}); await app.refresh(); }
-      const blob = await renderListPdf(list, setBusy);
-      const name = `${person ? `${person.name}-委托清单` : '专辑清单'}-${options.date}.pdf`.replace(/[\\/:*?"<>|]/g, ' ');
+      const blob = await renderListPdf(list, loadListIcons, setBusy);
+      const name = `${person ? `${person.name}-委托清单` : '唱片一览'}-${options.date}.pdf`.replace(/[\\/:*?"<>|]/g, ' ');
       await saveFile(new File([blob], name, {type: 'application/pdf'}));
       app.closeDrawer(true);
       app.toast('已导出清单');
@@ -117,8 +120,10 @@ function ExportListForm({personId}: {personId?: string}) {
           </div>
         </Collapse>
       </div>
+      <Field label="页脚说明（每页底部）" name="export-footer" value={footer} maxLength={60} autoComplete="off"
+             placeholder="如：微信 xxx，价格 12 月内有效" onChange={e => setFooter(e.target.value)}/>
       <Collapse open={showPrice || showCost}>
-        <p className="export-rule" id="export-rule">对外成本 = 成本 + 人工费，售价 = 对外成本 + 利润，都进到整元；清单上的「成本」是对外成本。成本待补的写「待定」</p>
+        <p className="export-rule" id="export-rule">对外成本 = 成本 + 人工费，售价 = 对外成本 + 利润，都进到整元；清单上的「成本」是对外成本。成本待补的，库存清单写「询价」、委托清单写「待定」</p>
       </Collapse>
       <Collapse open={showPrice}>
         <ExportPrices records={priced} asks={asks} options={options}

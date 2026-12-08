@@ -9,6 +9,8 @@
 .export-form .row-group .row>span:first-child{flex:none;font-size:13px;color:var(--muted);font-weight:550}
 .export-form .row-group .collapse .row{border-top:1px solid var(--border)}
 .export-form .row-group .collapse+.row{border-top:1px solid var(--border)}
+/* 页脚说明：开关组下面一个普通输入框 */
+.export-form .field{margin-top:12px}
 .export-rule{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--muted)}
 .export-totals{margin:12px 0 0;padding:4px 14px;border-radius:var(--radius);background:var(--surface-2)}
 .export-totals div{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;font-size:13px;color:var(--muted)}
