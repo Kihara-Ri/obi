@@ -1,6 +1,5 @@
 """仅在固定样本上启动本机服务，供照片与历史上架资料浏览器验收。"""
 import argparse
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 import sys
 
@@ -9,7 +8,7 @@ sys.path.insert(0, str(ROOT))
 from app import build
 from auth_fixture import enroll_test_owner
 from release_identification_fixture import install_release_fixture
-from server import make_handler
+from server import Server, make_handler
 from server.catalog_numbers import catalog_number_key
 from tools.seed_samples import barcode_confirmation_sample, check_target
 from server.release_catalog import ReleaseCatalog
@@ -45,7 +44,7 @@ def main():
         enroll_test_owner(services.auth)
     else:
         services.auth = None
-    with ThreadingHTTPServer(('127.0.0.1', 0), make_handler(services)) as server:
+    with Server(('127.0.0.1', 0), make_handler(services)) as server:
         print(f'ACCEPTANCE_URL=http://127.0.0.1:{server.server_port}', flush=True)
         server.serve_forever()
 

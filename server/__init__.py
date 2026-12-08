@@ -5,5 +5,6 @@ app.py 仍是唯一入口（CLI 与服务组装）。导入本包不创建任何
 """
 from .context import Services
 from .http import make_handler
+from .listener import Server
 
-__all__ = ['Services', 'make_handler']
+__all__ = ['Server', 'Services', 'make_handler']
