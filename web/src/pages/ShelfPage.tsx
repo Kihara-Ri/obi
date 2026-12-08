@@ -32,6 +32,7 @@ import {queueLookup} from '../core/lookup-handoff';
 import {releasePending} from '../core/lookup';
 import {recordMedium} from '../core/medium';
 import {prefs} from '../core/prefs';
+import {openExportList} from '../forms/ExportListForm';
 
 const RECENTLY_ADDED = {value: 'added', label: '最近录入'};
 const SORTS = [
@@ -141,6 +142,8 @@ export function ShelfPage() {
         actions={isTrash ? null : (
         <>
           {modules.showcase ? <a className="link-button gallery-link" href="#gallery">展示收藏</a> : null}
+          <button className="link-button head-text" aria-label="导出专辑清单（PDF）" onClick={() => openExportList(app)}>
+            <span className="btn-long">导出清单</span><span className="btn-short" aria-hidden="true">导出</span></button>
           <button className="primary head-add" aria-label="添加专辑" onClick={() => openRecordForm(app)}>
             <span className="btn-long">＋ 添加专辑</span><span className="btn-short" aria-hidden="true">＋</span></button>
         </>

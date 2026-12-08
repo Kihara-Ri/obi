@@ -119,6 +119,7 @@ export interface AlbumRecord {
   previousStatus?: Status;
   listed?: boolean;         // 持有副本的上架标记，与位置和交易状态分开
   listingOrder?: number;    // /api/state 中按有据可查的上架时间从早到晚编号
+  askPrice?: string;        // 对外售价：导出清单时手动定的价，覆盖自动算的价（2026-12-08）；没有 = 自动算
   xianyuItemId?: string;     // 从保存的闲鱼商品链接提取
   listingChannel?: string;
   listingUrl?: string;

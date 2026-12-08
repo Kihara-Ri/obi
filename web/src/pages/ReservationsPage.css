@@ -42,6 +42,8 @@
 @keyframes reserve-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 .reserve-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--border)}
 .reserve-actions button{min-height:38px}
+.reserve-export{display:inline-flex;align-items:center;gap:6px}
+.reserve-export svg{width:16px;height:16px}
 .reserve-hint{margin:10px 2px 0;font-size:12.5px;color:var(--muted)}
 @keyframes reserve-fade{from{opacity:0}to{opacity:1}}
 /* 添加专辑表单顶部「为 X 找」、匹配提示 */

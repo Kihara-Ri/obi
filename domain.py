@@ -328,6 +328,11 @@ def clean_record(data):
     r['actual'] = money(actual) if actual is not None else ''
     if r['actual'] != '': r['rate'] = ''
     if r['currency'] == 'CNY': r['actual'] = ''
+    # 对外售价（2026-12-08 用户）：导出清单时个别专辑手动定的价，覆盖「对外成本 + 利润」自动算的价；空 = 自动算，不存这一项。
+    if 'askPrice' in r:
+        ask = number(r['askPrice'], '对外售价', optional=True)
+        if ask is None: r.pop('askPrice')
+        else: r['askPrice'] = money(ask)
     r.pop('rate', None)
     r.pop('rateSource', None)
     r.pop('listed', None)  # 普通专辑保存不写上架标记与资料，由上架事务处理

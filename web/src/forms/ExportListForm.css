@@ -1,0 +1,35 @@
+/* 导出清单抽屉（ExportListForm）：顶部一行各段张数（色点与 PDF 段头同色：现货绿、在途橙、海外灰），下面是开关与利润，最后是合计预览。颜色只用 token。 */
+.export-sections{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.export-sections li{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--surface-2);font-size:13px;color:var(--text)}
+.export-sections i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.export-sections .is-ready i{background:var(--green)}
+.export-sections .is-wait i{background:var(--orange)}
+.export-sections b{font-variant-numeric:tabular-nums;font-weight:650}
+/* 开关行的名字与 label 同样式；利润行在 Collapse 里，补上与相邻行之间的分隔线 */
+.export-form .row-group .row>span:first-child{flex:none;font-size:13px;color:var(--muted);font-weight:550}
+.export-form .row-group .collapse .row{border-top:1px solid var(--border)}
+.export-form .row-group .collapse+.row{border-top:1px solid var(--border)}
+.export-rule{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--muted)}
+.export-totals{margin:12px 0 0;padding:4px 14px;border-radius:var(--radius);background:var(--surface-2)}
+.export-totals div{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;font-size:13px;color:var(--muted)}
+.export-totals div+div{border-top:1px solid var(--border)}
+.export-totals dd{margin:0;font-weight:650;color:var(--text);font-variant-numeric:tabular-nums}
+.export-totals .is-strong{font-size:15px;color:var(--text);font-weight:650}
+.export-totals .is-strong dd{font-size:17px}
+/* 人工费一行：成本 × [15] % + [10] 元，两个小框挨着单位 */
+#panel .export-labor-value{gap:4px}
+#panel .export-labor-value input{flex:none;width:3.2em}
+/* 调整个别价格（ExportPrices）：一张一行，左边专辑名与成本 / 自动价小字，右边价格框（留空显示自动价作提示） */
+.export-prices{margin-top:12px}
+.export-prices summary b{margin-left:8px;padding:2px 8px;border-radius:99px;background:var(--surface-2);font-size:12px;font-weight:600;color:var(--text)}
+.export-prices ul{margin:8px 0 0;padding:0 14px;list-style:none;border-radius:var(--radius);background:var(--surface-2)}
+.export-prices li{display:flex;align-items:center;gap:12px;padding:10px 0}
+.export-prices li+li{border-top:1px solid var(--border)}
+.export-price-name{flex:1;min-width:0;display:grid;gap:2px}
+.export-price-name strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600}
+.export-price-name small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.export-price-input{flex:none;display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:10px;background:var(--surface)}
+.export-price-input input{width:4.5em;padding:0;border:none;background:none;text-align:right;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+.export-price-input input:focus{outline:none}
+.export-price-input:focus-within{box-shadow:0 0 0 2px var(--accent)}
+.export-price-input .unit{font-size:13px;color:var(--muted)}

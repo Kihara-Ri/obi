@@ -13,6 +13,8 @@ import {ArtistGroups} from '../forms/ReserveGroups';
 import {FoundButton, StateMark} from '../forms/ReserveStatus';
 import {openFound} from '../forms/ReserveFound';
 import {openSaleForm} from '../forms/SaleForm';
+import {openExportList} from '../forms/ExportListForm';
+import {DownloadIco} from '../components/icons';
 
 export function ReservationCard({person}: {person: ReservePerson}) {
   const app = useApp();
@@ -40,6 +42,8 @@ export function ReservationCard({person}: {person: ReservePerson}) {
     </> : null}
     <footer className="reserve-actions">
       <button type="button" onClick={() => openOrderForm(app, person)}>＋ 新委托</button>
+      {open.length ? <button type="button" className="reserve-export" aria-label={`导出 ${person.name} 的委托清单`}
+        onClick={() => openExportList(app, person)}>{DownloadIco}导出</button> : null}
       {ready.length ? <button type="button" className="primary"
         onClick={() => openSaleForm(app, ready, deliveryOf(person, ready))}>交付 {ready.length} 张</button> : null}
     </footer>

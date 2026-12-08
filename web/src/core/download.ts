@@ -20,8 +20,12 @@ export async function downloadFile(path: string, fallbackName: string, options?:
   }
   const name = fileNameFrom(r.headers.get('Content-Disposition'), fallbackName);
   const blob = await r.blob();
-  const file = new File([blob], name, {type: blob.type});
+  return saveFile(new File([blob], name, {type: blob.type}), options);
+}
 
+/** 把已在手里的文件（如在页面里生成的 PDF）存下或分享；与 downloadFile 同一套去向。返回文件名 */
+export async function saveFile(file: File, options?: {share?: boolean}): Promise<string> {
+  const name = file.name, blob = file;
   // iOS / Android：系统分享面板可以直接“存储到文件”或发送，保存后回到应用
   if (options?.share !== false && navigator.canShare?.({files: [file]})) {
     try {
