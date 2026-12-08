@@ -1,6 +1,6 @@
 // 发行版检索区块：一个输入框（条码 / 唱片编号）+ 检索进度卡 + 状态卡（第一行图形 + 一句话，第二行操作按钮）+ 候选 / 已确认摘要。
 // 状态全部来自 core/release-flow 的 flowPhase：必须先查；查不到给下一步；连续两次没结果才出现「手动录入」。
-import {useId, useRef, useState} from 'react';
+import {useId, useRef, useState, type ReactNode} from 'react';
 import {Chevron} from '../../components/ui/Chevron';
 import {Collapse} from '../../components/ui/Collapse';
 import {Seg} from '../../components/ui/Seg';
@@ -27,8 +27,12 @@ const MARK: Record<Phase, string> = {idle: '!', searching: '', choosing: '', mis
 // 只含数字、空格、连字符的输入按条码处理，其余按唱片编号（与 core/lookup 的 classify 一致）
 const kindOf = (raw: string) => /^[\d\s-]*$/.test(raw.normalize('NFKC')) ? 'barcode' : 'catalog';
 
-export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin, photoSources = [], canLeaveManual}: {
+/** 版本卡「更正资料」：show 时卡片底部出现按钮，open 时展开 body */
+export interface ReleaseFixSlot {show: boolean; open: boolean; onToggle: () => void; body: ReactNode}
+
+export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin, photoSources = [], canLeaveManual, fix}: {
   v: RecordValues; lookup: ReleaseLookup; cover: CoverSearch; coverSrc: string; coverOrigin?: CoverOrigin | null;
+  fix?: ReleaseFixSlot;
   /** 已就绪的实物照片（key 标识同一张，src 可直接加载）；输入框为空时自动从中识别条码 */
   photoSources?: PhotoLookupSource[];
   /** 新增时手动录入可退回查询；编辑已有记录不提供，避免改动既有标记 */
@@ -131,10 +135,12 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
         {choices.map(c => <ReleaseCandidateCard key={c.id} c={c} fold>{() =>
           <ReleaseChoice candidate={c} lookup={L}/>}</ReleaseCandidateCard>)}
       </ul></Collapse>
-      <Collapse open={summary} className="lookup-confirmed"><div className="rcc is-confirmed">
+      <Collapse open={summary} className="lookup-confirmed collapse-overflow"><div className="rcc is-confirmed">
         <ReleaseSummary title={v.title} artist={v.artist} info={info} art={coverSrc} origin={coverOrigin} copy legacyPressing={v.pressing}
           source={phase === 'entry' && !reference ? entryLabel : undefined} url={phase === 'bound' || reference ? link : undefined}/>
-        <CoverPanel cover={cover} src={coverSrc} busy={cover.busy} inline/>
+        <CoverPanel cover={cover} busy={cover.busy} tools={fix?.show ? <button type="button" className="release-fix-toggle"
+          aria-expanded={fix.open} aria-controls="record-fix" onClick={fix.onToggle}>更正资料<Chevron open={fix.open}/></button> : null}/>
+        {fix ? <Collapse id="record-fix" className="collapse-overflow" open={fix.show && fix.open}>{fix.body}</Collapse> : null}
       </div></Collapse>
       {scanning ? <BarcodeScanner onDetect={scanned} onClose={() => setScanning(false)}/> : null}
     </section>

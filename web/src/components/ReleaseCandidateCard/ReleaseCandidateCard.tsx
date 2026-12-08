@@ -156,7 +156,7 @@ export function ReleaseCandidateCard({c, fold, tag, fallbackArt, children}: {c: 
     </div></Collapse>
     {artState === 'loading' ? <p className="rcc-msg" role="status">封面查找中…</p> : null}
     {fold && artState === 'ok' && cur && (cur.kind === 'album' || cur.kind === 'digital') ? <p className="rcc-msg">{BORROWED_NOTE[cur.kind]}</p> : null}
-    {fold && artState === 'none' ? <p className="rcc-msg">暂时找不到这张专辑的封面：入库后可在表单里点「换一张封面」继续查找，或上传自己拍的。</p> : null}
+    {fold && artState === 'none' ? <p className="rcc-msg">暂时找不到这张专辑的封面：入库后可在表单里点「换封面」继续查找，或上传自己拍的。</p> : null}
     {children?.({info, load, busy})}
   </>;
   if (!fold) return <li className="rcc">{body}</li>;

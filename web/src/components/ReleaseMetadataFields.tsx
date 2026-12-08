@@ -1,10 +1,8 @@
-// 已绑定资料库版本的发行资料更正（极少用）。地区只从具体国家 / 地区中选，留空沿用资料库的地区。
+// 已绑定资料库版本的发行资料更正（极少用）：只是字段网格，展开由专辑表单版本卡的「更正资料」负责。地区只从具体国家 / 地区中选，留空沿用资料库的地区。
 import type {ReleaseInfo} from '../types';
-import {displayCopyRegion} from '../core/release-metadata';
 import {isDigitalReference} from '../core/release-source';
 import {regionCode, regionOption, REGION_OPTIONS} from '../core/regions';
 import './ReleaseMetadataFields.css';
-import {Details} from './ui/Details';
 import {PackagingPicker} from './PackagingIcon';
 import {Collapse} from './ui/Collapse';
 import {Dropdown} from './ui/Dropdown';
@@ -18,8 +16,8 @@ const fields: {key: keyof ReleaseInfo; label: string; hint?: string; short?: boo
   {key: 'matrix', label: '内圈刻码'},
 ];
 // omit：已在上方检索区编辑的字段（条码、唱片编号）不在这里重复出现。
-export function ReleaseMetadataFields({info, oldPressing, omit = [], onChange, packagingFallback = ''}: {
-  info: ReleaseInfo; oldPressing?: string; omit?: (keyof ReleaseInfo)[];
+export function ReleaseMetadataFields({info, omit = [], onChange, packagingFallback = ''}: {
+  info: ReleaseInfo; omit?: (keyof ReleaseInfo)[];
   /** 发行资料没写包装时，选择卡按副本已有的包装名预选。 */
   packagingFallback?: string;
   onChange: (key: keyof ReleaseInfo, value: string) => void;
@@ -27,11 +25,7 @@ export function ReleaseMetadataFields({info, oldPressing, omit = [], onChange, p
   const catalogCountry = isDigitalReference(info) ? '' : regionCode(info.country);
   const override = regionCode(info.countryOverride);
   const conflict = !!(catalogCountry && override && catalogCountry !== override);
-  const region = displayCopyRegion(info, oldPressing);
-  return <Details className="adv record-release-fields" summary={<span className="rmf-summary">手动更正发行资料（极少用）
-      {region ? <span className="rmf-summary-region" key={region}>{' · ' + region}</span> : ''}
-</span>}>
-    <div className="form-grid rmf-grid">
+  return <div className="form-grid rmf-grid">
       {fields.filter(f => !omit.includes(f.key)).map(({key, label, hint, short}) => <div className={'field' + (short ? '' : ' full')} key={key}>
         {key === 'packaging' ? <>
           <span className="rmf-label">{label}</span>
@@ -49,6 +43,5 @@ export function ReleaseMetadataFields({info, oldPressing, omit = [], onChange, p
             onChange={e => onChange(key, e.target.value)} title={hint}/>
         </>}
       </div>)}
-    </div>
-  </Details>;
+    </div>;
 }

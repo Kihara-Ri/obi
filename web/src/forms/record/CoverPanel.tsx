@@ -1,14 +1,15 @@
-// 封面区块：当前封面缩略图 + 一句清晰的状态 + 「重新匹配」，候选缩略图点选抓取。
-// 状态文字用正文字号（匹配通常要几秒，用户需要一眼看到进度）；匹配中显示转圈。
-import {useRef, useState} from 'react';
+// 版本卡底部一条：封面状态 + 「换封面」（展开三种方式：自动查找 / 上传图片 / 从网址）+ 调用方的工具按钮（「更正资料」）。
+// 方式、网址输入、候选列表的出现 / 收起都走 Collapse。候选缩略图点选抓取。
+import {useRef, useState, type ReactNode} from 'react';
 import {isPlainEnter} from '../../core/ime';
 import {Chevron, Collapse} from '../../components/ui';
 import {SpinIco} from '../../components/icons';
 import {useArtExpand} from '../../components/ReleaseCandidateCard/useArtExpand';
 import {dropCandidate, type CoverSearch} from './useCoverSearch';
 
-export function CoverPanel({cover, src, busy, inline}: {cover: CoverSearch; src: string; busy: boolean; inline?: boolean}) {
+export function CoverPanel({cover, busy, tools}: {cover: CoverSearch; busy: boolean; tools?: ReactNode}) {
   const [open, setOpen] = useState(false);
+  const [ways, setWays] = useState(false);
   const [urlOpen, setUrlOpen] = useState(false);
   const [url, setUrl] = useState('');
   const file = useRef<HTMLInputElement>(null);
@@ -18,29 +19,29 @@ export function CoverPanel({cover, src, busy, inline}: {cover: CoverSearch; src:
     void cover.coverFromUrl(url);
     setUrl('');
   };
+  const way = (run: () => void) => () => { setWays(false); run(); };
   return (
-    <section className={'cover-search' + (inline ? ' is-inline' : '')}>
-      <div className="cover-row">
-        {inline ? null : <span className="cover-thumb">{src ? <img src={src} alt="当前封面"/> : <span aria-hidden="true">无</span>}</span>}
-        <div className="cover-info">
-          {inline ? null : <strong>封面</strong>}
-          <span className={`cover-status${busy ? ' is-busy' : ''}`} role="status">{busy ? SpinIco : null}{cover.coverStatus}</span>
-        </div>
-        <span className="cover-actions">
-          <button type="button" disabled={busy} onClick={() => cover.findCover()}>换一张封面</button>
-          <button type="button" disabled={busy} onClick={() => file.current?.click()}>上传封面</button>
-          <button type="button" disabled={busy} aria-expanded={urlOpen} onClick={() => setUrlOpen(!urlOpen)}>从网址</button>
-        </span>
-        <input ref={file} type="file" accept="image/*,.heic,.heif" hidden
-          onChange={e => {const f = e.target.files?.[0]; e.target.value = ''; if (f) void cover.uploadCover(f);}}/>
+    <section className="cover-search">
+      <div className="cover-bar">
+        <span className={`cover-status${busy ? ' is-busy' : ''}`} role="status">{busy ? SpinIco : null}{cover.coverStatus}</span>
+        <button type="button" className="cover-bar-btn" aria-expanded={ways} onClick={() => setWays(!ways)}>换封面<Chevron open={ways}/></button>
+        {tools}
       </div>
-      {urlOpen ? <div className="cover-url">
+      <Collapse open={ways}><div className="cover-ways">
+        <button type="button" disabled={busy} onClick={way(() => cover.findCover())}>自动查找</button>
+        <button type="button" disabled={busy} onClick={way(() => file.current?.click())}>上传图片</button>
+        <button type="button" disabled={busy} onClick={way(() => setUrlOpen(true))}>从网址</button>
+      </div></Collapse>
+      <input ref={file} type="file" accept="image/*,.heic,.heif" hidden
+        onChange={e => {const f = e.target.files?.[0]; e.target.value = ''; if (f) void cover.uploadCover(f);}}/>
+      <Collapse open={urlOpen}><div className="cover-url">
         <input type="url" inputMode="url" autoComplete="off" aria-label="封面图片地址"
-          placeholder="粘贴 Bandcamp 封面图片地址（专辑页右键封面 → 复制图片地址）"
+          placeholder="粘贴封面图片地址（专辑页右键封面 → 复制图片地址）"
           value={url} onChange={e => setUrl(e.target.value)}
-          onKeyDown={e => { if (isPlainEnter(e)) { e.preventDefault(); applyUrl(); } }}/>
-        <button type="button" disabled={busy || !url.trim()} onClick={applyUrl}>使用</button>
-      </div> : null}
+          onKeyDown={e => { if (isPlainEnter(e)) { e.preventDefault(); applyUrl(); setUrlOpen(false); } }}/>
+        <button type="button" disabled={busy || !url.trim()} onClick={() => { applyUrl(); setUrlOpen(false); }}>使用</button>
+        <button type="button" className="quiet" onClick={() => { setUrlOpen(false); setUrl(''); }}>取消</button>
+      </div></Collapse>
       {cover.candidates.length ? <>
         {many ? <button type="button" className="cover-deck" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="cover-deck-stack" aria-hidden="true">

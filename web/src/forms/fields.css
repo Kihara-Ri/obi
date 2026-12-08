@@ -86,17 +86,17 @@ details.adv:not([open]) > :not(summary){display:none}
 .dup-hint[hidden]{display:none}
 
 /* 表单内封面搜索 */
-.cover-search{margin-top:12px}
-.cover-row{display:flex;align-items:center;gap:12px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)}
-.cover-thumb{flex:none;width:48px;height:48px;border-radius:6px;overflow:hidden;background:var(--surface-3);display:grid;place-items:center;color:var(--faint);font-size:12px}
-.cover-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.cover-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.cover-info strong{font-size:14px}
-.cover-status{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.cover-search{min-width:0}
+/* 版本卡底部一条：状态一句话占剩余宽度，右侧「换封面」「更正资料」两个小按钮 */
+.cover-bar{display:flex;align-items:center;gap:8px;min-width:0}
+.cover-status{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
 .cover-status.is-busy{color:var(--text)}
-.cover-actions{flex:none;display:flex;flex-direction:column;gap:6px}
-.cover-actions>button{padding:6px 12px;font-size:13px}
-.cover-url{display:flex;gap:8px;margin-top:8px}
+.cover-bar>button{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:5px 10px;font-size:12.5px;color:var(--text);background:var(--surface);border-color:var(--border)}
+.cover-bar>button[aria-expanded=true]{border-color:var(--border-strong)}
+.cover-bar .chev{color:var(--faint)}
+.cover-ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:10px}
+.cover-ways>button{min-height:40px;padding:6px 8px;font-size:13px}
+.cover-url{display:flex;gap:8px;padding-top:10px}
 .cover-url>input{flex:1;min-width:0;font-size:16px}
 .cover-url>button{flex:none;padding:6px 14px;font-size:13px}
 .cover-deck{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);text-align:left;color:var(--text);font-size:13.5px}
@@ -129,14 +129,14 @@ details.adv:not([open]) > :not(summary){display:none}
   .chip{min-height:34px}
 }
 
-/* 「这一张」里的每一项实物信息：小标题 + 一句说明 + 控件；检索不会覆盖这些值 */
-.copy-item{min-width:0}
-.copy-item-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px;margin-bottom:9px}
-.copy-item-head strong{font-size:12.5px;font-weight:650;color:var(--text)}
-.copy-item-head span{font-size:11px;color:var(--muted);animation:copy-hint var(--dur) var(--ease-out) both}
-@keyframes copy-hint{from{opacity:0}to{opacity:1}}
-.copy-item .seg{max-width:100%}
-.copy-item input[type=text]{width:100%}
+/* 「这一张」分组列表（CopyField）里的行内输入：压过 #record-form 的通用输入样式 */
+#record-form .copy-field-control input[type=text]{padding:8px 10px;font-size:16px}
+#record-form .copy-field-control .dd-btn{width:auto;max-width:100%;gap:6px;min-height:36px;padding:5px 10px;font-size:14px;background:transparent;border-color:transparent}
+#record-form .copy-field-control .dd-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 版本卡「更正资料」展开的内容：细线隔开，专辑名 / 艺人在上，发行资料两列网格 */
+.release-fix{display:flex;flex-direction:column;gap:10px;padding-top:12px;margin-top:2px;border-top:1px solid var(--border)}
+.release-fix .record-refresh-release{align-self:flex-start;font-size:12.5px}
 
 /* 编辑 / 添加表单分区标题：专辑资料 · 购买信息 · 备注；数字实体收在底部 */
 .form-group-title{margin:22px 0 8px}
@@ -157,14 +157,6 @@ details.adv:not([open]) > :not(summary){display:none}
 #record-form .row-group{margin-top:6px}
 #record-form .row-group .row{min-height:40px;padding-top:4px;padding-bottom:4px}
 #record-form textarea{min-height:56px}
-
-/* 封面行嵌在已确认版本卡里：缩略图（带来源角标）已在卡片头部；这里细线隔开，
-   状态一句话占整行，两个按钮并排等宽，不再把文字挤成两行 */
-.cover-search.is-inline{margin-top:0;padding-top:12px;border-top:1px solid var(--border)}
-.cover-search.is-inline .cover-row{padding:0;border:0;background:none;flex-wrap:wrap;gap:10px}
-.cover-search.is-inline .cover-info{flex-basis:100%}
-.cover-search.is-inline .cover-actions{flex:1;flex-direction:row;gap:8px}
-.cover-search.is-inline .cover-actions>button{flex:1;min-height:40px}
 
 .cover-pick .cover-src{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--surface-3);color:var(--muted);font-style:normal;font-size:11px;line-height:16px}
 /* 退款抽屉：场景二选一（还没发货 · 退款 / 已发货 · 退货）与下方说明留出间距 */

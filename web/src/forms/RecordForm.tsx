@@ -28,7 +28,7 @@ import {originOf} from '../core/version-cover';
 import {MoneySection} from './record/MoneySection';
 import {PhotoEntry} from './record/PhotoEntry';
 import {CopyCard} from './record/CopyCard';
-import {ReleaseDetails} from './record/ReleaseDetails';
+import {ReleaseFix} from './record/ReleaseDetails';
 import {ReleaseLookupSection} from './record/ReleaseLookupSection';
 import {useCostPreview} from './record/useCostPreview';
 import {ME} from '../core/reservations';
@@ -92,6 +92,10 @@ export function RecordForm({id, seed, reserve}: {id?: string; seed?: ReleaseCand
   // 专辑名 / 艺人：手动录入、编辑、只有书目资料时显示；资料库版本缺名称时也显示，好让人补上
   const showCredits = !!(id || lookup.entry || info.ndlBibId) || (releaseSettled(info) && !(v.title.trim() && v.artist.trim()));
   useReservePrefill(ctx, showCredits, reserve);
+  // 版本卡「更正资料」：编辑已绑定的专辑时含专辑名 / 艺人（缺名字时自动展开）
+  const creditsInFix = !!id && bound;
+  const [fixing, setFixing] = useState(false);
+  const fixOpen = fixing || (creditsInFix && !(v.title.trim() && v.artist.trim()));
   // 还差的项：资料 + 买入（新增时）；条码改了还没核对完算发行版没定；读取资料 / 封面 / 照片处理中也要等
   const unverified = lookup.verification !== 'verified' || lookup.barcode !== (info.barcode || '');
   const required = id ? metadataNeeds(v) : newRecordNeeds(v, modules);
@@ -125,11 +129,11 @@ export function RecordForm({id, seed, reserve}: {id?: string; seed?: ReleaseCand
         <PhotoEntry ctx={ctx} photos={photos} recordId={r?.id ?? null}/>
         <h3 className="section-title form-group-title">专辑资料</h3>
         <ReleaseLookupSection canLeaveManual={!id} v={v} lookup={lookup} cover={cover} coverSrc={base.current.cover || ''} coverOrigin={originOf(base.current.coverSource)}
+          fix={{show: bound, open: fixOpen, onToggle: () => setFixing(!fixOpen), body: <ReleaseFix ctx={ctx} credits={creditsInFix}
+            onTitle={onTitleInput} onArtist={onArtistInput} extra={id && mbId ? <button type="button" className="quiet record-refresh-release"
+              disabled={lookup.busy} onClick={() => void lookup.refreshReleaseMetadata()}>从 MusicBrainz 补全缺失发行资料</button> : null}/>}}
           photoSources={photos.slots.flatMap((p, i) => 'existing' in p ? [{key: `e${p.existing}`, src: `/api/photo/${r?.id}/${p.existing}`}]
             : 'data' in p ? [{key: p.token ?? `d${i}`, src: p.data}] : [])}/>
-        {id && mbId ? <button type="button" className="quiet record-refresh-release"
-          disabled={lookup.busy} onClick={() => void lookup.refreshReleaseMetadata()}>从 MusicBrainz 补全缺失发行资料</button> : null}
-        <ReleaseDetails ctx={ctx} show={bound}/>
         {id && !mbId ? <div id="ta-hints" className="suggestions">
           {hints.label ? <small>{hints.label}</small> : null}
           {hints.items.map(h => (
@@ -137,8 +141,8 @@ export function RecordForm({id, seed, reserve}: {id?: string; seed?: ReleaseCand
           ))}
         </div> : null}
         {id && !mbId && dupHint ? <p className="dup-hint">{dupHint}</p> : null}
-        <Collapse open={!!id || releaseSettled(info)}><h3 className="section-title form-group-title">这一张</h3>
-          <CopyCard ctx={ctx} lookup={lookup} editing={!!id} credits={showCredits} onTitle={onTitleInput} onArtist={onArtistInput}/></Collapse>
+        <Collapse open={!!id || releaseSettled(info)} className="collapse-overflow"><h3 className="section-title form-group-title">这一张</h3>
+          <CopyCard ctx={ctx} lookup={lookup} editing={!!id} credits={showCredits} creditsInFix={creditsInFix} onTitle={onTitleInput} onArtist={onArtistInput}/></Collapse>
         {/* 编辑已有专辑时不含买入信息：钱的部分在「管理」里编辑（PurchaseForm） */}
         {!id && (modules.acquisition || modules.circulation) ? <>
           <h3 className="section-title form-group-title">购买信息</h3>

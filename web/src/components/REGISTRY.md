@@ -16,7 +16,7 @@
 | `SwipeRow` | 左滑露出操作的列表行（手机库存列表：上架 / 下架、记录售出）：拖过一半松手停在展开位，同时只展开一行 | `actions[{label,onClick,tone?,ariaLabel?}]` `disabled?`（选择模式） `as?`（div / article / li） `hint?` + `onHintShown?`（手势演示：稍后自动滑开 60% 再收回，减少动画偏好下不播） + 原生属性透传 | 只接管触摸，竖向滚动交给浏览器；点行外 / 点内容层收回，展开时内容层的点按不触发；收起时操作按钮 tabIndex=-1 | 内容层位移露出按钮；主操作主色实底 |
 | `Switch` | 开关 | `on` `onToggle` `label?` `disabled?` | role=switch + aria-checked；命中区向外扩 | 旋钮位置 |
 | `NavRow` | 导航列表行：图标 + 标题 + 右侧数值/控件 + 箭头，一行一件事，没有副标题 | `icon` `title` `value?` `trailing?` `href?`｜`onClick?` | 链接 / 按钮 / 静态三种形态 | 右侧数值与箭头 |
-| `Collapse` | 内容区平滑展开 / 收起（高度 + 淡入），收起时内容 inert 但保持挂载 | `open` `children` `id?` | 触发按钮自行设 aria-expanded / aria-controls | 展开动画 |
+| `Collapse` | 内容区平滑展开 / 收起（高度 + 淡入），收起时内容 inert 但保持挂载；加 `className="collapse-overflow"` 时展开动画结束后不再裁剪（里面有往外弹的下拉列表时用） | `open` `children` `id?` `className?` | 触发按钮自行设 aria-expanded / aria-controls | 展开动画 |
 | `forms/record/ReleaseChoice` | 发行版候选的操作区。只有国会图书馆的品番候选可确认并保留输入的条码 | `candidate` `lookup` | 条码的明确确认与仅选发行版分开 | 随候选卡折叠 |
 | `UnverifiedTag` | 「未核对」虚线小标记：副本还没绑定发行版（`releasePending`）。用在列表行信息尾、卡片标签、详情「发行资料」行 | `r` | 不可交互；标记关闭时 `aria-hidden` | 虚线框 + 文字（不靠颜色）；状态变化时宽度 0fr↔1fr 过渡收起 |
 | `LikeHeart` | 专辑「我喜欢」爱心：空心 / 实心，点一下立即保存，只有图标 | `id` | 空心 vs 实心形状 + `aria-pressed` | 色变 + 轻微按压缩放 |
@@ -58,6 +58,7 @@
 | `ReleaseCandidateCard` `ReleaseSummary` `OriginTag` | 发行版卡片（摘要与角标在同目录 `ReleaseSummary.tsx`）：封面（右下角 `OriginTag` 标来源：此版本 / 同专辑 / iTunes / 上传，样式 `.cover-origin` 与查询页专辑列表共用；封面按 `core/version-cover` 的顺序找）+ 名称 + 来源（艺人下一行小字）→ 关键信息网格 → 可展开的曲目与版本资料（按需取详情，不重复摘要字段）→ 调用方的操作区（render prop）。「查询」页（复制 / 入库）与专辑表单（选用此版本、已确认摘要）共用；头部封面点开放大用 `useArtExpand`（编辑页候选封面行同用）| 候选 `c` `children({info, load, busy})`；`fallbackArt?`；`ReleaseSummary` 另可 `title` `artist` `info` `source?` `url?` `origin?` |
 | `LookupProgress` | 查询进度卡：转圈 + 「正在查询 N 个资料库」+ 进度条（后端一次返回，按时间渐近填到九成，不假装完成）+ 「查找：」后列出正在查的资料库官方图标（`sourceIcons.ts` 内联 48px，白底圆形，悬停 / 读屏给全名），右侧「取消」丢弃本次请求。「查询」页与专辑表单的发行版检索共用 | `sources` `retry?`（>0 时标题写「第 N 次重试…」并重播进度条） `onCancel` |
 | `NeedChips` | 表单底栏「还差 N 项」：缺项胶囊（点一项由调用方跳到字段，见 `forms/focusNeed`），补一项缩小淡出、其余 FLIP 补位、数字换新，全齐整行 `Collapse` 收起；减少动态效果只留淡入淡出 | `items` `onPick` `id?` `title?`；配合主按钮 `.is-waiting` 灰态（`forms/form-feedback.css`） |
+| `CopyField` `CopyFields` | 「这一张」的分组行：`CopyFields` 是带边框的一组；`CopyField` 一行左边项目名（+提示）、右边当前值（没填写「必选」橙字），点整行用 `Collapse` 展开选择器；没填的必填行默认展开，值变了自动收起；`inline` 时控件直接放在行右边（地区下拉、版本说明输入） | `label` `hint?` `value?` `empty?` `inline?` `labelFor?` `open?` `onOpenChange?`；`forms/record/CopyCard`、`ReleaseDetails`、`CopyEditionFields` 用 |
 | `CopyEditionFields` | 「这一张」里的侧标项：带侧标 / 无侧标 + 侧标描述；所有地区可选，`japan` 时提示「日版必选」，否则提示外版一般没有 | `obi` `japan` `onChange`；默认值由 `core/record-requirements` 的 `copyObi` 算，不写副作用 |
 | `PurchaseForm` | 管理页「编辑买入信息」：金额 / 币种 / 买入运费 / 优惠 / 日期 / 额外费用 / 渠道（实付算法在 `core/purchase`） | 复用 `MoneySection`、`ShopField`；管钱的编辑都放这里 |
 | `ReservationForms` | 客户表单、已有条目的编辑表单（封面 + 专辑名、艺人、版本要求、定金、备注）、交付时的定金说明 `DeliveryNote`，以及共用的提交钩子 `useReserveSubmit`（数据与匹配在 `core/reservations`） | 找专辑页 `ReservationsPage`（`WantedList` / `ReservationCard`）用；委托表单在 `ReservationOrderForm`；添加专辑的「为 X 找」与匹配提示在 `forms/record/ReserveLink` |
@@ -106,7 +107,7 @@
 | `PageHead` `Ledger` | 页头与侧栏账本 | |
 | `Sidebar` `MobileNav`（`AppNav`） | 桌面侧栏与手机底栏；`navCounts` 算两处共用的各页数量 | 仅供 `App` 外壳使用；入口按模块开关过滤 |
 | `forms/fields.tsx` | `Field` `TextareaField` `DateChipsRow` | 表单字段构造 |
-| `forms/record/*` | 专辑表单的拆分模块：`useReleaseLookup` / `pickRelease`（发行版检索、校验、确认、手动录入）、`releaseCover`（选版后封面匹配：此版本 CAA 正面图优先，其次 iTunes 精确）、`useCoverSearch`、`useRecordHints`、`useCostPreview`；区块 `ReleaseLookupSection`（状态来自 `core/release-flow`）`CopyCard`（「这一张」逐项确认）`PhotoEntry` `ReleaseDetails` `CoverPanel` `MoneySection`；`useOffline`；`buildPayload` | 仅供 `RecordForm` 组合，行为与拆分前一致；检索逻辑只改 `useReleaseLookup`，不在区块组件里写请求 |
+| `forms/record/*` | 专辑表单的拆分模块：`useReleaseLookup` / `pickRelease`（发行版检索、校验、确认、手动录入）、`releaseCover`（选版后封面匹配：此版本 CAA 正面图优先，其次 iTunes 精确）、`useCoverSearch`、`useRecordHints`、`useCostPreview`；区块 `ReleaseLookupSection`（状态来自 `core/release-flow`）`CopyCard`（「这一张」逐项确认）`PhotoEntry`（实物照片一行横向滚动，右侧固定「添加」方块）`ReleaseDetails`（`RecordCredits` 专辑名 / 艺人行、`ReleaseFix` 版本卡「更正资料」面板、`PackageReview` 包装与黑胶规格行）`CoverPanel`（版本卡底部一行：封面状态、「换封面」展开三种方式、旁边放「更正资料」开关）`MoneySection`；`useOffline`；`buildPayload` | 仅供 `RecordForm` 组合，行为与拆分前一致；检索逻辑只改 `useReleaseLookup`，不在区块组件里写请求 |
 | `forms/SalePrices.tsx` | `SalePrices` `priceTotal` `roundPrices` | 合单逐张成交价行（专辑 + 金额框），记录售出与修改销售费用共用；共享费用不在这里 |
 | `forms/shipShared.tsx` | `ShipMoneyRows` `ShipCostLine` `shipCny` `roundFor` 及运输方式、运费折算文案 | 打包运输、编辑包裹共用的行式费用组（运输方式、发货日期、运费 円｜元、打包费）；打包费与运费同币种 |
 | `forms/shared.ts` | `useFormSubmit` `useRate` `bulkAction` | 提交流程统一入口；元数据确认结果已合并时用 `refresh:false` 跳过财务刷新 |

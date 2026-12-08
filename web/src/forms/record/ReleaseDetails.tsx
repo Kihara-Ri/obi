@@ -1,46 +1,62 @@
-// 专辑名 / 艺人、已绑定版本的发行资料更正、实物包装（缺包装时直接展示必选图标，已知包装可就地更换）。
-import {useState} from 'react';
+// 「这一张」里的专辑名 / 艺人行、实物包装行，以及版本卡「更正资料」里展开的内容。
+import {useState, type ReactNode} from 'react';
 import {ReleaseMetadataFields} from '../../components/ReleaseMetadataFields';
 import {PackagingPicker} from '../../components/PackagingIcon';
-import {Details} from '../../components/ui/Details';
+import {CopyField} from '../../components/CopyField/CopyField';
 import {Collapse} from '../../components/ui/Collapse';
 import {FocusField} from '../FocusField';
 import {PACKAGING_PRESETS, packagingDisplay} from '../../core/album-packaging';
 import {reviewedPackaging} from '../../core/record-requirements';
 import {recordMedium} from '../../core/medium';
+import {formatSize, VINYL_SPEEDS} from '../../core/vinyl';
 import {VinylFields} from './VinylFields';
 import {copyPressing} from '../../core/release-metadata';
 import {isDigitalReference} from '../../core/release-source';
 import type {ReleaseInfo} from '../../types';
 import type {FormCtx} from './context';
 
-export function RecordCredits({ctx, show, editing, onTitle, onArtist}: {
-  ctx: FormCtx; show: boolean; editing: boolean; onTitle: (value: string) => void; onArtist: (value: string) => void;
-}) {
+interface Credits {ctx: FormCtx; onTitle: (value: string) => void; onArtist: (value: string) => void}
+// 已绑定资料库版本时改名不再触发「按名字找封面 / 提示」，只记下更正
+function useTitle({ctx, onTitle}: Credits) {
   const {v, set, dirty} = ctx;
-  const changeTitle = (title: string) => {
+  return (title: string) => {
     if (!v.releaseInfo.musicBrainzReleaseId && !v.releaseInfo.ndlBibId) { onTitle(title); return; }
     set({title}); dirty();
   };
-  return <Collapse id="record-credits" open={show}><div className="form-grid form-section">
-    <FocusField label={editing ? '专辑名（更正用）' : '专辑名'} name="title" required value={v.title} onValue={changeTitle}/>
-    <FocusField label="艺人" name="artist" required value={v.artist} onValue={onArtist}/>
-  </div></Collapse>;
 }
 
-/** 已绑定资料库版本时的「手动更正发行资料」（极少用）；手动录入的各项在「这一张」里直接填。 */
-export function ReleaseDetails({ctx, show}: {ctx: FormCtx; show: boolean}) {
-  const {v, set, dirty} = ctx;
+/** 「这一张」里的专辑名、艺人：行内输入（手动录入、只有书目资料的版本、缺名字时）。 */
+export function RecordCredits({show, ...credits}: Credits & {show: boolean}) {
+  const {v} = credits.ctx;
+  const changeTitle = useTitle(credits);
+  return <Collapse id="record-credits" open={show}>
+    <CopyField inline label="专辑名" labelFor="f-title"><input type="text" id="f-title" name="title" required autoComplete="off"
+      placeholder="必填" value={v.title} onChange={e => changeTitle(e.target.value)}/></CopyField>
+    <CopyField inline label="艺人" labelFor="f-artist"><input type="text" id="f-artist" name="artist" required autoComplete="off"
+      placeholder="必填" value={v.artist} onChange={e => credits.onArtist(e.target.value)}/></CopyField>
+  </Collapse>;
+}
+
+/** 版本卡「更正资料」展开的内容：编辑已绑定的专辑时含专辑名 / 艺人，加上发行资料各项（极少用）。 */
+export function ReleaseFix({credits, extra, ...c}: Credits & {credits: boolean; extra?: ReactNode}) {
+  const {v, set, dirty} = c.ctx;
+  const changeTitle = useTitle(c);
   const omit: (keyof ReleaseInfo)[] = ['barcode', 'catalogNumber', 'packaging'];
   if (isDigitalReference(v.releaseInfo)) omit.push('label', 'releaseDate', 'discCount');
-  return <Collapse open={show}><ReleaseMetadataFields info={v.releaseInfo} oldPressing={v.pressing}
-      omit={omit}
+  return <div className="release-fix">
+    {credits ? <div className="form-grid release-fix-credits">
+      <FocusField label="专辑名" name="title" required value={v.title} onValue={changeTitle}/>
+      <FocusField label="艺人" name="artist" required value={v.artist} onValue={c.onArtist}/>
+    </div> : null}
+    <ReleaseMetadataFields info={v.releaseInfo} omit={omit}
       onChange={(key, value) => {
       const next = {...v.releaseInfo, [key]: value};
       set({releaseInfo: next,
         ...(key === 'countryOverride' ? {pressing: copyPressing(next)} : {})});
       dirty();
-    }}/></Collapse>;
+    }}/>
+    {extra}
+  </div>;
 }
 
 /** 资料库缺包装与旧记录待核对都走同一必选入口，不从照片或数字发行推断。 */
@@ -58,14 +74,17 @@ export function PackageReview({ctx}: {ctx: FormCtx}) {
     const {structure, thickness, panels, pockets, pocketOpening, holder, tray, discs, miniLP, slipcase, size, ...keep} = v.packaging ?? {};
     set({version: preset ? preset.label : label, packaging: preset ? {...v.packaging, ...preset.spec} : keep,
       releaseInfo: {...v.releaseInfo, packaging: preset ? preset.label : label}});
-    setExpanded(true);
+    // 选了预设就收起；「其他」在打字，保持展开（受控，名字由空变非空也不换树、不失焦）
+    setExpanded(!preset);
     dirty();
   }}/>;
-  return <><section id="record-packaging" className="form-section field record-package-review" data-error-anchor tabIndex={-1}>
-    {/* 始终同一棵树：自由描述输入时 name 由空变非空，不能换分支，否则输入框失焦 */}
-    <Details summary={name ? <>实物包装 · {packagingDisplay(name).name}</> : <span className="field-label">请选择实物包装 · 必选</span>}
-      open={!name || expanded} onOpenChange={setExpanded}>
-      {picker}
-    </Details>
-  </section>{vinyl ? <VinylFields ctx={ctx}/> : null}</>;
+  const spec = v.vinyl ?? {};
+  const size = spec.size || formatSize(v.releaseInfo);
+  const vinylValue = [size && size + '″', VINYL_SPEEDS.find(x => x.value === spec.speed)?.label, spec.mediaGrade].filter(Boolean).join(' · ');
+  return <>
+    <CopyField id="record-packaging" className="record-package-review" label="实物包装" value={name ? packagingDisplay(name).name : ''}
+      open={!name || expanded} onOpenChange={setExpanded}>{picker}</CopyField>
+    {vinyl ? <CopyField label="黑胶规格与品相" hint="尺寸、转速、彩胶、品相" value={vinylValue} empty="选填">
+      <VinylFields ctx={ctx}/></CopyField> : null}
+  </>;
 }

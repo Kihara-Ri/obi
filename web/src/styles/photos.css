@@ -11,7 +11,28 @@
 .photo-thumb .ph-tag.err{color:var(--red)}
 .photo-thumb .ph-transfer{position:absolute;inset:auto 0 0;text-align:center;font-size:var(--photo-status-size);color:var(--muted);background:var(--surface-2)}
 @keyframes ph-spin{to{transform:rotate(360deg)}}
-.photo-actions{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+.photo-actions{display:flex;align-items:center;gap:10px;padding-top:8px;flex-wrap:wrap}
+/* 表单里的实物照片：一行横向滑动，右侧固定「添加」方块（与缩略图同尺寸） */
+.record-photo-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.record-photo-head strong{font-size:14px}
+.record-photo-head small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.record-photo-row{display:flex;align-items:center;gap:8px;min-width:0}
+.record-photo-strip{flex:1;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
+.record-photo-strip::-webkit-scrollbar{display:none}
+.record-photo-strip:empty{display:flex;align-items:center;height:68px;border:1px dashed var(--border);border-radius:10px;padding:0 12px;font-size:12.5px;color:var(--faint);-webkit-mask-image:none;mask-image:none}
+.record-photo-strip:empty::before{content:'拍下侧标、背面、碟面，可多选'}
+.record-photo-strip .photo-thumbs{flex-wrap:nowrap;padding-right:18px}
+.record-photo-strip .photo-thumb{flex:none;width:68px;height:68px;scroll-snap-align:start;animation:ph-in var(--dur) var(--ease-out) both}
+.photo-add-tile{flex:none;width:68px;height:68px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  border:1px dashed var(--border-strong);border-radius:10px;background:var(--surface-2);color:var(--muted);font-size:11.5px;
+  transition:border-color var(--dur) var(--ease-soft),color var(--dur) var(--ease-soft),background var(--dur) var(--ease-soft)}
+.photo-add-tile .cam-ico{width:20px;height:20px}
+@media (hover:hover) and (pointer:fine){.photo-add-tile:hover:not(:disabled){border-color:var(--accent);color:var(--text)}}
+.photo-add-tile:disabled{opacity:.5}
+@keyframes ph-in{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.record-photo-strip .photo-thumb{animation-name:ph-fade}}
+@keyframes ph-fade{from{opacity:0}}
 .photo-actions button{padding:5px 11px;font-size:12.5px}
 .photo-strip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .photo-strip a{display:block;width:86px;height:86px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--surface-2);cursor:zoom-in}

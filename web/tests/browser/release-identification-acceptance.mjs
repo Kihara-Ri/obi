@@ -106,8 +106,9 @@ try {
   assert.ok(!searches.includes(codes.wrong));
 
   // 数字参考按「待核对」手动录入：地区在「这一张」里选，只有具体地区（D-064 去掉了「地区待核对」）
-  // 「手动更正发行资料」只属于已绑定版本：这里收在关着的 Collapse 里（inert）
-  assert.ok(await form.getByText(/手动更正发行资料/).first().evaluate(el => !!el.closest('[inert]')));
+  // 版本卡的「更正资料」只属于已绑定版本：手动录入（待核对）时没有这个按钮，更正内容收在关着的 Collapse 里（inert）
+  assert.equal(await form.getByRole('button', {name: /更正资料/}).count(), 0);
+  assert.ok(await form.locator('#record-fix').evaluate(el => el.hasAttribute('inert')));
   const needs = form.locator('.need-chips');
   await needs.getByRole('button', {name: '地区', exact: true}).waitFor();
   const picker = form.locator('#record-region');
@@ -156,7 +157,7 @@ try {
   await page.getByText('美国（US）', {exact: true}).waitFor();
   await page.getByRole('button', {name: '返回专辑详情', exact: true}).click();
   await edit();
-  await form.getByText(/手动更正发行资料/).click();
+  await form.getByRole('button', {name: /更正资料/}).click();
   const fix = form.locator('.rmf-region');
   const fixRegion = fix.getByRole('combobox', {name: /^发行地区/});
   const fixOptions = fix.getByRole('listbox', {name: '发行地区', exact: true});

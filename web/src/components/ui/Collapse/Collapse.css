@@ -5,3 +5,6 @@
 .collapse-inner{min-height:0;overflow:hidden}
 /* 展开后放开裁切，让输入框的焦点环不被切掉 */
 .collapse.is-open .collapse-inner{padding:3px;margin:-3px}
+/* 可选 .collapse-overflow：展开动画结束后放开裁切，让里面的下拉浮层能伸出去（收起时立刻恢复裁切再动画） */
+.collapse.collapse-overflow.is-open>.collapse-inner{animation:collapse-unclip 0s linear var(--dur-slow) forwards}
+@keyframes collapse-unclip{to{overflow:visible}}
