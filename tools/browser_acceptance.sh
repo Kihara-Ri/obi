@@ -80,6 +80,8 @@ step "库存长艺人名验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/shelf-artist-heading-acceptance.mjs || fail "库存长艺人名验收"
 step "库存与委托清单导出验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/export-list-acceptance.mjs || fail "库存与委托清单导出验收"
+step "委托与交易页封面飞入、检索词复制验收"
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/cover-fly-acceptance.mjs || fail "委托与交易页封面飞入、检索词复制验收"
 stop_server
 step "OAuth 登录、审批、撤销与网页副本更正验收"
 start_server oauth --oauth-fixture

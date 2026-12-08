@@ -26,7 +26,7 @@ export function WantedList() {
   </div>;
   const row = (item: ReserveItem, grouped: boolean) => <li key={item.id} className={`reserve-item is-${item.status}`} data-id={item.id}>
     <button type="button" className="reserve-item-main" onClick={() => openItemForm(app, person, order, item)}>
-      <ReserveCover item={item}/>
+      <ReserveCover item={item} fly={`item:${item.id}`}/>
       <span className="reserve-item-text">
         <strong>{item.title || item.artist}</strong>
         <small>{[item.title && !grouped ? item.artist : '', item.year, item.requirement, item.note].filter(Boolean).join(' · ')}</small>

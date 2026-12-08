@@ -71,6 +71,9 @@ try {
   assert.ok(frames[0] > frames[1] && frames[1] > frames[2], `利润一行没有平滑收起 ${frames}`);
   await drawer.getByRole('switch', {name: '显示售价'}).tap();
   await settle(page, ['.export-form']);
+  // 利润改了不导出也记住
+  await drawer.locator('#export-profit').fill('60');
+  assert.equal(await page.evaluate(() => localStorage.getItem('album-list-profit')), '60', '利润没有随改随存');
   // 个别专辑手动定价：展开「调整个别价格」改第一张，导出时存到专辑上
   await drawer.getByText('调整个别价格').tap();
   const first = drawer.locator('.export-prices li').first();

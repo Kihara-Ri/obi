@@ -57,14 +57,17 @@ function OrderBlock({person, order}: {person: ReservePerson; order: ReserveOrder
   const found = order.items.filter(i => i.status === 'found').length;
   const dep = orderDeposit(order);
   const pct = (n: number) => total ? `${(n / total) * 100}%` : '0%';
-  // 一张都没填定金时不提「未定」；填了一些才提示还有几张没定
-  const money = dep.total ? [`定金 ${yuan(Number(dep.total.toFixed(2)))}`,
-    dep.used ? `已抵扣 ${yuan(Number(dep.used.toFixed(2)))}` : '', dep.unset ? `${dep.unset} 张未定` : ''].filter(Boolean).join('，') : '';
+  const got = delivered + found;   // 进度数字 = 已找到（含已交付）的张数
+  const fmt = (n: number) => yuan(Number(n.toFixed(2)));
+  // 一张都没填定金时不提「未定」；填了一些才提示还有几张没定。旧版整次定金单独写出来，不悄悄并进逐张定金里
+  const each = dep.total - dep.legacy;
+  const money = dep.total ? [each ? `定金 ${fmt(each)}` : '', dep.legacy ? `整次定金（旧）${fmt(dep.legacy)}` : '',
+    dep.used ? `已抵扣 ${fmt(dep.used)}` : '', dep.unset ? `${dep.unset} 张未定` : ''].filter(Boolean).join('，') : '';
   const meta = [order.due ? `约定 ${shortDate(order.due)}` : '', money, order.note].filter(Boolean).join(' · ');
   return <section className="reserve-order" data-id={order.id}>
     <button type="button" className="reserve-order-head" onClick={() => openOrderForm(app, person, order)} aria-label="编辑这次委托">
       <span className="reserve-order-title"><strong>委托 {shortDate(order.createdAt)}</strong>{meta ? <span>{meta}</span> : null}</span>
-      <span className="reserve-count"><b>{delivered}</b>/{total}</span>
+      <span className="reserve-count" aria-label={`已找到 ${got} 张，共 ${total} 张`}><b>{got}</b>/{total}</span>
     </button>
     <div className="reserve-bar" role="img" aria-label={`已交付 ${delivered} 张，已找到 ${found} 张，共 ${total} 张`}>
       <i className="done" style={{width: pct(delivered)}}/><i className="found" style={{width: pct(found)}}/>
@@ -83,7 +86,7 @@ function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: 
   const transit = item.status === 'found' && rec?.status === 'transit';
   return <li className={`reserve-item is-${item.status}`} data-id={item.id}>
     <button type="button" className="reserve-item-main" onClick={() => openItemForm(app, person, order, item)}>
-      <ReserveCover item={item}/>
+      <ReserveCover item={item} fly={`item:${item.id}`}/>
       <span className="reserve-item-text">
         <strong>{item.title || item.artist}</strong>
         <small>{[item.deposit !== undefined ? `定金 ${yuan(Number(item.deposit))}` : '', item.title && !grouped ? item.artist : '', item.year,

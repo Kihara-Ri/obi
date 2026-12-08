@@ -80,6 +80,21 @@
 .reserve-head-cover .cover,.reserve-head-cover img{width:100%;height:100%;object-fit:cover;display:block}
 .reserve-item-head.is-found .reserve-head-cover{box-shadow:0 0 0 2px var(--green)}
 .reserve-head-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.reserve-head-fill{width:100%;height:100%;border-radius:0}
+/* 专辑名 / 艺人后面的复制钮跟着文字走，不占整行；钮比字高，用负边距不撑开行距 */
+.reserve-head-line{display:flex;align-items:center;gap:2px;min-width:0}
+.reserve-head-line .copy-btn{width:28px;height:28px;margin:-6px 0}
+.reserve-head-line .copy-btn svg{width:15px;height:15px}
+/* 检索词整行复制：左边就是要复制的字，右边「复制」，点了变对勾「已复制」 */
+.reserve-copy-query{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;margin:12px 0 0;padding:8px 8px 8px 14px;
+  border:1px solid var(--border);border-radius:var(--radius);background:var(--inset);color:var(--text);font:inherit;text-align:left;cursor:pointer;
+  transition:background .15s}
+.reserve-copy-query:active{background:var(--surface-2)}
+.reserve-copy-text{flex:1;min-width:0;font-size:15px;font-weight:550;overflow-wrap:anywhere}
+.reserve-copy-act{flex:none;display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:99px;background:var(--accent);
+  color:var(--accent-ink);font-size:13px;font-weight:650;transition:background .2s,color .2s}
+.reserve-copy-act svg{width:14px;height:14px}
+.reserve-copy-query.is-done .reserve-copy-act{background:var(--green);color:var(--surface)}
 .reserve-head-text strong{font-size:16px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
 .reserve-head-text small{font-size:13px;color:var(--muted)}
 .reserve-head-text .reserve-badges{margin:4px 0 0}

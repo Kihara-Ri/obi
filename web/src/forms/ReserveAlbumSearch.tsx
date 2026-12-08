@@ -37,11 +37,12 @@ function remember(src: string) {
 
 /** 条目封面：存下的地址失败时，MusicBrainz 的退回 CAA 专辑封面，再不行显示占位。
  *  给了 full（含空串）就可点开灯箱（.cover-zoom）：大图用 full，退回 CAA 时用 CAA 的 500 图 */
-export function ReserveCover({item, className = 'reserve-cover', full}: {item: Pick<ReserveItem, 'cover' | 'albumId' | 'source' | 'title'>; className?: string; full?: string}) {
+export function ReserveCover({item, className = 'reserve-cover', full, fly}: {item: Pick<ReserveItem, 'cover' | 'albumId' | 'source' | 'title'>; className?: string; full?: string;
+  /** 点开条目表单时封面从这里飞进去（core/cover-fly 的 key） */ fly?: string}) {
   const caa = item.source === 'musicbrainz' && item.albumId ? `https://coverartarchive.org/release-group/${item.albumId}/front-250` : '';
   const [src, setSrc] = useState(() => [item.cover, caa].find(u => u && !failed.has(u)) ?? '');
   const zoom = full !== undefined && !!src;
-  return <span className={`${className}${zoom ? ' cover-zoom' : ''}`} aria-hidden={zoom ? undefined : true}>
+  return <span className={`${className}${zoom ? ' cover-zoom' : ''}`} aria-hidden={zoom ? undefined : true} data-fly={fly}>
     {src ? <img src={src} alt={zoom ? `《${item.title}》封面，点开放大` : ''} loading={loaded.has(src) ? 'eager' : 'lazy'}
                 data-full={zoom ? (src === caa ? caa.replace('front-250', 'front-500') : full || src) : undefined}
                 onLoad={() => remember(src)}

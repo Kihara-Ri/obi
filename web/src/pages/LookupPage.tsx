@@ -172,7 +172,7 @@ export function LookupPage() {
         {local.length ? <section aria-label="库里已有" className="lookup-local">
           <h2>库里已有 {local.length} 张</h2>
           <ul>{local.map(r => <li key={r.id}>
-            <button type="button" onClick={() => openDetail(app, r.id)}>
+            <button type="button" data-fly={r.id} onClick={() => openDetail(app, r.id)}>
               <Thumb r={r}/>
               <span className="ll-text"><strong>{displayReleaseTitle(r.title)}</strong><span>{r.artist}</span></span>
               <span className={`pill ${r.status}`}>{statusName(r.status, modules)}</span>

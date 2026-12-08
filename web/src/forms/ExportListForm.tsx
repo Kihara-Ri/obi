@@ -1,5 +1,5 @@
 // 导出清单（PDF，2026-12-08 用户）：库存清单给别人看哪些能立即发货、哪些要等；委托清单给一位客户看找到了什么、各多少钱、
-// 还需付多少。对外成本 = 成本 + 人工费（成本 × 比例 + 固定费），售价 = 对外成本 + 利润，都进到整元；三个数记住上次填的
+// 还需付多少。对外成本 = 成本 + 人工费（成本 × 比例 + 固定费），售价 = 对外成本 + 利润，都进到整元；三个数一改就记住
 // （默认 15%、10 元、50 元）。个别专辑可手动定价（ExportPrices），导出时存到专辑上。可选显示售价、显示对外成本。
 // 抽屉里先就地显示各段张数（委托另显示合计与还需支付），点「导出 PDF」在页面里生成（core/list-canvas），手机上走系统分享面板。
 import {useMemo, useState} from 'react';
@@ -25,13 +25,19 @@ export function openExportList(app: AppCtx, person?: ReservePerson) {
     content: <ExportListForm personId={person?.id}/>});
 }
 
+// 利润与人工费改了就记住（不等导出；取消、关掉抽屉也不丢）
+function useRemembered(key: string, d: string) {
+  const [v, set] = useState(() => prefs.get(key, d));
+  return [v, (next: string) => { set(next); prefs.set(key, next); }] as const;
+}
+
 const flag = (k: string, d: boolean) => prefs.get(k, d ? '1' : '0') === '1';
 
 function ExportListForm({personId}: {personId?: string}) {
   const app = useApp();
-  const [profit, setProfit] = useState(() => prefs.get('list-profit', '50'));
-  const [laborRate, setLaborRate] = useState(() => prefs.get('list-labor-rate', '15'));
-  const [laborFee, setLaborFee] = useState(() => prefs.get('list-labor-fee', '10'));
+  const [profit, setProfit] = useRemembered('list-profit', '50');
+  const [laborRate, setLaborRate] = useRemembered('list-labor-rate', '15');
+  const [laborFee, setLaborFee] = useRemembered('list-labor-fee', '10');
   const [showPrice, setShowPrice] = useState(() => flag('list-price', true));
   const [showCost, setShowCost] = useState(() => flag('list-cost', false));
   const [showPhotos, setShowPhotos] = useState(() => flag('list-photos', true));
@@ -53,7 +59,6 @@ function ExportListForm({personId}: {personId?: string}) {
   const exportPdf = async () => {
     setError(''); setBusy('正在生成…');
     try {
-      prefs.set('list-profit', profit); prefs.set('list-labor-rate', laborRate); prefs.set('list-labor-fee', laborFee);
       const changed = changedAsks(priced, asks);
       if (changed.length) { setBusy('正在保存价格…'); await api('records', {items: changed}); await app.refresh(); }
       const blob = await renderListPdf(list, setBusy);

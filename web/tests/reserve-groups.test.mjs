@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {join} from 'node:path';
 
 const {output, require} = compiledSources();
-const {byArtist} = require(join(output, 'core/reservations.js'));
+const {byArtist, orderDeposit} = require(join(output, 'core/reservations.js'));
 
 test('找专辑自动整理：同一艺人排在一起，组按首次出现、组内保持原顺序', () => {
   const items = [
@@ -17,4 +17,14 @@ test('找专辑自动整理：同一艺人排在一起，组按首次出现、�
     ['Megadeth', ['Peace Sells', 'Rust in Peace']], ['Boris', ['PINK']],
     ['The Cure', ['Disintegration', 'Pornography']], ['', ['冷门 A']], ['', ['冷门 B']],
   ]);
+});
+
+test('委托定金：旧版整次定金单独返回，逐张定金另算；没定的只数没交付的', () => {
+  const it = (status, deposit) => ({id: status + deposit, artist: '', title: '', requirement: '', note: '', status,
+    ...(deposit === undefined ? {} : {deposit})});
+  const order = {id: 'o', createdAt: '', due: '', note: '', deposit: '95.00',
+    items: [it('wanted', '95.00'), it('found', '75.00'), it('found', '50.00'), it('wanted'), it('delivered')]};
+  const dep = orderDeposit(order);
+  assert.deepEqual(dep, {total: 315, used: 0, unset: 1, legacy: 95});
+  assert.equal(dep.total - dep.legacy, 220);
 });

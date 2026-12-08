@@ -77,7 +77,8 @@ export function deliveryOf(person: ReservePerson, recordIds: string[]): Delivery
   return {personId: person.id, name: person.name, deposit: deposit.toFixed(2)};
 }
 
-/** 一次委托的定金：合计（逐张 + 旧版整次）、其中已抵扣的、还没定定金的张数（没交付的） */
+/** 一次委托的定金：合计（逐张 + 旧版整次）、其中已抵扣的、还没定定金的张数（没交付的）、旧版整次那一笔（legacy，单独列出，
+ * 免得分到每张后忘了清空而被看成重复算了一次，2026-12-08 用户反馈） */
 export function orderDeposit(o: ReserveOrder) {
   const legacy = Number(o.deposit) || 0;
   let total = legacy, used = o.depositSaleId ? legacy : 0, unset = 0;
@@ -86,7 +87,7 @@ export function orderDeposit(o: ReserveOrder) {
     total += Number(i.deposit);
     if (i.status === 'delivered') used += Number(i.deposit);
   }
-  return {total, used, unset};
+  return {total, used, unset, legacy};
 }
 
 

@@ -20,6 +20,7 @@
 | `forms/record/ReleaseChoice` | 发行版候选的操作区。只有国会图书馆的品番候选可确认并保留输入的条码 | `candidate` `lookup` | 条码的明确确认与仅选发行版分开 | 随候选卡折叠 |
 | `UnverifiedTag` | 「未核对」虚线小标记：副本还没绑定发行版（`releasePending`）。用在列表行信息尾、卡片标签、详情「发行资料」行 | `r` | 不可交互；标记关闭时 `aria-hidden` | 虚线框 + 文字（不靠颜色）；状态变化时宽度 0fr↔1fr 过渡收起 |
 | `LikeHeart` | 专辑「我喜欢」爱心：空心 / 实心，点一下立即保存，只有图标 | `id` | 空心 vs 实心形状 + `aria-pressed` | 色变 + 轻微按压缩放 |
+| `useCoverFly` | 抽屉里的大封面从页面上的来源封面飞入、整个抽屉关闭时飞回（`core/cover-fly`）；来源是库存卡片、售出中 / 交易记录 / 海外在途的专辑行（`.album-summary[data-id]`）或标了 `data-fly` 的元素（委托 / 想要条目 `item:条目 id`、查询页的库里已有） | `DetailDrawer`、`ReserveItemHead` | 飞行 480 ms 打开 / 340 ms 关闭；减少动态效果下不飞 |
 | `CopyButton` | 一键复制：专辑详情的专辑名、唱片编号、条码旁的图标按钮，复制后图标变对勾并弹提示 | `text` `label` | 复制图标 → 对勾，`aria-label` | 图标变色 |
 | `ShipmentStack` | 包裹内专辑：默认收起为叠放封面（≤5 张 + `+N`），点击展开为列表；批次抽屉里 `defaultOpen` 直接展开 | `records` `children`（展开后的列表） `defaultOpen?` | 叠放 vs 列表 + 箭头朝向，`aria-expanded` | 封面收成小缩略、箭头翻转 |
 | `Disclosure` | 折叠说明：把解释性文字收起来，主界面只留控件和数字 | `summary?`（默认「说明」） `children` | 原生 details，键盘/读屏开箱可用 | 前置箭头旋转 |
@@ -63,10 +64,10 @@
 | `ReserveTag` | 库存里委托专辑的标签：「已预定 · 客户」＋「定金已结 / 未结」（`reservedBy` 的 `Hold`），`kind` 为 badge（卡片、列表行）或 pill（专辑详情） | `Cards`（`AlbumCard`）、`DetailDrawer` |
 | `ReserveGroups` | `ArtistGroups`：按艺人自动整理（`core/reservations` 的 `byArtist`），列表不止一张时每位艺人组前标头、没写艺人的归「未写艺人」（`Collapse` 展开 / 收起），`row(item, grouped)` 渲染各行 | `ReservationCard`、`WantedList`、`ReserveAlbums`、`ReserveDeposit` |
 | `ReserveDeposit` | 逐张定金：行内 `DepositInput`（`AmountInput`，留空＝未定）、`DepositBadges`（张数 / ¥合计 / N 未定徽标）、编辑委托的 `OrderDeposits`（交付过且没有逐张定金的不给框、不算未定） | `ReserveAlbums`、`ReservationOrderForm` |
-| `ExportListForm` `ExportPrices` | 导出清单抽屉 `openExportList(app, person?)`：不给客户是库存清单（国内现货 / 在途 / 海外张数），给了是这位客户的委托清单（另预览合计、已付定金、还需支付）；「显示售价」开关下收起 / 展开「每张利润」，「人工费」一行（成本 × 比例 % + 固定元，售价或成本任一打开时出现）与算法说明，「显示成本」开关，库存清单另有「附实物照片」开关（照片由 `core/list-photos` 读入并缩成小图）；`ExportPrices` 是可展开的「调整个别价格」列表（自己的成本 · 对外 · 自动价，右侧价格框留空用自动价），导出时把改过的批量存为 `record.askPrice`；点「导出 PDF」在页面里生成（定价与内容 `core/price-list`，画页 `core/list-canvas`，装订 `core/pdf-pages`），手机走系统分享面板 | 库存页页头「导出清单」、委托卡片底部「导出」 | 利润行、人工费行、说明与价格列表用 `Collapse` / `Details` 平滑收起 / 展开；生成中按钮文字换成「正在保存价格…」「正在生成第 n 页…」 |
+| `ExportListForm` `ExportPrices` | 导出清单抽屉 `openExportList(app, person?)`：不给客户是库存清单（国内现货 / 在途 / 海外张数），给了是这位客户的委托清单（另预览合计、已付定金、还需支付）；「显示售价」开关下收起 / 展开「每张利润」，「人工费」一行（成本 × 比例 % + 固定元，售价或成本任一打开时出现）与算法说明，「显示成本」开关，库存清单另有「附实物照片」开关（照片由 `core/list-photos` 读入并缩成小图）；`ExportPrices` 是可展开的「调整个别价格」卡片（标题行写手动张数与徽标；每张自己的成本 · 对外 · 自动价，右侧价格框留空用自动价，手动的描边并给「恢复自动」）；利润与人工费随改随存，导出时把改过的批量存为 `record.askPrice`；点「导出 PDF」在页面里生成（定价与内容 `core/price-list`，画页 `core/list-canvas`，装订 `core/pdf-pages`），手机走系统分享面板 | 库存页页头「导出清单」、委托卡片底部「导出」 | 利润行、人工费行、说明与价格列表用 `Collapse` / `Details` 平滑收起 / 展开；生成中按钮文字换成「正在保存价格…」「正在生成第 n 页…」 |
 | `ReserveStatus` | 预定条目行尾的图标状态：`FoundButton`（待找的空心圆圈按钮，即「找到了」）、`StateMark`（找到 / 入手实心绿圈打勾、在途纸飞机、已交付方盒；文字在 `aria-label` / `title`） | `ReservationCard`、`WantedList` |
 | `ReserveFound` | `openFound`：预定条目点「找到了」时，库里有可关联的副本（`core/reservations` 的 `stockMatches`：上次取消关联的、同名、同艺人，在库 / 在途、未上架、未关联）就先列出点选关联，否则直接打开添加专辑 | `ReservationCard`、`WantedList` |
-| `ReserveItemHead` | 预定条目表单头部：一张专辑只出现一次；待找时显示要找的专辑（`ReserveCover`），已找到 / 已交付时换成关联的库存副本（`Cover`、版本标签、成本），状态 / 到手扫码用 `reserve-badge` 小标签 | `ReservationForms`（`ItemForm`） |
+| `ReserveItemHead` | 预定条目表单头部：一张专辑只出现一次；待找时显示要找的专辑（`ReserveCover`），已找到 / 已交付时换成关联的库存副本（`Cover`、版本标签、成本），状态 / 到手扫码用 `reserve-badge` 小标签；专辑名、艺人旁有 `CopyButton`，下面一整行「艺人 专辑名 CD」一键复制（点后变「已复制」）；大封面经 `useCoverFly` 从委托 / 想要列表那一行飞入、关闭时飞回 | `ReservationForms`（`ItemForm`） |
 | `ReserveAlbums` | `AlbumsField`：已选专辑列表（`withDeposit` 时每张带定金框）+ 专辑搜索 + 虚线「手动填写」钮（笔图标），移除用 × 圆钮，标题旁 `DepositBadges` 徽标，增删走 `Collapse`（挂载下一帧展开、移除先收起再卸载） | `ReservationOrderForm` 两个表单 |
 | `ReserveArtistWorks` | 找专辑按艺人挑：艺人头、分类胶囊（默认专辑）、作品列表（`ReserveHit`），逐页读 `/api/catalog/artist-works`，限流自动重试 | `ReserveAlbumSearch` |
 | `ReserveAlbumSearch` | 预定的专辑搜索（`/api/catalog/search` + `/api/catalog/artists`，艺人名完全一致直接进 `ReserveArtistWorks`，只到专辑不选版本；还没搜时是「艺人 › 专辑 › 到手扫码」图标引导，有结果后 `Collapse` 收起）与 `ReserveCover`（封面，失败退回 CAA 专辑封面，再退回首字占位；给 `full` 时可点开灯箱） | `ReserveAlbums`；`ReserveCover` 也给预定卡片、条目表单用 |
