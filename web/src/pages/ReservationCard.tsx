@@ -11,7 +11,7 @@ import {openAddAlbumsForm, openOrderForm} from '../forms/ReservationOrderForm';
 import {ReserveCover} from '../forms/ReserveAlbumSearch';
 import {ArtistGroups} from '../forms/ReserveGroups';
 import {FoundButton, StateMark} from '../forms/ReserveStatus';
-import {openRecordForm} from '../forms/RecordForm';
+import {openFound} from '../forms/ReserveFound';
 import {openSaleForm} from '../forms/SaleForm';
 
 export function ReservationCard({person}: {person: ReservePerson}) {
@@ -87,7 +87,7 @@ function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: 
       </span>
     </button>
     {item.status === 'wanted'
-      ? <FoundButton label="找到了" onClick={() => openRecordForm(app, undefined, undefined, {personId: person.id, itemId: item.id, name: person.name, label: itemLabel(item), title: item.title, artist: item.artist})}/>
+      ? <FoundButton label="找到了" onClick={() => openFound(app, {personId: person.id, itemId: item.id, name: person.name, label: itemLabel(item), title: item.title, artist: item.artist}, item)}/>
       : <StateMark status={item.status} transit={transit} found="已找到"/>}
   </li>;
 }

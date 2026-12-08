@@ -64,6 +64,7 @@
 | `ReserveGroups` | `ArtistGroups`：按艺人自动整理（`core/reservations` 的 `byArtist`），列表不止一张时每位艺人组前标头、没写艺人的归「未写艺人」（`Collapse` 展开 / 收起），`row(item, grouped)` 渲染各行 | `ReservationCard`、`WantedList`、`ReserveAlbums`、`ReserveDeposit` |
 | `ReserveDeposit` | 逐张定金：行内 `DepositInput`（`AmountInput`，留空＝未定）、`DepositBadges`（张数 / ¥合计 / N 未定徽标）、编辑委托的 `OrderDeposits`（交付过且没有逐张定金的不给框、不算未定） | `ReserveAlbums`、`ReservationOrderForm` |
 | `ReserveStatus` | 预定条目行尾的图标状态：`FoundButton`（待找的空心圆圈按钮，即「找到了」）、`StateMark`（找到 / 入手实心绿圈打勾、在途纸飞机、已交付方盒；文字在 `aria-label` / `title`） | `ReservationCard`、`WantedList` |
+| `ReserveFound` | `openFound`：预定条目点「找到了」时，库里有可关联的副本（`core/reservations` 的 `stockMatches`：上次取消关联的、同名、同艺人，在库 / 在途、未上架、未关联）就先列出点选关联，否则直接打开添加专辑 | `ReservationCard`、`WantedList` |
 | `ReserveItemHead` | 预定条目表单头部：一张专辑只出现一次；待找时显示要找的专辑（`ReserveCover`），已找到 / 已交付时换成关联的库存副本（`Cover`、版本标签、成本），状态 / 到手扫码用 `reserve-badge` 小标签 | `ReservationForms`（`ItemForm`） |
 | `ReserveAlbums` | `AlbumsField`：已选专辑列表（`withDeposit` 时每张带定金框）+ 专辑搜索 + 虚线「手动填写」钮（笔图标），移除用 × 圆钮，标题旁 `DepositBadges` 徽标，增删走 `Collapse`（挂载下一帧展开、移除先收起再卸载） | `ReservationOrderForm` 两个表单 |
 | `ReserveArtistWorks` | 找专辑按艺人挑：艺人头、分类胶囊（默认专辑）、作品列表（`ReserveHit`），逐页读 `/api/catalog/artist-works`，限流自动重试 | `ReserveAlbumSearch` |

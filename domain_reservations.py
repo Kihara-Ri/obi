@@ -2,7 +2,7 @@
 
 一份 meta 文档 `reservations-v1` = {revision, mine:[条目], people:[客户]}；客户 = {id, name, note, createdAt, orders:[委托]}；
 委托 = {id, createdAt, due, deposit, note, depositSaleId?, items:[条目]}；
-条目 = {id, artist, title, requirement, note, status, deposit?, albumId?, source?, year?, cover?, recordId?, saleId?}。
+条目 = {id, artist, title, requirement, note, status, deposit?, albumId?, source?, year?, cover?, recordId?, saleId?, lastRecordId?（待找时：上次取消关联的副本）}。
 条目通常从专辑搜索里选（只确认是哪张专辑，不确认版本；版本等买到后扫条码定），搜不到时手动填专辑名、艺人。
 status：wanted 待找 → found 已找到（关联库存副本 recordId）→ delivered 已交付（记在销售单 saleId 上）。
 自己想要的条目只有 wanted → found（已入手，关联入库的副本）；不挡上架、不交付。写操作用 personId = ME 指向它。
@@ -94,6 +94,7 @@ def clean_item(raw, *, fresh=False):
     if status not in STATUSES: raise ValidationError('预定条目状态不正确')
     item['status'] = status
     if status != 'wanted': item['recordId'] = _id(raw.get('recordId'), '副本编号')
+    elif raw.get('lastRecordId'): item['lastRecordId'] = _id(raw['lastRecordId'], '副本编号')   # 取消关联前的那张
     if status == 'delivered': item['saleId'] = _id(raw.get('saleId'), '销售单编号')
     return item
 

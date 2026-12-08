@@ -100,6 +100,11 @@ class ReservationTests(unittest.TestCase):
         with self.assertRaises(ValidationError): self.act('found', personId=pid, itemId=items[1], recordId=self.a)
         with self.assertRaisesRegex(ValidationError, '小林'): self.store.bulk({'action': 'list', 'ids': [self.a]})
         self.act('unlink', personId=pid, itemId=items[0])
+        unlinked = self.doc()['people'][0]['orders'][0]['items'][0]
+        self.assertEqual((unlinked['status'], unlinked.get('recordId'), unlinked['lastRecordId']), ('wanted', None, self.a))   # 记住上次那张，方便找回
+        self.act('found', personId=pid, itemId=items[0], recordId=self.a)
+        self.assertNotIn('lastRecordId', self.doc()['people'][0]['orders'][0]['items'][0])
+        self.act('unlink', personId=pid, itemId=items[0])
         self.store.bulk({'action': 'list', 'ids': [self.a]})
         with self.assertRaisesRegex(ValidationError, '已上架'):
             self.act('found', personId=pid, itemId=items[0], recordId=self.a)

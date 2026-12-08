@@ -176,3 +176,12 @@ button.reserve-hit .reserve-item-text{flex:1}
 .reserve-group-label svg{width:14px;height:14px;flex:none}
 .reserve-group-label span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .reserve-group-label b{flex:none;padding:0 7px;border-radius:999px;background:var(--surface-2);font-size:11px;font-weight:500;color:var(--muted)}
+/* 「找到了」先选库里已有的那张（ReserveFound）：整行可点，右侧圆圈随选中变实心绿勾 */
+.reserve-pick-title{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.reserve-picks{display:flex;flex-direction:column;gap:8px}
+.reserve-pick{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);text-align:left;transition:border-color var(--dur) var(--ease-out)}
+.reserve-pick[aria-checked=true]{border-color:var(--green)}
+.reserve-pick-mark{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--border-strong);color:transparent;transition:background-color var(--dur) var(--ease-out),border-color var(--dur) var(--ease-out),color var(--dur) var(--ease-out)}
+.reserve-pick-mark svg{width:15px;height:15px}
+.reserve-pick[aria-checked=true] .reserve-pick-mark{background:var(--green);border-color:var(--green);color:var(--bg)}
+.reserve-picks+.reserve-add-item{display:inline-flex;align-items:center;gap:4px;margin-top:12px}.reserve-picks+.reserve-add-item svg{width:15px;height:15px}

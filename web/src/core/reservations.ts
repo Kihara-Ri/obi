@@ -4,11 +4,14 @@
 // 条目没有价格：待找 wanted → 已找到 found（关联库存副本）→ 已交付 delivered（记在销售单上）。
 // 自己想要的只有 wanted → found（已入手）；条目操作用 personId / orderId = ME，不挡上架、不交付。
 import {api} from './api';
+import type {AlbumRecord} from '../types';
 
 export type ReserveStatus = 'wanted' | 'found' | 'delivered';
 export interface ReserveItem {
   id: string; artist: string; title: string; requirement: string; note: string;
   status: ReserveStatus; recordId?: string; saleId?: string;
+  /** 待找时：上次取消关联的那张副本（再点「找到了」时排第一） */
+  lastRecordId?: string;
   /** 这张收的定金；没有 = 还没定 */
   deposit?: string;
   /** 从专辑搜索里选的：MusicBrainz release group / Discogs master；手动填写的没有 */
@@ -107,4 +110,15 @@ export function byArtist<T extends {artist: string}>(items: T[]): {artist: strin
     if (g) g.items.push(item); else groups.set(key, {artist: item.artist.trim(), items: [item]});
   });
   return [...groups.values()];
+}
+
+/** 「找到了」时库里可直接关联的副本：在库 / 在途、没在上架（服务端拒绝关联已上架的）、还没关联到任何预定。排序：上次取消关联的那张，专辑名一致的，同一艺人的其他专辑。
+ *  取消关联后再找回、或先入库后想起有人预定时用（2026-12-08）。 */
+export function stockMatches(doc: Reservations, records: AlbumRecord[], item: Pick<ReserveItem, 'title' | 'artist' | 'lastRecordId'>): AlbumRecord[] {
+  const t = norm(item.title), a = norm(item.artist);
+  const linked = new Set([...doc.mine, ...doc.people.flatMap(p => p.orders.flatMap(o => o.items))].map(i => i.recordId).filter(Boolean));
+  const rank = (r: AlbumRecord) => r.id === item.lastRecordId ? 0
+    : t && norm(r.title) === t && (!a || norm(r.artist) === a) ? 1 : a && norm(r.artist) === a ? 2 : 9;
+  return records.filter(r => ['overseas', 'transit', 'domestic'].includes(r.status) && !r.listed && !linked.has(r.id) && rank(r) < 9)
+    .sort((x, y) => rank(x) - rank(y));
 }

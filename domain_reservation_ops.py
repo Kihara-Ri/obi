@@ -118,12 +118,12 @@ def apply(doc, data, *, new_id, created_at):
         return '删除预定条目', None
     if action == 'unlink':
         if item['status'] != 'found': raise ValidationError('只有已找到的条目能取消关联')
-        item['status'] = 'wanted'; item.pop('recordId', None)
+        item['status'] = 'wanted'; item['lastRecordId'] = item.pop('recordId')   # 再点「找到了」时先列出这张，方便找回
         return '取消预定关联', None
     record_id = _id(data['recordId'], '副本编号')
     if item['status'] != 'wanted': raise ValidationError('这条预定已经找到，请刷新后重试')
     if record_id in linked_ids(doc): raise ValidationError('这张专辑已关联到其他预定')
-    item['status'] = 'found'; item['recordId'] = record_id
+    item['status'] = 'found'; item['recordId'] = record_id; item.pop('lastRecordId', None)
     return ('想要的专辑已入手' if mine else '预定已找到'), record_id
 
 
