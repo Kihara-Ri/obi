@@ -15,24 +15,25 @@ import type {ReserveTarget} from './record/ReserveLink';
 
 const pending = new Set<string>();
 
-/** 点圆圈：直接记为找到 / 入手，不关联副本；提示里可撤销 */
-export async function markFound(app: AppCtx, target: ReserveTarget) {
+/** 记为找到 / 退回待找；撤销按钮存着旧的 app，所以版本号用这一步服务端返回的新版本，免得撤销时版本冲突 */
+async function toggle(app: AppCtx, target: ReserveTarget, found: boolean, revision = reservationsOf(app.state.settings).revision) {
   if (pending.has(target.itemId)) return;
   pending.add(target.itemId);
   const {personId, itemId} = target, mine = personId === ME;
   try {
-    await reserveAct(reservationsOf(app.state.settings).revision, 'found', {personId, itemId, recordId: null});
+    const doc = await reserveAct(revision, found ? 'found' : 'unlink', found ? {personId, itemId, recordId: null} : {personId, itemId});
     await app.refresh();
-    app.toast(mine ? '已记为入手' : '已记为找到，之后点开这张扫码入库', 'ok', {label: '撤销', run: () => { void undoFound(app, personId, itemId); }});
+    const text = found ? (mine ? '已记为入手' : '已记为找到，之后点开这张扫码入库') : (mine ? '已退回想要' : '已退回待找');
+    app.toast(text, 'ok', {label: '撤销', run: () => { void toggle(app, target, !found, doc.revision); }});
   } catch (e) {
     app.toast(e instanceof Error ? e.message : String(e), 'err');
   } finally { pending.delete(itemId); }
 }
 
-async function undoFound(app: AppCtx, personId: string, itemId: string) {
-  try { await reserveAct(reservationsOf(app.state.settings).revision, 'unlink', {personId, itemId}); await app.refresh(); app.toast('已撤销'); }
-  catch (e) { app.toast(e instanceof Error ? e.message : String(e), 'err'); }
-}
+/** 点空心圆圈：直接记为找到 / 入手，不关联副本；提示里可撤销 */
+export const markFound = (app: AppCtx, target: ReserveTarget) => toggle(app, target, true);
+/** 再点一次实心圆圈：退回待找（只给还没入库关联的），提示里可撤销 */
+export const unmarkFound = (app: AppCtx, target: ReserveTarget) => toggle(app, target, false);
 
 export function openFound(app: AppCtx, target: ReserveTarget, item: ReserveItem) {
   const hits = stockMatches(reservationsOf(app.state.settings), app.state.records, item);

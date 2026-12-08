@@ -39,6 +39,14 @@ try {
   await row.locator('.reserve-state.is-found').waitFor();
   assert.match(await row.innerText(), /待入库/u);
   await page.screenshot({path: join(output, 'reserve-found-row.png')});
+  // 再点一次实心圆圈：退回待找，提示里撤销又回到找到（2026-12-08 用户：点了找到无法在原处取消）
+  await row.locator('.reserve-state.is-found').tap();
+  await page.getByText('已退回待找').waitFor();
+  await row.locator('.reserve-found').waitFor();
+  assert.doesNotMatch(await row.innerText(), /待入库/u);
+  await page.getByRole('button', {name: '撤销'}).tap();
+  await row.locator('.reserve-state.is-found').waitFor();
+  assert.match(await row.innerText(), /待入库/u);
 
   // 之后点开这张：扫码入库 → 库里已有同名的那张（预选）→ 记为已找到
   await row.locator('.reserve-item-main').tap();

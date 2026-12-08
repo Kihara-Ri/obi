@@ -10,7 +10,7 @@ import {openAddAlbumsForm} from '../forms/ReservationOrderForm';
 import {ReserveCover} from '../forms/ReserveAlbumSearch';
 import {ArtistGroups} from '../forms/ReserveGroups';
 import {FoundButton, StateMark} from '../forms/ReserveStatus';
-import {markFound} from '../forms/ReserveFound';
+import {markFound, unmarkFound} from '../forms/ReserveFound';
 
 export function WantedList() {
   const app = useApp();
@@ -24,6 +24,7 @@ export function WantedList() {
     <p>还没有想要的专辑。搜专辑名或艺人加进来，买到时扫条码定版本，会自动记为已入手。</p>
     <button type="button" className="primary" onClick={add}>添加专辑</button>
   </div>;
+  const mineTarget = (item: ReserveItem) => ({personId: ME, itemId: item.id, name: '我', label: itemLabel(item), title: item.title, artist: item.artist});
   const row = (item: ReserveItem, grouped: boolean) => <li key={item.id} className={`reserve-item is-${item.status}`} data-id={item.id}>
     <button type="button" className="reserve-item-main" onClick={() => openItemForm(app, person, order, item)}>
       <ReserveCover item={item} fly={`item:${item.id}`}/>
@@ -33,9 +34,9 @@ export function WantedList() {
       </span>
     </button>
     {item.status === 'wanted'
-      ? <FoundButton label="找到了" onClick={() => void markFound(app,
-          {personId: ME, itemId: item.id, name: '我', label: itemLabel(item), title: item.title, artist: item.artist})}/>
-      : <StateMark status={item.status} found="已入手"/>}
+      ? <FoundButton label="找到了" onClick={() => void markFound(app, mineTarget(item))}/>
+      : <StateMark status={item.status} found="已入手"
+        onUndo={item.status === 'found' && !item.recordId ? () => void unmarkFound(app, mineTarget(item)) : undefined}/>}
   </li>;
   return <article className="reserve-card reserve-mine">
     {wanted.length ? <ul className="reserve-items"><ArtistGroups items={wanted} row={row}/></ul>

@@ -11,7 +11,7 @@ import {openAddAlbumsForm, openOrderForm} from '../forms/ReservationOrderForm';
 import {ReserveCover} from '../forms/ReserveAlbumSearch';
 import {ArtistGroups} from '../forms/ReserveGroups';
 import {FoundButton, StateMark} from '../forms/ReserveStatus';
-import {markFound} from '../forms/ReserveFound';
+import {markFound, unmarkFound} from '../forms/ReserveFound';
 import '../forms/ReserveFound.css';
 import {openSaleForm} from '../forms/SaleForm';
 import {openExportList} from '../forms/ExportListForm';
@@ -85,6 +85,7 @@ function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: 
   const app = useApp();
   const rec = item.recordId ? app.rec(item.recordId) : undefined;
   const transit = item.status === 'found' && rec?.status === 'transit';
+  const target = {personId: person.id, itemId: item.id, name: person.name, label: itemLabel(item), title: item.title, artist: item.artist};
   return <li className={`reserve-item is-${item.status}`} data-id={item.id}>
     <button type="button" className="reserve-item-main" onClick={() => openItemForm(app, person, order, item)}>
       <ReserveCover item={item} fly={`item:${item.id}`}/>
@@ -96,7 +97,8 @@ function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: 
       </span>
     </button>
     {item.status === 'wanted'
-      ? <FoundButton label="找到了" onClick={() => void markFound(app, {personId: person.id, itemId: item.id, name: person.name, label: itemLabel(item), title: item.title, artist: item.artist})}/>
-      : <StateMark status={item.status} transit={transit} found="已找到"/>}
+      ? <FoundButton label="找到了" onClick={() => void markFound(app, target)}/>
+      : <StateMark status={item.status} transit={transit} found="已找到"
+        onUndo={item.status === 'found' && !item.recordId ? () => void unmarkFound(app, target) : undefined}/>}
   </li>;
 }
