@@ -530,6 +530,18 @@ def api_album_versions(h, svc, body):
                                                 fetch, 14 * DAY, keep=bool) if isinstance(ident, str) and ident else fetch()})
 
 
+def api_album_about(h, svc, body):
+    """展开一张专辑：风格、评分、维基百科简介（server/album_about）。完整结果存盘 30 天，来源不可用时退回上次的。"""
+    from server.album_about import album_about
+    from server.lookup_cache import lookup_cache, DAY
+    source, ident = body.get('source', ''), body.get('id', '')
+    title, artist = body.get('title', ''), body.get('artist', '')
+    if not all(isinstance(v, str) and len(v) <= 200 for v in (source, ident, title, artist)) or not ident:
+        raise ValidationError('专辑信息不正确')
+    fetch = lambda: album_about(artists(svc).mb, source, ident, title.strip(), artist.strip())
+    h.send(lookup_cache(svc).get('album-about', '|'.join([source, ident]), fetch, 30 * DAY, keep=lambda v: v.get('complete')))
+
+
 def catalog_art(svc):
     return getattr(svc, 'catalog_art', None) or twins(svc).art
 
@@ -708,6 +720,7 @@ POST = {
     '/api/catalog/artists': (api_catalog_artists, True, False),
     '/api/catalog/artist-works': (api_catalog_artist_works, True, False),
     '/api/catalog/versions': (api_album_versions, True, False),
+    '/api/catalog/about': (api_album_about, True, False),
     '/api/shops/retry': (api_shop_retry, True, False),
     '/api/covers/search': (api_covers_search, True, False),
     '/api/covers/download': (api_covers_download, True, False),

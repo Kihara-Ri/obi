@@ -49,6 +49,19 @@ class ArtistBrowseTests(unittest.TestCase):
         self.assertEqual(search_artists(h.service, 'boris')['exact'], MBID_A)
         self.assertEqual(state['n'], 2)
 
+    def test_repeated_global_busy_keeps_waiting_within_budget(self):
+        # MusicBrainz 全站繁忙时连续回 503 retry-after: 1：累计不超过 8 秒就一直等，超过才报不可用
+        state = {'n': 0}
+        def respond(u):
+            state['n'] += 1
+            if state['n'] <= 3: return (503, {'Retry-After': '1'}, b'')
+            return {'count': 1, 'artists': [artist_entry(MBID_A, 'Boris')]}
+        h = self.make([(lambda u: SEARCH_ARTIST in u, respond)])
+        self.assertEqual(search_artists(h.service, 'boris')['exact'], MBID_A)
+        self.assertEqual(state['n'], 4)
+        h2 = self.make([(lambda u: SEARCH_ARTIST in u, lambda u: (503, {'Retry-After': '30'}, b''))])
+        with self.assertRaises(SourceUnavailableError): search_artists(h2.service, 'boris')
+
     def test_works_page_cached_and_known_for_artwork(self):
         h = self.make([(lambda u: BROWSE_RG in u, lambda u: {'release-group-count': 2, 'release-groups': [
             rg_entry(RG_1, 'Siamese Dream', '1993-07-27'), rg_entry(RG_2, 'Cherub Rock', '1993', primary='Single')]})])

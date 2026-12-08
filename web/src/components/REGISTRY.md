@@ -70,7 +70,7 @@
 | `ReserveArtistWorks` | 找专辑按艺人挑：艺人头、分类胶囊（默认专辑）、作品列表（`ReserveHit`），逐页读 `/api/catalog/artist-works`，限流自动重试 | `ReserveAlbumSearch` |
 | `ReserveAlbumSearch` | 预定的专辑搜索（`/api/catalog/search` + `/api/catalog/artists`，艺人名完全一致直接进 `ReserveArtistWorks`，只到专辑不选版本；还没搜时是「艺人 › 专辑 › 到手扫码」图标引导，有结果后 `Collapse` 收起）与 `ReserveCover`（封面，失败退回 CAA 专辑封面，再退回首字占位；给 `full` 时可点开灯箱） | `ReserveAlbums`；`ReserveCover` 也给预定卡片、条目表单用 |
 | `ReserveHit` | 找专辑结果的一行：封面点开灯箱（`.cover-zoom`，列表带 `.cover-zoom-group`）、中间文字展开 `ReserveAlbumDetail`（`Collapse`）、右侧圆钮选中 / 取消 | `ReserveAlbumSearch`、`ReserveArtistWorks` |
-| `ReserveAlbumDetail` | 一张专辑的就地详情：事实行、资料库版本数与前几个版本、代表版本曲目（`Tracklist`）、来源链接，出错可重试 | `ReserveHit` |
+| `ReserveAlbumDetail` | 一张专辑的就地详情：事实行、评分与风格标签（`core/genres` 译中文）、维基百科简介（四行可展开）、代表版本曲目（`Tracklist`）、来源链接（不显示版本），曲目出错可重试；样式在同名 `.css` | `ReserveHit` |
 | `RecordCorrectionForm` | 管理页「更正标题和版号」：只更正选中的副本 | 复用 `Drawer`、`FocusField`、`FormMessage`；以打开时的副本版本保存 |
 | `ListingForm` | 详情、左滑和批量上架共用，管理页用同一表单编辑平台和链接。平台是渠道标签（`.shop-chips .chip` + `ShopMark`，「＋」自定义）；标记上架不显示链接 | 复用 `Field`、`AlbumLine`、`ShopMark`、抽屉输入层与表单反馈 |
 | `PhotoDownload` | 专辑详情「实物照片」下载图标。手机把原图交给系统分享面板，桌面经普通照片接口下载 ZIP | `id` `count` `revision` `artist` `title`。手机预取照片，分享在点击时同步调用。加载中禁用，图标有 aria-label |

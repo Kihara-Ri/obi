@@ -19,7 +19,7 @@ interface Hit {id: string; title: string; artist: string; year: string; kind: st
 const KIND: Record<string, string> = {ep: 'EP', single: '单曲'};
 const TIMEOUT = 20000;
 const VIEWS = ['results', 'artist'];
-interface Result {text: string; hits: Hit[]; note: string; artists: FoundArtist[]}
+interface Result {text: string; hits: Hit[]; note: string; artists: FoundArtist[]; retry: boolean}
 
 export const pickKey = (a: Pick<PickedAlbum, 'source' | 'albumId'>) => `${a.source}:${a.albumId}`;
 
@@ -60,8 +60,11 @@ export function ReserveAlbumSearch({picked, onToggle}: {picked: PickedAlbum[]; o
   const [artist, setArtist] = useState<FoundArtist | null>(null);
   const abort = useRef<AbortController | null>(null);
   const chosen = new Set(picked.map(pickKey));
-  const search = async () => {
-    const query = text.trim();
+  const lastNote = useRef<Result | null>(null);   // 重试成功后提示收起时仍显示原来的字，高度平滑收到 0
+  if (result?.note) lastNote.current = result;
+  const note = lastNote.current;
+  const search = async (again?: string) => {
+    const query = (again ?? text).trim();
     if (!query || busy) return;
     abort.current?.abort();
     const controller = abort.current = new AbortController();
@@ -78,7 +81,8 @@ export function ReserveAlbumSearch({picked, onToggle}: {picked: PickedAlbum[]; o
       const notes = [albums.status === 'fulfilled' ? failedSources(albums.value.sources) : '专辑搜索暂时不可用',
         people.status === 'rejected' ? '艺人搜索暂时不可用' : ''];
       const hits = albums.status === 'fulfilled' ? albums.value.albums : [];
-      setResult({text: query, hits, note: notes.filter(Boolean).join('；'), artists: found.artists});
+      setResult({text: query, hits, note: notes.filter(Boolean).join('；'), artists: found.artists,
+        retry: albums.status === 'rejected' || people.status === 'rejected'});
       // 同名的专辑（别的艺人的）也在结果里时不直接进艺人：搜「Rust in Peace」要的是专辑，不是同名的致敬乐队
       const q = bare(query), albumNamed = hits.some(h => bare(h.title) === q && bare(h.artist) !== q);
       setArtist(albumNamed ? null : found.artists.find(a => a.mbid === found.exact) ?? null);
@@ -100,11 +104,13 @@ export function ReserveAlbumSearch({picked, onToggle}: {picked: PickedAlbum[]; o
       <button type="button" className="reserve-search-go" onClick={() => void search()} disabled={busy || !text.trim()} aria-busy={busy}
               aria-label={busy ? '搜索中' : '搜索'}>{busy ? SpinIco : <Chevron dir="right"/>}</button>
     </div>
-    {error ? <p className="reserve-hint is-error" role="alert">{error}</p> : null}
+    {error ? <p className="reserve-hint is-error reserve-retry" role="alert"><span>{error}</span>
+      <Retry busy={busy} onClick={() => void search()}/></p> : null}
     {result ? <TabPanel plain value={artist ? 'artist' : 'results'} order={VIEWS}>
       {artist ? <ReserveArtistWorks key={artist.mbid} artist={artist} chosen={chosen} onToggle={onToggle}
         onBack={result.hits.length || result.artists.length > 1 ? () => setArtist(null) : undefined}/> : <>
-        {result.note ? <p className="reserve-hint">{result.note}</p> : null}
+        <Collapse open={!!result.note}>{note ? <p className="reserve-hint reserve-retry"><span>{note.note}</span>
+          {note.retry ? <Retry busy={busy} onClick={() => void search(note.text)}/> : null}</p> : null}</Collapse>
         {result.artists.length ? <>
           <h4 className="reserve-hits-title">{PersonIco}艺人</h4>
           <ul className="reserve-hits">{result.artists.slice(0, 5).map(a => <li key={a.mbid}>
@@ -126,6 +132,12 @@ export function ReserveAlbumSearch({picked, onToggle}: {picked: PickedAlbum[]; o
     </TabPanel> : null}
     <Collapse open={!result}><SearchGuide/></Collapse>
   </div>;
+}
+
+/** 资料库一时繁忙（艺人或专辑搜索没回来）时就地再搜一次；搜索中禁用 */
+function Retry({busy, onClick}: {busy: boolean; onClick: () => void}) {
+  return <button type="button" className="reserve-text-button" disabled={busy} aria-busy={busy} onClick={onClick}>
+    {busy ? '正在重试…' : '重试'}</button>;
 }
 
 /** 还没搜时的引导：艺人 › 专辑 › 到手扫码。读屏读整句 */

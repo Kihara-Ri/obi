@@ -12,7 +12,7 @@ from .artists import (SourceUnavailableError, PAGE_LIMIT, PROFILE_TTL, strict_ke
 
 ARTIST_LIMIT = 8
 MAX_OFFSET = 5000
-COOLDOWN_WAIT = 8.0   # 资料库限流冷却不超过这么久时等一次再请求（与查询页搜索、后台预取共用节流）
+COOLDOWN_WAIT = 8.0   # 资料库限流时累计最多等这么久再放弃（与查询页搜索、后台预取共用节流）
 
 
 def _bare(name):
@@ -21,15 +21,18 @@ def _bare(name):
 
 
 def _get(service, key, path, params):
-    """经共用客户端请求；遇到短暂的限流冷却等它结束后重试一次，长冷却直接报不可用。"""
+    """经共用客户端请求；遇到限流冷却就等它结束再试，累计最多等 COOLDOWN_WAIT 秒，超出才报不可用。
+    MusicBrainz 全站繁忙时常连续回 503（retry-after: 1），只重试一次不够（2026-12-08 用户：艺人搜索有时不可用）。"""
     fetch = lambda: service._single(key, lambda: service.mb.get(path, params))
-    try:
-        return fetch()
-    except RateLimited:
-        wait = service.mb.cooldown_remaining()
-        if wait > COOLDOWN_WAIT: raise
-        service._sleep(wait + 0.2)
-        return fetch()
+    waited = 0.0
+    while True:
+        try:
+            return fetch()
+        except RateLimited:
+            wait = service.mb.cooldown_remaining() + 0.2
+            if waited + wait > COOLDOWN_WAIT: raise
+            service._sleep(wait)
+            waited += wait
 
 
 def search_artists(service, text):
