@@ -6,6 +6,7 @@
 // 缩小淡出。后面的卡片稍等替身离开再上移补位（2026-11-19）。
 // 2026-11-21：飞行部分拆到 cardFly.ts；售出中、交易记录、海外在途的整单 / 包裹卡片也用这里（selector 指定卡片），
 // 销售单确认收货、撤销、退款，包裹签收、撤销运输都把封面飞向专辑的新去处。
+// 2026-12-08：量的时候页面还在动（滑入、进场），动画结束后重量一次，免得下一次从半路位置起飞。
 // orderKey 变化才触发；scopeKey（页面 / 视图）变化说明是整页切换，由别处负责，这里只刷新记录。
 import {useLayoutEffect, useRef} from 'react';
 import {durationToken, easingToken} from '../core/flip';
@@ -48,7 +49,17 @@ export function useListFlip(root: React.RefObject<HTMLElement | null>, orderKey:
     if (!page) return;
     const prev = last.current;
     // 保存动画前的最终布局，切回旧排序时才能从当前布局起步。
-    last.current = {map: measure(page, selector, destOf), order: orderKey, scope: scopeKey, resizeKey};
+    const snap = last.current = {map: measure(page, selector, destOf), order: orderKey, scope: scopeKey, resizeKey};
+    // 量的时候页面若还在动（刚切进来的 TabPanel 滑入、页面进场等），记下的是半路的位置：下一次变化会让卡片从
+    // 半路位置斜着飞回来（2026-12-08 用户：第一次进委托页第一次打勾，整列往右错开）。等这些动画结束再量一次。
+    const moving = document.getAnimations().filter(a => {
+      const target = (a.effect as KeyframeEffect | null)?.target;
+      return a.playState === 'running' && target instanceof Node && (target.contains(page) || page.contains(target))
+        && Number.isFinite(Number(a.effect?.getComputedTiming().endTime));
+    });
+    if (moving.length) void Promise.allSettled(moving.map(a => a.finished)).then(() => {
+      if (last.current === snap && root.current) last.current = {...snap, map: measure(root.current, selector, destOf)};
+    });
     const sx = window.scrollX, sy = window.scrollY;
     const animate = prev && prev.scope === scopeKey && prev.order !== orderKey && typeof page.animate === 'function'
       && !(() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return true; } })();

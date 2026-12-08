@@ -9,7 +9,7 @@ import {openItemForm} from '../forms/ReservationForms';
 import {openAddAlbumsForm} from '../forms/ReservationOrderForm';
 import {ReserveCover} from '../forms/ReserveAlbumSearch';
 import {ArtistGroups} from '../forms/ReserveGroups';
-import {FoundButton, StateMark} from '../forms/ReserveStatus';
+import {FoundToggle, StateMark} from '../forms/ReserveStatus';
 import {markFound, unmarkFound} from '../forms/ReserveFound';
 
 export function WantedList() {
@@ -33,10 +33,9 @@ export function WantedList() {
         <small>{[item.title && !grouped ? item.artist : '', item.year, item.requirement, item.note].filter(Boolean).join(' · ')}</small>
       </span>
     </button>
-    {item.status === 'wanted'
-      ? <FoundButton label="找到了" onClick={() => void markFound(app, mineTarget(item))}/>
-      : <StateMark status={item.status} found="已入手"
-        onUndo={item.status === 'found' && !item.recordId ? () => void unmarkFound(app, mineTarget(item)) : undefined}/>}
+    {item.status === 'wanted' || (item.status === 'found' && !item.recordId)
+      ? <FoundToggle on={item.status === 'found'} found="已入手" onToggle={on => on ? markFound(app, mineTarget(item)) : unmarkFound(app, mineTarget(item))}/>
+      : <StateMark status={item.status} found="已入手"/>}
   </li>;
   return <article className="reserve-card reserve-mine">
     {wanted.length ? <ul className="reserve-items"><ArtistGroups items={wanted} row={row}/></ul>

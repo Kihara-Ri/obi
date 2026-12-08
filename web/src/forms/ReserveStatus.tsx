@@ -1,23 +1,39 @@
 // 预定条目行尾的状态，只用图标（2026-12-08 用户：已找到、找到了都改成图标表达）。
-// 同一个圆圈的两种状态，像待办勾选：待找是空心圆圈按钮（点了打开添加专辑，保存后记为找到），
-// 找到 / 入手是实心绿圆打勾；在途换纸飞机（与底栏在途同一个图），已交付是淡色方盒。
-// 文字留在 aria-label / title 里，读屏和长按仍能读到。
-// 点圆圈记的找到（还没入库关联）可以再点一次退回待找（onUndo，2026-12-08 用户：点了找到无法在原处取消）；
-// 已关联库里副本的不在这里退，免得误点解除关联，在条目详情里点「不是这张」。
+// 待找 ↔ 点圆圈记的找到（还没入库关联）是同一个勾选圈 FoundToggle：点一下实心绿圈打勾，再点退回空心（2026-12-08 用户：
+// 点了找到无法在原处取消；打勾和取消的效果做得更好）。同一个按钮只换状态，不换元素：点下立即变（不等服务端），
+// 失败退回原样；变的那一下圈弹一下、勾一笔画出、外面散开一圈淡绿光环，取消时圈收一下、勾淡回去。
+// 已关联库里副本的、在途（纸飞机）、已交付（淡色方盒）是不能点的 StateMark：退回会解除关联，太容易误点，
+// 在条目详情里点「不是这张」。文字都在 aria-label / title 里，读屏和长按仍能读到。
+import {useEffect, useRef, useState} from 'react';
 import type {ReserveItem} from '../core/reservations';
 import {BoxIco, CheckIco} from '../components/icons';
 import {NavIcon} from '../components/navIcons';
+import './ReserveStatus.css';
 
-export function FoundButton({label, onClick}: {label: string; onClick: () => void}) {
-  return <button type="button" className="reserve-found" aria-label={label} title={label} onClick={onClick}>{CheckIco}</button>;
+const TICK = <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.5 12.5l4.2 4.2L18.5 7.8" pathLength={1}/></svg>;
+
+/** 待找 / 找到的勾选圈；onToggle 收到要变成的状态，做完（成功或失败）才返回 */
+export function FoundToggle({on, found, onToggle}: {on: boolean; found: string; onToggle: (next: boolean) => Promise<unknown>}) {
+  const [shown, setShown] = useState<boolean | null>(null);
+  const [touched, setTouched] = useState(false);
+  const value = shown ?? on;
+  // 提示条上「撤销」改的状态也要有动效；刚渲染出来时不放（整页的勾不该一起弹）
+  const mounted = useRef(false);
+  useEffect(() => { if (mounted.current) setTouched(true); mounted.current = true; }, [on]);
+  const click = async () => {
+    if (shown !== null) return;
+    setTouched(true); setShown(!value);
+    try { await onToggle(!value); } finally { setShown(null); }
+  };
+  const label = value ? `${found}，点一下退回待找` : '找到了';
+  return <button type="button" className={`reserve-found${value ? ' is-on' : ''}${touched ? ' is-touched' : ''}`}
+    aria-label={label} aria-pressed={value} title={value ? found : '找到了'} onClick={() => void click()}>{TICK}</button>;
 }
 
-export function StateMark({status, transit, found, onUndo}: {status: ReserveItem['status']; transit?: boolean; found: string; onUndo?: () => void}) {
+export function StateMark({status, transit, found}: {status: ReserveItem['status']; transit?: boolean; found: string}) {
   const text = status === 'delivered' ? '已交付' : transit ? `${found} · 在途` : found;
-  const className = `reserve-state is-${status}${transit ? ' is-transit' : ''}`;
-  if (onUndo) return <button key="undo" type="button" className={className} aria-label={`${text}，点一下退回待找`} title={text}
-    onClick={onUndo}>{CheckIco}</button>;
-  return <span key={`${status}${transit ? ':t' : ''}`} className={className} role="img" aria-label={text} title={text}>
+  return <span key={`${status}${transit ? ':t' : ''}`} className={`reserve-state is-${status}${transit ? ' is-transit' : ''}`}
+    role="img" aria-label={text} title={text}>
     {status === 'delivered' ? BoxIco : transit ? <NavIcon name="transit"/> : CheckIco}
   </span>;
 }

@@ -10,7 +10,7 @@ import {openItemForm, openPersonForm} from '../forms/ReservationForms';
 import {openAddAlbumsForm, openOrderForm} from '../forms/ReservationOrderForm';
 import {ReserveCover} from '../forms/ReserveAlbumSearch';
 import {ArtistGroups} from '../forms/ReserveGroups';
-import {FoundButton, StateMark} from '../forms/ReserveStatus';
+import {FoundToggle, StateMark} from '../forms/ReserveStatus';
 import {markFound, unmarkFound} from '../forms/ReserveFound';
 import '../forms/ReserveFound.css';
 import {openSaleForm} from '../forms/SaleForm';
@@ -96,9 +96,8 @@ function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: 
         {item.status === 'found' && !item.recordId ? <small className="reserve-unlinked">待入库</small> : null}
       </span>
     </button>
-    {item.status === 'wanted'
-      ? <FoundButton label="找到了" onClick={() => void markFound(app, target)}/>
-      : <StateMark status={item.status} transit={transit} found="已找到"
-        onUndo={item.status === 'found' && !item.recordId ? () => void unmarkFound(app, target) : undefined}/>}
+    {item.status === 'wanted' || (item.status === 'found' && !item.recordId)
+      ? <FoundToggle on={item.status === 'found'} found="已找到" onToggle={on => on ? markFound(app, target) : unmarkFound(app, target)}/>
+      : <StateMark status={item.status} transit={transit} found="已找到"/>}
   </li>;
 }

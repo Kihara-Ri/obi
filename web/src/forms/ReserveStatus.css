@@ -1,0 +1,28 @@
+/* 行尾状态圆圈（ReserveStatus）：FoundToggle 勾选圈（空心 ↔ 实心绿圈打勾）；不能点的 StateMark：关联后的绿圈、在途纸飞机、已交付方盒 */
+.reserve-found,.reserve-item .reserve-state{flex:none;display:grid;place-items:center;width:32px;height:32px;min-height:0;padding:0;border-radius:50%}
+.reserve-found{position:relative;border:1.5px solid var(--border-strong);background:transparent;color:var(--muted);cursor:pointer;
+  transition:background-color var(--dur) var(--ease-out),border-color var(--dur) var(--ease-out),color var(--dur) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
+.reserve-found::after{content:"";position:absolute;inset:-6px;border-radius:50%}
+.reserve-found svg{width:17px;height:17px;overflow:visible;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.reserve-found path{stroke-dasharray:1;opacity:.5;transition:opacity var(--dur) var(--ease-out)}
+.reserve-found:active{transform:scale(.88)}
+@media (hover:hover){.reserve-found:not(.is-on):hover{border-color:var(--green);color:var(--green)}.reserve-found:not(.is-on):hover path{opacity:1}}
+.reserve-found.is-on{background:var(--green);border-color:var(--green);color:var(--bg)}
+.reserve-found.is-on path{opacity:1}
+/* 变的那一下：打勾时圈弹一下、勾一笔画出、外面散开一圈淡绿光环；取消时圈收一下 */
+.reserve-found.is-touched.is-on{animation:reserve-check-pop var(--dur-slow) var(--ease-out)}
+.reserve-found.is-touched.is-on path{animation:reserve-check-draw var(--dur-slow) var(--ease-out) .06s both}
+.reserve-found.is-touched.is-on::before{content:"";position:absolute;inset:-1.5px;border-radius:50%;border:2px solid var(--green);
+  pointer-events:none;animation:reserve-check-ring .5s var(--ease-out) both}
+.reserve-found.is-touched:not(.is-on){animation:reserve-check-out var(--dur-slow) var(--ease-out)}
+@keyframes reserve-check-pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:none}}
+@keyframes reserve-check-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes reserve-check-ring{from{opacity:.7;transform:none}to{opacity:0;transform:scale(1.75)}}
+@keyframes reserve-check-out{0%{transform:scale(.86)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.reserve-found,.reserve-found path,.reserve-found::before{animation:none!important}}
+.reserve-item .reserve-state{animation:reserve-pop var(--dur) var(--ease-out)}
+.reserve-item .reserve-state.is-found{background:var(--green);color:var(--bg)}
+.reserve-item .reserve-state svg{width:17px;height:17px}
+.reserve-item .reserve-state.is-transit{background:none;box-shadow:inset 0 0 0 1.5px var(--green);color:var(--green)}
+.reserve-item .reserve-state.is-delivered{color:var(--muted)}
+@keyframes reserve-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}

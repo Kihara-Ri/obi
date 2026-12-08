@@ -33,19 +33,25 @@ try {
   await page.getByRole('tab', {name: /^委托/u}).or(page.getByRole('button', {name: /^委托/u})).first().tap();
   await settle(page, ['.reserve-card']);
   const row = page.locator('.reserve-item', {hasText: pick.title}).first();
-  await row.locator('.reserve-found').tap();
+  // 进页面后的第一次打勾：勾选圈立即变实心（不等服务端），整列不能从切换标签时半路的位置斜着飞回来
+  // （2026-12-08 用户：第一次进委托页第一次打勾，整列往右错开）
+  await row.getByRole('button', {name: '找到了'}).tap();
+  await row.locator('.reserve-found.is-on').waitFor({timeout: 300});
+  const sideways = await page.evaluate(() => [...document.querySelectorAll('.reserve-item')].flatMap(el => el.getAnimations())
+    .map(a => String(/** @type {any} */ (a.effect).getKeyframes()[0]?.transform ?? '')).filter(t => /translate\((?!0px)/u.test(t)));
+  assert.deepEqual(sideways, [], '第一次打勾时条目不应横向移动');
   await page.getByText('已记为找到').waitFor();
   assert.equal(await page.getByRole('dialog').count(), 0, '点圆圈不应打开任何抽屉');
-  await row.locator('.reserve-state.is-found').waitFor();
   assert.match(await row.innerText(), /待入库/u);
+  await page.waitForTimeout(400);
   await page.screenshot({path: join(output, 'reserve-found-row.png')});
   // 再点一次实心圆圈：退回待找，提示里撤销又回到找到（2026-12-08 用户：点了找到无法在原处取消）
-  await row.locator('.reserve-state.is-found').tap();
+  await row.locator('.reserve-found.is-on').tap();
   await page.getByText('已退回待找').waitFor();
-  await row.locator('.reserve-found').waitFor();
+  await row.locator('.reserve-found:not(.is-on)').waitFor();
   assert.doesNotMatch(await row.innerText(), /待入库/u);
   await page.getByRole('button', {name: '撤销'}).tap();
-  await row.locator('.reserve-state.is-found').waitFor();
+  await row.locator('.reserve-found.is-on').waitFor();
   assert.match(await row.innerText(), /待入库/u);
 
   // 之后点开这张：扫码入库 → 库里已有同名的那张（预选）→ 记为已找到

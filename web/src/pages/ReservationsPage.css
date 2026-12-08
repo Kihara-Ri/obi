@@ -27,23 +27,6 @@
 .reserve-item.is-found .reserve-cover{box-shadow:0 0 0 2px var(--green)}
 .reserve-item.is-delivered .reserve-cover{opacity:.55}
 .reserve-item.is-delivered .reserve-item-text strong{color:var(--muted)}
-/* 行尾状态圆圈（ReserveStatus）：待找空心圈按钮 → 找到实心绿圈打勾；在途纸飞机、已交付方盒 */
-.reserve-found,.reserve-item .reserve-state{flex:none;display:grid;place-items:center;width:32px;height:32px;min-height:0;padding:0;border-radius:50%}
-.reserve-found{position:relative;border:1.5px solid var(--border-strong);background:none;color:var(--muted);transition:border-color var(--dur) var(--ease-out),color var(--dur) var(--ease-out)}
-.reserve-found::after{content:"";position:absolute;inset:-6px;border-radius:50%}
-.reserve-found svg{width:16px;height:16px;opacity:.55}
-@media (hover:hover){.reserve-found:hover{border-color:var(--green);color:var(--green)}.reserve-found:hover svg{opacity:1}}
-.reserve-item .reserve-state,.reserve-item .reserve-found{animation:reserve-pop var(--dur) var(--ease-out)}
-/* 点圆圈记的找到可再点退回待找：按钮形态的实心圈，按下时略缩 */
-.reserve-item button.reserve-state{position:relative;border:0;cursor:pointer;transition:transform var(--dur) var(--ease-out)}
-.reserve-item button.reserve-state::after{content:"";position:absolute;inset:-6px;border-radius:50%}
-.reserve-item button.reserve-state:active{transform:scale(.9)}
-.reserve-item .reserve-state.is-found{background:var(--green);color:var(--bg)}
-.reserve-item .reserve-state.is-found svg{width:17px;height:17px}
-.reserve-item .reserve-state.is-transit{background:none;box-shadow:inset 0 0 0 1.5px var(--green);color:var(--green)}
-.reserve-item .reserve-state.is-transit svg{width:17px;height:17px}
-.reserve-item .reserve-state.is-delivered{color:var(--muted)}
-@keyframes reserve-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 .reserve-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--border)}
 .reserve-actions button{min-height:38px}
 .reserve-export{display:inline-flex;align-items:center;gap:6px}
