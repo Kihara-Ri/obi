@@ -71,7 +71,7 @@
 | `ReserveFound` | `markFound`：行尾空心圆圈，直接记为找到 / 入手（不关联副本，提示可撤销）。`openFound`：条目详情里「扫码入库」时，库里有可关联的副本（`core/reservations` 的 `stockMatches`：上次取消关联的、同名、同艺人，在库 / 在途、未上架、未关联）就先列出点选关联，否则直接打开添加专辑 | `ReservationCard`、`WantedList` |
 | `ReserveItemHead` | 预定条目表单头部：一张专辑只出现一次；待找时显示要找的专辑（`ReserveCover`），已找到 / 已交付时换成关联的库存副本（`Cover`、版本标签、成本），状态 / 到手扫码用 `reserve-badge` 小标签；专辑名、艺人旁有 `CopyButton`，下面一整行「艺人 专辑名 CD」一键复制（`ReserveCopyQuery`：右侧黄色圆钮只有图标，复制成功整块点亮——边框发光、一道光扫过、黄圆钮退去、绿色对勾一笔画出，1.6 秒后熄灭，读屏播报「已复制」）；已找到时封面绿圈画在内侧（`::after` inset）；大封面经 `useCoverFly` 从委托 / 想要列表那一行飞入、关闭时飞回 | `ReservationForms`（`ItemForm`） |
 | `ReserveAlbums` | `AlbumsField`：已选专辑列表（`withDeposit` 时每张带定金框）+ 专辑搜索 + 虚线「手动填写」钮（笔图标），移除用 × 圆钮，标题旁 `DepositBadges` 徽标，增删走 `Collapse`（挂载下一帧展开、移除先收起再卸载） | `ReservationOrderForm` 两个表单 |
-| `ReserveArtistWorks` | 按艺人挑作品：艺人头、分类胶囊（默认专辑）、作品列表（默认 `ReserveHit`；给 `list` 时由调用方渲染该分类的作品），逐页读 `/api/catalog/artist-works`，限流自动重试 | `ReserveAlbumSearch`、`LookupText` |
+| `ReserveArtistWorks` | 按艺人挑作品：艺人头（`ArtistAvatar`，前 4 张专辑封面）、分类胶囊（默认专辑）、作品列表（默认 `ReserveHit`；给 `list` 时由调用方渲染该分类的作品），逐页读 `/api/catalog/artist-works`，限流自动重试 | `ReserveAlbumSearch`、`LookupText` |
 | `LookupText` | 查询页的文字搜索（`searchText`：专辑 + 艺人一起查，只有两边都失败才算失败；艺人名完全一致按 `openArtistFirst` 直接进 `ReserveArtistWorks`，作品用 `AlbumResults` 展开：先是 `ReserveAlbumDetail` 专辑简介，再「看版本、以此入库」；`TabPanel` 切换「其他结果」，部分失败给「重试」） | `LookupPage` |
 | `ReserveAlbumSearch` | 预定的专辑搜索（`/api/catalog/search` + `/api/catalog/artists`，艺人名完全一致直接进 `ReserveArtistWorks`，只到专辑不选版本；还没搜时是「艺人 › 专辑 › 到手扫码」图标引导，有结果后 `Collapse` 收起）与 `ReserveCover`（封面，失败退回 CAA 专辑封面，再退回首字占位；给 `full` 时可点开灯箱） | `ReserveAlbums`；`ReserveCover` 也给预定卡片、条目表单用 |
 | `ReserveHit` | 找专辑结果的一行：封面点开灯箱（`.cover-zoom`，列表带 `.cover-zoom-group`）、中间文字展开 `ReserveAlbumDetail`（`Collapse`）、右侧圆钮选中 / 取消 | `ReserveAlbumSearch`、`ReserveArtistWorks` |
@@ -122,6 +122,7 @@
 - `ListingPhotos`：本副本自适应缩略图（加载骨架/失败态）、右下角图标复制单张；复用 PhotoDownload 保存全部，不混入资料库封面。
 - `ListingOptions`（forms）：默认折叠的风格、本次补充与生成选项；复用 ListingPreferences。
 - `ArtistProfile`：艺人抽屉主体（纯展示）。手机单列；桌面抽屉加宽成两栏，左边侧栏，右边作品目录。用 `core/work-ownership.ts` 算出每部作品的收藏状态和未关联副本，管理「选作品」模式。
-- `ArtistHero`（`ArtistHero/`）：艺人页头部。头像用收藏封面拼成（4 张以上拼 2×2）；下面是名字和一行摘要、收藏数字（持有 / 售出中 / 曾收藏，为 0 时变灰）、音乐类型标签；别名点「别名 N」展开。右上「⋯」展开 `source` 插槽；同目录的 `ArtistSource` 是来源与资料管理面板。
+- `ArtistAvatar`（`ArtistAvatar/`）：艺人头像，用给的专辑封面拼（4 张以上拼 2×2，否则第一张，都读不到显示首字）；读不出的封面剔除，图读到后淡入；尺寸与圆角由调用方 className 定。用于 `ArtistHero`、`ReserveArtistWorks`。
+- `ArtistHero`（`ArtistHero/`）：艺人页头部。头像用收藏封面拼成（`ArtistAvatar`）；下面是名字和一行摘要、收藏数字（持有 / 售出中 / 曾收藏，为 0 时变灰）、音乐类型标签；别名点「别名 N」展开。右上「⋯」展开 `source` 插槽；同目录的 `ArtistSource` 是来源与资料管理面板。
 - `ArtistCatalog`（`ArtistCatalog/`）：作品目录。「全部 / 已收藏 N / 待确认 N」筛选（复用 Seg）、胶囊分类、读取与发行版核对进度、「选作品」提示条；手机是列表行，桌面是封面网格，点开的作品占满一行。同目录：`ArtistWorkItem`（一行作品，选作品模式下点行即关联）、`WorkBadge`（已收藏 / 曾收藏 / 待确认标记，形状 + 图标 + 文字区分）、`WorkDetail`（点开后的待确认确认框、我的副本及对应方式、关联其他副本）、`WorkCover`（按需加载封面的闸门）、`CopyList`（副本列表，增删时行高平滑展开 / 收起，艺人页各副本列表共用）。艺人抽屉的发行版核对循环在 `hooks/useReleaseCheck.ts`；区块收起时保留原内容用 `hooks/useLatched.ts`。
 - `ArtistResolution`：艺人候选确认，包括查找中、候选列表、同名提示、搜索名称；确认区送进抽屉底栏。另有未找到和无法连接两种状态。

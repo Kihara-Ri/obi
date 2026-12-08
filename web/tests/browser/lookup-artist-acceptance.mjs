@@ -36,7 +36,10 @@ try {
   });
   await page.route(/\/api\/catalog\/about/u, route => route.fulfill({json: {genres: ['art pop'], rating: {value: 4.2, votes: 15},
     intro: {text: 'A 1985 single by Kate Bush.', lang: 'en', url: 'https://en.wikipedia.org/wiki/Running_Up_That_Hill'}}}));
-  await page.route(/\/api\/artists\/artwork\//u, route => route.fulfill({status: 404, body: ''}));
+  // 作品封面：只有 w1 有图（艺人头像用它），其余 404
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+  await page.route(/\/api\/artists\/artwork\//u, route => /\/w1$/u.test(route.request().url())
+    ? route.fulfill({contentType: 'image/png', body: PNG}) : route.fulfill({status: 404, body: ''}));
 
   await page.goto(base + '/#lookup');
   await settle(page, ['.lookup-form']);
@@ -47,6 +50,9 @@ try {
   await results.locator('.reserve-artist-head', {hasText: 'Kate Bush'}).waitFor();
   assert.equal(await page.getByRole('alert').count(), 0, '专辑搜索繁忙不应整页报错');
   await results.getByText('Hounds of Love').waitFor();
+  // 艺人头像：专辑封面拼成，读不到的剔除——这里只有一张读得到，就用这一张
+  await results.locator('.reserve-artist-avatar img.is-loaded').waitFor();
+  assert.equal(await results.locator('.reserve-artist-avatar img').count(), 1, '头像只剩读得到的那张封面');
   await results.getByRole('tab', {name: /单曲/u}).tap();
   await results.getByText('Running Up That Hill').waitFor();
   await settle(page, ['.reserve-artist']);
@@ -62,6 +68,12 @@ try {
   await results.locator('.ah-retry').waitFor();
   await results.locator('.ah-retry').getByRole('button', {name: '重试'}).tap();
   await results.getByText('没有找到匹配的版本').waitFor();
+  // 再点一下收起：详情走 Collapse 带内容收起（仍挂载、inert），不是直接消失
+  const card = results.locator('.album-hit', {hasText: 'Running Up That Hill'});
+  assert.equal(await card.locator('> .collapse.is-open').count(), 1);
+  await card.locator('.ah-main').tap();
+  await card.locator('> .collapse:not(.is-open)').waitFor();
+  assert.equal(await card.locator('> .collapse[inert] .reserve-detail').count(), 1, '收起后详情保持挂载，Collapse 带内容收起');
   assert.deepEqual([versions.length, versions[2].id, versions[2].artist], [3, 'w3', 'Kate Bush']);
   // 其他结果：候选艺人 + 专辑繁忙的提示与重试
   await results.getByRole('button', {name: '其他结果'}).tap();

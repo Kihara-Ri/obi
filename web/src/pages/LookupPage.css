@@ -35,7 +35,8 @@
 .lookup-target button{font-size:12px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2)}
 .lookup-target .quiet{border:0;background:none;color:var(--faint);text-decoration:underline}
 .ah-retry{display:flex;align-items:baseline;gap:8px}.ah-retry span{flex:1}.ah-retry .quiet{flex:none}
-/* 查询页专辑展开：先是专辑简介（ReserveAlbumDetail，与文字左对齐），再是「看版本、以此入库」；版本列表淡入 */
+/* 查询页专辑展开：先是专辑简介（ReserveAlbumDetail，与文字左对齐），再是「看版本、以此入库」；各段出现 / 收起都在 Collapse 里 */
 .ah-versions .reserve-detail{padding:2px 2px 10px 66px}
 .ah-list{display:flex;width:100%;padding:10px;border:0;border-radius:10px;background:var(--surface-3);font-size:13px;font-weight:600;color:var(--text)}
-.ah-versions>ul,.ah-versions>.lookup-msg{animation:reserve-fade var(--dur) var(--ease-out)}
+.ah-more{padding-top:8px}
+.ah-more-toggle{display:flex;justify-content:center;margin:4px 0 0}

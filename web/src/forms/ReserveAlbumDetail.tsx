@@ -1,13 +1,15 @@
 // 找专辑搜索结果里一张专辑的就地详情（ReserveHit 展开时），帮你快速认识一张陌生的专辑（2026-12-08 用户：不用列那么多版本）：
 // 首发 / 类型事实行 → 风格标签与评分（MusicBrainz）→ 一段维基百科简介（中文优先，四行，可展开）→ 代表版本的曲目 →
 // 来源链接。版本一概不显示（2026-12-08 用户：放进委托时根本不关心版本，可能都没听说过这张），只在后台取一个代表版本读曲目。简介走 /api/catalog/about（server/album_about），版本走查询页同一个
-// /api/catalog/versions（medium=auto），曲目走 /api/release-details；三者各自到达各自显示，简介读不到只是少一段。
+// /api/catalog/versions（medium=auto），曲目走 /api/release-details；三者各自到达各自显示（各段在 Collapse 里展开，不跳），简介读不到只是少一段。
 import {useEffect, useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {api} from '../core/api';
 import {genreName} from '../core/genres';
 import type {PickedAlbum} from '../core/reservations';
 import type {ReleaseCandidate, ReleaseInfo} from '../types';
 import {Tracklist} from '../components/Tracklist';
+import {Collapse} from '../components/ui/Collapse';
+import {useLatched} from '../hooks/useLatched';
 import './ReserveAlbumDetail.css';
 
 interface About {genres: string[]; rating: {value: number; votes: number} | null; intro: {text: string; lang: string; url: string} | null}
@@ -64,18 +66,19 @@ export function ReserveAlbumDetail({pick, facts}: {pick: PickedAlbum; facts?: Re
     return () => controller.abort();
   }, [pick.albumId, pick.title, pick.artist, attempt]);
   const tags = about ? [...new Set(about.genres.map(genreName))] : [];
+  const shownError = useLatched(error, !!error);
   return <div className="reserve-detail">
     {facts ? <p className="reserve-detail-facts">{facts}</p> : null}
-    {tags.length || about?.rating ? <div className="reserve-detail-tags">
+    <Collapse open={!!(tags.length || about?.rating)}><div className="reserve-detail-tags">
       {about?.rating ? <b className="reserve-rating" aria-label={`MusicBrainz 评分 ${about.rating.value}，${about.rating.votes} 人`}>
         ★ {about.rating.value.toFixed(1)}<small>{about.rating.votes}</small></b> : null}
       {tags.map(t => <b key={t} className="reserve-genre">{t}</b>)}
-    </div> : null}
-    {about?.intro ? <Intro intro={about.intro}/> : null}
-    {!tracks && !error && versions?.length !== 0 ? <p className="reserve-hint" role="status">正在读取曲目…</p> : null}
-    {tracks ? <div className="reserve-detail-tracks"><Tracklist releaseInfo={tracks}/></div> : null}
-    {error ? <p className="reserve-hint is-error reserve-retry" role="alert"><span>{error}</span>
-      <button type="button" className="reserve-text-button" onClick={() => setAttempt(n => n + 1)}>重试</button></p> : null}
+    </div></Collapse>
+    <Collapse open={!!about?.intro}>{about?.intro ? <Intro intro={about.intro}/> : null}</Collapse>
+    <Collapse open={!tracks && !error && versions?.length !== 0}><p className="reserve-hint" role="status">正在读取曲目…</p></Collapse>
+    <Collapse open={!!tracks}>{tracks ? <div className="reserve-detail-tracks"><Tracklist releaseInfo={tracks}/></div> : null}</Collapse>
+    <Collapse open={!!error}><p className="reserve-hint is-error reserve-retry" role="alert"><span>{shownError}</span>
+      <button type="button" className="reserve-text-button" onClick={() => setAttempt(n => n + 1)}>重试</button></p></Collapse>
     <p className="reserve-detail-links">
       <a href={sourceUrl(pick)} target="_blank" rel="noreferrer">{pick.source === 'musicbrainz' ? 'MusicBrainz' : 'Discogs'}</a>
       {about?.intro ? <a href={about.intro.url} target="_blank" rel="noreferrer">维基百科</a> : null}

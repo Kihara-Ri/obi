@@ -6,6 +6,7 @@ import {artistTypeText, lifeSpanText} from '../../core/artists';
 import type {CollectionRecord, IdentityInfo, ProfileResponse} from '../../core/artists';
 import type {ModuleFlags} from '../../types';
 import {Collapse} from '../ui/Collapse';
+import {ArtistAvatar} from '../ArtistAvatar/ArtistAvatar';
 import './ArtistHero.css';
 
 export interface ArtistHeroProps {
@@ -22,17 +23,6 @@ const MoreIco = <svg width="20" height="20" viewBox="0 0 24 24" fill="currentCol
 
 function methodText(method: IdentityInfo['method']) {
   return method === 'manual' ? '已人工确认' : method === 'single' ? '唯一候选，已自动采用' : '已用本地专辑确认';
-}
-
-// 有 4 张以上不同封面拼 2×2，否则用第一张；一张都没有时显示名字首字。
-function Avatar({name, records}: {name: string; records: CollectionRecord[]}) {
-  const covers = [...new Set(records.map(r => r.cover).filter(Boolean))];
-  const shown = covers.length >= 4 ? covers.slice(0, 4) : covers.slice(0, 1);
-  return (
-    <span className={`artist-avatar${shown.length === 4 ? ' mosaic' : ''}`} aria-hidden="true">
-      {shown.length ? shown.map(c => <img key={c} src={c} alt="" loading="lazy"/>) : <b>{name.slice(0, 1)}</b>}
-    </span>
-  );
 }
 
 export function ArtistHero({artist, profile, identities, modules, collection, source}: ArtistHeroProps) {
@@ -56,7 +46,7 @@ export function ArtistHero({artist, profile, identities, modules, collection, so
   return (
     <section className="artist-hero" aria-label="艺人概况">
       <div className="artist-hero-top">
-        <Avatar name={name} records={collection.records}/>
+        <ArtistAvatar name={name} covers={collection.records.map(r => r.cover)}/>
         <div className="artist-hero-text">
           <h3 className="artist-hero-name">{name}</h3>
           {summary ? <p className="artist-hero-summary">{summary}</p> : null}
