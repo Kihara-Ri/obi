@@ -1,0 +1,43 @@
+/* 检索词整行复制（ReserveCopyQuery）：右边黄色圆钮只放图标；复制成功整块点亮 1.6 秒 */
+.reserve-copy-query{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin:12px 0 0;padding:8px 8px 8px 14px;
+  border:1px solid var(--border);border-radius:var(--radius);background:var(--inset);color:var(--text);font:inherit;text-align:left;cursor:pointer;
+  transition:background var(--dur-slow) var(--ease-soft),border-color var(--dur-slow) var(--ease-soft),
+    box-shadow var(--dur-slow) var(--ease-soft),transform var(--dur-fast) var(--ease-out);
+}
+.reserve-copy-query:active{transform:scale(.985)}
+.reserve-copy-text{flex:1;min-width:0;font-size:15px;font-weight:550;overflow-wrap:anywhere;transition:color var(--dur-slow) var(--ease-soft)}
+.reserve-copy-act{
+  position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+  background:var(--accent);color:var(--accent-ink);
+  transition:background var(--dur) var(--ease-out),box-shadow var(--dur-slow) var(--ease-soft);
+}
+.reserve-copy-query:hover .reserve-copy-act{background:var(--accent-strong)}
+.reserve-copy-ico{display:grid;place-items:center}
+.reserve-copy-ico svg{width:18px;height:18px}
+.reserve-copy-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* 点亮：边框转黄发光、底色泛暖，字跟着转成强调色 */
+.reserve-copy-query.is-done{
+  border-color:var(--accent);background:var(--accent-wash);
+  box-shadow:0 0 0 1px var(--accent),0 0 22px var(--accent-hl);
+}
+.reserve-copy-query.is-done .reserve-copy-text{color:var(--accent-text)}
+/* 复制成功：黄圆钮退去，只留一个绿色对勾（同专辑名旁的 CopyButton）；框本身仍是黄色点亮 */
+.reserve-copy-query.is-done .reserve-copy-act{background:transparent;color:var(--green)}
+.reserve-copy-query.is-done .reserve-copy-ico svg{width:24px;height:24px}
+/* 对勾一笔画出：先短顿（圆钮底色淡出），再从左下起笔、拐角处略慢、右上收笔 */
+.reserve-copy-stroke{stroke-dasharray:1;stroke-dashoffset:1;animation:reserve-copy-draw .42s cubic-bezier(.65,0,.35,1) .08s forwards}
+/* 一道光从左扫到右 */
+.reserve-copy-sweep{
+  position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:linear-gradient(100deg,transparent 30%,var(--accent-hl) 50%,transparent 70%);
+  animation:reserve-copy-sweep .7s var(--ease-soft) both;
+}
+@keyframes reserve-copy-draw{to{stroke-dashoffset:0}}
+@keyframes reserve-copy-sweep{from{transform:translateX(-100%);opacity:1}to{transform:translateX(100%);opacity:.4}}
+@media (prefers-reduced-motion:reduce){
+  .reserve-copy-sweep{display:none}
+  .reserve-copy-stroke{animation:none;stroke-dashoffset:0}
+}

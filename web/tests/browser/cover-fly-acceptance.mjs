@@ -1,6 +1,6 @@
 // 点开专辑时封面飞进抽屉（2026-12-08 用户：委托、售出中等要和库存一样）：手机视口下从委托条目、
 // 售出中 / 交易记录的专辑行点开，都应出现飞行中的封面替身，飞完大封面露出来。
-// 委托条目抽屉里「艺人 专辑名 CD」一键复制，剪贴板内容要对。委托数据在测试响应里注入（固定样本没有委托）。
+// 委托条目抽屉里「艺人 专辑名 CD」一键复制，剪贴板内容要对、整块点亮；已找到的绿圈在封面内侧。委托数据在测试响应里注入（固定样本没有委托）。
 import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
@@ -59,7 +59,12 @@ try {
   const drawer = page.getByRole('dialog', {name: '预定的专辑'});
   await drawer.getByRole('button', {name: '复制检索词：Sample Band Wanted Album CD'}).tap();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'Sample Band Wanted Album CD');
-  await drawer.getByText('已复制').waitFor();
+  // 复制后整块点亮：框带 is-done、读屏播报「已复制」；圆钮里只有图标
+  await drawer.locator('.reserve-copy-query.is-done').waitFor();
+  assert.equal(await drawer.getByRole('status').innerText(), '已复制');
+  assert.equal((await drawer.locator('.reserve-copy-act').innerText()).trim(), '');
+  await page.waitForTimeout(250);
+  await page.screenshot({path: join(output, 'reserve-copy-lit.png')});
   await drawer.getByRole('button', {name: '复制艺人'}).tap();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'Sample Band');
   await settle(page, ['#panel']);
@@ -68,6 +73,9 @@ try {
   await drawer.waitFor({state: 'detached'});
   // 已找到的条目：头部换成库里那一份，封面同样飞
   await expectFlight(page, () => page.locator('.reserve-item[data-id="i2"] .reserve-item-main').tap(), '#panel .reserve-head-cover');
+  // 已找到的绿圈画在封面内侧（框外阴影在 iOS 飞入后常常只重画一部分）
+  assert.match(await page.locator('#panel .reserve-item-head.is-found .reserve-head-cover').evaluate(el => getComputedStyle(el, '::after').boxShadow), /inset/u);
+  await page.screenshot({path: join(output, 'reserve-found-ring.png')});
   await page.getByRole('dialog', {name: '预定的专辑'}).getByRole('button', {name: '取消'}).tap();
 
   // 售出中 / 交易记录：整单卡片里的专辑行

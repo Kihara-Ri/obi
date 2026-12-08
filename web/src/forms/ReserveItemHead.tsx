@@ -2,8 +2,8 @@
 // 已找到 / 已入手 / 已交付时直接换成库里那一份（封面、艺人、版本标签、成本），不再重复写一遍要找的信息。
 // 状态用小标签（图标 + 两个字），不写说明句；搜到的专辑在待找时带「到手扫码」小标签，提示版本买到后再定。
 // 封面从委托 / 想要列表里的那一行飞进来，关闭时飞回（useCoverFly，key = item:条目 id）。
-// 去各平台找货（2026-12-08 用户）：专辑名、艺人旁各有复制钮；下面一整行「艺人 专辑名 CD」一点即复制，按钮上就写着要复制的字。
-import {useEffect, useRef, useState} from 'react';
+// 去各平台找货（2026-12-08 用户）：专辑名、艺人旁各有复制钮；下面一整行「艺人 专辑名 CD」一点即复制（ReserveCopyQuery）。
+import {useRef} from 'react';
 import type {ReserveItem} from '../core/reservations';
 import type {AlbumRecord} from '../types';
 import {labelTags} from '../types';
@@ -11,10 +11,9 @@ import {yuan} from '../core/format';
 import {Cover} from '../components/Cover';
 import {CopyButton} from '../components/CopyButton';
 import {useCoverFly} from '../components/useCoverFly';
-import {BarcodeIco, CheckIco, CopyIco, SearchIco} from '../components/icons';
-import {copyText} from '../core/clipboard';
-import {useApp} from '../state/AppContext';
+import {BarcodeIco, CheckIco, SearchIco} from '../components/icons';
 import {ReserveCover} from './ReserveAlbumSearch';
+import {ReserveCopyQuery} from './ReserveCopyQuery';
 
 export function ReserveItemHead({item, rec, mine, showCost}: {
   item: ReserveItem; rec?: AlbumRecord; mine: boolean; showCost: boolean;
@@ -45,24 +44,5 @@ export function ReserveItemHead({item, rec, mine, showCost}: {
       </span>
     </span>
   </div>
-  {title ? <CopyQuery text={query}/> : null}</>;
-}
-
-/** 「艺人 专辑名 CD」整行复制：点了图标变对勾、写「已复制」，1.6 秒后复原 */
-function CopyQuery({text}: {text: string}) {
-  const app = useApp();
-  const [done, setDone] = useState(false);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const copy = async () => {
-    if (!await copyText(text)) { app.toast('复制失败，请长按文字手动复制', 'warn'); return; }
-    setDone(true);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setDone(false), 1600);
-  };
-  return <button type="button" className={`reserve-copy-query${done ? ' is-done' : ''}`} onClick={() => void copy()}
-                 aria-label={`复制检索词：${text}`}>
-    <span className="reserve-copy-text">{text}</span>
-    <span className="reserve-copy-act">{done ? CheckIco : CopyIco}{done ? '已复制' : '复制'}</span>
-  </button>;
+  {title ? <ReserveCopyQuery text={query}/> : null}</>;
 }
