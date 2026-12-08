@@ -123,6 +123,7 @@ try {
     navigator.share = async data => {
       if (!w.__shared.length && !w.__denied) { w.__denied = true; throw new DOMException('denied', 'NotAllowedError'); }
       w.__shared.push(data.files[0].name);
+      w.__keys = Object.keys(data);
     };
   });
   await page.getByRole('button', {name: '导出 小林 的委托清单'}).tap();
@@ -134,6 +135,8 @@ try {
   await orderDrawer.waitFor({state: 'detached'});
   const shared = await page.evaluate(() => /** @type {any} */ (window).__shared);
   assert.equal(shared.length, 1);
+  // 只分享文件，不带标题文字，否则 iOS 存到「文件」时会多出一个「文本」文件（2026-12-08 用户）
+  assert.deepEqual(await page.evaluate(() => /** @type {any} */ (window).__keys), ['files']);
   assert.match(shared[0], /^小林-委托清单-/u);
   assert.deepEqual(errors, []);
   console.log(`库存清单 ${stockPages} 页、委托清单导出通过，页面图在 ${output}`);

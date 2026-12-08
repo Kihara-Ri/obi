@@ -29,7 +29,8 @@ export async function saveFile(file: File, options?: {share?: boolean}): Promise
   // iOS / Android：系统分享面板可以直接“存储到文件”或发送，保存后回到应用
   if (options?.share !== false && navigator.canShare?.({files: [file]})) {
     try {
-      await navigator.share({files: [file], title: name});
+      // 只给文件：带上 title / text 时，iOS「存储到文件」会把那段文字另存成一个「文本」文件（2026-12-08 用户）
+      await navigator.share({files: [file]});
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return name;
       throw err;
