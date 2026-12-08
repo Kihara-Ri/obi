@@ -19,6 +19,8 @@ function keepPdf(bytes, name) {
   const xref = Number(/startxref\n(\d+)/u.exec(text)[1]);
   assert.equal(text.slice(xref, xref + 4), 'xref', `${name} 的 xref 偏移不对`);
   const pages = (text.match(/\/Type \/Page /gu) || []).length;
+  // 页面按 6 倍画布（2160 像素宽），放大看也清楚（2026-12-08 用户：放大明显发糊）
+  assert.match(text, /\/Width 2160 \/Height 3840 /u, `${name} 的页面分辨率不够`);
   writeFileSync(join(output, `${name}.pdf`), bytes);
   let at = 0, n = 0;
   while ((at = text.indexOf('\xFF\xD8\xFF', at)) >= 0) {

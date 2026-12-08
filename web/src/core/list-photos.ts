@@ -1,8 +1,9 @@
 // 导出清单的实物照片（2026-12-08 用户：有照片的放进去，看得清但不占太多纵向空间）。
-// 原图动辄几 MB，读进来立即缩成清单里那一条的高度（×画布倍数）存成小画布，原图随即丢掉，几百张也不撑爆内存；
+// 原图动辄几 MB，读进来立即缩成清单里那一条的高度（×画布倍数）压成小 JPEG 存着，原图随即丢掉；画到哪页才解码（openThumbs），
+// 那页装订完就释放（closeThumbs），几百张也不撑爆手机内存（2026-12-08 画布加到 6 倍后，解码好的小图全留着要两百多 MB）。
 // 同时最多读 4 张。读不到的照片跳过，不影响导出。
 
-export type Thumb = HTMLCanvasElement;
+export interface Thumb {blob: Blob; width: number; height: number; bitmap?: ImageBitmap}
 
 function shrink(src: string, height: number): Promise<Thumb | null> {
   return new Promise(resolve => {
@@ -12,7 +13,7 @@ function shrink(src: string, height: number): Promise<Thumb | null> {
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       c.getContext('2d')!.drawImage(img, 0, 0, w, h);
-      resolve(c);
+      c.toBlob(blob => { c.width = c.height = 0; resolve(blob ? {blob, width: w, height: h} : null); }, 'image/jpeg', 0.92);
     };
     img.onerror = () => resolve(null);
     img.src = src;
@@ -34,6 +35,13 @@ export async function loadThumbs(urls: string[], height: number, onProgress?: (d
   return out;
 }
 
+/** 画这一行之前解码它的照片 */
+export const openThumbs = (list: Thumb[]) => Promise.all(list.map(async t => { t.bitmap ??= await createImageBitmap(t.blob); }));
+/** 一页装订完释放这一页解码过的照片 */
+export function closeThumbs(list: Iterable<Thumb>) {
+  for (const t of list) { t.bitmap?.close(); t.bitmap = undefined; }
+}
+
 export const STRIP = 56, STRIP_GAP = 4;
 
 /** 在 [left, right] 里画一条等高照片（保持比例不裁），放不下的在最后一张上蒙一层写「+N」；返回条高 */
@@ -46,7 +54,7 @@ export function drawStrip(ctx: CanvasRenderingContext2D, photos: Thumb[], left: 
     if (x + w > right) { if (shown) break; w = right - x; }   // 第一张就太宽（全景）时压到整行宽
     const sw = Math.min(t.width, w / STRIP * t.height);
     ctx.save(); clip(x, w);
-    ctx.drawImage(t, (t.width - sw) / 2, 0, sw, t.height, x, top, w, STRIP);
+    if (t.bitmap) ctx.drawImage(t.bitmap, (t.width - sw) / 2, 0, sw, t.height, x, top, w, STRIP);
     ctx.restore();
     lx = x; lw = w; x += w + STRIP_GAP; shown++;
   }

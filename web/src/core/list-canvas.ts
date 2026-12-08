@@ -1,13 +1,13 @@
-// 把导出清单（price-list 的 ListDoc）画成手机比例的页面（9:16，360×640 逻辑像素 ×3 倍），再交给 pdf-pages 装订。
+// 把导出清单（price-list 的 ListDoc）画成手机比例的页面（9:16，360×640 逻辑像素 ×6 倍，放大看也清楚；2026-12-08 用户：放大明显发糊），再交给 pdf-pages 装订。
 // 一行一张：封面、专辑名（长的折成两行，行高随之加 17）、艺人、版本标签（包装带图标）/ 定金，右侧价格（可带成本，没有价格写 doc.pending）。
 // 每段开头一条带色的段头：段的图标 + 段名 + 张数（2026-12-08 用户：去掉右边的说明，状态加图标；图标由调用方读好传入，见 forms/list-icons）；
 // 跨页的段在新页重复段头并标「续」；有页脚说明时每页底部左边写说明、右边页码。颜色与封面见 list-ink，照片条见 list-photos。
 import {jpegPagesToPdf, type PdfPage} from './pdf-pages';
 import type {ListDoc, ListRow, ListSection, SectionIcon} from './price-list';
-import {drawStrip, loadThumbs, STRIP, type Thumb} from './list-photos';
+import {closeThumbs, drawStrip, loadThumbs, openThumbs, STRIP, type Thumb} from './list-photos';
 import {inkOf, loadCover, wrapLines} from './list-ink';
 
-const W = 360, H = 640, SCALE = 3, M = 20, ROW = 64, LINE = 17, COVER = 46, HEAD = 46, BOTTOM = 34;
+const W = 360, H = 640, SCALE = 6, M = 20, ROW = 64, LINE = 17, COVER = 46, HEAD = 46, BOTTOM = 34;
 const PT = 0.75;   // 360×640 逻辑像素 → 270×480 pt（约 95×169 毫米），阅读器按宽度铺满手机屏
 
 const yuan = (v: number) => `¥${Number(v.toFixed(2)).toLocaleString('zh-CN')}`;
@@ -24,7 +24,7 @@ export async function renderListPdf(doc: ListDoc, loadIcons: IconLoader, onStatu
   const covers = new Map<string, HTMLImageElement | null>();
   const all = doc.sections.flatMap(s => s.rows);
   await Promise.all([...new Set(all.map(r => r.cover))].map(async c => covers.set(c, await loadCover(c))));
-  // 图标按 3 倍画布读入（段的图标用段色，包装用版本标签那行的浅灰）
+  // 图标按画布倍数读入（段的图标用段色，包装用版本标签那行的浅灰）
   const icons = await loadIcons(doc.sections.map(s => ({icon: s.icon, color: ink.tone[s.tone][0]})),
     all.flatMap(r => r.pkg ? [r.pkg.kind] : []), ink.faint, 16 * SCALE);
   const sectionIcon = (s: ListSection) => `s:${s.icon}:${ink.tone[s.tone][0]}`;
@@ -62,6 +62,7 @@ export async function renderListPdf(doc: ListDoc, loadIcons: IconLoader, onStatu
 
   const pages: PdfPage[] = [];
   let i = 0, page = 0, current: ListSection | null = null;
+  const open = new Set<Thumb>();
   while (i < blocks.length || page === 0) {
     page++;
     ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
@@ -76,11 +77,12 @@ export async function renderListPdf(doc: ListDoc, loadIcons: IconLoader, onStatu
       const need = heightOf(b) + (b.kind === 'section' ? ROW : 0);
       if (placed && y + need > H - BOTTOM) break;   // 新页至少放一块，免得放不下的块卡死
       if (b.kind === 'section') { current = b.s; y = drawSection(b.s, y, false); }
-      else if (b.kind === 'row') y = drawRow(b.r, y, b.last);
+      else if (b.kind === 'row') { const p = shots(b.r); await openThumbs(p); p.forEach(t => open.add(t)); y = drawRow(b.r, y, b.last); }
       else y = drawTotals(y);
       i++; placed++;
     }
     pages.push(await snapshot(page));
+    closeThumbs(open); open.clear();
     onStatus?.(`正在生成第 ${page} 页…`);
     if (!blocks.length) break;
   }
@@ -185,7 +187,7 @@ export async function renderListPdf(doc: ListDoc, loadIcons: IconLoader, onStatu
       ctx.textAlign = 'right'; ctx.fillText(String(n), W - M, H - 16);
     } else { ctx.textAlign = 'center'; ctx.fillText(String(n), W / 2, H - 16); }
     ctx.textAlign = 'left';
-    const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, 'image/jpeg', 0.86));
+    const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, 'image/jpeg', 0.9));
     if (!blob) throw new Error('页面生成失败');
     return {jpeg: new Uint8Array(await blob.arrayBuffer()), width: canvas.width, height: canvas.height};
   }

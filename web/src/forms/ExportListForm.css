@@ -47,3 +47,10 @@
 .export-prices li.is-custom .export-price-input{box-shadow:inset 0 0 0 1.5px var(--accent-strong)}
 .export-price-input:focus-within{box-shadow:0 0 0 2px var(--accent)}
 .export-price-input .unit{font-size:13px;color:var(--muted)}
+/* 底部按钮：生成时「导出 PDF」向左拉长放下进度文字，「取消」随之缩短；生成完平滑回到各占一半（2026-12-08 用户） */
+.export-form .drawer-footer button{transition:flex-grow var(--dur-slow) var(--ease-soft),flex-basis var(--dur-slow) var(--ease-soft)}
+.export-form .drawer-footer .primary[aria-busy=true]{white-space:nowrap}
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
+  .export-form .drawer-footer button{flex:1 1 0;min-width:0}
+  .export-form .drawer-footer .primary[aria-busy=true]{flex-grow:3.2}
+}
