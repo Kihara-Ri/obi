@@ -10,6 +10,8 @@ from urllib import error, request
 from server import local_entry
 
 
+from tests.record_fixture import complete, metadata_fill
+
 class FakeBody:
     def __init__(self, data): self.data = data
     def to_py(self): return self.data
@@ -50,7 +52,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn('error', json.loads(out))
         status, _, _ = self.call('POST', '/api/records',
-                                 {'title': 'T', 'artist': 'A', 'price': '1000', 'currency': 'JPY'})
+                                 complete({'title': 'T', 'artist': 'A', 'price': '1000', 'currency': 'JPY'}))
         self.assertEqual(status, 200)
         self.assertEqual(len(self.state()['records']), 3)
         self.assertEqual(self.call('GET', '/api/nope')[0], 404)
@@ -64,7 +66,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(self.call('POST', '/api/listing/agent/receipts', {})[0], 404)
 
     def test_backup_roundtrip_keeps_amounts_as_strings(self):
-        self.call('POST', '/api/records', {'title': 'T', 'artist': 'A', 'price': '1000', 'currency': 'JPY'})
+        self.call('POST', '/api/records', complete({'title': 'T', 'artist': 'A', 'price': '1000', 'currency': 'JPY'}))
         status, headers, raw = self.call('GET', '/api/backup')
         self.assertEqual(headers['Content-Type'], 'application/zip')
         with zipfile.ZipFile(io.BytesIO(raw)) as z: backup = json.loads(z.read('ledger.json'))

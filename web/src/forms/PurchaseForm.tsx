@@ -1,6 +1,7 @@
 // 编辑买入信息（管理页的二级表单）：买入金额 / 币种 / 买入运费 / 优惠 / 日期 / 额外费用 / 购买渠道。
 // 分工：「管理」只管钱，「编辑专辑」只管元数据——买入金额从编辑表单搬到这里。
 // 只提交这五个字段；其余资料以服务端当前记录为准（revision 乐观锁），照片等不受影响。
+// 金额 / 日期 / 渠道必填（口径见 core/record-requirements）：底栏「还差 N 项」，补齐才能保存。
 import {useEffect, useRef, useState} from 'react';
 import {api} from '../core/api';
 import {prefs} from '../core/prefs';
@@ -8,7 +9,10 @@ import {useApp} from '../state/AppContext';
 import type {AlbumRecord} from '../types';
 import type {AppCtx} from '../state/AppContext';
 import {ShopField} from '../components/ShopField';
+import {NeedChips} from '../components/NeedChips/NeedChips';
+import {purchaseNeeds} from '../core/record-requirements';
 import {FormMessage} from './form-feedback';
+import {focusNeed} from './focusNeed';
 import {useFormSubmit} from './shared';
 import {initialValues, type FormCtx, type RecordValues} from './record/context';
 import {MoneySection} from './record/MoneySection';
@@ -44,9 +48,13 @@ export function PurchaseForm({id}: {id: string}) {
   const edited = sign() !== pristine.current;
   useEffect(() => { app.setDrawerDirty(edited); }, [edited]);
   if (!r) return null;
+  const needs = purchaseNeeds(v);
+  const goTo = (key: string) => focusNeed(formRef.current, needs.find(n => n.key === key)?.anchor ?? '');
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    if (needs.length) { goTo(needs[0].key); return; }
     const o = base.current;
     const openedPrice = o.currency === 'JPY' && o.price !== '' ? String(Math.round(Number(o.price))) : (o.price || '');
     const payload: Record<string, unknown> = {
@@ -73,9 +81,11 @@ export function PurchaseForm({id}: {id: string}) {
         </div>
       </div>
       <div className="drawer-footer">
+        <NeedChips id="purchase-needs" items={needs} onPick={goTo}/>
         <FormMessage error={error}/>
         <button type="button" onClick={() => { setError(''); app.backDrawer(); }}>取消</button>
-        <button type="submit" className="primary" aria-busy={saving} disabled={saving || !edited}>保存</button>
+        <button type="submit" className={'primary' + (needs.length ? ' is-waiting' : '')} aria-busy={saving}
+          aria-describedby={needs.length ? 'purchase-needs' : undefined} disabled={saving || !edited}>保存</button>
       </div>
     </form>
   );

@@ -1,4 +1,4 @@
-// 手动补录发行资料。地区只从目录允许的选项中选择。
+// 已绑定资料库版本的发行资料更正（极少用）。地区只从具体国家 / 地区中选，留空沿用资料库的地区。
 import type {ReleaseInfo} from '../types';
 import {displayCopyRegion} from '../core/release-metadata';
 import {isDigitalReference} from '../core/release-source';
@@ -18,25 +18,19 @@ const fields: {key: keyof ReleaseInfo; label: string; hint?: string; short?: boo
   {key: 'matrix', label: '内圈刻码'},
 ];
 // omit：已在上方检索区编辑的字段（条码、唱片编号）不在这里重复出现。
-export function ReleaseMetadataFields({info, oldPressing, omit = [], onChange, onUnofficial, packagingFallback = ''}: {
+export function ReleaseMetadataFields({info, oldPressing, omit = [], onChange, packagingFallback = ''}: {
   info: ReleaseInfo; oldPressing?: string; omit?: (keyof ReleaseInfo)[];
   /** 发行资料没写包装时，选择卡按副本已有的包装名预选。 */
   packagingFallback?: string;
-  /** 提供时在最上面显示「非官方发行」开关（私版没有资料库条目，按手动录入处理）。 */
-  onUnofficial?: (on: boolean) => void;
   onChange: (key: keyof ReleaseInfo, value: string) => void;
 }) {
   const catalogCountry = isDigitalReference(info) ? '' : regionCode(info.country);
   const override = regionCode(info.countryOverride);
-  const conflict = !!(catalogCountry && override && override !== 'XU' && catalogCountry !== override);
+  const conflict = !!(catalogCountry && override && catalogCountry !== override);
   const region = displayCopyRegion(info, oldPressing);
   return <Details className="adv record-release-fields" summary={<span className="rmf-summary">手动更正发行资料（极少用）
       {region ? <span className="rmf-summary-region" key={region}>{' · ' + region}</span> : ''}
-      {info.unofficial === '1' ? ' · 非官方' : ''}</span>}>
-    {onUnofficial ? <label className="rmf-unofficial">
-      <input type="checkbox" checked={info.unofficial === '1'} onChange={e => onUnofficial(e.target.checked)}/>
-      <span><b>非官方发行（私版 / Bootleg）</b><small>资料库里没有条目；按手动录入处理，不核对资料库、不生成 3D</small></span>
-    </label> : null}
+</span>}>
     <div className="form-grid rmf-grid">
       {fields.filter(f => !omit.includes(f.key)).map(({key, label, hint, short}) => <div className={'field' + (short ? '' : ' full')} key={key}>
         {key === 'packaging' ? <>

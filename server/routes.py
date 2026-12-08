@@ -338,6 +338,7 @@ def api_record_correction(h, svc, body):
 
 
 def api_records(h, svc, body, *, metadata_only=False):
+    from .record_requirements import check_save
     # 路由表不替它加 WRITE_LOCK：发行版核对要联网，放在锁外；只有落库那一步持锁。
     # 核对用的旧资料若在此期间被改，Store.save 的 revision 复核会拒绝这次保存。
     # Discover only newly recorded purchase channels, after the ledger write commits.
@@ -348,21 +349,21 @@ def api_records(h, svc, body, *, metadata_only=False):
     proposed.discard('')
     from .shop_brands import normalize
     recorded = set()
-    if not metadata_only:
-        with closing(svc.store.connect()) as db, db:
+    with closing(svc.store.connect()) as db, db:
+        modules = svc.store.meta_get(db, 'modules-v1')
+        if not metadata_only:
             recorded = {normalize(r.get('location', '')) for r in svc.store.rows(db, 'records')}
     for item in incoming:
         if not isinstance(item, dict): continue
-        if metadata_only and 'releaseInfo' not in item: continue
-        if 'releaseInfo' not in item: continue  # 没带发行资料（如只改买入金额）：保存时沿用旧值，无可核对
-        info = item.get('releaseInfo') or {}
-        if not isinstance(info, dict): continue
-        previous_info = {}
+        previous = None
         if item.get('id'):
             with closing(svc.store.connect()) as db, db:
                 previous = svc.store.get(db, 'records', item['id'])
-            previous_info = previous.get('releaseInfo') or {}
-        item['releaseInfo'] = prepare_release_update(svc, info, previous_info)
+        info = item.get('releaseInfo')
+        # 没带发行资料（如只改买入金额）：保存时沿用旧值，无可核对
+        if isinstance(info, dict):
+            item['releaseInfo'] = prepare_release_update(svc, info, (previous or {}).get('releaseInfo') or {})
+        check_save(item, previous, modules, metadata_only=metadata_only)
     with WRITE_LOCK:
         h.send(svc.store.save(body, metadata_only=True) if metadata_only else svc.store.save(body))
     if svc.shops and not metadata_only:

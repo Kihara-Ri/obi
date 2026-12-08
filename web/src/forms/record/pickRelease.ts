@@ -2,7 +2,7 @@
 import type {Dispatch, MutableRefObject, SetStateAction} from 'react';
 import {api} from '../../core/api';
 import {copyPressing, displayReleaseTitle} from '../../core/release-metadata';
-import {SOURCE_LABEL, copyEvidence, copyReleaseInfo, identityFromCandidate, identityOf, isDigitalReference} from '../../core/release-source';
+import {copyEvidence, copyReleaseInfo, identityFromCandidate, identityOf, isDigitalReference} from '../../core/release-source';
 import {mergeCatalogDetails, withLookupMedium, type LookupMedium} from '../../core/medium';
 import type {ReleaseCandidate, ReleaseInfo} from '../../types';
 import {groupPressing, mergeGroup} from '../../core/release-group';
@@ -10,13 +10,6 @@ import {initialPackaging, type FormCtx} from './context';
 import {matchReleaseCover} from './releaseCover';
 import type {CoverSearch} from './useCoverSearch';
 
-const SOURCE_NAME: Record<string, string> = {...SOURCE_LABEL};
-
-/** 只列出出错的来源；都正常（found / none）返回空串。 */
-export function failedSources(sources: Record<string, string> = {}) {
-  return Object.entries(sources).filter(([, s]) => s !== 'none' && s !== 'found')
-    .map(([name, s]) => `${SOURCE_NAME[name] ?? name}：${s}`).join('；');
-}
 export {identityOf};
 
 
@@ -39,6 +32,8 @@ export interface PickDeps {
   setVerification: Dispatch<SetStateAction<'verified' | 'pending' | 'failed'>>;
   /** 所选介质：服务端核对这一版确实有这种介质 */
   medium: LookupMedium;
+  /** 版本资料已写进表单（封面可能还在找） */
+  picked: (info: ReleaseInfo) => void;
 }
 
 /** group：用户按「看不出区别」把这几个候选当同一版保存，candidate 是其中的代表。 */
@@ -81,6 +76,7 @@ export async function pickRelease(candidate: ReleaseCandidate, d: PickDeps, grou
   d.setCandidates([]);
   d.setMessage(detailUnavailable ? '曲目详情暂不可用' : '');
   d.setBusy(false);
+  d.picked(releaseInfo);
   if (!coverTask) cover.setCoverStatus('保留现有封面');
   else if (!await applyCover(coverTask, ctx, cover, current)) return;
   dirty();

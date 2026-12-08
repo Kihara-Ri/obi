@@ -34,11 +34,10 @@ test('编辑表单的发行资料允许更正，侧标独立保存', () => {
   // 表单已按职责拆到 forms/record/，行为断言覆盖主文件与全部拆分模块。
   const form = ['forms/RecordForm.tsx', ...readdirSync(join(source, 'forms/record')).map(f => 'forms/record/' + f)]
     .map(f => readFileSync(join(source, f), 'utf8')).join('\n');
-  assert.match(form, /<CopyEditionFields obi=\{v\.obi\}/);
-  // 侧标只在日版出现，且日版必选（带侧标 / 无侧标）才能保存
-  assert.match(form, /<Collapse open=\{japan\} id="record-obi"><CopyEditionFields/);
-  assert.match(form, /copyPressing\(v\.releaseInfo, v\.pressing\) === '日版'/);
-  assert.match(form, /japan && v\.obi !== '带侧标' && v\.obi !== '无侧标'/);
+  // 侧标对所有地区开放：可能是日版必选，其它已知地区默认「无侧标」可改；保存时提交实际生效的值
+  assert.match(form, /<CopyEditionFields obi=\{copyObi\(v\.obi, info\)\} japan=\{japan\}/);
+  assert.match(form, /const japan = maybeJapan\(info\)/);
+  assert.match(form, /const values = \{\.\.\.v, obi: copyObi\(v\.obi, info\)\}/);
   assert.match(form, /<ReleaseMetadataFields info=\{v\.releaseInfo\}/);
   assert.match(form, /set\(change\); dirty\(\)/);
   assert.match(form, /\.\.\.base, \.\.\.v, status:/);

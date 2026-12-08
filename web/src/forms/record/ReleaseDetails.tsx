@@ -1,18 +1,18 @@
-// 发行资料与实物包装分开：缺包装时直接展示必选图标，已知包装可就地更换。
+// 专辑名 / 艺人、已绑定版本的发行资料更正、实物包装（缺包装时直接展示必选图标，已知包装可就地更换）。
 import {useState} from 'react';
 import {ReleaseMetadataFields} from '../../components/ReleaseMetadataFields';
 import {PackagingPicker} from '../../components/PackagingIcon';
 import {Details} from '../../components/ui/Details';
 import {Collapse} from '../../components/ui/Collapse';
 import {FocusField} from '../FocusField';
-import {PACKAGING_PRESETS, confirmedPackagingName, packagingDisplay, packagingKind} from '../../core/album-packaging';
+import {PACKAGING_PRESETS, packagingDisplay} from '../../core/album-packaging';
+import {reviewedPackaging} from '../../core/record-requirements';
 import {recordMedium} from '../../core/medium';
-import {VINYL_PACKAGING} from '../../core/vinyl';
 import {VinylFields} from './VinylFields';
 import {copyPressing} from '../../core/release-metadata';
 import {isDigitalReference} from '../../core/release-source';
 import type {ReleaseInfo} from '../../types';
-import type {FormCtx, RecordValues} from './context';
+import type {FormCtx} from './context';
 
 export function RecordCredits({ctx, show, editing, onTitle, onArtist}: {
   ctx: FormCtx; show: boolean; editing: boolean; onTitle: (value: string) => void; onArtist: (value: string) => void;
@@ -28,12 +28,13 @@ export function RecordCredits({ctx, show, editing, onTitle, onArtist}: {
   </div></Collapse>;
 }
 
-export function ReleaseDetails({ctx, show, onUnofficial}: {ctx: FormCtx; show: boolean; onUnofficial: (on: boolean) => void}) {
+/** 已绑定资料库版本时的「手动更正发行资料」（极少用）；手动录入的各项在「这一张」里直接填。 */
+export function ReleaseDetails({ctx, show}: {ctx: FormCtx; show: boolean}) {
   const {v, set, dirty} = ctx;
   const omit: (keyof ReleaseInfo)[] = ['barcode', 'catalogNumber', 'packaging'];
   if (isDigitalReference(v.releaseInfo)) omit.push('label', 'releaseDate', 'discCount');
   return <Collapse open={show}><ReleaseMetadataFields info={v.releaseInfo} oldPressing={v.pressing}
-      omit={omit} onUnofficial={onUnofficial}
+      omit={omit}
       onChange={(key, value) => {
       const next = {...v.releaseInfo, [key]: value};
       set({releaseInfo: next,
@@ -67,12 +68,4 @@ export function PackageReview({ctx}: {ctx: FormCtx}) {
       {picker}
     </Details>
   </section>{vinyl ? <VinylFields ctx={ctx}/> : null}</>;
-}
-
-/** 已确认的包装名；黑胶副本上残留的 CD 预设（3D 结构不适用）不算，要重选（D-055） */
-export function reviewedPackaging(v: RecordValues): string {
-  const name = confirmedPackagingName(v.version, v.packaging, v.releaseInfo.packaging);
-  if (recordMedium(v.releaseInfo) !== 'vinyl') return name;
-  const kind = packagingKind(name);
-  return kind === 'other' || VINYL_PACKAGING.some(p => p.value === kind) ? name : '';
 }

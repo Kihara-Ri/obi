@@ -11,6 +11,8 @@ from server import routes
 from tools.seed_samples import seed_listing_photos, open_store
 
 
+from tests.record_fixture import complete, metadata_fill
+
 class ForbiddenRates:
     def __getattr__(self, name):
         raise AssertionError('metadata save must not call rates.' + name)
@@ -37,7 +39,7 @@ class RecordMetadataTests(unittest.TestCase):
     def save(self, key='lift-fists', **patch):
         row = self.row(key)
         routes.api_record_metadata(self.h, self.svc,
-            {'id': row['id'], 'revision': row['revision'], **patch})
+            {'id': row['id'], 'revision': row['revision'], **metadata_fill(row), **patch})
         return self.h.send.call_args.args[0]
 
     def test_metadata_and_photos_return_canonical_result_without_rates(self):

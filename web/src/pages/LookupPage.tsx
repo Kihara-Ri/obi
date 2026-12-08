@@ -9,7 +9,7 @@ import {Thumb} from '../components/Cover';
 import {displayReleaseTitle} from '../core/release-metadata';
 import {statusName} from '../core/modules';
 import {classify, isTextQuery, lookupSources, localMatches, loadRecent, pushRecent, saveRecent, type LookupKind} from '../core/lookup';
-import {failedSources} from '../forms/record/pickRelease';
+import {failedSources} from '../core/release-flow';
 import {LOOKUP_MEDIUM_OPTIONS, isLookupMedium, type LookupMedium} from '../core/medium';
 import {prefs} from '../core/prefs';
 import {Seg} from '../components/ui/Seg';

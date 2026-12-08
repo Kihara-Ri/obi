@@ -56,7 +56,9 @@
 | `PeekUnderlay`（`pages/`，要挂页面） | 子页左缘右划返回时垫在内容下面的上一级页面（更多 / 设置），由 `obi-peek` 事件开关，仅手势期间挂载，`inert` | 无（事件驱动） |
 | `WhatsNew` | 更新后第一次打开的更新说明弹窗：原生 `<dialog>`，列出上次看过的版本之后的 CHANGELOG 条目（最多 4 版），关闭即记下当前版本；首次安装不弹 | 无（读 `state.service.version`） |
 | `ReleaseCandidateCard` `ReleaseSummary` `OriginTag` | 发行版卡片（摘要与角标在同目录 `ReleaseSummary.tsx`）：封面（右下角 `OriginTag` 标来源：此版本 / 同专辑 / iTunes / 上传，样式 `.cover-origin` 与查询页专辑列表共用；封面按 `core/version-cover` 的顺序找）+ 名称 + 来源（艺人下一行小字）→ 关键信息网格 → 可展开的曲目与版本资料（按需取详情，不重复摘要字段）→ 调用方的操作区（render prop）。「查询」页（复制 / 入库）与专辑表单（选用此版本、已确认摘要）共用；头部封面点开放大用 `useArtExpand`（编辑页候选封面行同用）| 候选 `c` `children({info, load, busy})`；`fallbackArt?`；`ReleaseSummary` 另可 `title` `artist` `info` `source?` `url?` `origin?` |
-| `LookupProgress` | 查询进度卡：转圈 + 「正在查询 N 个资料库」+ 进度条（后端一次返回，按时间渐近填到九成，不假装完成）+ 「查找：」后列出正在查的资料库官方图标（`sourceIcons.ts` 内联 48px，白底圆形，悬停 / 读屏给全名），右侧「取消」丢弃本次请求。「查询」页与专辑表单的发行版检索共用 | `sources` `onCancel` |
+| `LookupProgress` | 查询进度卡：转圈 + 「正在查询 N 个资料库」+ 进度条（后端一次返回，按时间渐近填到九成，不假装完成）+ 「查找：」后列出正在查的资料库官方图标（`sourceIcons.ts` 内联 48px，白底圆形，悬停 / 读屏给全名），右侧「取消」丢弃本次请求。「查询」页与专辑表单的发行版检索共用 | `sources` `retry?`（>0 时标题写「第 N 次重试…」并重播进度条） `onCancel` |
+| `NeedChips` | 表单底栏「还差 N 项」：缺项胶囊（点一项由调用方跳到字段，见 `forms/focusNeed`），补一项缩小淡出、其余 FLIP 补位、数字换新，全齐整行 `Collapse` 收起；减少动态效果只留淡入淡出 | `items` `onPick` `id?` `title?`；配合主按钮 `.is-waiting` 灰态（`forms/form-feedback.css`） |
+| `CopyEditionFields` | 「这一张」里的侧标项：带侧标 / 无侧标 + 侧标描述；所有地区可选，`japan` 时提示「日版必选」，否则提示外版一般没有 | `obi` `japan` `onChange`；默认值由 `core/record-requirements` 的 `copyObi` 算，不写副作用 |
 | `PurchaseForm` | 管理页「编辑买入信息」：金额 / 币种 / 买入运费 / 优惠 / 日期 / 额外费用 / 渠道（实付算法在 `core/purchase`） | 复用 `MoneySection`、`ShopField`；管钱的编辑都放这里 |
 | `ReservationForms` | 客户表单、已有条目的编辑表单（封面 + 专辑名、艺人、版本要求、定金、备注）、交付时的定金说明 `DeliveryNote`，以及共用的提交钩子 `useReserveSubmit`（数据与匹配在 `core/reservations`） | 找专辑页 `ReservationsPage`（`WantedList` / `ReservationCard`）用；委托表单在 `ReservationOrderForm`；添加专辑的「为 X 找」与匹配提示在 `forms/record/ReserveLink` |
 | `ReservationOrderForm` | 委托表单：新委托（客户称呼 + 约定日期、备注 + `AlbumsField` 选专辑并逐张填定金）、编辑委托（逐张定金 `OrderDeposits`，旧版整次定金有金额时才显示），以及给已有委托添加专辑 `openAddAlbumsForm` | 预定页页头「新委托」、客户卡片「＋ 新委托」、委托标题行、「＋ 添加专辑」 |
@@ -104,7 +106,7 @@
 | `PageHead` `Ledger` | 页头与侧栏账本 | |
 | `Sidebar` `MobileNav`（`AppNav`） | 桌面侧栏与手机底栏；`navCounts` 算两处共用的各页数量 | 仅供 `App` 外壳使用；入口按模块开关过滤 |
 | `forms/fields.tsx` | `Field` `TextareaField` `DateChipsRow` | 表单字段构造 |
-| `forms/record/*` | 专辑表单的拆分模块：`useReleaseLookup` / `pickRelease`（发行版检索、校验、确认、手动录入）、`releaseCover`（选版后封面匹配：此版本 CAA 正面图优先，其次 iTunes 精确）、`useCoverSearch`、`useRecordHints`、`useCostPreview`；区块 `ReleaseLookupSection` `PhotoEntry` `ReleaseDetails` `CoverPanel` `MoneySection`；`buildPayload` | 仅供 `RecordForm` 组合，行为与拆分前一致；检索逻辑只改 `useReleaseLookup`，不在区块组件里写请求 |
+| `forms/record/*` | 专辑表单的拆分模块：`useReleaseLookup` / `pickRelease`（发行版检索、校验、确认、手动录入）、`releaseCover`（选版后封面匹配：此版本 CAA 正面图优先，其次 iTunes 精确）、`useCoverSearch`、`useRecordHints`、`useCostPreview`；区块 `ReleaseLookupSection`（状态来自 `core/release-flow`）`CopyCard`（「这一张」逐项确认）`PhotoEntry` `ReleaseDetails` `CoverPanel` `MoneySection`；`useOffline`；`buildPayload` | 仅供 `RecordForm` 组合，行为与拆分前一致；检索逻辑只改 `useReleaseLookup`，不在区块组件里写请求 |
 | `forms/SalePrices.tsx` | `SalePrices` `priceTotal` `roundPrices` | 合单逐张成交价行（专辑 + 金额框），记录售出与修改销售费用共用；共享费用不在这里 |
 | `forms/shipShared.tsx` | `ShipMoneyRows` `ShipCostLine` `shipCny` `roundFor` 及运输方式、运费折算文案 | 打包运输、编辑包裹共用的行式费用组（运输方式、发货日期、运费 円｜元、打包费）；打包费与运费同币种 |
 | `forms/shared.ts` | `useFormSubmit` `useRate` `bulkAction` | 提交流程统一入口；元数据确认结果已合并时用 `refresh:false` 跳过财务刷新 |

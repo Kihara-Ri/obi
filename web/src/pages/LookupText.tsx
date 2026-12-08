@@ -8,7 +8,7 @@ import {openArtistFirst} from '../core/reservations';
 import {artistsApi, type ArtistWork, type CatalogCategory} from '../core/artists';
 import type {LookupMedium} from '../core/medium';
 import type {AlbumRecord, ReleaseCandidate, ReleaseInfo} from '../types';
-import {failedSources} from '../forms/record/pickRelease';
+import {failedSources} from '../core/release-flow';
 import {ReserveArtistWorks, artistLine, type FoundArtist} from '../forms/ReserveArtistWorks';
 import {TabPanel} from '../components/ui/TabPanel/TabPanel';
 import {Chevron} from '../components/ui/Chevron';

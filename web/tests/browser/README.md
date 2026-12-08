@@ -2,7 +2,7 @@
 
 动态码登录页的验收模拟验证响应和手机键盘上方的可视高度，覆盖逐位输入、粘贴、自动填入、错码重输、断网重试、卡片过渡和收起键盘后无文档滚动。可用 `OBI_LOGIN_BROWSER=webkit` 运行同一流程。原生键盘和系统自动填码建议需要真机确认。
 
-表单提示验收使用独立固定样本预览：`OBI_FORM_URL=http://127.0.0.1:<空闲端口> node web/tests/browser/form-feedback-acceptance.mjs`。手机与桌面分别验证发行版、必填项、包装、侧标、金额和保存失败提示；保存失败由模拟响应触发，不写入账本。
+表单提示验收使用独立固定样本预览：`OBI_FORM_URL=http://127.0.0.1:<空闲端口> node web/tests/browser/form-feedback-acceptance.mjs`。手机与桌面分别验证专辑表单底栏「还差 N 项」（点胶囊跳到字段、补齐收起、旧记录先补资料）、售出表单的必填提示和保存失败提示；保存失败由模拟响应触发，不写入账本。
 
 包装灯箱生命周期回归页只读取固定样本库，不创建或修改记录。先在空的临时目录运行 `tools/seed_samples.py --with-models --data-dir <目录>`，再用 `app.py --no-seed --data-dir <目录> --port <空闲端口>` 启动。
 

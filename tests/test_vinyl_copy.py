@@ -13,6 +13,8 @@ from server.listing_context import public_context
 from tools.seed_samples import VINYL_COPY, open_store, seed_vinyl_review
 
 
+from tests.record_fixture import complete, metadata_fill
+
 class VinylSpecTests(unittest.TestCase):
     def test_clean_vinyl_keeps_known_values_and_drops_empty(self):
         self.assertEqual(clean_vinyl({'size': '12', 'speed': '', 'color': ' 红 ', 'mediaGrade': 'VG+'}),
@@ -58,11 +60,11 @@ class VinylCopyTests(unittest.TestCase):
         h, svc = SimpleNamespace(send=Mock()), SimpleNamespace(store=self.store, shops=None, artists=None, releases=None)
         row = self.row('remain')
         spec = {'size': '12', 'speed': '45', 'sleeveGrade': 'G'}
-        routes.api_record_metadata(h, svc, {'id': row['id'], 'revision': row['revision'], 'vinyl': spec})
+        routes.api_record_metadata(h, svc, {'id': row['id'], 'revision': row['revision'], **metadata_fill(row), 'vinyl': spec})
         echoed, = h.send.call_args.args[0]['records']
         self.assertEqual((echoed['vinyl'], self.row('remain')['vinyl']), (spec, spec))
         row = self.row('remain')
-        routes.api_record_metadata(h, svc, {'id': row['id'], 'revision': row['revision'], 'vinyl': None})
+        routes.api_record_metadata(h, svc, {'id': row['id'], 'revision': row['revision'], **metadata_fill(row), 'vinyl': None})
         self.assertNotIn('vinyl', self.row('remain'))
 
     def test_metadata_rejects_vinyl_specs_for_existing_cd(self):

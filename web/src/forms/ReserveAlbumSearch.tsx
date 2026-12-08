@@ -8,7 +8,7 @@ import {TabPanel} from '../components/ui/TabPanel/TabPanel';
 import {api} from '../core/api';
 import {isPlainEnter} from '../core/ime';
 import {openArtistFirst, type PickedAlbum, type ReserveItem} from '../core/reservations';
-import {failedSources} from './record/pickRelease';
+import {failedSources} from '../core/release-flow';
 import {ReserveArtistWorks, artistLine, type FoundArtist} from './ReserveArtistWorks';
 import {ReserveHit} from './ReserveHit';
 import {Chevron} from '../components/ui/Chevron';

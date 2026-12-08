@@ -52,7 +52,7 @@ try {
   await page.goto(base);
   await openAdd();
   await enter(barcode);
-  await form.getByText('条码查不到，试试唱片编号', {exact: true}).waitFor();
+  await form.getByText(/^条码查不到，试试唱片编号/).waitFor();
   await enter(catalogNumber);
   const card = form.getByRole('button', {name: new RegExp(catalogNumber)});
   await verifyHeightTransition('.release-candidates .rcc-collapse', true, () => card.click());
@@ -73,6 +73,12 @@ try {
   await form.getByText('条码（用户确认）', {exact: true}).waitFor();
   await form.getByRole('radio', {name: '标准塑料盒', exact: true}).click();
   await form.getByRole('button', {name: '无侧标', exact: true}).click();
+  // 金额、渠道必填（D-064）：补齐前「还差」列着，补齐后整行收起
+  await form.locator('.need-chips').getByRole('button', {name: '买入金额'}).click();
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'f-price');
+  await form.locator('#f-price').fill('1000');
+  await form.locator('.shop-field').getByRole('button', {name: /示例二手平台$/}).click();
+  await form.locator('.need-chips:not(.is-open)').waitFor({state: 'attached'});
   const savedResponse = page.waitForResponse(r => r.url().endsWith('/api/records') && r.request().method() === 'POST');
   await form.getByRole('button', {name: '保存并入库', exact: true}).click();
   const saved = await savedResponse;

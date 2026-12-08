@@ -9,6 +9,8 @@ from server import routes
 from storage import Store
 
 
+from tests.record_fixture import complete, metadata_fill
+
 class RecordWriteLockTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -28,9 +30,9 @@ class RecordWriteLockTests(unittest.TestCase):
             return save(body, **kw)
         self.store.save = locked_save
         svc = SimpleNamespace(store=self.store, shops=None, artists=None, releases=SimpleNamespace(release_details=details))
-        routes.api_records(SimpleNamespace(send=Mock()), svc, {
+        routes.api_records(SimpleNamespace(send=Mock()), svc, complete({
             'title': 'T', 'artist': 'A',
-            'releaseInfo': {'barcode': barcode, 'musicBrainzReleaseId': '00000000-0000-0000-0000-000000000000'}})
+            'releaseInfo': {'barcode': barcode, 'musicBrainzReleaseId': '00000000-0000-0000-0000-000000000000'}}))
         self.assertEqual(seen, [('verify', False), ('save', True)])
         self.assertEqual(routes.POST['/api/records'][2], False)
         self.assertEqual(routes.POST['/api/records/metadata'][2], False)

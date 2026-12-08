@@ -1,5 +1,5 @@
-.lookup-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
-.lookup-head .seg-medium{flex:none}
+.lookup-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;min-height:32px}
+.lookup-head .lookup-filter{flex:none}
 .lookup-head .seg-medium button{padding:4px 12px}
 .lookup-label{display:block;font-size:13px;color:var(--muted);font-weight:600}
 .record-barcode-entry{min-width:0}
@@ -9,45 +9,37 @@
   background:var(--surface-2);border:1px solid var(--border);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 #panel .record-barcode-row .lookup-field::placeholder{color:var(--faint)}
 .record-barcode-row>button{flex:none;min-width:64px}
-/* 状态行：一行图形 + 一句话；形状区分状态（转圈 / ✓ / ! / …），不只靠颜色 */
-.lookup-status{display:flex;align-items:center;gap:8px;min-height:32px;margin-top:8px;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
-.lookup-status>b{flex:none;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-size:11px;background:var(--surface-3);color:var(--muted)}
-.lookup-status.is-ok{color:var(--text)}
+.record-barcode-entry .lookup-progress{margin-top:10px}
+/* 状态卡：第一行图形 + 一句话（可折行，文字永远占满剩余宽度），第二行操作按钮；形状区分状态（转圈 / ✓ / ! / ✎），不只靠颜色 */
+.lookup-status{margin-top:8px;font-size:12.5px;color:var(--muted)}
+.lookup-status-line{display:flex;align-items:flex-start;gap:8px;margin:0;min-height:24px;padding-top:3px}
+.lookup-status-line>b{flex:none;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-size:11px;background:var(--surface-3);color:var(--muted)}
+.lookup-status-text{flex:1 1 auto;min-width:0;line-height:18px;overflow-wrap:anywhere;animation:lookup-in var(--dur) var(--ease-out) both}
+.lookup-status.is-bound,.lookup-status.is-entry{color:var(--text)}
+.lookup-status.is-bound .lookup-status-line>b{background:var(--green);color:var(--accent-ink)}
+.lookup-status.is-missed .lookup-status-line>b,.lookup-status.is-unavailable .lookup-status-line>b,
+.lookup-status.is-invalid .lookup-status-line>b,.lookup-status.is-idle .lookup-status-line>b{background:var(--orange);color:var(--accent-ink)}
+.lookup-status.is-entry .lookup-status-line>b{background:var(--accent-wash);color:var(--accent-text)}
 .lookup-source{color:inherit;font-weight:600;text-decoration:none}
 .lookup-source:hover{text-decoration:underline}
-.lookup-status.is-ok>b{background:var(--green);color:var(--accent-ink)}
-.lookup-status.is-miss>b{background:var(--orange);color:var(--accent-ink)}
-.lookup-status button{margin-left:auto;flex:none}
-.lookup-spinner{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--border-strong);border-top-color:var(--accent-deep);animation:lookup-spin .7s linear infinite}
+.lookup-actions{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 2px 26px}
+.lookup-actions button{min-height:36px;padding:6px 14px;font-size:13px}
+.lookup-actions .lookup-manual{display:inline-flex;align-items:center;gap:4px;color:var(--accent-text);background:var(--accent-wash);border-color:transparent}
+.lookup-actions .lookup-manual:hover{border-color:var(--accent)}
+.lookup-spinner{flex:none;width:14px;height:14px;margin:2px;border-radius:50%;border:2px solid var(--border-strong);border-top-color:var(--accent-deep);animation:lookup-spin .7s linear infinite}
 @keyframes lookup-spin{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.lookup-spinner{animation-duration:2s}}
-.record-barcode-entry>.lookup-progress{margin-top:10px}
+@keyframes lookup-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .release-candidates{list-style:none;display:flex;flex-direction:column;gap:10px;margin:10px 0 0;padding:0}
 .lookup-confirmed .rcc.is-confirmed{margin-top:10px}
 .record-release-actions{display:grid;gap:.5rem}
-.lookup-miss-actions{margin-left:auto;display:flex;gap:6px;flex:none}
-.lookup-status .lookup-miss-actions button{margin-left:0}
-.lookup-status .lookup-unlisted-toggle{padding-inline:.375rem}
-.lookup-unlisted-options .lookup-miss-actions{padding-block:.375rem}
-.lookup-unlisted-options .lookup-miss-actions button{flex:1;min-width:0;white-space:normal}
 .lookup-photo-read{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 0;font-size:12.5px;color:var(--muted)}
 .lookup-photo-read .quiet{padding:4px 10px;font-size:12.5px}
-.lookup-manual-entry{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:8px;padding:10px 14px;text-align:left;font-size:13px;color:var(--muted);background:var(--surface-2);border:1px dashed var(--border-strong);border-radius:12px;min-height:44px}
-.lookup-manual-entry b{color:var(--text);font-weight:600}
-.lookup-manual-entry i{font-style:normal;font-size:18px;color:var(--muted);flex:none}
-.lookup-manual-entry:hover{background:var(--surface-3)}
-.lookup-manual-entry:active{background:var(--surface-3);border-color:var(--accent-deep)}
-.lookup-manual-entry,.lookup-leave-manual{transition:background var(--slide-ms) var(--slide-ease),border-color var(--slide-ms) var(--slide-ease),opacity .16s}
-.lookup-manual-entry i{transition:transform var(--slide-ms) var(--slide-ease)}
-.lookup-manual-entry:hover i,.lookup-manual-entry:active i{transform:translateX(3px)}
-.lookup-status .lookup-leave-manual{margin-left:auto;flex:none;padding:6px 12px;font-size:12.5px;min-height:32px}
-/* 手动录入的进 / 出场：状态行与输入区淡入并轻微下移到位，点击后的入口 / 状态行淡出；减少动态效果由 base.css 统一关闭 */
-@keyframes lookup-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-.lookup-status.is-manual,.lookup-in{animation:lookup-in var(--slide-ms) var(--slide-ease) both}
-.lookup-status-text{animation:lookup-in var(--dur) var(--ease-out) both}
-.lookup-unlisted-options .lookup-miss-actions{flex-wrap:wrap}
-.lookup-manual-entry.is-leaving,.lookup-status.is-leaving{opacity:0;transform:translateY(-4px);transition:opacity .16s ease-out,transform .16s ease-out}
-/* 同版多地区：候选列表上方的「按同一版保存」入口，随候选一起淡入 */
+/* 同版多地区：候选列表上方的「按同一版保存」入口 */
 .lookup-indistinct{margin-top:10px}
-.lookup-indistinct .lookup-manual-entry{margin-top:0}
+.lookup-offer{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:10px 14px;text-align:left;font-size:13px;color:var(--muted);
+  background:var(--surface-2);border:1px dashed var(--border-strong);border-radius:12px;min-height:44px;
+  transition:background var(--dur) var(--ease-soft),border-color var(--dur) var(--ease-soft)}
+.lookup-offer b{color:var(--text);font-weight:600}
+.lookup-offer:hover,.lookup-offer:active{background:var(--surface-3)}
 .lookup-indistinct-hint{margin:6px 2px 0;font-size:12px;line-height:1.5;color:var(--muted)}

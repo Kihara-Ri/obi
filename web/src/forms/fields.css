@@ -129,11 +129,14 @@ details.adv:not([open]) > :not(summary){display:none}
   .chip{min-height:34px}
 }
 
-/* Compact optional physical-copy fields; barcode lookup never overwrites these. */
-.record-copy-edition{min-width:0}
-.record-copy-edition-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px;margin-bottom:9px}
-.record-copy-edition-head strong{font-size:12.5px;font-weight:650;color:var(--text)}
-.record-copy-edition-head span{font-size:11px;color:var(--muted)}
+/* 「这一张」里的每一项实物信息：小标题 + 一句说明 + 控件；检索不会覆盖这些值 */
+.copy-item{min-width:0}
+.copy-item-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px;margin-bottom:9px}
+.copy-item-head strong{font-size:12.5px;font-weight:650;color:var(--text)}
+.copy-item-head span{font-size:11px;color:var(--muted);animation:copy-hint var(--dur) var(--ease-out) both}
+@keyframes copy-hint{from{opacity:0}to{opacity:1}}
+.copy-item .seg{max-width:100%}
+.copy-item input[type=text]{width:100%}
 
 /* 编辑 / 添加表单分区标题：专辑资料 · 购买信息 · 备注；数字实体收在底部 */
 .form-group-title{margin:22px 0 8px}

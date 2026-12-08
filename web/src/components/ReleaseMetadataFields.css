@@ -9,9 +9,5 @@ details.record-release-fields summary{font-weight:500;color:var(--faint)}
 .rmf-region .dd-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rmf-region .dd-list{width:100%;max-width:none;overscroll-behavior:contain}
 .rmf-summary-region,.rmf-region .dd-label{animation:dd-label-in var(--dur-fast) var(--ease-soft)}
-.rmf-unofficial{display:flex;align-items:flex-start;gap:10px;margin:4px 0 12px;font-size:14px}
-.rmf-unofficial input{flex:none;width:20px;height:20px;margin:1px 0 0}
-.rmf-unofficial span{display:flex;flex-direction:column;gap:2px;min-width:0}
-.rmf-unofficial small{font-size:12px;color:var(--muted)}
 .pkg-picker button{min-height:68px;font-size:12px;padding:8px 2px}
 .pkg-picker .option-cards-label{text-align:center}

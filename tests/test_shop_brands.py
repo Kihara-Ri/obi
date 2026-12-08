@@ -14,6 +14,8 @@ from server.routes import api_records
 PNG = b'\x89PNG\r\n\x1a\n' + b'x' * 20
 
 
+from tests.record_fixture import complete, metadata_fill
+
 class ShopBrandTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -31,8 +33,8 @@ class ShopBrandTests(unittest.TestCase):
         svc = SimpleNamespace(store=self.store, shops=self.shops, artists=None)
         # Stub prewarm to avoid background catalog network.
         with patch('server.routes.prewarm'):
-            api_records(SimpleNamespace(send=send), svc, {'title': 'Sample', 'artist': 'Artist',
-                'location': ' HMV Japan ', 'price': '', 'currency': 'JPY'})
+            api_records(SimpleNamespace(send=send), svc, complete({'title': 'Sample', 'artist': 'Artist',
+                'location': ' HMV Japan ', 'currency': 'JPY'}))
         self.shops.executor.shutdown(wait=True)
         records = self.store.state()['records']
         self.assertEqual(records[0]['location'], 'HMV Japan')
@@ -55,7 +57,7 @@ class ShopBrandTests(unittest.TestCase):
         self.infer.side_effect = RuntimeError('usage limit')
         with patch('server.routes.prewarm'):
             api_records(SimpleNamespace(send=Mock()), SimpleNamespace(store=self.store,
-                shops=self.shops, artists=None), {'title': 'Sample', 'artist': 'Artist', 'location': 'Some Shop'})
+                shops=self.shops, artists=None), complete({'title': 'Sample', 'artist': 'Artist', 'location': 'Some Shop'}))
         self.shops.executor.shutdown(wait=True)
         self.assertEqual(self.store.state()['records'][0]['location'], 'Some Shop')
         self.assertEqual(self.shops.index()['someshop']['status'], 'unavailable')
@@ -64,7 +66,7 @@ class ShopBrandTests(unittest.TestCase):
         self.store.save({'title': 'Saved Album', 'artist': 'Artist', 'location': 'Old Store'})
         with patch('server.routes.prewarm'):
             api_records(SimpleNamespace(send=Mock()), SimpleNamespace(store=self.store,
-                shops=self.shops), {'title': 'Second', 'artist': 'Artist', 'location': 'Old Store'})
+                shops=self.shops), complete({'title': 'Second', 'artist': 'Artist', 'location': 'Old Store'}))
         self.shops.executor.shutdown(wait=True)
         self.infer.assert_not_called()
 

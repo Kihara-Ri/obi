@@ -25,6 +25,8 @@ MBID_A = '11111111-1111-1111-1111-111111111111'
 RG_1 = '33333333-3333-3333-3333-333333333333'
 
 
+from tests.record_fixture import complete, metadata_fill
+
 class ArtistRouteTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -154,7 +156,7 @@ class ArtistRouteTests(unittest.TestCase):
                                               cookie=self.cookie)
         worker = threading.Thread(target=pull); worker.start()
         self.assertTrue(entered.wait(5))  # 外网请求已挂起
-        status, _, body = self.req('/api/records', {'title': '写入不被阻塞', 'artist': '艺人'},
+        status, _, body = self.req('/api/records', complete({'title': '写入不被阻塞', 'artist': '艺人'}),
                                    cookie=self.cookie)
         self.assertEqual(status, 200)  # 慢来源请求期间本地写照常完成
         self.assertTrue(worker.is_alive())
@@ -165,7 +167,7 @@ class ArtistRouteTests(unittest.TestCase):
 
     def test_records_write_enqueues_prewarm(self):
         # 账本写入后自动把未绑定艺人排入后台预取；响应先返回、入队紧随其后（不拖慢请求）
-        self.assertEqual(self.req('/api/records', {'title': '新专辑', 'artist': '新艺人'},
+        self.assertEqual(self.req('/api/records', complete({'title': '新专辑', 'artist': '新艺人'}),
                                   cookie=self.cookie)[0], 200)
         for _ in range(50):
             if '新艺人' in self.artists._prewarm_queued: break
@@ -174,7 +176,7 @@ class ArtistRouteTests(unittest.TestCase):
         self.assertIn('新艺人', self.artists._prewarm_queue)
         # 已绑定/已入队的不再重复
         self.store.bind_artist_identity('新艺人', MBID_A, '新艺人', 'manual', None)
-        self.assertEqual(self.req('/api/records', {'title': '再来一张', 'artist': '新艺人'},
+        self.assertEqual(self.req('/api/records', complete({'title': '再来一张', 'artist': '新艺人'}),
                                   cookie=self.cookie)[0], 200)
         threading.Event().wait(0.2)
         self.assertEqual(self.artists._prewarm_queue.count('新艺人'), 1)

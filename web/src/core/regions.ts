@@ -28,8 +28,8 @@ export function regionOption(code: string): string {
 }
 
 const priority = ['JP', 'US', 'GB', 'XE', 'CN', 'HK', 'TW', 'XW'];
-export const REGION_OPTIONS = [
-  {value: '', label: '沿用原地区'}, {value: 'XU', label: special.XU},
-  ...[...priority, ...REGION_CODES.filter(code => code !== 'XU' && !priority.includes(code))]
-    .map(value => ({value, label: regionOption(value)})),
-];
+/** 具体的国家 / 地区（常用的排前面）；「地区待核对」不算一个地区，不在可选项里。 */
+export const REGION_CHOICES = [...priority, ...REGION_CODES.filter(code => code !== 'XU' && !priority.includes(code))]
+  .map(value => ({value, label: regionOption(value)}));
+/** 已绑定版本的地区更正：留空 = 沿用资料库的地区。 */
+export const REGION_OPTIONS = [{value: '', label: '沿用原地区'}, ...REGION_CHOICES];

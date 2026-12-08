@@ -9,6 +9,8 @@ from security import Auth
 from server import Services,make_handler
 from storage import Store
 
+from tests.record_fixture import complete, metadata_fill
+
 class WebTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name);self.store=Store(self.root/'albums.sqlite3');self.auth=Auth(self.root/'auth.sqlite3');enroll_test_owner(self.auth);self.backups=Backups(self.store.path)
@@ -67,7 +69,7 @@ class WebTests(unittest.TestCase):
   self.assertEqual(self.req('/api/modules',{'enabled':flags},cookie=cookie)[0],200)
   status,_,body=self.req('/api/state',cookie=cookie);self.assertEqual(status,200)
   self.assertEqual(json.loads(body)['modules']['enabled'],flags)
-  _,_,body=self.req('/api/records',{'title':'收藏','artist':'艺人'},cookie=cookie)
+  _,_,body=self.req('/api/records',complete({'title':'收藏','artist':'艺人'},purchase=False),cookie=cookie)
   rid=json.loads(body)['ids'][0]
   self.assertEqual(self.req('/api/bulk',{'ids':[rid],'action':'list'},cookie=cookie)[0],400)
   self.assertEqual(self.req('/api/modules',{'enabled':{**flags,'circulation':True}},cookie=cookie)[0],400)
@@ -174,7 +176,7 @@ class WebTests(unittest.TestCase):
   self.assertEqual(self.req('/api/cover/0123456789abcdef.png')[0],401)
   status,h,_=self.req('/api/login',{'code': current_code()});cookie=h['Set-Cookie']
   png='data:image/png;base64,'+base64.b64encode(b'\x89PNGtestcoverbytes').decode()
-  self.assertEqual(self.req('/api/records',{'title':'T','artist':'A','date':'2026-09-07','price':'10','currency':'CNY','cover':png},cookie)[0],200)
+  self.assertEqual(self.req('/api/records',complete({'title':'T','artist':'A','date':'2026-09-07','price':'10','currency':'CNY','cover':png}),cookie)[0],200)
   _,_,body=self.req('/api/state',cookie=cookie);cover=json.loads(body)['records'][0]['cover']
   self.assertTrue(cover.startswith('/api/cover/'))
   status,h,img=self.req(cover,cookie=cookie)

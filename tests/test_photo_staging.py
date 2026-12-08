@@ -19,6 +19,8 @@ from tools.seed_samples import seed_listing_photos, open_store, model_sample_png
 from tests.test_record_metadata import ForbiddenRates
 
 
+from tests.record_fixture import complete, metadata_fill
+
 class PhotoStagingTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -52,7 +54,7 @@ class PhotoStagingTests(unittest.TestCase):
             self.assertEqual(body, {'ref': token, 'bytes': len(self.raw)})
         self.assertEqual(self.row(), before)
         status, body = self.request('/api/records/metadata', json.dumps({
-            'id': before['id'], 'revision': before['revision'], 'photos': [0, {'upload': token}],
+            'id': before['id'], 'revision': before['revision'], **metadata_fill(before), 'photos': [0, {'upload': token}],
         }).encode(), 'application/json')
         self.assertEqual(status, 200, body)
         self.assertEqual(body['records'][0]['photoCount'], 2)
@@ -74,7 +76,7 @@ class PhotoStagingTests(unittest.TestCase):
         def save(photos):
             row = self.row()
             return self.request('/api/records/metadata', json.dumps({
-                'id': row['id'], 'revision': row['revision'], 'photos': photos,
+                'id': row['id'], 'revision': row['revision'], **metadata_fill(row), 'photos': photos,
             }).encode(), 'application/json')
 
         status, body = save([0] + [upload] * 8)

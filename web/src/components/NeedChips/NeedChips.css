@@ -1,0 +1,25 @@
+/* NeedChips：底栏「还差 N 项」。颜色与动效只用 token。 */
+.need-chips{flex:1 1 100%}
+.need-chips-row{display:flex;align-items:center;gap:8px;padding-bottom:6px;min-width:0}
+.need-chips-title{flex:none;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.need-chips-title b{display:inline-block;min-width:1ch;text-align:center;color:var(--text);font-variant-numeric:tabular-nums;
+  animation:need-count var(--dur) var(--ease-out) both}
+/* 一行横滑，不把底栏撑高；右端留 20px 渐隐，放得下时最后一枚不被遮 */
+.need-chips ul{display:flex;flex:1 1 auto;gap:6px;margin:0;padding:2px 20px 2px 0;list-style:none;min-width:0;overflow-x:auto;scrollbar-width:none;
+  overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(90deg,var(--text) calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,var(--text) calc(100% - 20px),transparent)}
+.need-chips ul::-webkit-scrollbar{display:none}
+.need-chips li{display:flex;flex:none;animation:need-in var(--dur) var(--ease-out) both}
+.need-chips li.is-leaving{opacity:0;transform:scale(.6);pointer-events:none;
+  transition:opacity var(--dur) var(--ease-soft),transform var(--dur) var(--ease-out)}
+.need-chip{min-height:28px;padding:3px 10px;border-radius:999px;font-size:12.5px;line-height:1.2;
+  color:var(--accent-text);background:var(--accent-wash);border:1px solid transparent;
+  transition:background var(--dur-fast) var(--ease-soft),border-color var(--dur-fast) var(--ease-soft)}
+.need-chip:hover{border-color:var(--accent)}
+.need-chip:active{background:var(--surface-3)}
+@keyframes need-in{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes need-count{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes need-fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  .need-chips li,.need-chips-title b{animation-name:need-fade}
+  .need-chips li.is-leaving{transform:none}
+}

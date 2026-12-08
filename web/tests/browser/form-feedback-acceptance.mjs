@@ -39,30 +39,28 @@ try {
     await page.goto(base + '/');
     await page.getByRole('button', {name: '添加专辑', exact: true}).click();
     await page.waitForTimeout(300);
+    // 专辑表单不再弹字段错误：底栏「还差 N 项」列出缺项，保存按钮灰着，点保存 / 点胶囊都跳到对应字段（D-064）
+    const needs = page.locator('#record-form .need-chips');
+    const save = page.getByRole('button', {name: '保存并入库', exact: true});
+    await needs.getByRole('button', {name: '发行版', exact: true}).waitFor();
+    assert.match(await needs.innerText(), /还差 \d+ 项/);
+    assert.match(await save.getAttribute('class'), /is-waiting/);
     await page.getByRole('button', {name: '国内库存', exact: true}).click();
     await page.locator('#record-form .drawer-body').hover();
     await page.mouse.wheel(0, 2000);
-    await page.getByRole('button', {name: '保存并入库', exact: true}).click();
-    await page.getByText('请先通过条码或唱片编号匹配发行版', {exact: true}).waitFor();
-    await visibleInBody(page, '.form-field-error');
-    await page.getByRole('button', {name: '保存并入库', exact: true}).click();
-    assert.equal(await page.locator('.form-field-error').count(), 1);
-    await page.getByRole('button', {name: /按未收录版本手动录入/u}).click();
-    await page.waitForTimeout(250);
-    await page.getByRole('button', {name: '保存并入库', exact: true}).click();
-    await page.getByText('请填写专辑名', {exact: true}).waitFor();
-    await setField(page, '#f-title', 'In the Court of the Crimson King');
-    await page.locator('.form-field-error').waitFor({state: 'detached'});
-    // 固定样本会按专辑名自动带入艺人，清空后才能验证独立的必填提示。
-    await setField(page, '#f-artist', '');
-    await page.getByRole('button', {name: '保存并入库', exact: true}).click();
-    await page.getByText('请填写艺人', {exact: true}).waitFor();
-    await setField(page, '#f-artist', 'King Crimson');
-    await page.getByRole('button', {name: '保存并入库', exact: true}).click();
-    await page.getByText('请选择这张专辑的实物包装后保存', {exact: true}).waitFor();
-    await visibleInBody(page, '.form-field-error');
-    await page.locator('#record-packaging').getByRole('radio', {name: '标准塑料盒', exact: true}).click();
-    await page.locator('.form-field-error').waitFor({state: 'detached'});
+    await save.click();
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'record-lookup');
+    // 平滑滚动结束后输入框在抽屉可视区内
+    await page.waitForFunction(() => {
+      const el = document.getElementById('record-lookup'), body = el.closest('.drawer-body').getBoundingClientRect(), box = el.getBoundingClientRect();
+      return box.top >= body.top - 1 && box.bottom <= body.bottom + 1;
+    });
+    assert.equal(await page.locator('.form-field-error').count(), 0);
+    await page.mouse.wheel(0, 2000);
+    await needs.getByRole('button', {name: '买入金额', exact: true}).click();
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'f-price');
+    await page.locator('#f-price').fill('1200');
+    await needs.getByRole('button', {name: '买入金额', exact: true}).waitFor({state: 'detached'});
     await context.close();
 
     const next = await browser.newContext({viewport: mobile ? {width: 390, height: 844} : {width: 1280, height: 900},
@@ -73,13 +71,29 @@ try {
     await tab.goto(base + '/');
     await openRecord(tab);
     await setField(tab, '#f-note', '示例：验收字段提示');
-    await tab.getByRole('button', {name: '保存修改', exact: true}).click();
-    await tab.getByText('日版请选择这张副本是带侧标还是无侧标', {exact: true}).waitFor();
-    await visibleInBody(tab, '.form-field-error');
-    const group = tab.locator('.record-copy-edition [role=group]');
-    assert.equal(await group.getAttribute('aria-invalid'), 'true');
-    await group.getByRole('button', {name: '无侧标'}).click();
-    await tab.locator('.form-field-error').waitFor({state: 'detached'});
+    const chips = tab.locator('#record-form .need-chips');
+    // 旧记录缺的资料项也要补齐（服务端同口径拒收）：每次点第一枚胶囊补上，直到整行收起
+    const seen = [];
+    for (let label; (label = await chips.locator('li:not(.is-leaving) .need-chip').first().innerText({timeout: 1500}).catch(() => '')); ) {
+      assert.ok(!seen.includes(label), '同一项补了还在：' + label);
+      seen.push(label);
+      await chips.getByRole('button', {name: label, exact: true}).click();
+      if (label === '发行版') {
+        // 没绑定过版本的旧记录：查两次都没有，才出现「手动录入」（样本服务不连外网）
+        for (let i = 0; i < 2; i++) {
+          await tab.locator('#record-lookup').fill('ZZ-000' + i);
+          await tab.locator('.record-barcode-row').getByRole('button', {name: '查询', exact: true}).click();
+          await tab.locator('.lookup-status-text').filter({hasText: /查不到|暂时不可用|没有/}).waitFor({timeout: 15000});
+        }
+        await tab.getByRole('button', {name: /^手动录入/}).click();
+      } else if (label === '侧标') await tab.locator('#record-obi').getByRole('button', {name: '无侧标'}).click();
+      else if (label === '包装') await tab.locator('#record-packaging').getByRole('radio', {name: '标准塑料盒', exact: true}).click();
+      else if (label === '介质') await tab.locator('#record-medium').getByRole('button', {name: 'CD', exact: true}).click();
+      else if (label === '地区') { await tab.locator('#record-region [role=combobox]').click(); await tab.getByRole('option', {name: '日本（JP）', exact: true}).click(); }
+      else throw new Error('样本缺了意料外的项：' + label);
+      await chips.getByRole('button', {name: label, exact: true}).waitFor({state: 'detached'});
+    }
+    await tab.locator('#record-form .need-chips:not(.is-open)').waitFor({state: 'attached'});
     await tab.route('**/api/records/metadata', route => route.fulfill({status: 400, contentType: 'application/json', body: '{"error":"验收保存失败"}'}));
     await tab.getByRole('button', {name: '保存修改', exact: true}).click();
     await tab.locator('.form-footer-error').getByText('验收保存失败').waitFor();
@@ -104,5 +118,5 @@ try {
     await saleContext.close();
   }
   assert.deepEqual(failures, []);
-  console.log('手机与桌面：发行版、必填、包装、侧标、金额、保存失败提示通过');
+  console.log('手机与桌面：还差 N 项跳转与补齐、旧记录补资料、保存失败提示、售出必填提示通过');
 } finally {await browser.close();}

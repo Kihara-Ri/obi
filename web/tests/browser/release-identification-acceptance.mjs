@@ -101,25 +101,29 @@ try {
   await lookupButton.click();
   await form.locator('.release-candidates').getByRole('button', {name: /Illinois/}).first().click();
   await choose('使用作品资料');
-  await choose('CD');
+  await form.locator('#record-medium').getByRole('button', {name: 'CD', exact: true}).click();
   await form.getByText(/作品已找到 · 实体版本待核对/).waitFor();
   assert.ok(!searches.includes(codes.wrong));
 
-  await form.getByText(/手动更正发行资料/).click();
-  const picker = form.locator('.rmf-region');
-  const region = picker.getByRole('combobox', {name: /^发行地区/});
-  const options = picker.getByRole('listbox', {name: '发行地区', exact: true});
+  // 数字参考按「待核对」手动录入：地区在「这一张」里选，只有具体地区（D-064 去掉了「地区待核对」）
+  // 「手动更正发行资料」只属于已绑定版本：这里收在关着的 Collapse 里（inert）
+  assert.ok(await form.getByText(/手动更正发行资料/).first().evaluate(el => !!el.closest('[inert]')));
+  const needs = form.locator('.need-chips');
+  await needs.getByRole('button', {name: '地区', exact: true}).waitFor();
+  const picker = form.locator('#record-region');
+  const region = picker.getByRole('combobox', {name: /^地区/});
+  const options = picker.getByRole('listbox', {name: '地区', exact: true});
   assert.equal(await region.evaluate(el => el.tagName), 'BUTTON');
   assert.equal(await picker.locator('input, [contenteditable=true]').count(), 0);
   await region.tap();
   await options.waitFor();
   assert.equal(await options.getByRole('option', {name: /（JA）$/}).count(), 0);
-  assert.equal(await options.getByRole('option', {name: '地区待核对', exact: true}).count(), 1);
-  const option = options.getByRole('option', {name: '日本（JP）', exact: true});
-  const rise = await collapseFrames(page, '#record-obi', () => option.tap());
-  assert.ok(rise[0] < rise[1] && rise[1] < rise[2]);
+  assert.equal(await options.getByRole('option', {name: '地区待核对', exact: true}).count(), 0);
+  await options.getByRole('option', {name: '日本（JP）', exact: true}).tap();
   await options.waitFor({state: 'hidden'});
   assert.match(await region.innerText(), /日本（JP）/);
+  await needs.getByRole('button', {name: '地区', exact: true}).waitFor({state: 'detached'});
+  await form.locator('#record-obi').getByText('日版必选', {exact: true}).waitFor();
   await choose('无侧标');
   const digital = await save();
   assert.equal(digital.releaseInfo.itunesId, '1458696389');
@@ -153,14 +157,19 @@ try {
   await page.getByRole('button', {name: '返回专辑详情', exact: true}).click();
   await edit();
   await form.getByText(/手动更正发行资料/).click();
-  assert.match(await region.innerText(), /日本（JP）/);
-  await region.press('ArrowDown');
-  await options.waitFor();
-  await region.press('Home');
-  const fall = await collapseFrames(page, '#record-obi', () => region.press('Enter'));
-  assert.ok(fall[0] > fall[1] && fall[1] > fall[2]);
-  await options.waitFor({state: 'hidden'});
-  assert.match(await region.innerText(), /沿用原地区/);
+  const fix = form.locator('.rmf-region');
+  const fixRegion = fix.getByRole('combobox', {name: /^发行地区/});
+  const fixOptions = fix.getByRole('listbox', {name: '发行地区', exact: true});
+  assert.match(await fixRegion.innerText(), /日本（JP）/);
+  await fixRegion.press('ArrowDown');
+  await fixOptions.waitFor();
+  assert.equal(await fixOptions.getByRole('option', {name: '地区待核对', exact: true}).count(), 0);
+  await fixRegion.press('Home');
+  await fixRegion.press('Enter');
+  await fixOptions.waitFor({state: 'hidden'});
+  assert.match(await fixRegion.innerText(), /沿用原地区/);
+  // 沿用资料库的美国：侧标提示换成外版口径，已选的「无侧标」保留
+  await form.locator('#record-obi').getByText(/外版一般没有/).waitFor();
   const restored = await save();
   assert.equal(restored.releaseInfo.countryOverride, '');
   await detail.getByText('美版', {exact: true}).waitFor();
@@ -181,7 +190,10 @@ try {
   assert.equal(await form.locator('#record-lookup').inputValue(), codes.reference);
   const photoClose = await collapseFrames(page, '#record-photo-code', () => choose('使用照片条码'));
   assert.ok(photoClose[0] > photoClose[1] && photoClose[1] > photoClose[2]);
-  assert.equal(await form.locator('#record-lookup').inputValue(), codes.wrong);
+  // 照片条码查了：样本里没有这一码 → 输入框换成唱片编号，条码记着（D-064）
+  await form.getByText(/^条码查不到，试试唱片编号/).waitFor();
+  assert.equal(await form.locator('#record-lookup').inputValue(), '');
+  assert.match(await form.locator('#record-lookup').getAttribute('placeholder'), /唱片编号/);
   assert.deepEqual(errors, []);
   console.log('手机验收通过，含选码动画、丢弃过期请求、数字参考保存及地区更正的正反过渡');
 } catch (error) {

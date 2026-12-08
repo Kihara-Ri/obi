@@ -41,7 +41,7 @@ export function MoneySection({ctx, preview, shipItem}: {
         <AmountInput id="f-price" name="price" min="0"
                step={v.currency === 'JPY' ? 'any' : '0.01'}
                inputMode={v.currency === 'JPY' ? 'numeric' : 'decimal'}
-               placeholder="选填" value={v.price} integer={v.currency === 'JPY'} zeroOnEmpty={false}
+               placeholder="必填，0 也可" value={v.price} integer={v.currency === 'JPY'} zeroOnEmpty={false}
                onValue={x => {set({price: x}); dirty();}}/>
         <Seg className="seg-cur" ariaLabel="币种"
              options={[{value: 'JPY', label: '円'}, {value: 'CNY', label: '元'}]}

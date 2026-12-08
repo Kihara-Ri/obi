@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 from domain import ValidationError
 from server.routes import api_barcode_lookup, api_record_metadata, api_records, api_verify_barcode, verify_barcode_release
 from storage import Store
+from tests.record_fixture import complete
 
 EDITION = '11111111-1111-4111-8111-111111111111'
 BARCODE = '4988013047105'
@@ -18,8 +19,8 @@ class VerificationTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.store = Store(Path(self.tmp.name) / 'albums.sqlite3')
-        self.ident = self.store.save({'title':'Test Album', 'artist':'Fixture',
-            'releaseInfo':{'barcode':BARCODE,'musicBrainzReleaseId':EDITION}})['ids'][0]
+        self.ident = self.store.save(complete({'title':'Test Album', 'artist':'Fixture',
+            'releaseInfo':{'barcode':BARCODE,'musicBrainzReleaseId':EDITION, 'country': 'JP'}}))['ids'][0]
         self.source = SimpleNamespace(release_details=Mock(return_value={'barcode':BARCODE}))
         self.svc = SimpleNamespace(store=self.store, releases=self.source, shops=None)
         self.h = SimpleNamespace(send=Mock())
@@ -35,7 +36,7 @@ class VerificationTests(unittest.TestCase):
 
     def save(self, body):
         with patch('server.routes.prewarm'):
-            api_records(self.h, self.svc, body)
+            api_records(self.h, self.svc, body if body.get('id') else complete(body))
 
     def test_exact_matching_barcode_can_be_saved(self):
         self.save(self.edited(BARCODE))
@@ -178,7 +179,8 @@ class VerificationTests(unittest.TestCase):
 
     def test_digital_reference_keeps_tracks_but_carries_no_physical_release_facts(self):
         self.source.itunes = SimpleNamespace(has_barcode=Mock(return_value=True))
-        self.save(self.new_record(barcode=BARCODE, itunesId='1458696389', country='US',
+        # 数字参考按「待核对」：资料库地区不算这张实物的，地区要人工选（countryOverride）
+        self.save(self.new_record(barcode=BARCODE, itunesId='1458696389', country='US', countryOverride='US',
                                   format='CD', label='Digital label', releaseDate='2004-02-10',
                                   discCount='2', tracklist=['1-1 Title']))
         info = next(r for r in self.store.state()['records'] if r['title'] == 'Red')['releaseInfo']
