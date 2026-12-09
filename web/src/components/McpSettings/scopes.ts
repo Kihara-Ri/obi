@@ -1,4 +1,5 @@
-// 中文名覆盖网页授权；手工令牌的签发顺序沿用服务端 SCOPES（D-050）。
+// MCP 权限的中文名、只读 / 可写之分，连接列表的数据形状与时间文字。
+// 手工令牌可签发的权限顺序沿用服务端 SCOPES（D-050）；record:correct 只走网页授权。
 export const SCOPE_LABELS: Record<string, string> = {
   'mcp:connect': '连接 Obi',
   'insight:read': '采购评估',
@@ -10,16 +11,61 @@ export const SCOPE_LABELS: Record<string, string> = {
   'record:correct': '更正副本标题和版号',
 };
 
+/** 连接卡片上的短标签 */
+const SHORT: Record<string, string> = {'inventory:read': '国内库存', 'record:correct': '更正副本', 'collection:list': 'CD 目录'};
+export const WRITE_SCOPES = new Set(['trading:write', 'record:correct']);
 export const SCOPE_ORDER = ['insight:read', 'collection:read', 'collection:list', 'inventory:read', 'listing:read', 'trading:write'];
 
-export type McpClient = {name: string; scopes: string[]; createdAt?: string};
+export type McpClient = {name: string; scopes: string[]; createdAt?: string; lastUsed?: number | null};
 export type McpState =
   | {available: false; reason: string}
   | {available: true; path: string; scopes: string[]; clients: McpClient[]; legacy: string[]};
 export type Issued = McpState & {token: string; name: string};
+export type Grant = {id: string; clientId: string; name: string | null; redirectUri: string;
+  scopes: string[]; createdAt: number; expiresAt: number | null; lastUsed?: number | null};
 
-export const scopeText = (scopes: string[]) =>
-  scopes.map(s => SCOPE_LABELS[s] ?? s).join(' · ');
+/** 网页授权与手工令牌合成一张列表 */
+export type Connection =
+  | {key: string; kind: 'oauth'; name: string; scopes: string[]; createdAt: number; lastUsed: number | null; grant: Grant}
+  | {key: string; kind: 'token'; name: string; scopes: string[]; createdAt: number; lastUsed: number | null};
 
-export const connectCommand = (url: string, token: string) =>
+export function connections(grants: Grant[], clients: McpClient[]): Connection[] {
+  const list: Connection[] = [
+    ...grants.map(g => ({key: 'grant:' + g.id, kind: 'oauth' as const, name: g.name || '未署名的客户端',
+      scopes: g.scopes.filter(s => s !== 'mcp:connect'), createdAt: g.createdAt, lastUsed: g.lastUsed ?? null, grant: g})),
+    ...clients.map(c => ({key: 'client:' + c.name, kind: 'token' as const, name: c.name, scopes: c.scopes,
+      createdAt: c.createdAt ? Date.parse(c.createdAt) / 1000 : 0, lastUsed: c.lastUsed ?? null})),
+  ];
+  return list.sort((a, b) => (b.lastUsed ?? b.createdAt) - (a.lastUsed ?? a.createdAt));
+}
+
+export const scopeLabel = (s: string) => SCOPE_LABELS[s] ?? s;
+export const scopeShort = (s: string) => SHORT[s] ?? scopeLabel(s);
+
+/** 「刚刚 / 5 分钟前 / 3 小时前 / 2 天前 / 11-20」 */
+export function ago(seconds: number | null | undefined, now = Date.now() / 1000): string {
+  if (!seconds) return '';
+  const d = Math.max(0, now - seconds);
+  if (d < 60) return '刚刚';
+  if (d < 3600) return `${Math.floor(d / 60)} 分钟前`;
+  if (d < 86400) return `${Math.floor(d / 3600)} 小时前`;
+  if (d < 86400 * 7) return `${Math.floor(d / 86400)} 天前`;
+  return day(seconds);
+}
+
+/** 「11-20」；跨年写全「2025-11-20」 */
+export function day(seconds: number): string {
+  const iso = new Date(seconds * 1000 - new Date().getTimezoneOffset() * 60000).toISOString();
+  return iso.slice(0, 4) === String(new Date().getFullYear()) ? iso.slice(5, 10) : iso.slice(0, 10);
+}
+
+/** 本次授权剩多久：「还剩 12 分钟」 */
+export function remaining(expiresAt: number, now = Date.now() / 1000): string {
+  const m = Math.max(0, Math.ceil((expiresAt - now) / 60));
+  return m >= 60 ? `还剩 ${Math.round(m / 60)} 小时` : `还剩 ${m} 分钟`;
+}
+
+export const claudeCommand = (url: string) => `claude mcp add --transport http obi ${url}`;
+
+export const tokenCommand = (url: string, token: string) =>
   `claude mcp add --transport http obi ${url} --header "Authorization: Bearer ${token}"`;

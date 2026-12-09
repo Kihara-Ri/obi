@@ -24,7 +24,7 @@
 | POST | `/oauth/token`、`/oauth/revoke` | OAuth 客户端与相应凭据 | 写认证 | 授权码兑换、轮换续期及撤销。表单编码。 |
 | GET | `/api/mcp/package` | 链接内签名（10 分钟） | 读 | 下载 `get_listing_package` 对应版本的 ZIP，副本或照片版本变化时返回 409。 |
 
-直接调用业务 HTTP 接口使用相应权限的手工令牌。管理员在「设置 → 高级 → MCP 服务 → 高级 · 手工令牌」或用 `python3 -m server.client_admin` 签发带权限的令牌，见[对外令牌](对外令牌.md)。旧令牌按固定权限识别。客户端通过 HTTPS 的 `Authorization: Bearer` 请求头认证。
+直接调用业务 HTTP 接口使用相应权限的手工令牌。管理员在「设置 → 高级 → MCP 服务 → 签发手工令牌」或用 `python3 -m server.client_admin` 签发带权限的令牌，见[对外令牌](对外令牌.md)。旧令牌按固定权限识别。客户端通过 HTTPS 的 `Authorization: Bearer` 请求头认证。
 
 ## 账户与实例管理
 

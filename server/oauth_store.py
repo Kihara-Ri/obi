@@ -129,12 +129,14 @@ class OAuthStore:
                 raise OAuthError('access_denied', '请先登录 Obi', 401)
             if revoke is not None:
                 db.execute('DELETE FROM oauth_grants WHERE id=? AND owner=? AND resource=?', (revoke, owner, resource))
-            rows = db.execute('''SELECT g.*,c.metadata FROM oauth_grants g JOIN oauth_clients c ON g.client=c.id
+            rows = db.execute('''SELECT g.*,c.metadata,(SELECT MAX(a.expires) FROM oauth_access a WHERE a.grant_id=g.id) AS issued
+                               FROM oauth_grants g JOIN oauth_clients c ON g.client=c.id
                                WHERE owner=? AND resource=? AND (expires IS NULL OR expires>?)
                                ORDER BY created DESC, g.id''', (owner, resource, self.clock()))
             return [{'id': row['id'], 'clientId': row['client'], 'redirectUri': row['redirect'],
                      'name': json.loads(row['metadata']).get('client_name'), 'scopes': row['scopes'].split(),
-                     'createdAt': row['created'], 'expiresAt': row['expires']} for row in rows]
+                     'createdAt': row['created'], 'expiresAt': row['expires'],
+                     'lastUsed': _last_used(row['id'], row['issued'])} for row in rows]
 
     def access(self, token, resource):
         with self.database() as db:
@@ -149,3 +151,10 @@ class OAuthStore:
             row = db.execute('''SELECT scopes FROM oauth_grants WHERE id=? AND resource=? AND owner=?
                 AND (expires IS NULL OR expires>?)''', (grant, resource, owner, self.clock())).fetchone()
             return bool(row and scope in row['scopes'].split())
+
+
+def _last_used(grant, issued):
+    """最近活动：本进程见到的最近一次 MCP 请求，或最近一次签发访问令牌（到期时间减有效期）。"""
+    from .mcp_activity import last
+    times = [t for t in (last('grant:' + grant), issued - ACCESS_TTL if issued else None) if t]
+    return max(times) if times else None

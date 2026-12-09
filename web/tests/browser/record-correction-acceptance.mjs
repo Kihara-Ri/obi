@@ -66,10 +66,12 @@ export async function verifyRecordCorrection(page, base, out) {
     await form.getByLabel(label, {exact: true}).click();
     await form.getByLabel(label, {exact: true}).fill(text);
   }
+  const POLLED = new Set(['/api/plugins/album-engine', '/api/twins']);
   const requests = [];
   const observe = request => {
     const url = new URL(request.url());
-    if (url.origin === base && url.pathname.startsWith('/api/')) requests.push(url.pathname);
+    // 引擎状态和数字实体每 8 秒轮询一次，与保存无关；只看保存是否额外拉了别的接口
+    if (url.origin === base && url.pathname.startsWith('/api/') && !POLLED.has(url.pathname)) requests.push(url.pathname);
   };
   page.on('request', observe);
   const title = '示例更正 · 实物副本';

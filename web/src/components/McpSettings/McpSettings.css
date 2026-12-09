@@ -1,26 +1,52 @@
-/* McpSettings：地址与令牌代码框、调用方列表、新增表单。只用 token。 */
-.mcp-code{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;margin:0 0 12px;background:var(--recess-bg);
+/* McpSettings：连接方式、连接列表（头像 + 权限标签，点开详情）、签发表单。只用 token。 */
+.mcp-sub{margin:14px 0 7px;font-size:12px;font-weight:600;color:var(--faint)}
+.sg-body>.mcp-sub:first-child{margin-top:4px}
+.mcp-how{margin:0 0 8px;width:100%}
+.mcp-code{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;margin:0 0 6px;background:var(--recess-bg);
   border:1px solid var(--border);border-radius:var(--radius-sm)}
 .mcp-code code{flex:1;min-width:0;font-size:12.5px;line-height:1.5;color:var(--text);overflow-wrap:anywhere;word-break:break-all}
-.mcp-clients{list-style:none;margin:0 0 12px;padding:0;border-top:1px solid var(--border)}
-.mcp-clients li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
-.mcp-client-text{display:grid;gap:2px;min-width:0}
-.mcp-client-text strong{font-size:14px;overflow-wrap:anywhere}
-.mcp-client-text small{font-size:12px;color:var(--muted)}
-.mcp-grant-list{overflow:clip}
-.mcp-grant-list>div{display:flow-root}
-.mcp-grant-list .mcp-client-text{overflow-wrap:anywhere}
-.mcp-client-actions{display:flex;gap:6px;flex:none}
+.sg-body .mcp-hint{margin:0 0 4px;font-size:12px;color:var(--faint)}
+.mcp-conns{display:grid;border-top:1px solid var(--border)}
+.mcp-conn{border-bottom:1px solid var(--border)}
+.mcp-conn-head{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;padding:10px 0;margin:0;border:none;
+  border-radius:0;background:none;color:var(--text);text-align:left;white-space:normal;font:inherit;font-weight:400;cursor:pointer}
+.mcp-conn-head:hover{background:none;border-color:transparent;color:var(--text)}
+.mcp-conn-head .chev{flex:none;color:var(--faint)}
+.mcp-avatar{display:flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;border-radius:99px;
+  font-size:13px;font-weight:650}
+.mcp-avatar.is-oauth{background:color-mix(in srgb,var(--purple) 16%,transparent);color:var(--purple)}
+.mcp-avatar.is-token{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+.mcp-conn-text{display:grid;gap:2px;flex:1;min-width:0}
+.mcp-conn-text strong{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.mcp-conn-text small{font-size:12px;color:var(--muted)}
+.mcp-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.mcp-chips i{font-style:normal;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+.mcp-chips i.is-write{background:color-mix(in srgb,var(--orange) 16%,transparent);color:var(--orange)}
+.mcp-conn-body{padding:0 0 12px 40px}
+.mcp-kv{margin:0 0 10px;display:grid}
+.mcp-kv>div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--border);font-size:12.5px}
+.mcp-kv>div:first-child{border-top:0}
+.mcp-kv dt{color:var(--faint)}
+.mcp-kv dd{margin:0;color:var(--text);text-align:right;min-width:0;overflow-wrap:anywhere}
+.mcp-kv dd.is-write{color:var(--orange)}
+.mcp-mono{font-family:ui-monospace,monospace;font-size:11.5px}
+.mcp-conn-actions{display:flex;gap:8px;flex-wrap:wrap}
+.mcp-conn-actions button{flex:1}
+.mcp-conn-actions .mcp-danger{color:var(--red)}
+.mcp-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:13px}
+.mcp-add{padding-left:0;color:var(--accent-deep)}
+.mcp-foot a{color:var(--muted)}
 .mcp-reveal{padding:12px;margin:0 0 12px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface-2)}
 .mcp-reveal p{margin-bottom:6px}
 .mcp-reveal p strong{color:var(--text)}
-.mcp-form{display:grid;gap:12px;padding:4px 0 2px}
+.mcp-form{display:grid;gap:12px;padding:4px 0 12px}
 .mcp-field{display:grid;gap:5px}
 .mcp-field>span{font-size:12.5px;font-weight:550;color:var(--muted)}
 .mcp-scopes{display:grid;border-top:1px solid var(--border)}
 .mcp-scope{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}
 .mcp-scope small{display:block;font-size:11.5px;color:var(--faint)}
 @media (max-width:840px),(max-height:500px) and (pointer:coarse){
+  .mcp-conn-body{padding-left:0}
   .mcp-field input{min-height:44px}
-  .mcp-client-actions button{min-height:40px}
+  .mcp-conn-actions button{min-height:40px}
 }

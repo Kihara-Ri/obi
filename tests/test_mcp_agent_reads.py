@@ -37,6 +37,10 @@ class OpenOrdersTests(McpCase):
         self.call(token, 'record_settlement', {'orderId': 'DEMO-1', 'settledDate': '2026-10-14'})
         self.assertEqual(self.call(token, 'list_open_orders', {})[1]['count'], 0)
 
+        from server import client_api, mcp_activity
+        self.assertIsNotNone(mcp_activity.last('client:上架Agent'))
+        listed = client_api._listing(None, self.root)['clients']
+        self.assertIsNotNone(next(c for c in listed if c['name'] == '上架Agent')['lastUsed'])
         store = open_store(self.root)
         self.assertEqual(last_audit(store, '登记闲鱼上架回执')['via'], 'MCP · 上架Agent')
         self.assertEqual(last_audit(store, '销售 receive')['via'], 'MCP · 上架Agent')
@@ -70,6 +74,8 @@ class CorrectionReadTests(OAuthFixture, unittest.TestCase):
         self.assertEqual((error['current']['revision'], error['current']['title']), (saved['revision'], '更正一'))
         self.assertEqual(json.loads(stale['content'][0]['text']), error)
         self.assertEqual(last_audit(self.svc.store, '更正副本资料')['via'], 'MCP · Sample MCP client')
+        grant = self.http('/api/oauth/grants', owner=True)[1]['grants'][0]
+        self.assertGreaterEqual(grant['lastUsed'], self.now - 5)   # 设置页「最近活动」
 
 
 if __name__ == '__main__':

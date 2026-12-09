@@ -27,7 +27,8 @@ function fixtureCode() {
 async function heightTransition(page, selector, expands, action) {
   const sample = page.waitForFunction(selector => {
     const panel = document.querySelector(selector);
-    const motion = panel?.getAnimations().find(a => a.playState === 'running' && a.effect.getKeyframes()[0].height);
+    const motion = panel?.getAnimations().find(a => a.playState === 'running'
+      && (a.effect.getKeyframes()[0].height || a.transitionProperty === 'grid-template-rows'));
     if (!motion) return false;
     const at = motion.currentTime;
     const {duration} = motion.effect.getTiming();
@@ -107,21 +108,26 @@ try {
   assert.equal((await list()).status(), 200);
 
   await page.goto(base + '/#settings');
-  await heightTransition(page, '.mcp-grant-list', true, () => page.getByRole('button', {name: '高级', exact: true}).click());
+  await page.getByRole('button', {name: '高级', exact: true}).click();
   const section = page.getByRole('region', {name: 'MCP 服务'});
   await section.locator(':scope > .sg-row').click(); // MCP 是「扩展」组里的一行，点开在原地展开
-  await section.getByText('1 项有效授权').waitFor();
-  assert.ok(await section.getByText('更正副本标题和版号', {exact: false}).isVisible());
-  const legacy = section.getByText('高级 · 手工令牌');
-  await heightTransition(page, '.mcp-legacy .details-body', true, () => legacy.click());
-  await section.getByRole('button', {name: '新增调用方'}).waitFor();
-  await heightTransition(page, '.mcp-legacy .details-body', false, () => legacy.click());
-  await section.getByRole('button', {name: '撤销授权'}).click();
-  await heightTransition(page, '.mcp-grant-list', false, () => section.getByRole('button', {name: '确认撤销'}).click());
-  await section.getByText('暂无已批准的客户端').waitFor();
+  await section.getByText('已连接 · 1').waitFor();
+  await section.getByText('claude mcp add --transport http obi', {exact: false}).waitFor();
+  assert.ok(await section.locator('.mcp-chips i.is-write', {hasText: '更正副本'}).isVisible());
+  const connection = section.locator('.mcp-conn').first();
+  await heightTransition(page, '.mcp-conn > .collapse', true, () => connection.locator('.mcp-conn-head').click());
+  assert.ok(await connection.getByText('更正副本标题和版号').isVisible());
+  assert.ok(await connection.getByText('允许至撤销').isVisible());
+  const add = section.getByRole('button', {name: '+ 签发手工令牌'});
+  await heightTransition(page, '.mcp-adding', true, () => add.click());
+  await section.getByRole('button', {name: '签发令牌'}).waitFor();
+  await heightTransition(page, '.mcp-adding', false, () => section.getByRole('button', {name: '取消'}).click());
+  await connection.getByRole('button', {name: '撤销授权'}).click();
+  await heightTransition(page, '.mcp-conn-wrap', false, () => connection.getByRole('button', {name: '确认撤销'}).click());
+  await section.getByRole('heading', {name: '还没有连接'}).waitFor();
   await page.emulateMedia({reducedMotion: 'reduce'});
-  await legacy.click();
-  assert.equal(await page.locator('.mcp-legacy .details-body').evaluate(el => el.getAnimations().length), 0);
+  await add.click();
+  assert.equal(await page.locator('.mcp-adding').evaluate(el => el.getAnimations().length), 0);
   assert.equal((await list()).status(), 401);
   await page.emulateMedia({reducedMotion: 'no-preference'});
   await verifyRecordCorrection(page, base, out);

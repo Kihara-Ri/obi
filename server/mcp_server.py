@@ -8,7 +8,7 @@ import traceback
 
 from audit_actor import acting_as
 from domain import ConflictError, ValidationError
-from . import mcp_prompts, mcp_protocol, mcp_tools
+from . import mcp_activity, mcp_prompts, mcp_protocol, mcp_tools
 from . import oauth_api
 from .oauth_protocol import CONNECT_SCOPE
 from .agent_auth import any_enabled, caller
@@ -31,6 +31,7 @@ def authorize_mcp(h, svc):
     found = caller(svc, token) if scheme.lower() == 'bearer' else None
     if found:
         h.mcp_caller, h.mcp_actor = found, f'MCP · {found[0]}'
+        mcp_activity.seen('client:' + found[0])
         return True
     root = oauth_api.ready(h, svc)
     if root:
@@ -39,6 +40,7 @@ def authorize_mcp(h, svc):
             h.mcp_oauth = (root, grant['id'])
             h.mcp_caller = (grant['client'], frozenset(grant['scopes'].split()))
             h.mcp_actor = f"MCP · {grant['name'] or '网页授权的客户端'}"
+            mcp_activity.seen('grant:' + grant['id'])
             return True
         auth = oauth_api.challenge(root, 'invalid_token' if token else None, CONNECT_SCOPE)
     elif any_enabled(svc):
