@@ -56,10 +56,16 @@ export async function accept(page, {baseURL, expectations, screenshotDir, stage 
   // 设置页按分段标签分类，引擎区块在「高级」标签里
   const openAdvanced = target => target.getByRole('group', {name: '设置分类'}).getByRole('button', {name: '高级'}).click();
   const settingsStatus = page.locator('section[aria-label="Album Engine 插件"] p[role="status"]');
+  // 引擎是「扩展」组里的一行，点行头在原地展开说明与安装 / 卸载按钮
+  const expandEngine = async target => {
+    const head = target.locator('section[aria-label="Album Engine 插件"] > .sg-row');
+    if (await head.getAttribute('aria-expanded') !== 'true') await head.click();
+  };
   const openSettings = async () => {
     await page.goto(baseURL + '/#settings', {waitUntil: 'networkidle'});
     await openAdvanced(page);
     await page.locator('section[aria-label="Album Engine 插件"]').waitFor();
+    await expandEngine(page);
   };
   const driveUninstall = async () => {
     await openSettings();
@@ -220,6 +226,7 @@ export async function accept(page, {baseURL, expectations, screenshotDir, stage 
       await pageB.goto(baseURL + '/#settings', {waitUntil: 'networkidle'});
       await openAdvanced(pageB);
       await pageB.locator('section[aria-label="Album Engine 插件"]').waitFor();
+      await expandEngine(pageB);
       uninstallMarkedAt = Date.now(); // pageB prefetch before the click stays legitimate.
       await pageB.locator('section[aria-label="Album Engine 插件"] button.quiet').click();
       await pageB.locator('section[aria-label="Album Engine 插件"] p[role="status"]')

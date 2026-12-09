@@ -1,11 +1,10 @@
-// 设置 · 数据：按数据去向分块——备份与恢复（Obi ↔ Obi，完整、整本替换）、导出表格（Obi → 表格，只读）、
-// 找回与记录（回收站、最近操作）。各块在 BackupSection / ExportSection；说明性文字就地可见，只把次要记录折叠。
+// 设置 · 数据：顶部备份概览卡（状态 + 下载完整备份），下面三组列表——导出表格（只读 CSV）、
+// 记录（回收站、最近操作，点开在原地展开）、恢复（危险操作单独一组，红色）。
 import {useApp} from '../../state/AppContext';
-import {Disclosure} from '../../components/ui/Disclosure';
-import {NavRow} from '../../components/ui/NavRow';
-import {TrashIco} from '../../components/icons';
+import {SettingsGroup, SettingsRow, SI} from '../../components/SettingsList';
 import {BackupSection} from './BackupSection';
 import {ExportSection} from './ExportSection';
+import {RestoreRow} from './RestoreRow';
 import './DataSettings.css';
 
 export function DataSettings() {
@@ -15,14 +14,12 @@ export function DataSettings() {
   return <>
     <BackupSection/>
     <ExportSection/>
-    <section className="settings-section settings-rows">
-      <NavRow href="#trash" icon={TrashIco} title="回收站" value={trash ? `${trash} 张` : ''}/>
-    </section>
-    <section className="settings-section data-block">
-      <h3>最近操作</h3>
-      {recent.length ? <Disclosure summary={`最近 ${recent.length} 条`}>
-        {recent.map((a, i) => <p key={i}>{a.at.replace('T', ' ')} · {a.action}</p>)}
-      </Disclosure> : <p className="small-note">暂无操作记录。</p>}
-    </section>
+    <SettingsGroup label="记录">
+      <SettingsRow icon={SI.trash} title="回收站" href="#trash" value={trash ? `${trash} 张` : '空'}/>
+      {recent.length ? <SettingsRow icon={SI.history} title="最近操作" value={`${recent.length} 条`}>
+        <ol className="data-audit">{recent.map((a, i) => <li key={i}><time>{a.at.replace('T', ' ').slice(5, 16)}</time>{a.action}</li>)}</ol>
+      </SettingsRow> : <SettingsRow icon={SI.history} title="最近操作" value="暂无"/>}
+    </SettingsGroup>
+    <RestoreRow/>
   </>;
 }

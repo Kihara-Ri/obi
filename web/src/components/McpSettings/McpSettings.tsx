@@ -7,6 +7,7 @@ import {isLocalSite} from '../../core/backend';
 import {useApp} from '../../state/AppContext';
 import {CopyButton} from '../CopyButton';
 import {Disclosure} from '../ui/Disclosure';
+import {SettingsRow, SI} from '../SettingsList';
 import {McpIssueForm} from './McpIssueForm';
 import {McpGrants} from './McpGrants';
 import {McpTokenReveal} from './McpTokenReveal';
@@ -46,8 +47,8 @@ export function McpSettings() {
   const clients = state?.available ? state.clients : [];
   const status = !state ? (error ? '' : '正在读取…') : !state.available ? state.reason : '';
 
-  return <section className="settings-section" aria-label="MCP 服务">
-    <h3>MCP 服务 · 让 Agent 调用</h3>
+  return <SettingsRow region="MCP 服务" icon={SI.plug} tone="blue" title="MCP 服务" sub="让 Agent 调用 Obi"
+    pill={!state ? undefined : state.available ? {text: '可用', tone: 'on'} : {text: '不可用', tone: 'off'}}>
     {status ? <p role="status">{status}</p> : null}
     {error ? <p className="error" role="alert">{error}</p> : null}
     {state?.available ? <>
@@ -80,5 +81,5 @@ export function McpSettings() {
       </Disclosure>
       <p><a href={GUIDE} target="_blank" rel="noopener noreferrer">MCP 接入说明 ↗</a></p>
     </> : null}
-  </section>;
+  </SettingsRow>;
 }

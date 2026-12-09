@@ -1,12 +1,20 @@
-/* 设置 · 数据：状态条、备份范围、危险块 */
-.data-status{display:grid;gap:2px;padding:10px 12px;border-radius:var(--radius-sm);margin-bottom:8px!important;border:1px solid var(--border)}
-.data-status b{font-size:13.5px}
-.data-status.is-ok b{color:var(--green)}
-.data-status.is-warn b{color:var(--orange)}
-.data-scope{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+/* 设置 · 数据：备份概览卡、备份范围、最近操作列表。只用 token。 */
+.data-hero{position:relative;margin:0 0 22px;padding:18px 16px 14px;border:1px solid var(--border);border-radius:18px;overflow:hidden;
+  background:radial-gradient(120% 90% at 100% 0%,var(--accent-wash),transparent 60%),var(--surface)}
+.data-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.data-hero-num{margin:0;font-size:14px;color:var(--muted)}
+.data-hero-num b{font-size:34px;font-weight:650;line-height:1;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-right:4px}
+.data-hero-sub{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
+.data-hero .error{margin:10px 0 0}
+.data-hero-cta{width:100%;min-height:46px;margin-top:16px}
+.data-hero-scope{display:flex;align-items:center;justify-content:flex-start;white-space:normal;gap:4px;width:100%;margin:8px 0 0;padding:4px 0;border:none;background:none;
+  font-size:12px;font-weight:400;color:var(--faint);text-align:left}
+.data-hero-scope:hover{background:none;color:var(--muted);border-color:transparent}
+.data-hero-scope .chev{margin-left:auto}
+.data-scope{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:10px}
 .data-scope>div{background:var(--surface-2);border-radius:var(--radius-sm);padding:10px 12px}
 .data-scope h4{font-size:12.5px;margin:0 0 6px}
 .data-scope ul{margin:0;padding-left:16px;font-size:12.5px;color:var(--muted);line-height:1.7}
-.data-block.is-danger{border-color:var(--red)}
-.data-block.is-danger h3{color:var(--red)}
+.data-audit{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px;color:var(--text)}
+.data-audit time{display:inline-block;min-width:88px;color:var(--faint);font-variant-numeric:tabular-nums}
 @media (max-width:840px),(max-height:500px) and (pointer:coarse){.data-scope{grid-template-columns:1fr}}

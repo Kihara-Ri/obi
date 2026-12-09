@@ -109,6 +109,7 @@ try {
   await page.goto(base + '/#settings');
   await heightTransition(page, '.mcp-grant-list', true, () => page.getByRole('button', {name: '高级', exact: true}).click());
   const section = page.getByRole('region', {name: 'MCP 服务'});
+  await section.locator(':scope > .sg-row').click(); // MCP 是「扩展」组里的一行，点开在原地展开
   await section.getByText('1 项有效授权').waitFor();
   assert.ok(await section.getByText('更正副本标题和版号', {exact: false}).isVisible());
   const legacy = section.getByText('高级 · 手工令牌');

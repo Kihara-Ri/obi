@@ -1,6 +1,7 @@
 // 安卓应用的自动更新状态（只在安卓壳里显示）：更新由原生 Updater 在后台完成，这里只展示进度、手动检查，
 // 以及在 Android 12+ 引导用户一次性允许「安装未知应用」，之后更新无需确认。
 import {useEffect, useState} from 'react';
+import {SettingsRow, SI} from '../SettingsList';
 
 type Native = {updateStatus(): string; checkUpdate(): void; openInstallSettings(): void; installUpdate?(): void};
 type Status = {state: string; version: string; latest: string; ready: string; error: string;
@@ -43,8 +44,8 @@ export function AppUpdateSection() {
   }, [bridge]);
   if (!bridge || !status) return null;
   const busy = BUSY.has(status.state);
-  return <section className="settings-section">
-    <h3>应用更新</h3>
+  const pill = status.state === 'ready' ? {text: '可更新', tone: 'warn' as const} : status.state === 'error' ? {text: '未更新', tone: 'off' as const} : undefined;
+  return <SettingsRow icon={SI.update} tone="gray" title="应用更新" sub={describeUpdate(status)} pill={pill}>
     <p role="status">当前版本 {status.version}{status.shell && status.shell !== tag(status.version) ? `（安装包 ${status.shell}）` : ''} · {describeUpdate(status)}</p>
     <p className="small-note">
       每 30 分钟检查一次，发现新版本自动下载；下载好后出现「安装」按钮，点了才安装，数据保留。
@@ -59,5 +60,5 @@ export function AppUpdateSection() {
         ? <button type="button" className="link-button" onClick={() => bridge.openInstallSettings()}>允许安装更新</button>
         : null}
     </div>
-  </section>;
+  </SettingsRow>;
 }
