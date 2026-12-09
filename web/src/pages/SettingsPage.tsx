@@ -5,6 +5,7 @@ import {PageHead} from '../components/PageHead';
 import {ModuleChooser} from '../components/ModuleChooser';
 import {AlbumEngineSettings} from '../components/AlbumEngineSettings';
 import {McpSettings} from '../components/McpSettings';
+import {DiscogsSettings} from '../components/DiscogsSettings/DiscogsSettings';
 import {Disclosure} from '../components/ui/Disclosure';
 import {Seg} from '../components/ui/Seg';
 import {TabPanel} from '../components/ui/TabPanel';
@@ -62,6 +63,7 @@ export function SettingsPage() {
             {app.modules.acquisition ? <p>日元成本按购买当天汇率自动折算，无需手动维护。</p> : null}
           </Disclosure>
         </section>
+        <DiscogsSettings/>
         <AlbumEngineSettings/>
         <McpSettings/>
         <AppUpdateSection/>

@@ -11,7 +11,6 @@ Worker 调用本模块的 handle()，数据写进浏览器（见 static/local/en
 - 没有 HTTP 服务：用 LocalHandler 冒充 BaseHTTPRequestHandler 里路由实际用到的那几项。
 """
 import io
-import os
 import json
 import sys
 import tempfile
@@ -67,6 +66,7 @@ def build_local(data_dir):
     from server.artists import ArtistService
     from server.catalog_art import ArtClient
     from server.discogs_catalog import DiscogsCatalog
+    from server.discogs_settings import load_token
     from server.engine_plugins import PluginManager
     from server.itunes_catalog import ItunesCatalog
     from server.release_catalog import ReleaseCatalog
@@ -79,7 +79,7 @@ def build_local(data_dir):
     plugins = PluginManager(store, None, mb)   # 本机模式不带 plugins/ 目录：引擎显示为不可用
     artists = ArtistService(store, mb, covers, write_lock=routes.WRITE_LOCK)
     artists.prewarm_enabled = False
-    releases = ReleaseCatalog(mb=mb, discogs=DiscogsCatalog(token=os.environ.get('DISCOGS_TOKEN')), itunes=ItunesCatalog())
+    releases = ReleaseCatalog(mb=mb, discogs=DiscogsCatalog(token=load_token(data)), itunes=ItunesCatalog())
     # Deezer 不返回 CORS 头，浏览器里的同步 XHR 取不到，本机模式只接 MusicBrainz、Discogs 与 iTunes（iTunes 回 `*`）；国会图书馆（NDL）同样不回 CORS 头，不接。
     return Services(store=store, plugins=plugins, catalog_art=ArtClient(), covers=covers,
                     releases=releases, twins=plugins.facade,

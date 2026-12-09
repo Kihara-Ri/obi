@@ -92,6 +92,7 @@
 | `EngineMount` | 挂载已安装 Album Engine 插件里的视图（3D 查看器、校准、编辑器） | `kind` `props` `onUnavailable?` | 未安装时不渲染；失败显示 role=alert 提示 | — |
 | `AlbumEngineSettings` | 设置「高级」里安装 / 卸载 Album Engine 插件 | 无（读 `useApp().albumEngine`） | 状态 role=status；错误 role=alert | 状态文字 |
 | `McpSettings` | 设置「高级」里的「MCP 服务」（D-052、D-058）：连接地址、审批授权列表及撤销。手工签发、轮换和撤销留在高级兼容入口 | 无（读 `/api/clients`、`/api/oauth/grants`） | 状态行 role=status；错误 role=alert；撤销第二下才执行 | 撤销按钮文字变「确认撤销」；令牌框描边加深 |
+| `DiscogsSettings` | 设置「高级」里的「Discogs 检索」：令牌状态（末四位与用户名）、核对并开启、更换 / 移除 | 无（读写 `/api/settings/discogs`） | 状态行 role=status；错误 role=alert；输入框 type=password；移除第二下才执行 | 移除按钮文字变「确认移除」 |
 | `AppUpdateSection` | 设置「高级」里的「应用更新」（只在安卓壳里显示）：当前版本、自动更新进度、「检查更新」、Android 12+ 的「允许自动安装」 | 无（读 `window.ObiAndroid` 桥） | 状态行 role=status；检查中按钮 disabled + aria-busy | 状态文字 |
 | `ImmersiveDiag` | 收藏展示沉浸模式的界面内诊断（只在安卓壳里、某一步没成功时出现）：逐步 ✓/✗ 列出安装包是否支持、调用是否成功、原生是否收到、系统栏是否真的隐藏，并附安装包 / 网页版本与机型；判断逻辑在 `core/android-immersive.ts` | `probe`（`useImmersive` 返回） | role=alert；「知道了」关闭本次 | ✓/✗ 符号 + 失败行加粗 |
 | `FeedbackSection` | 设置「高级」里的「反馈问题」：打开 GitHub 新建 issue，正文预填版本、运行方式与 UA，不附带业务数据 | 无（读 `useApp().state.service.version`） | 两个外链 `target=_blank`，文字带 ↗ | 文字 |

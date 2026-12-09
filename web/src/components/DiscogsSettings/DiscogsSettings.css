@@ -1,0 +1,11 @@
+/* DiscogsSettings：状态行、更换 / 移除、令牌表单。只用 token。 */
+.discogs-status{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
+.discogs-status.on{color:var(--text)}
+.discogs-actions{display:flex;gap:8px;margin:0 0 4px}
+.discogs-form{display:grid;gap:10px;padding:6px 0 2px}
+.discogs-field{display:grid;gap:5px}
+.discogs-field>span{font-size:12.5px;font-weight:550;color:var(--muted)}
+.discogs-form .small-note{margin:0}
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
+  .discogs-field input,.discogs-actions button{min-height:44px}
+}

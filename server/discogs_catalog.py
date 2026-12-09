@@ -1,5 +1,5 @@
 """Discogs 发行版检索：MusicBrainz 未收录某个条码 / 唱片编号时的备用来源（仅标准库）。
-发行版详情是公开接口；检索（database/search）必须带个人访问令牌，令牌由环境变量 DISCOGS_TOKEN 提供，
+发行版详情是公开接口；检索（database/search）必须带个人访问令牌，令牌在「设置 · 高级」里填（server/discogs_settings），
 没有令牌时 `searchable` 为假，查询不列入 Discogs（不再每次报「暂时不可用」），选用 Discogs 候选的详情照常可取。
 
 候选与 `ReleaseCatalog.catalog` 同形，id 为 `discogs-<数字>`；同样只做精确标识匹配，不按标题猜版本。
@@ -67,11 +67,21 @@ def _seconds(text):
 class DiscogsCatalog:
     def __init__(self, opener=None, clock=time.monotonic, sleep=time.sleep, interval=2.5, timeout=10.0, token=None):
         self._lock = threading.Lock()
-        self.token = (token or '').strip()
+        self.token, self.username = (token or '').strip(), ''
+        self.user_agent = USER_AGENT
         self._opener = opener or build_opener(_NoRedirect())
         self._clock, self._sleep, self.interval, self.timeout = clock, sleep, interval, timeout
         self._last = float('-inf'); self._cooldown_until = float('-inf')
         self.cache = {}
+
+    @property
+    def opener(self): return self._opener
+
+    def set_token(self, token):
+        """设置里换了令牌：立即生效，清掉旧的检索缓存与限流冷却。"""
+        with self._lock:
+            self.token = (token or '').strip()
+            self.cache.clear(); self._cooldown_until = float('-inf')
 
     @property
     def searchable(self):

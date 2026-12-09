@@ -20,6 +20,7 @@ from . import archive, export_csv
 from .artists import SourceUnavailableError
 from .auth_setup import SetupRejected
 from .catalog_numbers import catalog_number_key, catalog_number_keys, catalog_number_text
+from .discogs_settings import api_discogs, api_discogs_token
 from .client_api import api_client_issue, api_client_revoke, api_client_rotate, api_client_scopes, api_clients
 from .collection_api import api_purchased_copies, authorize_collection_read
 from .cd_catalog import api_cd_catalog, authorize_cd_catalog
@@ -661,6 +662,7 @@ GET = {
     '/api/plugins/album-engine': api_engine_plugin,
     '/api/twins': api_twins,
     '/api/clients': api_clients,
+    '/api/settings/discogs': api_discogs,
     oauth.RESOURCE_METADATA: oauth.resource_metadata,
     oauth.SERVER_METADATA: oauth.server_metadata,
     oauth.AUTHORIZE: oauth.authorize,
@@ -710,6 +712,7 @@ POST = {
     oauth.REVOKE: (oauth.revoke_token, False, False),
     '/api/oauth/consent': (oauth.consent_decision, False, False),
     '/api/oauth/grants/revoke': (oauth.revoke_grant, True, False),
+    '/api/settings/discogs': (api_discogs_token, True, False),   # Discogs 访问令牌：核对后存 credentials/discogs.token
     '/api/clients/issue': (api_client_issue, True, False),      # 调用方令牌：agent_clients 自带锁（D-052）
     '/api/clients/rotate': (api_client_rotate, True, False),
     '/api/clients/scopes': (api_client_scopes, True, False),
