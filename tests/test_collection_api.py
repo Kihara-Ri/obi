@@ -156,6 +156,8 @@ class PurchaseQueryTests(unittest.TestCase):
             self.assertEqual(self.search('TOCP', by='catalogNumber')['copies'], [])
             vinyl, = self.search('DEMO-LP-0001', by='catalogNumber')['copies']
         self.assertEqual(self.services.store.fingerprint(), before)
+        self.assertRegex(copy.pop('id'), '^[0-9a-f]{32}$')
+        vinyl.pop('id')
         self.assertEqual(copy, {'artist': 'Pink Floyd', 'title': 'Wish You Were Here', 'status': 'held',
                                 'format': 'CD', 'version': 'Jewel Case', 'pressing': '日版',
                                 'obi': '带侧标', 'country': 'JP', 'catalogNumber': 'TOCP-0002 / TOCP-0002 / TOCP-0002',
@@ -176,7 +178,7 @@ class PurchaseQueryTests(unittest.TestCase):
             second = self.search('DARK SIDE OF THE MOON', offset=first['nextOffset'])
             self.assertIsNone(second['nextOffset'])
             self.assertNotEqual(first['copies'], second['copies'])
-            self.assertEqual(self.search('dark side of the moon', offset=2), {'copies': [], 'nextOffset': None})
+            self.assertEqual(self.search('dark side of the moon', offset=2), {'copies': [], 'total': 2, 'nextOffset': None})
 
     def test_disabling_bookkeeping_modules_preserves_existing_purchases(self):
         before = self.search('Illinois')

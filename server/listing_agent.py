@@ -44,7 +44,7 @@ def _candidates(store, params):
                   and matches_copy(r, by, value)]
     copies.sort(key=lambda r: (r['artist'].casefold(), r['title'].casefold(), r['id']))
     end = offset + PAGE_SIZE
-    return {'copies': [_candidate(r) for r in copies[offset:end]],
+    return {'copies': [_candidate(r) for r in copies[offset:end]], 'total': len(copies),
             'nextOffset': end if end < len(copies) else None}
 
 

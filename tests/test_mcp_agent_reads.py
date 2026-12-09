@@ -63,7 +63,7 @@ class CorrectionReadTests(OAuthFixture, unittest.TestCase):
         self.assertEqual((copy['revision'], copy['title']), (record['revision'], record['title']))
         self.assertNotIn('cost', copy)
         self.assertEqual(call('find_copies', id=rid)['structuredContent']['copies'], [copy])
-        self.assertTrue(call('find_copies', id='missing')['isError'])
+        self.assertEqual(call('find_copies', id='missing')['structuredContent']['code'], 'not_found')
         self.assertTrue(call('find_copies')['isError'])
 
         saved = call('correct_record_metadata', id=rid, revision=copy['revision'], title='更正一')['structuredContent']

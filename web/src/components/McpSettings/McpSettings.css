@@ -42,6 +42,10 @@
 .mcp-form{display:grid;gap:12px;padding:4px 0 12px}
 .mcp-field{display:grid;gap:5px}
 .mcp-field>span{font-size:12.5px;font-weight:550;color:var(--muted)}
+.mcp-bundles{display:flex;flex-wrap:wrap;gap:6px}
+.mcp-bundle{margin:0;padding:4px 12px;min-height:0;border-radius:99px;font-size:12.5px;font-weight:550;
+  transition:background-color .18s,color .18s,border-color .18s}
+.mcp-bundle[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:var(--accent);color:var(--text)}
 .mcp-scopes{display:grid;border-top:1px solid var(--border)}
 .mcp-scope{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}
 .mcp-scope small{display:block;font-size:11.5px;color:var(--faint)}

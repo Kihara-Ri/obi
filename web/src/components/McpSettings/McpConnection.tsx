@@ -6,7 +6,7 @@ import {useEffect, useId, useState} from 'react';
 import {Chevron} from '../ui/Chevron';
 import {Collapse} from '../ui/Collapse';
 import {McpIssueForm} from './McpIssueForm';
-import {type Connection, WRITE_SCOPES, ago, day, remaining, scopeLabel, scopeShort} from './scopes';
+import {type Bundle, type Connection, WRITE_SCOPES, ago, day, remaining, scopeLabel, scopeShort} from './scopes';
 
 const LEAVE_MS = 320;
 
@@ -17,7 +17,7 @@ export type ConnActions = {
   scopes?: (scopes: string[]) => Promise<boolean>;
 };
 
-export function McpConnection({conn, busy, act}: {conn: Connection; busy: boolean; act: ConnActions}) {
+export function McpConnection({conn, busy, act, bundles}: {conn: Connection; busy: boolean; act: ConnActions; bundles?: Bundle[]}) {
   const [shown, setShown] = useState(false);
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -66,7 +66,7 @@ export function McpConnection({conn, busy, act}: {conn: Connection; busy: boolea
             </> : null}
           </dl>
           <Collapse open={editing}>
-            {act.scopes ? <McpIssueForm key={formKey} busy={busy} submit="保存权限" initial={{name: conn.name, scopes: conn.scopes}}
+            {act.scopes ? <McpIssueForm key={formKey} busy={busy} bundles={bundles} submit="保存权限" initial={{name: conn.name, scopes: conn.scopes}}
               onCancel={() => setEditing(false)} onSubmit={(_, scopes) => void act.scopes!(scopes).then(ok => { if (ok) setEditing(false); })}/> : null}
           </Collapse>
           <div className="mcp-conn-actions">

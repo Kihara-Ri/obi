@@ -54,4 +54,4 @@ class McpCase(unittest.TestCase):
 
     def call(self, token, name, arguments):
         result = self.rpc(token, 'tools/call', {'name': name, 'arguments': arguments})['result']
-        return result, json.loads(result['content'][0]['text']) if not result['isError'] else result['content'][0]['text']
+        return result, json.loads(result['content'][0]['text'])   # 出错时是 {code, message, retryable, hint, …}

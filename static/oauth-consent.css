@@ -11,3 +11,7 @@
 .consent-card .inline-actions{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
 .consent-card .inline-actions button{margin:0}
 #consent-error{color:var(--red);min-height:1.4em;margin-block:.5rem}
+#consent-bundles{margin:-.25rem 0 .5rem;color:var(--muted);font-size:.9rem}
+.consent-write{font-style:normal;font-size:.75rem;font-weight:600;padding:.05rem .45rem;border-radius:99px;
+  color:var(--orange);background:color-mix(in srgb,var(--orange) 16%,transparent);vertical-align:.1em}
+.consent-card fieldset input{width:auto;min-height:0;margin:0 .45rem 0 0;vertical-align:-.1em}

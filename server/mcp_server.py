@@ -1,14 +1,15 @@
 """MCP 入口 POST /mcp（D-051）：Streamable HTTP 传输的无状态、纯 JSON 实现，只用标准库。
 
 鉴权沿用对外令牌（D-050）：Bearer 令牌决定能看到哪些工具和提示模板。不开 SSE 流（GET /mcp 返回 405），
-不发会话 id；每个请求独立处理。工具出错（参数无效、模块关闭、冲突）以 isError 结果返回给 Agent。
+不发会话 id；每个请求独立处理。工具出错以 isError 结果返回给 Agent，structuredContent 带 code / retryable / hint
+（mcp_errors）。
 """
 import json
 import traceback
 
 from audit_actor import acting_as
-from domain import ConflictError, ValidationError
-from . import mcp_activity, mcp_prompts, mcp_protocol, mcp_tools
+from domain import ValidationError
+from . import mcp_activity, mcp_errors, mcp_prompts, mcp_protocol, mcp_tools
 from . import oauth_api
 from .oauth_protocol import CONNECT_SCOPE
 from .agent_auth import any_enabled, caller
@@ -84,7 +85,8 @@ def call_tool(h, svc, scopes, params):
     if not t:
         raise RpcError(-32602, f"未知工具：{params.get('name')}")
     if t['scope'] not in scopes:
-        return tool_result(f"这枚令牌没有 {t['scope']} 权限，不能调用 {t['name']}", True)
+        return tool_result(mcp_errors.error('insufficient_scope', f"这个连接没有 {t['scope']} 权限，不能调用 {t['name']}",
+                                            scope=t['scope']), True)
     args = params.get('arguments', {})
     if not isinstance(args, dict):
         raise RpcError(-32602, 'arguments 需为对象')
@@ -97,18 +99,16 @@ def call_tool(h, svc, scopes, params):
                 call = t['run'](h, svc, args)
     except mcp_tools.ToolError as e:
         return tool_result(e.data, True)
-    except ConflictError as e:
-        return tool_result(f'冲突：{e}', True)
-    except (ValidationError, ValueError, TypeError, KeyError) as e:
-        return tool_result(str(e) or '参数无效', True)
-    except Exception:
-        traceback.print_exc()
-        return tool_result('Obi 处理失败，请稍后重试', True)
+    except Exception as e:   # noqa: BLE001 — 业务异常按类型给 code，其余记日志后报 internal
+        found = mcp_errors.from_exception(e)
+        if found['code'] == 'internal':
+            traceback.print_exc()
+        return tool_result(found, True)
     if not isinstance(call, mcp_tools.Capture):
         return tool_result(call)
     if call.status != 200:
         message = call.data.get('error') if isinstance(call.data, dict) else None
-        return tool_result(message or f'请求失败（{call.status}）', True)
+        return tool_result(mcp_errors.from_status(call.status, message), True)
     return tool_result(call.data)
 
 

@@ -72,7 +72,7 @@ class McpTests(McpCase):
         buyer, full = self.token('采购Agent', 'insight:read'), self.token('全部', *ALL)
         names = lambda token: [t['name'] for t in self.rpc(token, 'tools/list')['result']['tools']]
         self.assertEqual(names(buyer), ['get_purchase_profile', 'evaluate_candidates'])
-        self.assertEqual(len(names(full)), 9)
+        self.assertEqual(len(names(full)), 10)
         tools = {t['name']: t for t in self.rpc(full, 'tools/list')['result']['tools']}
         self.assertTrue(tools['find_purchases']['annotations']['readOnlyHint'])
         self.assertTrue(tools['record_paid_order']['annotations']['idempotentHint'])
@@ -93,14 +93,16 @@ class McpTests(McpCase):
                                                           'arguments': {'record': 'x'}})['error']['code'], -32602)
         result, text = self.call(buyer, 'record_paid_order', {})
         self.assertTrue(result['isError'])
-        self.assertIn('trading:write', text)
+        self.assertEqual((text['code'], text['scope']), ('insufficient_scope', 'trading:write'))
 
     def test_read_tools_match_http(self):
         catalogue = self.token('目录', 'collection:list')
         tools = self.rpc(catalogue, 'tools/list')['result']['tools']
         self.assertEqual([t['name'] for t in tools], ['list_cd_albums'])
         _, snapshot = self.call(catalogue, 'list_cd_albums', {})
-        self.assertEqual(snapshot, json.loads(self.http('GET', '/api/collection/cd-albums', token=catalogue)[1]))
+        whole = json.loads(self.http('GET', '/api/collection/cd-albums', token=catalogue)[1])
+        self.assertEqual((snapshot['albums'], snapshot['total'], snapshot['nextCursor'], snapshot['totalCopies']),
+                         (whole['albums'], whole['totalAlbums'], None, whole['totalCopies']))
         token = self.token('全部', *ALL)
         candidates = [{'ref': 'a', 'artist': 'Pink Floyd', 'title': 'The Dark Side of the Moon', 'format': 'CD', 'price': '120',
                        'currency': 'CNY'}]
@@ -110,12 +112,16 @@ class McpTests(McpCase):
         self.assertEqual(data['results'], http['results'])
         _, data = self.call(token, 'find_purchases', {'q': 'Moon'})
         http = json.loads(self.http('GET', '/api/collection/purchases?q=Moon', token=token)[1])
-        self.assertEqual(data, http)
+        self.assertEqual([c['id'] for c in data['copies']], [c['id'] for c in http['copies']])
+        for mcp_copy, http_copy in zip(data['copies'], http['copies']):
+            self.assertLessEqual(http_copy.items(), mcp_copy.items())     # MCP 只补基础字段（revision、location）
+        self.assertEqual((data['total'], data['nextCursor']), (http['total'], None))
         _, profile = self.call(token, 'get_purchase_profile', {'halfLifeDays': 365})
         self.assertEqual(profile['weighting']['halfLifeDays'], 365)
         result, text = self.call(token, 'evaluate_candidates', {'candidates': []})
         self.assertTrue(result['isError'])
-        self.assertIn('1–50', text)
+        self.assertEqual(text['code'], 'invalid_argument')
+        self.assertIn('1–50', text['message'])
 
     def test_listing_package_link_and_trading_writes(self):
         token = self.token('上架Agent', 'listing:read', 'trading:write')
@@ -152,7 +158,7 @@ class McpTests(McpCase):
         self.assertEqual(first, again)
         result, text = self.call(token, 'record_listing_receipt', {**receipt, 'price': '96.00'})
         self.assertTrue(result['isError'])
-        self.assertTrue(text.startswith('冲突'))
+        self.assertEqual((text['code'], text['retryable']), ('conflict', True))
         order = {'orderId': 'DEMO-XIANYU-001', 'itemId': '100000000001', 'date': '2026-10-09', 'gross': '90.00'}
         self.assertEqual(self.call(token, 'record_paid_order', order)[1]['status'], 'shipping')
         _, done = self.call(token, 'record_settlement', {'orderId': 'DEMO-XIANYU-001', 'buyerReceived': True,

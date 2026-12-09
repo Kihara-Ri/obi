@@ -72,7 +72,7 @@ export function McpSettings() {
         }}/> : null}
       </Collapse>
       <div className="mcp-conns">
-        {list.map(c => <McpConnection key={c.key} conn={c} busy={busy} act={c.kind === 'oauth'
+        {list.map(c => <McpConnection key={c.key} conn={c} busy={busy} bundles={ready.bundles} act={c.kind === 'oauth'
           ? {revoke: () => guard(() => revokeGrant(c.grant.id), `已撤销「${c.name}」的授权`)}
           : {revoke: () => tokenOp('revoke', {name: c.name}, `已撤销「${c.name}」`),
             rotate: async () => { const a = await tokenOp('rotate', {name: c.name}, `已为「${c.name}」换新令牌，旧令牌立即失效`); a?.(); return !!a; },
@@ -81,7 +81,7 @@ export function McpSettings() {
       {ready.legacy.length ? <p className="mcp-hint">服务器上另有旧的单功能令牌文件，可改用上面的手工令牌后删除。</p> : null}
 
       <Collapse open={adding} className="mcp-adding">
-        <McpIssueForm key={formKey} busy={busy} onCancel={() => setAdding(false)} onSubmit={(name, scopes) =>
+        <McpIssueForm key={formKey} busy={busy} bundles={ready.bundles} onCancel={() => setAdding(false)} onSubmit={(name, scopes) =>
           void tokenOp('issue', {name, scopes}, `已签发「${name}」`).then(a => { if (a) { a(); setAdding(false); } })}/>
       </Collapse>
       <div className="mcp-foot">

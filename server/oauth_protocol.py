@@ -23,7 +23,21 @@ SCOPE_INFO = {
     'trading:write': ('交易入账', '可登记上架、付款、确认收货和到账，改变账本；可列出还没到账的闲鱼订单。'),
     CORRECTION_SCOPE: ('更正副本标题和版号', '可查副本当前的专辑名、唱片编号和版本，并修改指定副本的这两项。发行版匹配、照片、库存和交易保持原样。'),
 }
-OAUTH_SCOPES = (CONNECT_SCOPE, *SCOPES, CORRECTION_SCOPE)
+OAUTH_SCOPES = (CONNECT_SCOPE, *SCOPES)
+WRITE_SCOPES = ('trading:write', CORRECTION_SCOPE)
+# 按场景打包（审批页、签发表单）：底下仍是细分权限，场景只是常用组合
+BUNDLES = (
+    ('inventory', '盘点', ('inventory:read', 'collection:list')),
+    ('purchasing', '采购', ('insight:read', 'collection:read')),
+    ('selling', '上架卖货', ('listing:read', 'trading:write')),
+    ('correcting', '校对资料', (CORRECTION_SCOPE,)),
+)
+
+
+def bundles_of(scopes):
+    """申请里完整包含的场景。"""
+    held = set(scopes)
+    return [{'id': key, 'label': label, 'scopes': list(members)} for key, label, members in BUNDLES if held >= set(members)]
 VERIFIER = re.compile(r'[A-Za-z0-9._~-]{43,128}')
 CHALLENGE = re.compile(r'[A-Za-z0-9_-]{43}')
 HANDLE = re.compile(r'[A-Za-z0-9_-]{43}')

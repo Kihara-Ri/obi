@@ -138,8 +138,9 @@ def consent_request(h, svc, root):
             'name': meta['client_name'], 'purpose': meta['client_purpose'], 'csrf': csrf,
             'onceSeconds': ACCESS_TTL,
             'renewable': request['renewable'],
-            'scopes': [{'id': item, 'label': protocol.SCOPE_INFO[item][0], 'effect': protocol.SCOPE_INFO[item][1]}
-                       for item in request['scope'].split()]}, headers=NO_REFERRER)
+            'bundles': [b['label'] for b in protocol.bundles_of(request['scope'].split())],
+            'scopes': [{'id': item, 'label': protocol.SCOPE_INFO[item][0], 'effect': protocol.SCOPE_INFO[item][1],
+                        'write': item in protocol.WRITE_SCOPES} for item in request['scope'].split()]}, headers=NO_REFERRER)
 
 
 def _same_origin(h, root):

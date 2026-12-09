@@ -14,7 +14,7 @@ from pathlib import Path
 from datetime import datetime
 from contextlib import closing, contextmanager
 from domain import ValidationError, ConflictError, clean_record, clean_release_info, clean_modules, clean_start_page, clean_showcase_group, clean_showcase_groups, clean_listing, validate_packaging_photos, MODULE_NAMES, cost, number, money, day, allocate, ship_share, sale_prices, set_sale_amount, set_return_postage, STATUSES
-from domain import clean_listing_details
+from domain import clean_listing_details, ModuleDisabledError, NotFoundError
 from decimal import Decimal
 import financial_rates
 import domain_trade_sync as trade_sync
@@ -215,7 +215,7 @@ class Store:
         with closing(self.connect()) as db:
             rows = db.execute('''
                 SELECT json_object(
-                    'artist', json_extract(data, '$.artist'), 'title', json_extract(data, '$.title'),
+                    'id', id, 'artist', json_extract(data, '$.artist'), 'title', json_extract(data, '$.title'),
                     'status', json_extract(data, '$.status'), 'version', json_extract(data, '$.version'),
                     'pressing', json_extract(data, '$.pressing'), 'obi', json_extract(data, '$.obi'),
                     'releaseInfo', json_object(
@@ -235,7 +235,7 @@ class Store:
                     if number(row['price'], optional=True) or number(row['actual'], optional=True)]
     def get(self, db, table, id):
         row = db.execute(f'SELECT data FROM {table} WHERE id=?',(id,)).fetchone()
-        if not row: raise ValidationError('记录不存在，请刷新页面')
+        if not row: raise NotFoundError('记录不存在，请刷新页面')
         return json.loads(row['data'])
     def put(self, db, table, r):
         # REPLACE 会删除旧行再插入，使同日记录在全量刷新后移到末尾。
@@ -577,7 +577,7 @@ class Store:
             db.execute('BEGIN IMMEDIATE')
             entities,links,records = self._album_catalog(db)
             if body['recordId'] not in links:
-                raise ValidationError('记录不存在，请刷新页面')
+                raise NotFoundError('记录不存在，请刷新页面')
             aid=links[body['recordId']]
             album=entities[aid]
             if album.get('liked') is not body['liked']:
@@ -611,7 +611,7 @@ class Store:
         enabled = clean_modules(enabled) if enabled is not None else {k: k != 'showcase' for k in MODULE_NAMES}
         if not enabled[name]:
             label = {'acquisition': '购入记录', 'trading': '二手交易', 'circulation': '海外周转', 'showcase': '收藏展示'}[name]
-            raise ValidationError(f'请先在设置中启用「{label}」模块')
+            raise ModuleDisabledError(f'请先在设置中启用「{label}」模块')
 
     def change_showcase_groups(self, data):
         """手动组 CRUD；全清单版本避免两台设备静默覆盖，组内顺序原样保存。"""

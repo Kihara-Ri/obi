@@ -5,7 +5,7 @@
 from contextlib import closing
 import json
 
-from domain import ValidationError
+from domain import NotFoundError, ValidationError
 import domain_trade_sync as trade_sync
 from .copy_search import lookup_value, matches_copy
 
@@ -19,7 +19,8 @@ def copy_view(record):
     return {'id': record['id'], 'revision': record.get('revision', 1), 'artist': record.get('artist') or '',
             'title': record.get('title') or '', 'catalogNumber': release.get('catalogNumber') or None,
             'barcode': release.get('barcode') or None, 'format': release.get('format') or None,
-            'status': STATUS.get(record.get('status'), record.get('status'))}
+            'status': STATUS.get(record.get('status'), record.get('status')),
+            'location': record['status'] if record.get('status') in ('domestic', 'overseas') else None}
 
 
 def find_copies(svc, args):
@@ -34,8 +35,8 @@ def find_copies(svc, args):
     if isinstance(args.get('id'), str) and args['id'].strip():
         found = [r for r in records if r['id'] == args['id'].strip()]
         if not found:
-            raise ValidationError('找不到该副本')
-        return {'copies': [copy_view(found[0])], 'nextOffset': None}
+            raise NotFoundError('找不到该副本')
+        return {'copies': [copy_view(found[0])], 'total': 1, 'nextOffset': None}
     term = args.get('q')
     if not isinstance(term, str) or not term.strip() or len(term) > 200:
         raise ValidationError('请给副本 id，或 1–200 字的查找内容')

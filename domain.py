@@ -29,6 +29,14 @@ class ConflictError(ValidationError, EngineConflictError):
     """预期状态与当前不一致（其他端已修改）；路由层映射为 HTTP 409。"""
 
 
+class NotFoundError(ValidationError):
+    """要操作的记录不存在；HTTP 仍按 400 返回，MCP 报 not_found。"""
+
+
+class ModuleDisabledError(ValidationError):
+    """所需模块在设置里关着；HTTP 仍按 400 返回，MCP 报 module_off。"""
+
+
 RELEASE_FIELDS = ('catalogNumber', 'barcode', 'label', 'country', 'releaseDate', 'packaging',
                   'edition', 'format', 'discCount', 'matrix', 'extras', 'observations', 'musicBrainzReleaseId',
                   'discogsReleaseId', 'deezerId', 'itunesId', 'ndlBibId', 'manualRelease', 'unofficial',

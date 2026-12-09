@@ -19,13 +19,24 @@ async function load() {
   el('minutes').textContent = detail.onceSeconds / 60;
   el('remember').disabled = !detail.renewable;
   if (!detail.renewable) el('remember').parentElement.append(' · 此客户端不支持续期');
+  if (detail.bundles?.length) {   // 申请完整覆盖的常用场景；底下仍逐项列出
+    el('bundles').textContent = '涵盖场景：' + detail.bundles.join(' · ');
+    el('bundles').hidden = false;
+  }
   for (const scope of detail.scopes) {
     const item = document.createElement('li');
     const name = document.createElement('strong');
     const effect = document.createElement('small');
     name.textContent = scope.label;
     effect.textContent = scope.effect;
-    item.append(name, effect);
+    item.append(name);
+    if (scope.write) {
+      const badge = document.createElement('em');
+      badge.className = 'consent-write';
+      badge.textContent = '可写';
+      item.append(' ', badge);
+    }
+    item.append(effect);
     el('scopes').append(item);
   }
   const decide = async decision => {

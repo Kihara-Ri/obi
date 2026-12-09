@@ -14,12 +14,14 @@ export const SCOPE_LABELS: Record<string, string> = {
 /** 连接卡片上的短标签 */
 const SHORT: Record<string, string> = {'inventory:read': '国内库存', 'record:correct': '更正副本', 'collection:list': 'CD 目录'};
 export const WRITE_SCOPES = new Set(['trading:write', 'record:correct']);
-export const SCOPE_ORDER = ['insight:read', 'collection:read', 'collection:list', 'inventory:read', 'listing:read', 'trading:write'];
+export const SCOPE_ORDER = ['insight:read', 'collection:read', 'collection:list', 'inventory:read', 'listing:read', 'trading:write',
+  'record:correct'];
 
+export type Bundle = {id: string; label: string; scopes: string[]};
 export type McpClient = {name: string; scopes: string[]; createdAt?: string; lastUsed?: number | null};
 export type McpState =
   | {available: false; reason: string}
-  | {available: true; path: string; scopes: string[]; clients: McpClient[]; legacy: string[]};
+  | {available: true; path: string; scopes: string[]; clients: McpClient[]; legacy: string[]; bundles?: Bundle[]};
 export type Issued = McpState & {token: string; name: string};
 export type Grant = {id: string; clientId: string; name: string | null; redirectUri: string;
   scopes: string[]; createdAt: number; expiresAt: number | null; lastUsed?: number | null};

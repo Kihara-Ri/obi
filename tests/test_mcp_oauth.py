@@ -24,12 +24,13 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
         args = {'offset': 0}
         result = self.mcp(token, 'tools/call', name='list_domestic_inventory', arguments=args)[1]['result']['structuredContent']
         copies = result['copies']
-        fields = {'id', 'title', 'artist', 'catalogNumber', 'format', 'status', 'listed', 'photoCount', 'photoRevision'}
+        fields = {'id', 'title', 'artist', 'catalogNumber', 'format', 'status', 'listed', 'photoCount', 'photoRevision',
+                  'revision', 'location', 'barcode'}
         source = [r for r in self.svc.store.state()['records'] if r['status'] == 'domestic']
         self.assertEqual({r['id'] for r in copies}, {r['id'] for r in source})
-        self.assertEqual(result['totalCopies'], len(source))
+        self.assertEqual((result['total'], result['nextCursor']), (len(source), None))
         self.assertEqual(result['unlistedCopies'], sum(not r.get('listed') for r in source))
-        self.assertTrue(all(r.keys() == fields and r['status'] == 'domestic' for r in copies))
+        self.assertTrue(all(r.keys() == fields and (r['status'], r['location']) == ('held', 'domestic') for r in copies))
         self.assertEqual(copies, sorted(copies, key=lambda r: (r['artist'].casefold(), r['title'].casefold(), r['id'])))
         self.assertEqual(next(r for r in copies if r['id'] == self.ids['wywh'])['photoCount'], 2)
         self.assertEqual(self.mcp(token, 'tools/call', name='get_listing_package')[0], 403)
@@ -37,12 +38,25 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
         self.assertEqual(status, 403)
         self.assertIn('scope="trading:write"', headers['WWW-Authenticate'])
         manual = issue(self.root, '库存脚本', [INVENTORY])
-        self.assertEqual(self.http('/api/inventory/domestic', auth='Bearer ' + manual)[1], result)
+        http = self.http('/api/inventory/domestic', auth='Bearer ' + manual)[1]
+        raw = http['copies']
+        self.assertEqual(([c['id'] for c in raw], http['totalCopies']), ([c['id'] for c in copies], result['total']))
         self.assertEqual(self.http('/api/inventory/domestic', auth='Bearer ' + token)[0], 401)
         with patch('server.domestic_inventory.PAGE_SIZE', 2):
             page = self.http('/api/inventory/domestic', auth='Bearer ' + manual)[1]
-            self.assertEqual((page['copies'], page['nextOffset']), (copies[:2], 2))
-            self.assertEqual(self.http('/api/inventory/domestic?offset=2', auth='Bearer ' + manual)[1]['copies'], copies[2:4])
+            self.assertEqual((page['copies'], page['nextOffset']), (raw[:2], 2))
+            self.assertEqual(self.http('/api/inventory/domestic?offset=2', auth='Bearer ' + manual)[1]['copies'], raw[2:4])
+            seen, cursor = [], None          # MCP 按 nextCursor 翻完全部
+            while True:
+                page = self.mcp(token, 'tools/call', name='list_domestic_inventory',
+                                arguments={'cursor': cursor} if cursor else {})[1]['result']['structuredContent']
+                seen += [c['id'] for c in page['copies']]
+                cursor = page['nextCursor']
+                if cursor is None:
+                    break
+            self.assertEqual(seen, [c['id'] for c in copies])
+            bad = self.mcp(token, 'tools/call', name='list_domestic_inventory', arguments={'cursor': 'nope'})[1]['result']
+            self.assertEqual(bad['structuredContent']['code'], 'invalid_cursor')
         self.assertEqual(self.http('/api/listing/agent/package', auth='Bearer ' + manual)[0], 404)
         listing = issue(self.root, '上架脚本', ['listing:read'])
         self.assertEqual(self.http('/api/inventory/domestic', auth='Bearer ' + listing)[0], 403)
@@ -125,8 +139,7 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
             blocked = self.mcp(tokens[key]['access_token'], 'tools/call', name=tool, arguments=body)
             self.assertEqual(blocked[0], 403)
             self.assertIn('scope="record:correct"', blocked[2]['WWW-Authenticate'])
-        with self.assertRaises(ValueError):
-            issue(self.root, '兼容令牌', [scope])
+        issue(self.root, '兼容令牌', [scope])   # 手工令牌也能单独申请更正权限
 
         access = tokens[scope]['access_token']
         bearer = 'Bearer ' + access

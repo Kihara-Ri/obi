@@ -36,10 +36,10 @@ def api_purchased_copies(h, svc):
         if status is None or (wanted is not None and status != wanted) or not matches_copy(record, by, value):
             continue
         release = record['releaseInfo']
-        copies.append({'artist': record['artist'], 'title': record['title'], 'status': status,
+        copies.append({'id': record['id'], 'artist': record['artist'], 'title': record['title'], 'status': status,
                        **{key: record[key] or None for key in ('version', 'pressing', 'obi')},
                        **{key: release[key] or None for key in ('catalogNumber', 'barcode', 'country',
                                                                 'edition', 'format')}})
     copies.sort(key=lambda copy: (copy['artist'].casefold(), copy['title'].casefold()))
     end = offset + PAGE_SIZE
-    h.send({'copies': copies[offset:end], 'nextOffset': end if end < len(copies) else None})
+    h.send({'copies': copies[offset:end], 'total': len(copies), 'nextOffset': end if end < len(copies) else None})
