@@ -15,6 +15,8 @@
 - 令牌与 MCP 调用方令牌一样放数据目录 `credentials/`，数据目录由 `store.path` 的父目录得出，不新增服务字段。
 - 放弃的方案：只靠 `service.env`——每次改都要登服务器重启。
 
+- 上线后在服务器实查条码 4988017070611：Discogs 返回 It's A Poppin' Time（BVCR-8601~02，JP，2 碟），艺人名带 Discogs 署名变体的「*」（Tatsu Yamashita*），`_artist` 一并去掉。
+
 ## 可能带来的新问题
 - 令牌失效时检索报「Discogs 访问令牌无效或未设置」，在设置里更换即可。
 - 已验证：`python3 tools/run_tests.py`（738）、`npm --prefix web test`（265）、typecheck、build；375px 深色截图（未开启 / 已开启，接口用模拟数据）。

@@ -41,8 +41,8 @@ def _digits(value): return re.sub(r'\D', '', str(value or ''))
 
 
 def _artist(name):
-    """Discogs 用 “Name (2)” 区分同名艺人，显示时去掉序号。"""
-    return re.sub(r'\s*\(\d+\)$', '', str(name or '').strip())
+    """Discogs 用 “Name (2)” 区分同名艺人、用 “Name*” 标署名变体，显示时都去掉。"""
+    return re.sub(r'\s*\(\d+\)$', '', str(name or '').strip().rstrip('*').strip())
 
 
 # Discogs 的 CD 格式描述 / 备注 → 前端认得的包装名（与 MusicBrainz 同口径）。只收明确对应的词，认不出就留空让人选。
