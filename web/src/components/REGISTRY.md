@@ -80,7 +80,7 @@
 | `ReserveAlbumDetail` | 一张专辑的就地详情：事实行、评分与风格标签（`core/genres` 译中文）、维基百科简介（四行可展开）、代表版本曲目（`Tracklist`）、来源链接（不显示版本），曲目出错可重试；样式在同名 `.css` | `ReserveHit` |
 | `RecordCorrectionForm` | 管理页「更正标题和版号」：只更正选中的副本 | 复用 `Drawer`、`FocusField`、`FormMessage`；以打开时的副本版本保存 |
 | `ListingForm` | 详情、左滑和批量上架共用，管理页用同一表单编辑平台和链接。平台是渠道标签（`.shop-chips .chip` + `ShopMark`，「＋」自定义）；标记上架不显示链接 | 复用 `Field`、`AlbumLine`、`ShopMark`、抽屉输入层与表单反馈 |
-| `PhotoDownload` | 专辑详情「实物照片」下载图标。手机把原图交给系统分享面板，桌面经普通照片接口下载 ZIP | `id` `count` `revision` `artist` `title`。手机预取照片，分享在点击时同步调用。加载中禁用，图标有 aria-label |
+| `PhotoDownload` | 专辑详情「实物照片」下载图标。手机把原图交给系统分享面板，桌面经普通照片接口下载 ZIP | `id` `count` `revision` `artist` `title`。手机预取照片（经 core/photo-blobs，与详情页缩略图 StripPhoto 共用一份下载），分享在点击时同步调用。加载中禁用，图标有 aria-label |
 | `Chevron` | 全站唯一箭头（down / right，open 旋转） | 同一 SVG、14px、同一过渡；禁止再用 › ▾ ▸ 字符或另画箭头；折叠用 `Collapse` |
 | `ui/Drawer` | 抽屉 / 手机底部 sheet：遮罩、焦点圈、Esc、下拉收起、脏表单确认 | 存量文件（见 `.ai-kit/legacy.txt`），动到时拆分 |
 | `ui/Lightbox` | 照片灯箱 | 同上 |

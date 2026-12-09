@@ -11,7 +11,8 @@ from urllib.parse import urlsplit
 from domain import ValidationError, ConflictError
 from . import routes, static_files
 
-CSP = ("default-src 'self'; img-src 'self' data: https://*.mzstatic.com https://archive.org "
+# img-src 含 blob:：详情页实物照片缩略图用本地 blob 地址显示，与保存预取共用一份下载（2026-12-09）
+CSP = ("default-src 'self'; img-src 'self' data: blob: https://*.mzstatic.com https://archive.org "
        "https://*.archive.org https://coverartarchive.org https://*.dzcdn.net https://*.bcbits.com; style-src 'self'; "
        "script-src 'self' 'unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; "
        "frame-ancestors 'none'; base-uri 'none'")

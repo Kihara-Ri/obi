@@ -3,6 +3,7 @@
 
 import {ApiError} from './api';
 import {serverOffline} from './backend';
+import {photoBlob} from './photo-blobs';
 
 function fileNameFrom(header: string | null, fallback: string): string {
   const m = header?.match(/filename="([^"]+)"/);
@@ -72,9 +73,9 @@ export function photoFileName(label: string, position: number, type: string): st
 // 取回本副本全部实物照片为 File（保持原格式与顺序），供手机系统分享面板直接存入相册。
 export async function fetchPhotoFiles(id: string, count: number, label: string, revision?: number): Promise<File[]> {
   return Promise.all(Array.from({length: count}, async (_, i) => {
-    const r = await fetch(`/api/photo/${id}/${i}${revision === undefined ? '' : `?photoRevision=${revision}`}`, {credentials: 'same-origin'});
-    if (!r.ok) throw new ApiError('照片读取失败', r.status);
-    const blob = await r.blob();
+    const url = `/api/photo/${id}/${i}${revision === undefined ? '' : `?photoRevision=${revision}`}`;
+    // 与详情页缩略图共用同一份下载（core/photo-blobs）
+    const blob = await photoBlob(url).catch((e: {status?: number}) => { throw new ApiError('照片读取失败', e.status); });
     return new File([blob], photoFileName(label, i, blob.type), {type: blob.type});
   }));
 }

@@ -28,6 +28,7 @@ import {PackagingLabel} from '../components/PackagingIcon';
 import {dedupeCatalog, displayCopyRegion, displayReleaseTitle, physicalReleaseDate} from '../core/release-metadata';
 import {isDigitalReference} from '../core/release-source';
 import {Rows} from './detail/Rows';
+import {StripPhoto} from './detail/StripPhoto';
 import {openReleasePage} from './detail/ReleasePage';
 import {openManagePage} from './detail/ManagePage';
 import {releasePending} from '../core/lookup';
@@ -121,9 +122,9 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
       ]}/>
       {r.photoCount ? <div className="detail-photos">
         <div className="photo-strip">
-          {/* 带版本号：与保存按钮预取同址，可长缓存，打开大图直接用已下好的图 */}
+          {/* 带版本号：与保存按钮预取共用同一份下载（StripPhoto），打开大图直接用已下好的图 */}
           {Array.from({length: r.photoCount}, (_, i) => `/api/photo/${r.id}/${i}?photoRevision=${r.photoRevision ?? 0}`).map((src, i) => (
-            <a key={i} href={src} target="_blank" rel="noopener"><img src={src} loading="lazy" alt={`实物照片 ${i + 1}`}/></a>
+            <StripPhoto key={src} src={src} alt={`实物照片 ${i + 1}`}/>
           ))}
         </div>
         {modules.trading && ['overseas', 'domestic'].includes(r.status)

@@ -2,14 +2,14 @@
 // 桌面直接下载。分享必须在点按手势内同步调用，所以照片要先取好（见 usePhotoFile）。
 import {useEffect, useState} from 'react';
 import {savedPlace} from '../../core/download';
+import {photoBlob, photoSource} from '../../core/photo-blobs';
 
 export const touchDevice = () => !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 /** /api/photo/<id>/<i> → 「实物照片-<i+1>.jpg」；其他地址取末段文件名 */
-export async function photoFile(src: string): Promise<File> {
-  const r = await fetch(src, {credentials: 'same-origin'});
-  if (!r.ok) throw new Error('照片读取失败');
-  const blob = await r.blob();
+export async function photoFile(shown: string): Promise<File> {
+  const src = photoSource(shown);   // 缩略图显示的是本地 blob: 地址时，换回原地址起名、取同一份数据
+  const blob = await photoBlob(src);
   const m = new URL(src, location.href).pathname.match(/\/api\/photo\/[^/]+\/(\d+)/);
   const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
   const name = m ? `实物照片-${Number(m[1]) + 1}.${ext}` : decodeURIComponent(src.split('/').pop() || 'photo') ;
