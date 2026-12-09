@@ -6,6 +6,7 @@
 import json
 import traceback
 
+from audit_actor import acting_as
 from domain import ConflictError, ValidationError
 from . import mcp_prompts, mcp_protocol, mcp_tools
 from . import oauth_api
@@ -29,7 +30,7 @@ def authorize_mcp(h, svc):
     h.mcp_oauth = None
     found = caller(svc, token) if scheme.lower() == 'bearer' else None
     if found:
-        h.mcp_caller = found
+        h.mcp_caller, h.mcp_actor = found, f'MCP · {found[0]}'
         return True
     root = oauth_api.ready(h, svc)
     if root:
@@ -37,6 +38,7 @@ def authorize_mcp(h, svc):
         if grant:
             h.mcp_oauth = (root, grant['id'])
             h.mcp_caller = (grant['client'], frozenset(grant['scopes'].split()))
+            h.mcp_actor = f"MCP · {grant['name'] or '网页授权的客户端'}"
             return True
         auth = oauth_api.challenge(root, 'invalid_token' if token else None, CONNECT_SCOPE)
     elif any_enabled(svc):
@@ -66,7 +68,7 @@ def initialize(params):
 def tool_result(data, error=False):
     text = data if isinstance(data, str) else json.dumps(data, ensure_ascii=False)
     out = {'content': [{'type': 'text', 'text': text}], 'isError': error}
-    if isinstance(data, dict) and not error:
+    if isinstance(data, dict):   # 出错时也带结构化内容（如版本冲突附副本现状），文字里是同一份 JSON
         out['structuredContent'] = data
     return out
 
@@ -85,11 +87,14 @@ def call_tool(h, svc, scopes, params):
     if not isinstance(args, dict):
         raise RpcError(-32602, 'arguments 需为对象')
     try:
-        if t['lock']:
-            with WRITE_LOCK:
+        with acting_as(getattr(h, 'mcp_actor', None)):
+            if t['lock']:
+                with WRITE_LOCK:
+                    call = t['run'](h, svc, args)
+            else:
                 call = t['run'](h, svc, args)
-        else:
-            call = t['run'](h, svc, args)
+    except mcp_tools.ToolError as e:
+        return tool_result(e.data, True)
     except ConflictError as e:
         return tool_result(f'冲突：{e}', True)
     except (ValidationError, ValueError, TypeError, KeyError) as e:

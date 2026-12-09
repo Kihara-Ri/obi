@@ -95,7 +95,7 @@ try {
     headers: {Authorization: `Bearer ${tokens.access_token}`}, data: {jsonrpc: '2.0', id: 1, method: 'tools/list'},
   });
   assert.deepEqual((await (await list()).json()).result.tools.map(tool => tool.name),
-    ['list_domestic_inventory', 'correct_record_metadata']);
+    ['list_domestic_inventory', 'find_copies', 'correct_record_metadata']);
 
   const denyState = await start('inventory:read record:correct trading:write');
   await page.getByText('交易入账', {exact: true}).waitFor(); // Existing owner session, new permission decision.

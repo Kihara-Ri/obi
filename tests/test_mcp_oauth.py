@@ -133,7 +133,7 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
         self.assertEqual(self.http(route, body, auth=bearer)[0], 401)
         self.assertEqual(self.http('/api/state', auth=bearer)[0], 401)
         self.assertEqual(self.mcp(access, 'tools/call', name='record_paid_order')[0], 403)
-        self.assertEqual([t['name'] for t in self.mcp(access)[1]['result']['tools']], [tool])
+        self.assertEqual([t['name'] for t in self.mcp(access)[1]['result']['tools']], ['find_copies', tool])
         first = self.mcp(access, 'tools/call', name=tool, arguments=body)[1]['result']['structuredContent']
         self.assertEqual(first, {**body, 'revision': old['revision'] + 1, 'changed': True})
         self.assertEqual(self.http(route, body, owner=True)[0], 409)

@@ -106,6 +106,8 @@ export interface AuditEntry {
   id: number;
   at: string;
   action: string;
+  /** 操作数据（JSON 文本）；MCP 写入时含 via（调用方） */
+  data?: string;
 }
 
 export interface BackupStatus {

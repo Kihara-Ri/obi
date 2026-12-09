@@ -5,6 +5,9 @@
 """
 from urllib.parse import urlencode
 
+from domain import ConflictError
+from . import agent_reads
+
 from .collection_api import api_purchased_copies
 from .cd_catalog import api_cd_catalog
 from .domestic_inventory import PATH as INVENTORY_PATH, SCOPE as INVENTORY_SCOPE, api_domestic_inventory
@@ -78,8 +81,22 @@ def listing_package(h, svc, args):
     return call
 
 
+class ToolError(Exception):
+    """带结构化内容的工具错误：Agent 能直接读到 code 和下一步要用的数据。"""
+
+    def __init__(self, data):
+        super().__init__(data.get('message'))
+        self.data = data
+
+
 def correct_record_metadata(_h, svc, args):
-    saved, _ = svc.store.correct_record_metadata(args)
+    try:
+        saved, _ = svc.store.correct_record_metadata(args)
+    except ConflictError as e:
+        current = agent_reads.current_copy(svc, args.get('id')) if isinstance(args.get('id'), str) else None
+        if current is None:
+            raise
+        raise ToolError({'code': 'stale_revision', 'message': f'冲突：{e}', 'current': current}) from None
     return saved
 
 
@@ -106,10 +123,16 @@ TOOLS = [
          '按副本分页读取国内实物、发行编号、格式、照片数量及 Obi 上架标记。上架标记来自账本，未核对平台。'
          '每页 50 件，返回总数、未上架数和 nextOffset，原图需另有上架资料权限。',
          obj({'offset': {'type': 'integer', 'minimum': 0}}), get(api_domestic_inventory, INVENTORY_PATH), READ),
+    tool('find_copies', '查副本当前资料', CORRECTION_SCOPE,
+         '更正前定位副本：按 id，或按艺人/专辑名、唱片编号、条码查，返回 id、revision、当前专辑名与唱片编号、条码、介质和'
+         '状态（held/in_transit/sale_pending/resold/removed）。含回收站里的副本（排在最后）。不含金额。每页 20 条。',
+         obj({'id': {'type': 'string', 'minLength': 1}, 'q': {'type': 'string', 'minLength': 1, 'maxLength': 200},
+              'by': BY, 'offset': {'type': 'integer', 'minimum': 0}}),
+         lambda _h, svc, args: agent_reads.find_copies(svc, args), READ),
     tool('correct_record_metadata', '更正副本标题和版号', CORRECTION_SCOPE,
          '仅更正一件已确认的实物副本，保留原发行版关联、其他资料、照片与库存、上架及交易状态。'
          '用该副本的当前 id 与 revision，title 和 catalogNumber 至少提供一项；空 catalogNumber 清除编号。'
-         '副本版本已变时，请重新读取并核对。持有 listing:read 时可用 get_listing_package（photos=false）读取版本。',
+         '先用 find_copies 取 id 与 revision。版本已变时返回 code=stale_revision 和副本现状（current），核对后用新 revision 重试。',
          obj({'id': {'type': 'string', 'minLength': 1}, 'revision': {'type': 'integer', 'minimum': 1},
               'title': {'type': 'string', 'minLength': 1, 'maxLength': 500},
               'catalogNumber': {'type': 'string', 'maxLength': 5000}}, ['id', 'revision'])
@@ -155,6 +178,10 @@ TOOLS = [
          '入账为「已交易」。订单还没登记时会冲突：先 record_paid_order 再重试。',
          obj({'orderId': {'type': 'string'}, 'buyerReceived': {'type': 'boolean'},
               'settledDate': DAY}, ['orderId']), post(api_order_settlement), WRITE, lock=True),
+    tool('list_open_orders', '列出未完成的闲鱼订单', 'trading:write',
+         '对账用：列出「售出中」的闲鱼销售单（按付款日期从早到晚），每单给订单号、付款日、成交价、商品、已知的买家收货与'
+         '到账日期，以及 missing（还差哪几项）。核实后用 record_settlement 补齐。',
+         obj({}), lambda _h, svc, args: agent_reads.open_orders(svc, args), READ),
 ]
 BY_NAME = {t['name']: t for t in TOOLS}
 

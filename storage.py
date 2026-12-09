@@ -18,6 +18,7 @@ from domain import clean_listing_details
 from decimal import Decimal
 import financial_rates
 import domain_trade_sync as trade_sync
+import audit_actor
 from domain_listing import clean_listing_preparation
 import domain_reservations as reservations
 import domain_reservation_ops as reservation_ops
@@ -242,7 +243,7 @@ class Store:
                if table == 'records' else f'INSERT OR REPLACE INTO {table}(id,data) VALUES(?,?)')
         db.execute(sql,(r['id'],dumps(r)))
     def audit(self, db, action, data):
-        db.execute('INSERT INTO audit(at,action,data) VALUES(?,?,?)',(now(),action,dumps(data)))
+        db.execute('INSERT INTO audit(at,action,data) VALUES(?,?,?)',(now(),action,dumps(audit_actor.tag(data))))
     def _retire_listing_copy(self, db):
         changed = False
         for table in ('records', 'audit'):

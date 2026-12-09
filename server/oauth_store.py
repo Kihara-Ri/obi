@@ -139,8 +139,8 @@ class OAuthStore:
     def access(self, token, resource):
         with self.database() as db:
             owner = self.auth.oauth_owner(db)
-            return db.execute('''SELECT g.id,g.client,a.scopes FROM oauth_access a
-                JOIN oauth_grants g ON a.grant_id=g.id WHERE a.digest=? AND g.resource=? AND g.owner=? AND a.expires>?''',
+            return db.execute('''SELECT g.id,g.client,a.scopes,json_extract(c.metadata,'$.client_name') AS name
+                FROM oauth_access a JOIN oauth_grants g ON a.grant_id=g.id JOIN oauth_clients c ON g.client=c.id WHERE a.digest=? AND g.resource=? AND g.owner=? AND a.expires>?''',
                 (digest(token), resource, owner, self.clock())).fetchone()
 
     def grant_active(self, grant, resource, scope):

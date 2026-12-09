@@ -66,6 +66,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `evaluate_candidates` | `insight:read` | `POST /api/insight/evaluate`（单条查询也用它） | 只读 |
 | `list_cd_albums` | `collection:list` | `GET /api/collection/cd-albums` | 只读 |
 | `list_domestic_inventory` | `inventory:read` | `GET /api/inventory/domestic` | 只读，逐件分页 |
+| `find_copies` | `record:correct`（OAuth） | 无（仅 MCP） | 只读，按 id 或名称、编号、条码查副本的当前资料与 `revision` |
 | `correct_record_metadata` | `record:correct`（OAuth） | `POST /api/records/correction`（仅网页登录） | 写单张副本的标题、版号 |
 | `find_purchases` | `collection:read` | `GET /api/collection/purchases` | 只读 |
 | `find_listing_copies` | `listing:read` | `GET /api/listing/agent/package?q=…` | 只读 |
@@ -73,18 +74,21 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `record_listing_receipt` | `trading:write` | `POST /api/listing/agent/receipts` | 写，可重试 |
 | `record_paid_order` | `trading:write` | `POST /api/trading/agent/orders` | 写，可重试 |
 | `record_settlement` | `trading:write` | `POST /api/trading/agent/settlements` | 写，可重试 |
+| `list_open_orders` | `trading:write` | 无（仅 MCP） | 只读，售出中的闲鱼订单及还差的收货 / 到账 |
 
 - 每个工具带 JSON Schema 参数说明和 `readOnlyHint` / `idempotentHint` 标记，客户端可据此决定哪些调用先问你。
-- 成功结果同时放在 `structuredContent` 和文本里。参数无效、模块关闭或冲突返回 `isError: true`。兼容令牌缺少权限也沿用此响应。OAuth 权限不足走 HTTP 403 的 scope 提示。
+- 成功结果同时放在 `structuredContent` 和文本里。参数无效、模块关闭或冲突返回 `isError: true`；更正遇到版本冲突时，错误也带 `structuredContent`：`code: "stale_revision"` 和副本现状 `current`。兼容令牌缺少权限也沿用此响应。OAuth 权限不足走 HTTP 403 的 scope 提示。
+- 经 MCP 写入的账本操作在操作记录里带调用方（`via`，如 `MCP · 上架Agent`、`MCP · Claude Code`），「设置 → 数据 → 最近操作」里显示为小标签；网页端操作不带。
+- **`list_open_orders`** 按付款日期列出「售出中」的闲鱼销售单：订单号、付款日、成交价、商品、已知的收货与到账日期，`missing` 列出还差的项，核实后用 `record_settlement` 补齐。
 - **`get_listing_package`** 返回资料包清单和 `download.url`。签名链接最长有效 10 分钟，并绑定副本版本、照片版本及顺序。由 OAuth 获取的链接随该授权撤销或到期失效。收到 409 时获取新版清单并核对。
 
 ### 更正副本标题和版号
 
 网页从「专辑详情 → 管理 → 更正标题和版号」进入。MCP 调用 `correct_record_metadata`。两者共用保存逻辑，针对已存在的一件副本。重新匹配发行版请走「编辑专辑」中的版本查询。
 
-- 传入副本 `id`、当前整数 `revision`，以及至少一项 `title`（非空，最多 500 字符）、`catalogNumber`（最多 5000 字符）。保留省略的字段，空编号清除当前编号。持有 `listing:read` 的客户端可用 `get_listing_package`（`photos: false`）读取库存副本的当前 `revision`。所有者可从 `/api/state` 读取任意副本版本。
-- 成功返回 `id`、`revision`、`changed` 与实际更正的字段。原值相同则返回 `changed: false`，版本号保持原样。版本冲突时重新读取、核对副本再提交。已有发行版关联、照片、库存、上架和交易资料保留。
-- 客户端为这项操作单独申请 `record:correct`。该权限只开放更正，读取资料或登记交易分别授权。已有库存、交易权限或手工令牌无法调用此工具。
+- 传入副本 `id`、当前整数 `revision`，以及至少一项 `title`（非空，最多 500 字符）、`catalogNumber`（最多 5000 字符）。保留省略的字段，空编号清除当前编号。先用同一权限下的 `find_copies` 取副本 `id` 与当前 `revision`（含海外、在途、已售和回收站里的副本）。
+- 成功返回 `id`、`revision`、`changed` 与实际更正的字段。原值相同则返回 `changed: false`，版本号保持原样。版本冲突时返回 `code: "stale_revision"` 和副本现状 `current`（`revision`、专辑名、编号等），核对后用新 `revision` 重试。已有发行版关联、照片、库存、上架和交易资料保留。
+- 客户端为这项操作单独申请 `record:correct`。该权限只开放查副本当前资料与更正，读取上架资料或登记交易分别授权。已有库存、交易权限或手工令牌无法调用此工具。
 - 支持动态注册的 Codex CLI 可运行 `codex mcp login obi --scopes record:correct --oauth-client-registration dcr`。同一连接还需要已有工具时，在请求中同时列出那些权限。在 Obi 网页选择「允许至撤销」后，保存凭据的客户端可跨对话调用和续期，后续更正无需 Obi 动态码。撤销位置为「设置 → 高级 → MCP 服务」。
 
 ## 场景模板（prompts）

@@ -1,64 +1,18 @@
 """MCP 入口（D-051）：协议握手、按权限列工具与模板、工具结果与原 HTTP 接口一致、限时下载链接、写入可重试。"""
-from contextlib import closing, redirect_stdout
-from http.client import HTTPConnection
-from http.server import ThreadingHTTPServer
+from contextlib import closing
 import io
 import json
-from pathlib import Path
-import tempfile
-import threading
 import unittest
 from urllib.parse import urlencode, urlsplit
 import zipfile
 
-from app import build
 from domain import ValidationError
-from server import make_handler
-from server import client_admin, mcp_files
-from tools.seed_samples import open_store, seed_listing_photos
-
-ALL = ['listing:read', 'trading:write', 'collection:read', 'insight:read']
+from server import mcp_files
+from tools.seed_samples import open_store
+from mcp_fixture import ALL, McpCase
 
 
-class McpTests(unittest.TestCase):
-    def setUp(self):
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        self.root = Path(directory.name)
-        self.ids = seed_listing_photos(self.root)
-        self.server = ThreadingHTTPServer(('127.0.0.1', 0), make_handler(build(self.root)))
-        threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.04}, daemon=True).start()
-        self.addCleanup(self.server.server_close)
-        self.addCleanup(self.server.shutdown)
-        self.next_id = 0
-
-    def token(self, name, *scopes):
-        out = io.StringIO()
-        with redirect_stdout(out):
-            client_admin.main(['--data-dir', str(self.root), 'add', name, *[a for s in scopes for a in ('--scope', s)]])
-        return out.getvalue().strip().splitlines()[-1]
-
-    def http(self, method, path, body=None, token=None, headers=None):
-        sent = {'Content-Type': 'application/json', **({'Authorization': 'Bearer ' + token} if token else {}),
-                **(headers or {})}
-        with closing(HTTPConnection('127.0.0.1', self.server.server_port, timeout=5)) as conn:
-            conn.request(method, path, None if body is None else json.dumps(body), sent)
-            response = conn.getresponse()
-            return response.status, response.read(), dict(response.getheaders())
-
-    def rpc(self, token, method, params=None, **headers):
-        self.next_id += 1
-        status, raw, _ = self.http('POST', '/mcp', {'jsonrpc': '2.0', 'id': self.next_id, 'method': method,
-                                                    'params': params or {}}, token, headers)
-        self.assertEqual(status, 200, raw[:300])
-        reply = json.loads(raw)
-        self.assertEqual(reply['id'], self.next_id)
-        return reply
-
-    def call(self, token, name, arguments):
-        result = self.rpc(token, 'tools/call', {'name': name, 'arguments': arguments})['result']
-        return result, json.loads(result['content'][0]['text']) if not result['isError'] else result['content'][0]['text']
-
+class McpTests(McpCase):
     def test_handshake_auth_and_protocol_errors(self):
         message = {'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}
         self.assertEqual(self.http('POST', '/mcp', message)[0], 404)          # no caller issued yet
@@ -118,7 +72,7 @@ class McpTests(unittest.TestCase):
         buyer, full = self.token('采购Agent', 'insight:read'), self.token('全部', *ALL)
         names = lambda token: [t['name'] for t in self.rpc(token, 'tools/list')['result']['tools']]
         self.assertEqual(names(buyer), ['get_purchase_profile', 'evaluate_candidates'])
-        self.assertEqual(len(names(full)), 8)
+        self.assertEqual(len(names(full)), 9)
         tools = {t['name']: t for t in self.rpc(full, 'tools/list')['result']['tools']}
         self.assertTrue(tools['find_purchases']['annotations']['readOnlyHint'])
         self.assertTrue(tools['record_paid_order']['annotations']['idempotentHint'])
