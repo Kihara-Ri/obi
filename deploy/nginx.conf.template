@@ -8,6 +8,8 @@ server {
 }
 server {
     listen 443 ssl;
+    # HTTP/2：多个请求共用一条连接交错传，点保存等小请求不用排在照片原图下载后面（2026-12-09）；需 nginx ≥ 1.25.1
+    http2 on;
     server_name your.domain;
     ssl_certificate /etc/letsencrypt/live/your.domain/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/your.domain/privkey.pem;
