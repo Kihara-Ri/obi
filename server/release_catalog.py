@@ -139,6 +139,8 @@ class ReleaseCatalog:
         编号查 Discogs、NDL（Deezer / iTunes 没有编号索引，NDL 不登记条码）。未配置的来源不列出。
         Deezer / iTunes 是数字版目录，NDL 在这里提供 CD 资料；自动与查 CD 时保留这些来源。"""
         include_cd_sources = medium in ('cd', 'auto')
+        # Discogs 检索要访问令牌（DISCOGS_TOKEN）；没配就不查，免得每次都记成「没连上」、把「查不到」误报成「暂时不可用」
+        discogs = self.discogs if getattr(self.discogs, 'searchable', True) else None
         if barcode:
             forms = [f for f in (barcode, barcode_twin(re.sub(r'\D', '', barcode))) if f]
             def first_hit(client):
@@ -146,10 +148,10 @@ class ReleaseCatalog:
                     found = client.search(barcode=form, medium=medium) if client is self.discogs else client.search(barcode=form)
                     if found: return found
                 return []
-            chain = [('discogs', self.discogs)] + ([('deezer', self.deezer), ('itunes', self.itunes)] if include_cd_sources else [])
+            chain = [('discogs', discogs)] + ([('deezer', self.deezer), ('itunes', self.itunes)] if include_cd_sources else [])
             return [(name, lambda c=client: first_hit(c)) for name, client in chain if client]
         if catno:
-            jobs = [('discogs', lambda: self.discogs.search(catno=catno, medium=medium))] if self.discogs else []
+            jobs = [('discogs', lambda: discogs.search(catno=catno, medium=medium))] if discogs else []
             if include_cd_sources and self.ndl: jobs.append(('ndl', lambda: self.ndl.search(catno=catno)))
             return jobs
         return []

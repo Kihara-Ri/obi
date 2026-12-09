@@ -1,4 +1,6 @@
-"""Discogs 发行版检索：MusicBrainz 未收录某个条码 / 唱片编号时的备用来源（仅标准库，公开接口，无需密钥）。
+"""Discogs 发行版检索：MusicBrainz 未收录某个条码 / 唱片编号时的备用来源（仅标准库）。
+发行版详情是公开接口；检索（database/search）必须带个人访问令牌，令牌由环境变量 DISCOGS_TOKEN 提供，
+没有令牌时 `searchable` 为假，查询不列入 Discogs（不再每次报「暂时不可用」），选用 Discogs 候选的详情照常可取。
 
 候选与 `ReleaseCatalog.catalog` 同形，id 为 `discogs-<数字>`；同样只做精确标识匹配，不按标题猜版本。
 公开接口每分钟约 25 次，客户端串行并间隔 2.5 秒，限流后进入冷却。"""
@@ -63,12 +65,18 @@ def _seconds(text):
 
 
 class DiscogsCatalog:
-    def __init__(self, opener=None, clock=time.monotonic, sleep=time.sleep, interval=2.5, timeout=10.0):
+    def __init__(self, opener=None, clock=time.monotonic, sleep=time.sleep, interval=2.5, timeout=10.0, token=None):
         self._lock = threading.Lock()
+        self.token = (token or '').strip()
         self._opener = opener or build_opener(_NoRedirect())
         self._clock, self._sleep, self.interval, self.timeout = clock, sleep, interval, timeout
         self._last = float('-inf'); self._cooldown_until = float('-inf')
         self.cache = {}
+
+    @property
+    def searchable(self):
+        """检索接口要令牌；没有令牌就不参与条码 / 编号查询。"""
+        return bool(self.token)
 
     def _get(self, path, params=None):
         url = f'https://{API_HOST}/' + path + ('?' + urlencode(params) if params else '')
@@ -79,7 +87,9 @@ class DiscogsCatalog:
             if wait > 0: self._sleep(wait)
             self._last = self._clock()
         try:
-            with self._opener.open(Request(url, headers={'User-Agent': USER_AGENT, 'Accept': 'application/json'}),
+            headers = {'User-Agent': USER_AGENT, 'Accept': 'application/json'}
+            if self.token: headers['Authorization'] = f'Discogs token={self.token}'
+            with self._opener.open(Request(url, headers=headers),
                                    timeout=self.timeout) as response:
                 body = response.read(2 * 1024 * 1024 + 1)
             if len(body) > 2 * 1024 * 1024: raise ValidationError('Discogs 响应过大')
@@ -88,6 +98,7 @@ class DiscogsCatalog:
             if exc.code == 429:
                 with self._lock: self._cooldown_until = self._clock() + 30
                 raise ValidationError('Discogs 限流，请约 30 秒后重试') from None
+            if exc.code == 401: raise ValidationError('Discogs 访问令牌无效或未设置') from None
             raise ValidationError('Discogs 暂时不可用' if exc.code != 404 else 'Discogs 没有这一条目') from None
         except (URLError, TimeoutError, OSError):
             raise ValidationError('无法连接 Discogs 或请求超时') from None

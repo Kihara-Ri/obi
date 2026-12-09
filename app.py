@@ -51,7 +51,7 @@ def build(data_dir, public_origin=None):
     store = Store(data / 'albums.sqlite3', rates)
     mb = MusicBrainzClient()
     covers = CoverService(data / 'cover-cache.sqlite3', mb=mb)
-    releases = ReleaseCatalog(mb=mb, discogs=DiscogsCatalog(), deezer=DeezerCatalog(), itunes=ItunesCatalog(), ndl=NdlCatalog())
+    releases = ReleaseCatalog(mb=mb, discogs=DiscogsCatalog(token=os.environ.get('DISCOGS_TOKEN')), deezer=DeezerCatalog(), itunes=ItunesCatalog(), ndl=NdlCatalog())
     plugins = PluginManager(store, None, mb)   # 宿主不提供视觉模型：数字实体的生成在 Album Engine 项目中
     auth = Auth(data / 'auth.sqlite3')
     return Services(store=store, shops=ShopBrandService(store), plugins=plugins, catalog_art=ArtClient(),

@@ -20,9 +20,9 @@ RELEASE = {'id': 7714607, 'country': 'Japan', 'released': '2008-03-26', 'formats
 
 
 class FakeOpener:
-    def __init__(self, *bodies): self.bodies, self.urls = list(bodies), []
+    def __init__(self, *bodies): self.bodies, self.urls, self.requests = list(bodies), [], []
     def open(self, request, timeout=None):
-        self.urls.append(request.full_url)
+        self.urls.append(request.full_url); self.requests.append(request)
         body = self.bodies.pop(0)
         if isinstance(body, int): raise HTTPError(request.full_url, body, 'x', {}, BytesIO())
         return BytesIO(json.dumps(body).encode())
@@ -97,3 +97,25 @@ class DiscogsCatalogTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DiscogsTokenTests(unittest.TestCase):
+    def test_search_needs_token_and_sends_it(self):
+        self.assertFalse(DiscogsCatalog().searchable)
+        opener = FakeOpener(SEARCH)
+        service = DiscogsCatalog(opener=opener, sleep=lambda s: None, clock=lambda: 0.0, token=' abc ')
+        self.assertTrue(service.searchable)
+        service.search(barcode='4582213912173')
+        self.assertEqual(opener.requests[0].get_header('Authorization'), 'Discogs token=abc')
+
+    def test_backups_skip_discogs_without_token(self):
+        from server.release_catalog import ReleaseCatalog
+        releases = ReleaseCatalog(mb=None, discogs=DiscogsCatalog())
+        self.assertEqual([name for name, _ in releases.backups(barcode='4988017070611')], [])
+        self.assertEqual([name for name, _ in releases.backups(catno='BVCR-1')], [])
+        releases.discogs = DiscogsCatalog(token='t')
+        self.assertEqual([name for name, _ in releases.backups(barcode='4988017070611')], ['discogs'])
+
+    def test_unauthorized_says_token(self):
+        service = DiscogsCatalog(opener=FakeOpener(401), sleep=lambda s: None, clock=lambda: 0.0, token='bad')
+        with self.assertRaisesRegex(ValidationError, '令牌'): service.search(barcode='1')
