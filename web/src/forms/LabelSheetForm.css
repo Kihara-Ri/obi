@@ -1,0 +1,7 @@
+/* 打印标签抽屉（LabelSheetForm）：一句纸张说明，下面一张一行「编号 + 艺人 — 专辑」，编号等宽数字对齐。颜色只用 token。 */
+.label-sheet-note{margin:0 2px 12px;font-size:12px;line-height:1.5;color:var(--muted)}
+.label-sheet-list{margin:0;padding:4px 14px;list-style:none;border-radius:var(--radius);background:var(--surface-2)}
+.label-sheet-list li{display:flex;align-items:baseline;gap:12px;min-width:0;padding:8px 0;font-size:13px}
+.label-sheet-list li+li{border-top:1px solid var(--border)}
+.label-sheet-list b{flex:none;font-weight:650;font-variant-numeric:tabular-nums}
+.label-sheet-list span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}

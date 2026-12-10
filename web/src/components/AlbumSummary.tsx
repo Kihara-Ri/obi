@@ -33,8 +33,10 @@ export function AlbumSummary({r, onDetail, onArtist, money, actions, coverOverla
       <div className="album-info">
         <button type="button" className="album-title" title={r.title} onClick={onDetail}><span>{r.title}</span></button>
         {/* 信息行常驻在 Collapse 里：整行从无到有（如核对后带回地区 / 包装）也平滑展开（红线 6） */}
-        <Collapse open={Boolean(version || metadata || pending)} className="album-meta-wrap"><div className="album-meta">
+        <Collapse open={Boolean(r.label || version || metadata || pending)} className="album-meta-wrap"><div className="album-meta">
           <div className="album-meta-line">
+          {/* 运输批次编号：贴在包装上的那串，发货时按它找（2026-12-10） */}
+          {r.label ? <span className="am-label" title="编号">{r.label}</span> : null}
           {version ? <div className={packagingIconOnly ? 'album-version packaging-icon-only' : 'album-version'} title={version}>
             {region ? <b className="am-region">{region}</b> : null}
             {details.map(d => <span key={d}>{d}</span>)}

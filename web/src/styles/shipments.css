@@ -16,7 +16,7 @@
   .shipment-head .meta{order:5;flex-basis:100%;font-size:12px}
   .shipment-head .spacer{display:none}
   .shipment-head .actions{order:6;flex-basis:100%;margin-top:2px}
-  .shipment-head .actions button{flex:1;min-height:42px}
+  .shipment-head .actions button{flex:1;min-height:42px;padding-inline:8px;white-space:nowrap}
 }
 .ship-items{display:flex;flex-direction:column;gap:10px}
 .ship-item{display:flex;align-items:center;gap:10px}
@@ -55,3 +55,5 @@
 .pill.trash{background:var(--surface-3);color:var(--muted);border:1px dashed var(--border-strong)}
 /* 售出单抽屉（pages/SaleDrawer）：卡片贴满抽屉，不再另加外框间距 */
 .sale-sheet .sale-card{margin:0}
+/* 运输批次号（2026-12-10）：和箱子上写的、标签前半段同一串 */
+.pill.batch{color:var(--text);border:1px solid var(--border-strong);font-variant-numeric:tabular-nums}

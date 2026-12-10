@@ -85,7 +85,7 @@ const hayCache = new WeakMap<AlbumRecord, string>();
 export function recordHaystack(r: AlbumRecord): string {
   let hay = hayCache.get(r);
   if (!hay) {
-    hay = [r.title, r.artist, r.storage || '', r.location || '', r.note || '', ...extrasFor(r.artist)]
+    hay = [r.title, r.artist, r.label || '', r.storage || '', r.location || '', r.note || '', ...extrasFor(r.artist)]
       .filter(Boolean).map(haystackOf).join(' ');
     hayCache.set(r, hay);
   }
@@ -129,7 +129,11 @@ function termScore(q: string, h: string): number {
 }
 
 // 多词 AND：每个词都要命中；标题完全一致再加分
+// 完整的运输批次编号（261209-07、261209B07）只认这一张：模糊容错会把同批的 -01、-08 也带出来
+const LABEL_QUERY = /^\d{6}[a-z]?-?\d{2,3}$/i;
+
 export function searchScore(r: AlbumRecord, q: string): number {
+  if (LABEL_QUERY.test(q.trim())) return norm(r.label || '') === norm(q) ? 2 : 0;
   const hay = recordHaystack(r);
   const terms = q.split(/\s+/).filter(Boolean).map(t => norm(t));
   let total = 0;

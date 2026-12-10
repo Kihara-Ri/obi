@@ -36,7 +36,8 @@ STATUS = {'type': 'string', 'enum': ['held', 'in_transit', 'sale_pending', 'reso
           'description': 'held 在库；in_transit 在途；sale_pending 售出中；resold 已卖出；removed 在回收站'}
 COPY = out({'id': STR, 'revision': INT, 'status': STATUS,
             'location': {'type': ['string', 'null'], 'enum': ['domestic', 'overseas', None]},
-            'catalogNumber': MAYBE_STR, 'barcode': MAYBE_STR, 'artist': STR, 'title': STR},
+            'catalogNumber': MAYBE_STR, 'barcode': MAYBE_STR, 'artist': STR, 'title': STR,
+            'label': {'type': ['string', 'null'], 'description': '贴在包装上的运输批次编号，如 261209-07'}},
            ['id', 'revision', 'status', 'catalogNumber', 'barcode'])
 
 

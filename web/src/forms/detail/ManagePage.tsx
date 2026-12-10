@@ -47,7 +47,7 @@ function ManageBody({id}: {id: string}) {
   const approx = jpyCost(r);
   const money = (x: string) => r.currency === 'JPY' ? fmtJPY(x) + ' 円' : fmt(x) + ' 元';
   return <div className="detail-page">
-    <Rows rows={[{label: '录入时间', value: r.createdAt?.replace('T', ' ') || '未记录'}]}/>
+    <Rows rows={[r.label && {label: '编号', value: <b>{r.label}</b>}, {label: '录入时间', value: r.createdAt?.replace('T', ' ') || '未记录'}]}/>
     <button type="button" className="entry-btn" onClick={() => openRecordCorrectionForm(app, r)}>
       更正标题和版号<Chevron dir="right"/>
     </button>

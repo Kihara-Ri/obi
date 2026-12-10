@@ -82,3 +82,5 @@
   .album-summary .album-title{font-size:13.5px}
   .album-actions button{min-height:44px}
 }
+/* 运输批次编号（2026-12-10）：和包装上的标签同一串，描边小牌，等宽数字，不被省略 */
+.am-label{flex:none;margin-right:8px;padding:0 5px;border:1px solid var(--border);border-radius:4px;color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;line-height:16px}

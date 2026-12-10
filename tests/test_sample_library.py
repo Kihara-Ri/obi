@@ -73,8 +73,10 @@ class SampleLibraryTests(unittest.TestCase):
         s = self.shipment('arrived')
         self.assertEqual((s['method'], s['date'], s['arrivedDate'], s['cost'], s['packing']),
                          ('国际小包', '2026-08-25', '2026-09-02', '60.00', '6.00'))
-        keys = ('frengers', 'american-football', 'rmp', 'glow')
+        # 包裹里按艺人排序编号（2026-12-10，标签顺序与包裹一致）
+        keys = ('american-football', 'frengers', 'rmp', 'glow')
         self.assertEqual([i['recordId'] for i in s['items']], [self.ids[k] for k in keys])
+        self.assertEqual([self.record(k)['label'] for k in keys], [f'260825-0{n}' for n in range(1, 5)])
         self.assertEqual([self.record(k)['status'] for k in keys], ['domestic'] * 3 + ['shipping'])
         self.assertEqual(self.record('rmp')['shipmentId'], s['id'])
         sale = self.sale('DEMO-1003')
@@ -380,7 +382,7 @@ class SampleLibraryTests(unittest.TestCase):
         self.assertEqual([i['fee'] for i in s['items']], ['35.39', '35.38', '35.38'])
         self.assertEqual([i['feeOriginal'] for i in s['items']],
                          ['749.67', '749.67', '749.66'])
-        self.assertEqual(self.record('yehui')['fees'], '35.39')
+        self.assertEqual(self.record('mbdtf')['fees'], '35.39')   # 尾差落在批内第一张（按艺人排序）
         sale = self.sale('DEMO-1002')
         self.assertEqual(sum(Decimal(i['gross']) for i in sale['items']), Decimal(sale['gross']))
         self.assertEqual(sum(Decimal(i['grossOriginal']) for i in sale['items']),

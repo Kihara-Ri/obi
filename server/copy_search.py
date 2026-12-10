@@ -26,5 +26,5 @@ def matches_copy(record, by, value):
         return value == _code(release.get('barcode'))
     if by == 'catalogNumber':
         return value in _catnos(release.get('catalogNumber'))
-    names = f"{record.get('artist', '')} {record.get('title', '')}".casefold()
+    names = f"{record.get('artist', '')} {record.get('title', '')} {record.get('label', '')}".casefold()
     return all(term in names for term in value)

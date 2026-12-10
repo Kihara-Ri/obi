@@ -100,6 +100,8 @@ export interface Shipment {
   arrivedDate: string;
   createdAt: string;
   items: ShipmentItem[];
+  /** 运输批次号（发货日期 YYMMDD，同日第二批起加 B、C…）；编号上线（2026-12-10）前的包裹没有 */
+  batch?: string;
 }
 
 export interface AuditEntry {

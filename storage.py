@@ -14,7 +14,7 @@ from pathlib import Path
 from datetime import datetime
 from contextlib import closing, contextmanager
 from domain import ValidationError, ConflictError, clean_record, clean_release_info, clean_modules, clean_start_page, clean_showcase_group, clean_showcase_groups, clean_listing, validate_packaging_photos, MODULE_NAMES, cost, number, money, day, allocate, ship_share, sale_prices, set_sale_amount, set_return_postage, STATUSES
-from domain import clean_listing_details, ModuleDisabledError, NotFoundError
+from domain import clean_listing_details, ModuleDisabledError, NotFoundError, batch_code, copy_label, label_order
 from decimal import Decimal
 import financial_rates
 import domain_trade_sync as trade_sync
@@ -817,7 +817,7 @@ class Store:
                     old=self.get(db,'records',item['id'])
                     if item.get('revision')!=old['revision']: raise ValidationError('记录已变更，请关闭详情并重新打开')
                     r=clean_record({**old,**item})
-                    for k in ('id','status','sourceId','original','saleId','shipmentId','previousStatus','createdAt','listed','listingChannel','listingUrl','listingPreparation'):
+                    for k in ('id','status','sourceId','original','saleId','shipmentId','label','previousStatus','createdAt','listed','listingChannel','listingUrl','listingPreparation'):
                         if k in old: r[k]=old[k]
                         else: r.pop(k,None)
                     r['revision']=old['revision']+1
@@ -1022,7 +1022,7 @@ class Store:
                 r=self.get(db,'records',id);old=dict(r)
                 if action=='to_overseas':
                     if r['status']!='domestic': raise ValidationError('只有国内库存的专辑能调回海外')
-                    r['status']='overseas';r.pop('shipmentId',None);r.pop('listed',None)
+                    r['status']='overseas';r.pop('shipmentId',None);r.pop('listed',None);r.pop('label',None)
                 elif action=='undo_to_overseas':
                     # 撤销「调回海外」：按审计里最近一次该专辑的调回记录还原包裹关联与上架标记；
                     # 之后记录若又被改过（revision 不连续）就拒绝，避免覆盖更新的修改
@@ -1031,6 +1031,7 @@ class Store:
                         raise ValidationError('这张专辑之后又有变动，无法撤销；请手动处理')
                     r['status']='domestic'
                     if before.get('shipmentId'): r['shipmentId']=before['shipmentId']
+                    if before.get('label'): r['label']=before['label']
                     if before.get('listed'): r['listed']=before['listed']
                 elif action=='to_domestic':
                     # 手动标为国内库存（不走包裹：例如自己带回、本就在国内买的）；运费分摊等钱的记录不动
@@ -1101,9 +1102,11 @@ class Store:
             financial_rates.check(self, prepared)
             rs=[self.get(db,'records',id) for id in ids]
             if any(r['status']!='overseas' for r in rs): raise ValidationError('只有海外库存的专辑能打包运输')
+            rs=label_order(rs)
+            s['batch']=batch_code(date,{x.get('batch') for x in self.rows(db,'shipments')});s['nextLabel']=len(rs)+1
             s['items']=[{'recordId':r['id'],'fee':'0.00','feeOriginal':'0.00'} for r in rs]
-            for r in rs:
-                r['previousStatus']='overseas';r['status']='transit';r['shipmentId']=s['id']
+            for n,r in enumerate(rs,1):
+                r['previousStatus']='overseas';r['status']='transit';r['shipmentId']=s['id'];r['label']=copy_label(s['batch'],n)
                 self.put(db,'records',r)
             self._split_shipment(db,s,currency,(cost_v,cny),(pack_v,pack_cny))
             self.put(db,'shipments',s);self.audit(db,'打包运输',{'id':s['id'],'count':len(rs),'cost':s['cost'],'packing':s['packing']})
@@ -1136,7 +1139,7 @@ class Store:
                     r=self.get(db,'records',item['recordId'])
                     if r['status']=='transit':
                         r['fees']=money(max(Decimal(r.get('fees') or 0)-ship_share(item),Decimal('0')))
-                        r['status']='overseas';r.pop('shipmentId',None);r['revision']+=1;self.put(db,'records',r)
+                        r['status']='overseas';r.pop('shipmentId',None);r.pop('label',None);r['revision']+=1;self.put(db,'records',r)
                 s['status']='cancelled'
             else: raise ValidationError('不支持的操作')
             self.put(db,'shipments',s);self.audit(db,'运输 '+action,{'before':old,'after':s})
@@ -1162,12 +1165,15 @@ class Store:
             for rid in drop:
                 item=next(i for i in s['items'] if i['recordId']==rid);r=self.get(db,'records',rid)
                 r['fees']=money(max(Decimal(r.get('fees') or 0)-ship_share(item),Decimal('0')))
-                r['status']='overseas';r.pop('shipmentId',None);r['revision']+=1;self.put(db,'records',r)
+                r['status']='overseas';r.pop('shipmentId',None);r.pop('label',None);r['revision']+=1;self.put(db,'records',r)
                 s['items'].remove(item)
-            for rid in add:
-                r=self.get(db,'records',rid)
+            for r in label_order([self.get(db,'records',rid) for rid in add]):
+                rid=r['id']
                 if r['status']!='overseas': raise ValidationError('只有海外库存的专辑能加入包裹')
-                r['previousStatus']='overseas';r['status']='transit';r['shipmentId']=s['id'];r['revision']+=1;self.put(db,'records',r)
+                r['previousStatus']='overseas';r['status']='transit';r['shipmentId']=s['id'];r['revision']+=1
+                if s.get('batch'):   # 旧包裹（编号上线前）没有批次号，不补
+                    r['label']=copy_label(s['batch'],s['nextLabel']);s['nextLabel']+=1
+                self.put(db,'records',r)
                 s['items'].append({'recordId':rid,'fee':'0.00','feeOriginal':'0.00','packing':'0.00','packingOriginal':'0.00'})
             if not s['items']: raise ValidationError('包裹至少留一张专辑；要清空请撤销这个包裹')
             _, _, reprice, orig, pack = financial_rates.shipment_money(old, data)

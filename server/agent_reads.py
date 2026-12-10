@@ -20,7 +20,8 @@ def copy_view(record):
             'title': record.get('title') or '', 'catalogNumber': release.get('catalogNumber') or None,
             'barcode': release.get('barcode') or None, 'format': release.get('format') or None,
             'status': STATUS.get(record.get('status'), record.get('status')),
-            'location': record['status'] if record.get('status') in ('domestic', 'overseas') else None}
+            'location': record['status'] if record.get('status') in ('domestic', 'overseas') else None,
+            'label': record.get('label') or None}   # 运输批次编号（如 261209-07），编号上线前运回的为 null
 
 
 def find_copies(svc, args):

@@ -88,7 +88,7 @@ def tool(name, title, scope, description, schema, output, run, hints, lock=False
 
 
 PAGING = '翻页：结果带 total 和 nextCursor，把 nextCursor 作为 cursor 传回取下一页，null 表示没有了。'
-COPY_FIELDS = '每条副本都有 id、revision、status（held/in_transit/sale_pending/resold/removed）、location、catalogNumber、barcode。'
+COPY_FIELDS = '每条副本都有 id、revision、status（held/in_transit/sale_pending/resold/removed）、location、catalogNumber、barcode、label（运输批次编号，如 261209-07；没有为 null）。'
 
 
 

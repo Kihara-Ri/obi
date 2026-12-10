@@ -313,6 +313,7 @@ def day(value, name='日期', optional=False):
 def clean_record(data):
     r = dict(data)
     r.pop('rateQuote', None)  # Read-only derived purchase quote, never accepted from an editor.
+    r.pop('label', None)  # 副本编号只在打包运输时生成（storage.ship），编辑表单不能写
     for k in ('title','artist'):
         r[k] = str(r.get(k,'')).strip()
         if not r[k]: raise ValidationError(f'请填写{"专辑名" if k == "title" else "艺人"}')
@@ -437,6 +438,28 @@ def allocate(total, weights):
     order = sorted(range(len(raw)), key=lambda i: raw[i]-parts[i], reverse=True)
     for i in order[:cents-sum(parts)]: parts[i] += 1
     return [money(Decimal(n)/100) for n in parts]
+
+
+# 运输批次与副本编号（2026-12-10 用户）：唱片运回国内由家里人按批次整箱存放，发货时按编号找。
+# 批次号 = 发货日期 YYMMDD，同一天第二批起加 B、C…（不用 I、O，免得和 1、0 认混）；编号 = 批次号-批内序号（两位起）。
+# 编号只增不减：移出包裹或撤销运输的编号作废，不再分给别的唱片；改发货日期不改批次号（标签可能已经贴上）。
+BATCH_SUFFIXES = ('', *'BCDEFGHJKLMNPQRSTUVWXYZ')
+
+
+def batch_code(date_text, taken):
+    base = date_text[2:4] + date_text[5:7] + date_text[8:10]
+    for suffix in BATCH_SUFFIXES:
+        if base + suffix not in taken: return base + suffix
+    raise ValidationError('同一天的运输批次太多')
+
+
+def copy_label(batch, n):
+    return f'{batch}-{n:02d}'
+
+
+def label_order(records):
+    """批内按艺人、专辑名排序编号，打印出来的标签和包裹里的顺序一致，好贴。"""
+    return sorted(records, key=lambda r: (str(r.get('artist', '')).casefold(), str(r.get('title', '')).casefold()))
 
 
 def ship_share(item):

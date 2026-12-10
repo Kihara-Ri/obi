@@ -93,7 +93,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 
   OAuth 权限不足仍走 HTTP 403 的 scope 提示。
 - **翻页**：列表工具（`list_cd_albums`、`list_domestic_inventory`、`find_copies`、`find_purchases`、`find_listing_copies`）都返回 `total` 和 `nextCursor`，把 `nextCursor` 作为参数 `cursor` 传回取下一页，`null` 表示没有了。游标只在同一个工具里有效；旧的 `offset` 参数仍兼容。
-- **副本基础字段**：上面列表里返回副本的工具，每条都有 `id`、`revision`、`status`（`held` 在库、`in_transit` 在途、`sale_pending` 售出中、`resold` 已卖出、`removed` 在回收站）、`location`（`domestic` / `overseas` / `null`）、`catalogNumber`、`barcode`，再加各自的字段（如 `listed`、`photoCount`）。
+- **副本基础字段**：上面列表里返回副本的工具，每条都有 `id`、`revision`、`status`（`held` 在库、`in_transit` 在途、`sale_pending` 售出中、`resold` 已卖出、`removed` 在回收站）、`location`（`domestic` / `overseas` / `null`）、`catalogNumber`、`barcode`、`label`（贴在包装上的运输批次编号，如 `261209-07`；编号上线前运回的为 `null`，按名称查找时也能用编号搜），再加各自的字段（如 `listed`、`photoCount`）。
 - **`update_listing_status`** 用于已用 `record_listing_receipt` 登记过的闲鱼商品：回读确认后，`status: "offline"` 去掉 Obi 上架标记（保留商品链接），`"online"` 带 `price` 记改价，原本已下架则重新标为上架。传副本当前 `revision`；不给 `price` 沿用上次价格。价格只记在同步状态里，不改账本金额。没有回执时返回 `conflict`。
 - 经 MCP 写入的账本操作在操作记录里带调用方（`via`，如 `MCP · 上架Agent`、`MCP · Claude Code`），「设置 → 数据 → 最近操作」里显示为小标签；网页端操作不带。
 - **`list_open_orders`** 按付款日期列出「售出中」的闲鱼销售单：订单号、付款日、成交价、商品、已知的收货与到账日期，`missing` 列出还差的项，核实后用 `record_settlement` 补齐。

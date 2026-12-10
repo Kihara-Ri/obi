@@ -7,6 +7,7 @@ import {openDetail} from '../forms/DetailDrawer';
 import {openConfirm} from './SaleCard';
 import {openShipmentEdit} from '../forms/ShipmentEditForm';
 import {ShipmentStack} from '../components/ShipmentStack/ShipmentStack';
+import {openLabelSheet} from '../forms/LabelSheetForm';
 
 export function ShipmentCard({s, arrived, onArtist, onDetail, expanded}: {
   s: Shipment; arrived: boolean; onArtist: (artist: string) => void;
@@ -26,6 +27,7 @@ export function ShipmentCard({s, arrived, onArtist, onDetail, expanded}: {
     <article className={`shipment-card${arrived ? ' arrived' : ''}`} data-id={s.id}>
       <div className="shipment-head">
         <span className="method">{s.method}</span>
+        {s.batch ? <span className="pill batch" title="运输批次">批次 {s.batch}</span> : null}
         {arrived
           ? <span className="pill domestic">已签收 {s.arrivedDate}</span>
           : <span className="pill transit">在途 {days} 天</span>}
@@ -42,6 +44,7 @@ export function ShipmentCard({s, arrived, onArtist, onDetail, expanded}: {
             <>
               <button className="primary" onClick={() => openConfirm(app, 'arrive', {id: s.id, arriveCount: s.items.length})}>确认签收</button>
               <button onClick={() => openShipmentEdit(app, s.id)}>编辑</button>
+              {s.batch ? <button onClick={() => openLabelSheet(app, s.id)} aria-label="打印标签">标签</button> : null}
               <button className="quiet" onClick={() => openConfirm(app, 'cancel_shipment', {id: s.id})}>撤销运输</button>
             </>
           )}

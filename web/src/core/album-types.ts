@@ -115,6 +115,7 @@ export interface AlbumRecord {
   revision: number;
   createdAt: string;
   shipmentId?: string;
+  label?: string;           // 运输批次编号（如 261209-07），打包运输时生成、贴在包装上，发货时按它找；只读
   saleId?: string;
   previousStatus?: Status;
   listed?: boolean;         // 持有副本的上架标记，与位置和交易状态分开
