@@ -8,7 +8,7 @@ This release drops unknown values found there (a newer release's grant fails clo
 
 BASE_SCOPES = ('listing:read', 'trading:write', 'collection:read', 'insight:read')
 FUTURE_SCOPES = ('record:correct',)
-LATER_SCOPES = ('purchase:draft',)
+LATER_SCOPES = ('purchase:draft', 'reserve:read', 'reserve:write')
 SCOPES = (*BASE_SCOPES, 'collection:list', 'inventory:read', *FUTURE_SCOPES, *LATER_SCOPES)
 
 

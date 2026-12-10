@@ -9,7 +9,7 @@ import traceback
 
 from audit_actor import acting_as
 from domain import ValidationError
-from . import mcp_activity, mcp_errors, mcp_prompts, mcp_protocol, mcp_tools
+from . import mcp_activity, mcp_apps, mcp_errors, mcp_prompts, mcp_protocol, mcp_tools, mcp_wanted
 from . import oauth_api
 from .oauth_protocol import CONNECT_SCOPE
 from .agent_auth import any_enabled, caller
@@ -23,7 +23,9 @@ INSTRUCTIONS = (
     '只有在解释阻碍时才需要说明调用细节。只准备上架资料时，以交付草稿和选图为终点。'
     '写入须在本次任务要求的范围内。交易写入只提交已核实的事实，可原样重试。'
     '副本更正使用当前副本版本。有多个副本而证据不足时请用户确认，遇到版本冲突先核对。'
-    '金额是人民币字符串，日期 YYYY-MM-DD。')
+    '金额是人民币字符串，日期 YYYY-MM-DD。'
+    '记委托时由用户决定归属：用户没说是谁要的，调用 choose_wanted_target 弹出选项让用户点选；'
+    '为委托找到货时调用 show_find 让用户点选确认，不替用户选择。')
 
 
 def authorize_mcp(h, svc):
@@ -58,7 +60,9 @@ def server_info():
 
 
 def describe_server():
-    return {'capabilities': {'tools': {'listChanged': False}, 'prompts': {'listChanged': False}},
+    return {'capabilities': {'tools': {'listChanged': False}, 'prompts': {'listChanged': False},
+                             'resources': {'listChanged': False},
+                             'extensions': {'io.modelcontextprotocol/ui': {'mimeTypes': [mcp_apps.MIME]}}},
             'instructions': INSTRUCTIONS}
 
 
@@ -142,6 +146,12 @@ def dispatch(h, svc, method, params, modern):
         return {'prompts': [mcp_prompts.describe(p) for p in mcp_prompts.visible(scopes)]}
     if method == 'prompts/get':
         return get_prompt(scopes, params)
+    if method == 'resources/list':        # 对话卡片（MCP Apps）：静态页面，不含账本数据
+        return mcp_apps.list_resources() if mcp_wanted.WRITE_SCOPE in scopes else {'resources': []}
+    if method == 'resources/read':
+        return mcp_apps.read_resource(params)
+    if method == 'resources/templates/list':
+        return {'resourceTemplates': []}
     raise RpcError(-32601, f'不支持的方法：{method}')
 
 

@@ -77,6 +77,12 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `record_settlement` | `trading:write` | `POST /api/trading/agent/settlements` | 写，可重试 |
 | `list_open_orders` | `trading:write` | 无（仅 MCP） | 只读，售出中的闲鱼订单及还差的收货 / 到账 |
 | `draft_purchase` | `purchase:draft` | 无（仅 MCP） | 写「待确认买入」草稿，不改账本；同一商品链接可重试 |
+| `list_wanted` | `reserve:read` | 无（仅 MCP） | 只读：自己想要的和客户委托里的专辑 |
+| `choose_wanted_target` | `reserve:write` | 无（仅 MCP） | 不写入：弹出「这张算谁的」选项卡片 |
+| `add_wanted` | `reserve:write` | 无（仅 MCP） | 写，可重试：把专辑记进用户选的委托 |
+| `show_find` | `reserve:write` | 无（仅 MCP） | 不写入：弹出「确认找到的货」卡片 |
+| `update_wanted_status` | `reserve:write` | 无（仅 MCP） | 写，可重试：标记已找到 / 撤回待找 |
+| `withdraw_wanted` | `reserve:write` | 无（仅卡片调用） | 写：撤销卡片上刚加的专辑 |
 
 - 每个工具带参数说明（`inputSchema`）、返回格式（`outputSchema`）和 `readOnlyHint` / `idempotentHint` 标记，客户端可据此校验结果、决定哪些调用先问你。返回格式只约束列出的字段，结果里可能另有字段。
 - 成功结果同时放在 `structuredContent` 和文本里。出错返回 `isError: true`，`structuredContent` 是 `{code, message, retryable, hint}`，文本是同一份 JSON：
@@ -90,6 +96,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
   | `insufficient_scope` | 手工令牌缺这项权限（另带 `scope`） | 否 |
   | `conflict` | 状态已变（如回执不一致、订单未登记），重新读取核对后再提交 | 是 |
   | `stale_revision` | 更正用的版本过期，另带副本现状 `current` | 是 |
+  | `needs_choice` | 委托没指定加给谁，另带可选项（`matches`、`people`），交给用户选 | 否 |
   | `internal` | Obi 内部出错，稍后原样重试 | 是 |
 
   OAuth 权限不足仍走 HTTP 403 的 scope 提示。
@@ -117,6 +124,20 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 - Agent 碰不到账本和金额：这项权限只能写草稿，草稿要你在 Obi 里核对后才变成买入记录。操作记录分别写「记录买入草稿」和「记录买入」（带草稿来源）。
 - 网页授权时，「采购」一组权限会带上 `purchase:draft`；手工令牌在签发或改权限时勾选「记待确认买入」。回滚到旧版本时，这项权限自动失效，其余令牌照常可用。
 
+### 帮我找专辑（委托）
+
+对 ChatGPT 或 Claude 说「帮我找这张」，Agent 先用 `list_wanted` 看委托里是谁要的；没记过、你也没说是谁要的，就调用 `choose_wanted_target`，对话里弹出一张选项卡片：
+
+- **委托里已经在找**：同名专辑已在谁的委托里，点一下表示「就是这条」，不重复添加。
+- **加进去**：「我自己想要」、每位客户（最近有委托的在前，点了加到他最近一次委托；没有委托的开一次新委托）、「新客户」（输入称呼）。点完即写入，卡片上可「撤销」。
+
+找到货时 Agent 调用 `show_find`，卡片列出标价、店铺、品相、编号和链接，按钮是「记一笔待确认买入」（连接有 `purchase:draft` 时；草稿带 `wantedItemId`，在 Obi 核对入账时那条委托自动标记已找到）、「只标记已找到」和「不是这张」。每次点选后卡片会把结果告诉 Agent，不用再打字。
+
+- 卡片是 [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) 视图（`resources/read` 取 `ui://obi/wanted-card.html`，`text/html;profile=mcp-app`），不加载任何外部资源，客户名只在你的对话里显示。不支持卡片的客户端拿到同样的数据，Agent 会把选项编号列给你，回一个数字即可。
+- `add_wanted` 的 `target` 必须来自你的选择：`mine`、`order`（`personId` + `orderId`）、`new_order`（`personId`）、`new_customer`（`name`）。缺了返回 `needs_choice`。同一处已有同名在找的专辑时原样返回，可重试；`revision` 过期返回 `stale_revision`（带 `current.revision`）。
+- 经 Agent 加入的条目在委托页说明行末尾写「经 ChatGPT」；「撤销」只能删经 Agent 加入、还在待找的条目，随之空出来的新委托 / 新客户一起删。定金、交付、删客户只能在 Obi 里操作。
+- 权限：`reserve:read`（查委托，含客户称呼）、`reserve:write`（改委托）。网页授权时「找唱片」一组包含这两项及采购评估、记待确认买入。需要开启「二手交易」模块。回滚到旧版本时这两项权限自动失效。
+
 ## 场景模板（prompts）
 
 [接口场景指南](接口场景指南.md)的场景也提供可选模板，描述任务目标、业务边界和交付要求。Agent 根据已有信息和本次要求选择工具。客户端也可以直接接收自然语言描述的任务。模板按权限列出。
@@ -128,6 +149,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `purchase_scouting` 采购时挑出值得买的 | `insight:read` | `source`：网站或页面；`budget`（可选）。有 `purchase:draft` 时，选中的几张可记成待确认买入 |
 | `domestic_stocktake` 国内盘点 | `inventory:read` | `focus`（可选）：如「没上架的」「缺照片的」 |
 | `batch_correction` 批量校对标题和版号 | `record:correct` | `targets`：清单、搜索词或规则 |
+| `find_album` 帮我找这张 | `reserve:read` + `reserve:write` | `album`：艺人和专辑名，可带版本要求 |
 
 模板要求 Agent 发布前给你确认文案和价格、只登记核实过的事实、不替你下单；盘点只读，批量校对先给你改动表、确认后再提交。
 

@@ -13,9 +13,18 @@ HINTS = {
     'insufficient_scope': (False, '请用户在 Obi 为这个连接加上所需权限'),
     'conflict': (True, '重新读取当前状态，核对后再提交'),
     'stale_revision': (True, '用 current 里的 revision 核对后重试'),
+    'needs_choice': (False, '把返回的选项交给用户选（能显示卡片的客户端调用 choose_wanted_target），按用户的选择重新调用'),
     'internal': (True, '稍后原样重试'),
 }
 STATUS_CODES = {400: 'invalid_argument', 403: 'insufficient_scope', 404: 'not_found', 409: 'conflict'}
+
+
+class ToolError(Exception):
+    """带结构化内容的工具错误：Agent 能直接读到 code 和下一步要用的数据。"""
+
+    def __init__(self, data):
+        super().__init__(data.get('message'))
+        self.data = data
 
 
 def error(code, message, **extra):

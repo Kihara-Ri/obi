@@ -3,7 +3,7 @@
 // 「找到了」打开添加专辑，保存后记为已入手。和客户委托不同：不挡上架，不交付。
 import {useState} from 'react';
 import {useApp} from '../state/AppContext';
-import {ME, itemLabel, mineOwner, reservationsOf, type ReserveItem} from '../core/reservations';
+import {ME, itemLabel, mineOwner, reservationsOf, viaLabel, type ReserveItem} from '../core/reservations';
 import {Collapse} from '../components/ui/Collapse/Collapse';
 import {openItemForm} from '../forms/ReservationForms';
 import {openAddAlbumsForm} from '../forms/ReservationOrderForm';
@@ -30,7 +30,7 @@ export function WantedList() {
       <ReserveCover item={item} fly={`item:${item.id}`}/>
       <span className="reserve-item-text">
         <strong>{item.title || item.artist}</strong>
-        <small>{[item.title && !grouped ? item.artist : '', item.year, item.requirement, item.note].filter(Boolean).join(' · ')}</small>
+        <small>{[item.title && !grouped ? item.artist : '', item.year, item.requirement, item.note, viaLabel(item)].filter(Boolean).join(' · ')}</small>
       </span>
     </button>
     {item.status === 'wanted' || (item.status === 'found' && !item.recordId)

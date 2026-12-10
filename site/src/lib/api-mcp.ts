@@ -14,6 +14,8 @@ export const scopes = [
   { name: 'record:correct', can: '更正副本标题和版号', needs: '' },
   { name: 'insight:read', can: '采购评估', needs: '' },
   { name: 'purchase:draft', can: '记待确认买入（不改账本）', needs: '收藏成本' },
+  { name: 'reserve:read', can: '查委托（含客户称呼）', needs: '二手交易' },
+  { name: 'reserve:write', can: '在你点选的委托里加专辑、标记找到', needs: '二手交易' },
 ];
 
 export const issue = 'docker compose exec app python3 -m server.client_admin \\\n  add 上架Agent --scope listing:read --scope trading:write';
@@ -47,7 +49,20 @@ export const toolGroups: ToolGroup[] = [
         does: '把决定买下的唱片记成草稿，出现在库存页「待确认买入」，由你核对后入账或丢弃；Agent 不直接改账本。同一商品链接重试返回原草稿。',
         args: [
           { k: 'items', v: '1–20 张：artist、title、price（必填，按 currency 计，JPY · CNY）、buyPostage、date、location、url、catalogNumber、barcode、condition、note', need: true },
+          { k: 'items[].wantedItemId', v: '为委托里哪条找的：入账时那条自动标记已找到' },
         ], ret: 'drafts[] · pending（待确认总数）' },
+      { name: 'choose_wanted_target', title: '让你选这张算谁的', scope: 'reserve:write', http: '无（仅 MCP）',
+        does: '对话里弹出选项卡片：委托里已有的同名条目、自己想要、各位客户、新客户。点一下即写入，可撤销；不支持卡片的客户端改成编号选项。',
+        args: [
+          { k: 'artist / title', v: '艺人、专辑名', need: true },
+          { k: 'requirement', v: '版本要求，如「日版带侧标」' },
+        ], ret: 'matches[] · people[] · revision' },
+      { name: 'show_find', title: '让你确认找到的货', scope: 'reserve:write', http: '无（仅 MCP）',
+        does: '卡片列出标价、店铺、品相和链接，你点「记一笔待确认买入」或「只标记已找到」。',
+        args: [
+          { k: 'itemId', v: 'list_wanted 返回的条目 id', need: true },
+          { k: 'find', v: 'price、currency、location、url、condition、catalogNumber、barcode、note' },
+        ], ret: 'item · canDraft · revision' },
     ],
   },
   {

@@ -12,10 +12,10 @@ from .cd_catalog import api_cd_catalog
 from .domestic_inventory import PATH as INVENTORY_PATH, SCOPE as INVENTORY_SCOPE, api_domestic_inventory
 from .insight_api import api_insight_evaluate, api_insight_profile
 from .listing_agent import api_agent_package, package_preview
-from .mcp_errors import error
+from .mcp_errors import ToolError, error
 from .mcp_files import link
 from .mcp_paging import paged
-from . import mcp_purchase as purchase
+from . import mcp_purchase as purchase, mcp_wanted
 from .mcp_schemas import (ALBUMS, BY, CANDIDATE, COPIES, CORRECTED, CURSOR, DAY, EVALUATION, HALF_LIFE, INVENTORY,
                           LISTING_STATE, MONEY, ORDER, ORDERS, PACKAGE, PROFILE, READ, RECEIPT, VERIFIED_AT, WRITE, obj)
 from .oauth_protocol import CORRECTION_SCOPE
@@ -64,12 +64,6 @@ def listing_package(h, svc, args):
     return call
 
 
-class ToolError(Exception):
-    """带结构化内容的工具错误：Agent 能直接读到 code 和下一步要用的数据。"""
-
-    def __init__(self, data):
-        super().__init__(data.get('message'))
-        self.data = data
 
 
 def correct_record_metadata(_h, svc, args):
@@ -83,9 +77,10 @@ def correct_record_metadata(_h, svc, args):
     return saved
 
 
-def tool(name, title, scope, description, schema, output, run, hints, lock=False):
+def tool(name, title, scope, description, schema, output, run, hints, lock=False, meta=None):
     return {'name': name, 'title': title, 'scope': scope, 'description': description, 'inputSchema': schema,
-            'outputSchema': output, 'annotations': {'title': title, **hints}, 'run': run, 'lock': lock}
+            'outputSchema': output, 'annotations': {'title': title, **hints}, 'run': run, 'lock': lock,
+            **({'_meta': meta} if meta else {})}
 
 
 PAGING = '翻页：结果带 total 和 nextCursor，把 nextCursor 作为 cursor 传回取下一页，null 表示没有了。'
@@ -184,6 +179,7 @@ TOOLS = [
          obj({}), ORDERS, lambda _h, svc, args: agent_reads.open_orders(svc, args), READ),
     tool('draft_purchase', '记一笔待确认买入', purchase.SCOPE, purchase.DESCRIPTION, purchase.INPUT, purchase.OUTPUT,
          purchase.draft_purchase, {**WRITE, 'idempotentHint': True}, lock=True),
+    *mcp_wanted.tools(tool),
 ]
 BY_NAME = {t['name']: t for t in TOOLS}
 
@@ -193,4 +189,4 @@ def visible(scopes):
 
 
 def describe(t):
-    return {k: t[k] for k in ('name', 'title', 'description', 'inputSchema', 'outputSchema', 'annotations')}
+    return {k: t[k] for k in ('name', 'title', 'description', 'inputSchema', 'outputSchema', 'annotations', '_meta') if k in t}

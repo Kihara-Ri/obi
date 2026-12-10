@@ -24,13 +24,13 @@ class McpTests(McpCase):
         init = self.rpc(token, 'initialize', {'protocolVersion': '2025-06-18', 'capabilities': {},
                                                'clientInfo': {'name': 'test', 'version': '1'}})['result']
         self.assertEqual((init['protocolVersion'], init['serverInfo']['name']), ('2025-06-18', 'obi'))
-        self.assertEqual(set(init['capabilities']), {'tools', 'prompts'})
+        self.assertEqual(set(init['capabilities']), {'tools', 'prompts', 'resources', 'extensions'})
         self.assertEqual(self.rpc(token, 'initialize', {'protocolVersion': '1999-01-01'})['result']['protocolVersion'],
                          '2025-06-18')
         status, raw, _ = self.http('POST', '/mcp', {'jsonrpc': '2.0', 'method': 'notifications/initialized'}, token)
         self.assertEqual((status, raw), (202, b''))
         self.assertEqual(self.rpc(token, 'ping')['result'], {})
-        self.assertEqual(self.rpc(token, 'resources/list')['error']['code'], -32601)
+        self.assertEqual(self.rpc(token, 'resources/subscribe')['error']['code'], -32601)
         self.assertEqual(self.rpc(token, 'tools/call', {'name': 'nope'})['error']['code'], -32602)
         bad = self.http('POST', '/mcp', message, token, {'MCP-Protocol-Version': '1999-01-01'})
         self.assertEqual(bad[0], 400)
@@ -65,7 +65,9 @@ class McpTests(McpCase):
         status, reply = request('server/discover', version='2099-01-01')
         self.assertEqual((status, reply['error']['code']), (400, -32022))
         self.assertIn(current, reply['error']['data']['supported'])
-        status, reply = request('resources/list')
+        status, reply = request('resources/list')               # 对话卡片只列给有 reserve:write 的连接
+        self.assertEqual((status, reply['result']['resources']), (200, []))
+        status, reply = request('resources/subscribe')
         self.assertEqual((status, reply['error']['code']), (404, -32601))
 
     def test_tools_and_prompts_follow_scopes(self):

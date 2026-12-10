@@ -3,7 +3,7 @@
 // 已找到且在库的专辑不分委托汇总成「交付 N 张」（记录售出，渠道固定「私人」，抵扣这几张的定金）。
 import {useState} from 'react';
 import {useApp} from '../state/AppContext';
-import {deliveryOf, itemLabel, itemsOf, orderDeposit, orderOpen, shortDate, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
+import {deliveryOf, itemLabel, itemsOf, orderDeposit, orderOpen, shortDate, viaLabel, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
 import {yuan} from '../core/format';
 import {Collapse} from '../components/ui/Collapse/Collapse';
 import {openItemForm, openPersonForm} from '../forms/ReservationForms';
@@ -92,7 +92,7 @@ function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: 
       <span className="reserve-item-text">
         <strong>{item.title || item.artist}</strong>
         <small>{[item.deposit !== undefined ? `定金 ${yuan(Number(item.deposit))}` : '', item.title && !grouped ? item.artist : '', item.year,
-          item.requirement, item.note].filter(Boolean).join(' · ')}</small>
+          item.requirement, item.note, viaLabel(item)].filter(Boolean).join(' · ')}</small>
         {item.status === 'found' && !item.recordId ? <small className="reserve-unlinked">待入库</small> : null}
       </span>
     </button>

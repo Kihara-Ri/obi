@@ -21,6 +21,7 @@ def manifest(root=root):
     files = sorted(root.glob('*.py'))
     files += [root / n for n in ('README.md', '使用说明.md', '部署说明.md', 'CHANGELOG.md')]
     files += list((root / 'server').rglob('*.py'))
+    files += list((root / 'server' / 'mcp_ui').glob('*.*'))   # MCP Apps 对话卡片（html / css / js）
     files += [p for p in (root / 'vendor' / 'album_data').rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ('.pyc', '.pyo')]
     files += [p for p in (root / 'static').rglob('*') if 'models/packaging' not in p.as_posix()]
     files += list((root / 'plugins' / 'album-engine').glob('*'))

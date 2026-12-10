@@ -2,7 +2,7 @@
 
 草稿存在 meta「purchase-drafts-v1」，随 /api/state 的 settings 下发、随备份导出。所有者在 Obi 里点开草稿，
 用平常的「添加专辑」表单核对发行版并保存：保存请求带 purchaseDraft，Store.save 在同一事务里删掉草稿
-（草稿已不在则拒绝，防止重复入账）。也可以直接丢弃。同一商品链接已有待确认草稿时原样返回那一张，可重试。
+（草稿已不在则拒绝，防止重复入账）。草稿带 wantedItemId（为委托里某条找的）时，入账同时把那条记为已找到。也可以直接丢弃。同一商品链接已有待确认草稿时原样返回那一张，可重试。
 """
 from contextlib import closing
 import json
@@ -17,7 +17,7 @@ LIMIT = 100           # 待确认草稿上限
 TEXT = {'artist': 200, 'title': 500, 'catalogNumber': 100, 'barcode': 40, 'location': 100, 'condition': 200,
         'note': 1000}
 FIELDS = ('artist', 'title', 'currency', 'price', 'buyPostage', 'date', 'location', 'url', 'catalogNumber',
-          'barcode', 'condition', 'note')
+          'barcode', 'condition', 'note', 'wantedItemId')
 
 
 def clean(item):
@@ -52,6 +52,8 @@ def clean(item):
         if len(url) > 500 or not re.fullmatch(r'https?://\S+', url):
             raise ValidationError('url 应是 http(s) 商品链接')
         draft['url'] = url
+    if item.get('wantedItemId'):
+        draft['wantedItemId'] = str(item['wantedItemId'])
     return draft
 
 
@@ -72,6 +74,8 @@ def add(store, items, via=None):
         store.require_module('acquisition', db)
         drafts, out = pending(store, db), []
         for draft in cleaned:
+            if draft.get('wantedItemId'):
+                draft['wantedFor'] = wanted_for(store, db, draft['wantedItemId'])
             same = next((d for d in drafts if draft.get('url') and d.get('url') == draft['url']), None)
             if same:
                 out.append(same)
@@ -84,6 +88,16 @@ def add(store, items, via=None):
         _save(store, db, drafts)
         store.audit(db, '记录买入草稿', {'ids': [d['id'] for d in out]})
     return {'drafts': out, 'pending': len(drafts)}
+
+
+def wanted_for(store, db, item_id):
+    """草稿为委托里哪条找的：校验条目还在、没交付，记下是谁要的（「自己」或客户称呼）供库存页显示。"""
+    from .wanted import find
+    store.require_module('trading', db)
+    owner, _, item = find(store._reservations(db), item_id)
+    if item['status'] == 'delivered':
+        raise ValidationError('这条委托已交付，不用再买')
+    return '自己' if owner['kind'] == 'mine' else owner['name']
 
 
 def discard(store, draft_id):

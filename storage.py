@@ -835,6 +835,9 @@ class Store:
                     if draft_id is not None:
                         from server.purchase_drafts import take
                         draft=take(self,db,str(draft_id))
+                        if draft.get('wantedItemId'):   # 为委托找的：那条若还在待找，同一事务里记为已找到
+                            from server.wanted import link_found
+                            link_found(self,db,draft['wantedItemId'],r['id'])
                     self.audit(db,'添加专辑' if modules is not None and not modules['acquisition'] else '记录买入',
                                {'id':r['id'],'title':r['title'],**({'draft':draft['id'],'draftVia':draft.get('via')} if draft else {})})
                 if photos is not None:

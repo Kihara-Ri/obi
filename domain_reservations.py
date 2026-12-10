@@ -2,7 +2,7 @@
 
 一份 meta 文档 `reservations-v1` = {revision, mine:[条目], people:[客户]}；客户 = {id, name, note, createdAt, orders:[委托]}；
 委托 = {id, createdAt, due, deposit, note, depositSaleId?, items:[条目]}；
-条目 = {id, artist, title, requirement, note, status, deposit?, albumId?, source?, year?, cover?, recordId?, saleId?, lastRecordId?（待找时：上次取消关联的副本）}。
+条目 = {id, artist, title, requirement, note, status, via?, deposit?, albumId?, source?, year?, cover?, recordId?, saleId?, lastRecordId?（待找时：上次取消关联的副本）}。
 条目通常从专辑搜索里选（只确认是哪张专辑，不确认版本；版本等买到后扫条码定），搜不到时手动填专辑名、艺人。
 status：wanted 待找 → found 已找到（关联库存副本 recordId；2026-12-08 起可先只记找到、没有 recordId，之后再扫码入库关联）
 → delivered 已交付（记在销售单 saleId 上）。
@@ -88,6 +88,8 @@ def clean_item(raw, *, fresh=False):
     item = {'id': _id(raw.get('id'), '条目编号'), 'artist': artist, 'title': title,
             'requirement': _text(raw.get('requirement'), '版本要求', 200),
             'note': _text(raw.get('note'), '备注', 500), 'status': 'wanted', **_album(raw)}
+    via = _text(raw.get('via'), '来源', 80)   # 经 MCP 加入的条目记下调用方（如「MCP · ChatGPT」），委托页显示小标签
+    if via: item['via'] = via
     deposit = item_deposit(raw.get('deposit'))
     if deposit is not None: item['deposit'] = deposit
     if fresh: return item

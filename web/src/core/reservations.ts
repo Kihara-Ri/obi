@@ -10,6 +10,8 @@ export type ReserveStatus = 'wanted' | 'found' | 'delivered';
 export interface ReserveItem {
   id: string; artist: string; title: string; requirement: string; note: string;
   status: ReserveStatus; recordId?: string; saleId?: string;
+  /** 经 MCP 加入时的调用方，如「MCP · ChatGPT」 */
+  via?: string;
   /** 待找时：上次取消关联的那张副本（再点「找到了」时排第一） */
   lastRecordId?: string;
   /** 这张收的定金；没有 = 还没定 */
@@ -133,3 +135,6 @@ export function stockMatches(doc: Reservations, records: AlbumRecord[], item: Pi
   return records.filter(r => ['overseas', 'transit', 'domestic'].includes(r.status) && !r.listed && !linked.has(r.id) && rank(r) < 9)
     .sort((x, y) => rank(x) - rank(y));
 }
+
+/** 经 Agent 加入的条目在说明行末尾带一句「经 ChatGPT」 */
+export const viaLabel = (item: {via?: string}) => item.via ? '经 ' + item.via.replace(/^MCP · /, '') : '';

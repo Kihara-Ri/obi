@@ -9,7 +9,7 @@ from tools.seed_samples import open_store
 from mcp_fixture import McpCase
 
 EVERY = ['listing:read', 'trading:write', 'collection:read', 'insight:read', 'collection:list', 'inventory:read',
-         'record:correct', 'purchase:draft']
+         'record:correct', 'purchase:draft', 'reserve:read', 'reserve:write']
 TYPES = {'string': str, 'integer': int, 'boolean': bool, 'object': dict, 'array': list, 'null': type(None)}
 
 
@@ -142,6 +142,8 @@ class ScopeStorageTests(unittest.TestCase):
         self.assertEqual(storage.decode_clients(json.loads(json.dumps(stored))), clients)
         self.assertEqual([b['label'] for b in bundles_of(['insight:read', 'collection:read'])], [])
         self.assertEqual([b['label'] for b in bundles_of(['insight:read', 'collection:read', 'purchase:draft'])], ['采购'])
+        self.assertEqual([b['label'] for b in bundles_of(['insight:read', 'purchase:draft', 'reserve:read', 'reserve:write'])],
+                         ['找唱片'])
 
     def test_bundles_cover_requested_scopes(self):
         self.assertEqual([b['label'] for b in bundles_of(['mcp:connect', 'listing:read', 'trading:write', 'record:correct'])],

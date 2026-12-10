@@ -7,6 +7,8 @@ export interface PurchaseDraft {
   id: string; artist: string; title: string; currency: Currency; price: string; buyPostage?: string; date?: string;
   location?: string; url?: string; catalogNumber?: string; barcode?: string; condition?: string; note?: string;
   createdAt: string; via?: string;
+  /** 为委托里哪条找的，及当时是谁要的（「自己」或客户称呼）；入账时那条自动记为已找到 */
+  wantedItemId?: string; wantedFor?: string;
 }
 
 export function draftsOf(settings: Record<string, unknown>): PurchaseDraft[] {

@@ -10,13 +10,15 @@ export const SCOPE_LABELS: Record<string, string> = {
   'trading:write': '交易入账',
   'record:correct': '更正副本标题和版号',
   'purchase:draft': '记待确认买入',
+  'reserve:read': '查委托',
+  'reserve:write': '改委托',
 };
 
 /** 连接卡片上的短标签 */
-const SHORT: Record<string, string> = {'inventory:read': '国内库存', 'record:correct': '更正副本', 'collection:list': 'CD 目录', 'purchase:draft': '买入草稿'};
-export const WRITE_SCOPES = new Set(['trading:write', 'record:correct', 'purchase:draft']);
+const SHORT: Record<string, string> = {'inventory:read': '国内库存', 'record:correct': '更正副本', 'collection:list': 'CD 目录', 'purchase:draft': '买入草稿', 'reserve:read': '查委托', 'reserve:write': '改委托'};
+export const WRITE_SCOPES = new Set(['trading:write', 'record:correct', 'purchase:draft', 'reserve:write']);
 export const SCOPE_ORDER = ['insight:read', 'collection:read', 'collection:list', 'inventory:read', 'listing:read', 'trading:write',
-  'record:correct', 'purchase:draft'];
+  'record:correct', 'purchase:draft', 'reserve:read', 'reserve:write'];
 
 export type Bundle = {id: string; label: string; scopes: string[]};
 export type McpClient = {name: string; scopes: string[]; createdAt?: string; lastUsed?: number | null};
