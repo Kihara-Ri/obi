@@ -9,7 +9,7 @@ from tools.seed_samples import open_store
 from mcp_fixture import McpCase
 
 EVERY = ['listing:read', 'trading:write', 'collection:read', 'insight:read', 'collection:list', 'inventory:read',
-         'record:correct']
+         'record:correct', 'purchase:draft']
 TYPES = {'string': str, 'integer': int, 'boolean': bool, 'object': dict, 'array': list, 'null': type(None)}
 
 
@@ -63,6 +63,7 @@ class ContractTests(McpCase):
         self.ok('find_purchases', q='Pink')
         self.ok('find_listing_copies', q='Lift')
         self.ok('list_open_orders')
+        self.ok('draft_purchase', items=[{'artist': 'Pink Floyd', 'title': 'Animals', 'price': '2400'}])
         copy = self.ok('find_copies', id=self.rid)['copies'][0]
         saved = self.ok('correct_record_metadata', id=self.rid, revision=copy['revision'], title='示例更正')
         package = self.ok('get_listing_package', id=self.rid, photos=False)
@@ -129,6 +130,18 @@ class ScopeStorageTests(unittest.TestCase):
         self.assertEqual([c['name'] for c in stored['futureClients']], ['b'])
         self.assertEqual(storage.decode_clients(json.loads(json.dumps(stored))),
                          [clients[0], clients[2], clients[1]])
+
+    def test_draft_scope_is_kept_apart_so_rollback_drops_only_it(self):
+        clients = [{'name': 'a', 'scopes': ['collection:read', 'insight:read', 'purchase:draft'], 'sha256': '0' * 64},
+                   {'name': 'b', 'scopes': ['purchase:draft'], 'sha256': '1' * 64}]
+        stored = storage.encode_clients({'version': 1, 'clients': [dict(c) for c in clients]})
+        older = json.dumps({k: v for k, v in stored.items() if k not in ('laterScopes', 'laterClients')})
+        self.assertNotIn('purchase:draft', older)
+        self.assertEqual(stored['laterScopes'], {'a': ['purchase:draft']})
+        self.assertEqual([c['name'] for c in stored['laterClients']], ['b'])
+        self.assertEqual(storage.decode_clients(json.loads(json.dumps(stored))), clients)
+        self.assertEqual([b['label'] for b in bundles_of(['insight:read', 'collection:read'])], [])
+        self.assertEqual([b['label'] for b in bundles_of(['insight:read', 'collection:read', 'purchase:draft'])], ['采购'])
 
     def test_bundles_cover_requested_scopes(self):
         self.assertEqual([b['label'] for b in bundles_of(['mcp:connect', 'listing:read', 'trading:write', 'record:correct'])],

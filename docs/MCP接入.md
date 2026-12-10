@@ -76,6 +76,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `record_paid_order` | `trading:write` | `POST /api/trading/agent/orders` | 写，可重试 |
 | `record_settlement` | `trading:write` | `POST /api/trading/agent/settlements` | 写，可重试 |
 | `list_open_orders` | `trading:write` | 无（仅 MCP） | 只读，售出中的闲鱼订单及还差的收货 / 到账 |
+| `draft_purchase` | `purchase:draft` | 无（仅 MCP） | 写「待确认买入」草稿，不改账本；同一商品链接可重试 |
 
 - 每个工具带参数说明（`inputSchema`）、返回格式（`outputSchema`）和 `readOnlyHint` / `idempotentHint` 标记，客户端可据此校验结果、决定哪些调用先问你。返回格式只约束列出的字段，结果里可能另有字段。
 - 成功结果同时放在 `structuredContent` 和文本里。出错返回 `isError: true`，`structuredContent` 是 `{code, message, retryable, hint}`，文本是同一份 JSON：
@@ -108,17 +109,27 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 - 这项操作单独授权 `record:correct`：网页授权由客户端申请，手工令牌在签发或改权限时勾选。该权限只开放查副本当前资料与更正，读取上架资料或登记交易分别授权。
 - 支持动态注册的 Codex CLI 可运行 `codex mcp login obi --scopes record:correct --oauth-client-registration dcr`。同一连接还需要已有工具时，在请求中同时列出那些权限。在 Obi 网页选择「允许至撤销」后，保存凭据的客户端可跨对话调用和续期，后续更正无需 Obi 动态码。撤销位置为「设置 → 高级 → MCP 服务」。
 
+### 记待确认买入
+
+`draft_purchase` 把决定买下的唱片记成草稿：`items` 一次 1–20 张，每张 `artist`、`title`、`price`（大于 0，按 `currency` 计，JPY 或 CNY，默认 JPY）必填，可带 `buyPostage`、`date`、`location`（店铺）、`url`（http(s) 商品页）、`catalogNumber`、`barcode`、`condition`、`note`。同一 `url` 已有草稿时返回原草稿，所以可以原样重试。最多积压 100 张。需要开启「收藏成本」模块。
+
+- 草稿出现在库存页顶部「待确认买入」。点「核对入账」打开添加专辑表单：带入艺人、专辑名、金额、店铺，按条码或唱片编号自动查发行版，品相、理由和商品链接写进备注。保存后才入账，并在同一事务里清掉草稿，所以不会重复入账；草稿已经入账或丢弃时，保存会被拒绝。「丢弃」需要点两下。
+- Agent 碰不到账本和金额：这项权限只能写草稿，草稿要你在 Obi 里核对后才变成买入记录。操作记录分别写「记录买入草稿」和「记录买入」（带草稿来源）。
+- 网页授权时，「采购」一组权限会带上 `purchase:draft`；手工令牌在签发或改权限时勾选「记待确认买入」。回滚到旧版本时，这项权限自动失效，其余令牌照常可用。
+
 ## 场景模板（prompts）
 
-[接口场景指南](接口场景指南.md)的三个场景也提供可选模板，描述任务目标、业务边界和交付要求。Agent 根据已有信息和本次要求选择工具。客户端也可以直接接收自然语言描述的任务。模板按权限列出。
+[接口场景指南](接口场景指南.md)的场景也提供可选模板，描述任务目标、业务边界和交付要求。Agent 根据已有信息和本次要求选择工具。客户端也可以直接接收自然语言描述的任务。模板按权限列出。
 
 | 模板 | 需要的权限 | 参数 |
 | --- | --- | --- |
 | `xianyu_listing` 闲鱼上架到入账 | `listing:read` + `trading:write` | `record`：要卖的唱片 |
 | `check_before_buying` 买前查重复 | `collection:read` | `record`：一张或多张唱片 |
-| `purchase_scouting` 采购时挑出值得买的 | `insight:read` | `source`：网站或页面；`budget`（可选） |
+| `purchase_scouting` 采购时挑出值得买的 | `insight:read` | `source`：网站或页面；`budget`（可选）。有 `purchase:draft` 时，选中的几张可记成待确认买入 |
+| `domestic_stocktake` 国内盘点 | `inventory:read` | `focus`（可选）：如「没上架的」「缺照片的」 |
+| `batch_correction` 批量校对标题和版号 | `record:correct` | `targets`：清单、搜索词或规则 |
 
-模板要求 Agent 发布前给你确认文案和价格、只登记核实过的事实、不替你下单。
+模板要求 Agent 发布前给你确认文案和价格、只登记核实过的事实、不替你下单；盘点只读，批量校对先给你改动表、确认后再提交。
 
 ## 协议细节
 

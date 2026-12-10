@@ -13,6 +13,7 @@ import {AlbumCard} from '../components/Cards';
 import {ShelfResults} from './ShelfResults';
 import {Dropdown} from '../components/ui/Dropdown';
 import {Seg} from '../components/ui/Seg';
+import {PurchaseDrafts} from './PurchaseDrafts';
 import {ShelfListedSeg} from './ShelfListedSeg';
 import type {SwipeAction} from '../components/ui/SwipeRow';
 import {TabPanel} from '../components/ui/TabPanel';
@@ -160,6 +161,7 @@ export function ShelfPage() {
       ) : null}
       <ShelfSummary all={all} modules={modules} page={page} pendingOnly={shelfFilter === 'pending'}
         onPendingOnly={on => app.setShelfFilter(on ? 'pending' : 'all')}/>
+      {isTrash ? null : <PurchaseDrafts/>}
       <div className={hasVinyl ? 'toolbar has-medium' : 'toolbar'}>
         {!isTrash && (
           <label className="select-all" title="全选当前结果">

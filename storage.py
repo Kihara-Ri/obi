@@ -27,7 +27,7 @@ from twins import TWIN_KEY, SKILL_VERSION, ID as TWIN_ID, ASSET as TWIN_ASSET, U
 
 SCHEMA = 4; RETIRED_META = ('rym-links', 'rym-token')  # 已退役功能留下的设置键：启动迁移删除，恢复备份时丢弃
 # 随 /api/state 下发的设置：前端只读展示分组（core/gallery.ts）。新增前端读取的设置要在这里登记。
-STATE_SETTINGS = ('showcase-groups-v1', 'reservations-v1')
+STATE_SETTINGS = ('showcase-groups-v1', 'reservations-v1', 'purchase-drafts-v1')
 # Metadata-only editor contract; never accepts purchase/status/derived money.
 RECORD_METADATA_FIELDS = ('title', 'artist', 'cover', 'coverSource', 'version', 'packaging',
                           'pressing', 'obi', 'note', 'noteAlbum', 'storage', 'releaseInfo', 'vinyl')
@@ -812,6 +812,7 @@ class Store:
             modules = self.meta_get(db, 'modules-v1')
             for item in items:
                 photos=item.pop('photos',None);item.pop('photoCount',None)
+                draft_id=item.pop('purchaseDraft',None)   # 从「待确认买入」打开的新增：同一事务里取走草稿
                 self.stash_cover(item)  # 封面 data URL 落盘换引用，base64 不进库也不进审计
                 if item.get('id'):
                     old=self.get(db,'records',item['id'])
@@ -830,7 +831,12 @@ class Store:
                             raise ValidationError('请先在设置中启用「海外周转」模块')
                         status = 'domestic'
                     r.update(id=uid(),status=status,revision=1,createdAt=now())
-                    self.audit(db,'添加专辑' if modules is not None and not modules['acquisition'] else '记录买入',{'id':r['id'],'title':r['title']})
+                    draft=None
+                    if draft_id is not None:
+                        from server.purchase_drafts import take
+                        draft=take(self,db,str(draft_id))
+                    self.audit(db,'添加专辑' if modules is not None and not modules['acquisition'] else '记录买入',
+                               {'id':r['id'],'title':r['title'],**({'draft':draft['id'],'draftVia':draft.get('via')} if draft else {})})
                 if photos is not None:
                     plan=self.prepare_photos(r['id'],photos)
                     plans.append((r['id'],plan))

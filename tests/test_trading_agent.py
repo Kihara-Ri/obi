@@ -10,6 +10,7 @@ import tempfile
 import threading
 import unittest
 
+from server import agent_clients
 from app import build
 from auth_fixture import enroll_test_owner
 from domain import ConflictError
@@ -32,7 +33,7 @@ class TradingAgentTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        root = Path(self.tmp.name)
+        root = self.root = Path(self.tmp.name)
         self.ids = seed(root)
         credentials = root / 'credentials'
         credentials.mkdir()
@@ -77,15 +78,15 @@ class TradingAgentTests(unittest.TestCase):
     def test_explicit_token_scope_and_module_gate(self):
         data = self.receipt()
         for route in (RECEIPTS, ORDERS, SETTLEMENTS):
-            self.assertEqual(self.request(route, {}, token=self.draft_token)[0], 401)
+            self.assertEqual(self.request(route, {}, token=self.draft_token)[0], 403)
             self.assertEqual(self.request(route, {})[0], 401)
         self.assertEqual(self.request('/api/state', token=self.trade_token)[0], 401)
         self.assertEqual(self.request('/api/bulk', {}, token=self.trade_token)[0], 401)
-        self.assertEqual(self.request('/api/listing/agent/package?q=Moon', token=self.trade_token)[0], 401)
+        self.assertEqual(self.request('/api/listing/agent/package?q=Moon', token=self.trade_token)[0], 403)
         self.assertEqual(self.request(RECEIPTS, data, token=self.trade_token, origin='https://other.test')[0], 403)
         self.store.set_modules(dict(acquisition=True, trading=False, circulation=True, showcase=True))
         self.post(RECEIPTS, data, 400)
-        self.services.trading_agent_secret = None
+        agent_clients.revoke(self.root, '交易同步 Agent（旧令牌）')
         self.post(RECEIPTS, data, 404)
 
     def test_receipt_and_sale_only_complete_after_both_facts(self):

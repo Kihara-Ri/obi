@@ -29,7 +29,23 @@ PROMPTS = [
 
 请按预算给我一份短名单。结合商品标价和版次、当前持有、历史成本、利润与周转判断，通常跳过已有在库的候选。需要批量评估时可用 evaluate_candidates；缺少可靠成交样本时，可用外部已成交行情补充并注明依据。
 
-每条给商品链接、标价、估算落地成本、预计利润和入选理由。数据不足的估算明确标出，交付到短名单为止，由我决定是否购买。'''},
+每条给商品链接、标价、估算落地成本、预计利润和入选理由。数据不足的估算明确标出，交付到短名单为止，由我决定是否购买。我决定买下、且你有 draft_purchase 时，可以把我选中的几张记成「待确认买入」草稿（带商品链接、标价、唱片编号或条码），我在 Obi 里核对后入账；不要替我下单。'''},
+    {'name': 'domestic_stocktake', 'title': '国内盘点', 'scopes': {'inventory:read'},
+     'description': '逐件过一遍国内实物：哪些还没上架、缺照片、版本没核对，给出整理清单。',
+     'arguments': [{'name': 'focus', 'description': '只看某类（可选）：如「没上架的」「缺照片的」或某位艺人', 'required': False}],
+     'text': '''帮我盘点国内实物库存。重点：{focus}
+
+用 list_domestic_inventory 按 nextCursor 翻完全部，以 total 核对件数，不要只看第一页。逐件看上架标记、照片数量、唱片编号和条码。
+
+交付一份整理清单：总件数与未上架数；没上架且已有照片、可以直接准备上架的；还没拍照的；唱片编号和条码都缺、需要核对版本的。每条给专辑、艺人和副本 id。只读不写，上架标记来自账本、未核对平台，请如实说明。'''},
+    {'name': 'batch_correction', 'title': '批量校对标题和版号', 'scopes': {'record:correct'},
+     'description': '按我给的清单或规则，逐件核对副本的专辑名和唱片编号，确认后再更正。',
+     'arguments': [{'name': 'targets', 'description': '要校对的副本：清单、搜索词或规则（如「全角编号改半角」）', 'required': True}],
+     'text': '''帮我校对这些副本的专辑名和唱片编号：{targets}
+
+先用 find_copies 找到每一件（按 nextCursor 翻完），列出 id、当前专辑名、唱片编号和打算改成什么，同名多件或证据不足的单独标出。把改动表给我确认后，再逐件用 correct_record_metadata 提交，revision 用最新值。
+
+遇到 stale_revision 先看返回的 current，和我核对后再重试；不要改发行版、照片、库存或交易。最后报告实际改了哪几件、改前改后，以及跳过的和原因。'''},
 ]
 BY_NAME = {p['name']: p for p in PROMPTS}
 

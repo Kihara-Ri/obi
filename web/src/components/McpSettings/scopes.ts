@@ -1,5 +1,5 @@
 // MCP 权限的中文名、只读 / 可写之分，连接列表的数据形状与时间文字。
-// 手工令牌可签发的权限顺序沿用服务端 SCOPES（D-050）；record:correct 只走网页授权。
+// 手工令牌可签发的权限顺序沿用服务端 SCOPES（D-050）。
 export const SCOPE_LABELS: Record<string, string> = {
   'mcp:connect': '连接 Obi',
   'insight:read': '采购评估',
@@ -9,19 +9,20 @@ export const SCOPE_LABELS: Record<string, string> = {
   'listing:read': '上架资料',
   'trading:write': '交易入账',
   'record:correct': '更正副本标题和版号',
+  'purchase:draft': '记待确认买入',
 };
 
 /** 连接卡片上的短标签 */
-const SHORT: Record<string, string> = {'inventory:read': '国内库存', 'record:correct': '更正副本', 'collection:list': 'CD 目录'};
-export const WRITE_SCOPES = new Set(['trading:write', 'record:correct']);
+const SHORT: Record<string, string> = {'inventory:read': '国内库存', 'record:correct': '更正副本', 'collection:list': 'CD 目录', 'purchase:draft': '买入草稿'};
+export const WRITE_SCOPES = new Set(['trading:write', 'record:correct', 'purchase:draft']);
 export const SCOPE_ORDER = ['insight:read', 'collection:read', 'collection:list', 'inventory:read', 'listing:read', 'trading:write',
-  'record:correct'];
+  'record:correct', 'purchase:draft'];
 
 export type Bundle = {id: string; label: string; scopes: string[]};
 export type McpClient = {name: string; scopes: string[]; createdAt?: string; lastUsed?: number | null};
 export type McpState =
   | {available: false; reason: string}
-  | {available: true; path: string; scopes: string[]; clients: McpClient[]; legacy: string[]; bundles?: Bundle[]};
+  | {available: true; path: string; scopes: string[]; clients: McpClient[]; bundles?: Bundle[]};
 export type Issued = McpState & {token: string; name: string};
 export type Grant = {id: string; clientId: string; name: string | null; redirectUri: string;
   scopes: string[]; createdAt: number; expiresAt: number | null; lastUsed?: number | null};

@@ -11,6 +11,7 @@ from .oauth_store import OAuthError, digest
 
 CONNECT_SCOPE = 'mcp:connect'
 CORRECTION_SCOPE = 'record:correct'
+DRAFT_SCOPE = 'purchase:draft'
 AUTH_METHODS = ('none', 'client_secret_basic', 'client_secret_post')
 GRANT_TYPES = ('authorization_code', 'refresh_token')
 SCOPE_INFO = {
@@ -21,14 +22,15 @@ SCOPE_INFO = {
     'listing:read': ('上架资料', '查国内和海外库存，读取单件资料和实物原图。'),
     'insight:read': ('采购评估', '读取成本、利润和周转的统计与候选评估。'),
     'trading:write': ('交易入账', '可登记上架、付款、确认收货和到账，改变账本；可列出还没到账的闲鱼订单。'),
+    DRAFT_SCOPE: ('记待确认买入', '把决定买的唱片写成「待确认买入」草稿，由你在 Obi 里核对后入账或丢弃；不直接改账本。'),
     CORRECTION_SCOPE: ('更正副本标题和版号', '可查副本当前的专辑名、唱片编号和版本，并修改指定副本的这两项。发行版匹配、照片、库存和交易保持原样。'),
 }
 OAUTH_SCOPES = (CONNECT_SCOPE, *SCOPES)
-WRITE_SCOPES = ('trading:write', CORRECTION_SCOPE)
+WRITE_SCOPES = ('trading:write', CORRECTION_SCOPE, DRAFT_SCOPE)
 # 按场景打包（审批页、签发表单）：底下仍是细分权限，场景只是常用组合
 BUNDLES = (
     ('inventory', '盘点', ('inventory:read', 'collection:list')),
-    ('purchasing', '采购', ('insight:read', 'collection:read')),
+    ('purchasing', '采购', ('insight:read', 'collection:read', DRAFT_SCOPE)),
     ('selling', '上架卖货', ('listing:read', 'trading:write')),
     ('correcting', '校对资料', (CORRECTION_SCOPE,)),
 )

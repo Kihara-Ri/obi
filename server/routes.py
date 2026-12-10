@@ -180,6 +180,14 @@ def api_album_favorite(h, svc, body):
     h.send(svc.store.set_album_favorite(body))
 
 
+def api_purchase_draft_discard(h, svc, body):
+    from .purchase_drafts import discard
+    draft_id = body.get('id') if isinstance(body, dict) else None
+    if not isinstance(draft_id, str) or not draft_id:
+        raise ValidationError('缺少草稿编号')
+    h.send(discard(svc.store, draft_id))
+
+
 def api_backup(h, svc):
     """完整备份包（zip：账本 + 照片 / 封面 / 实体文件），见 server/archive.py。"""
     h.send(archive.build(svc.store), mime='application/zip', filename=archive.file_name())
@@ -738,6 +746,7 @@ POST = {
     '/api/records/metadata': (api_record_metadata, True, False),
     '/api/records/correction': (api_record_correction, True, True),
     '/api/album-favorites': (api_album_favorite, True, True),
+    '/api/purchase-drafts/discard': (api_purchase_draft_discard, True, True),
     '/api/bulk': (api_bulk, True, True),
     '/api/sales': (api_sales, True, False),
     '/api/sale-action': (api_sale_action, True, True),

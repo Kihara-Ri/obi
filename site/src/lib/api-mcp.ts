@@ -11,8 +11,9 @@ export const scopes = [
   { name: 'collection:read', can: '已购查询（不含金额）', needs: '' },
   { name: 'collection:list', can: '全库 CD 目录', needs: '' },
   { name: 'inventory:read', can: '国内实物库存、照片计数', needs: '' },
-  { name: 'record:correct', can: '更正副本标题和版号', needs: 'OAuth' },
+  { name: 'record:correct', can: '更正副本标题和版号', needs: '' },
   { name: 'insight:read', can: '采购评估', needs: '' },
+  { name: 'purchase:draft', can: '记待确认买入（不改账本）', needs: '收藏成本' },
 ];
 
 export const issue = 'docker compose exec app python3 -m server.client_admin \\\n  add 上架Agent --scope listing:read --scope trading:write';
@@ -42,6 +43,11 @@ export const toolGroups: ToolGroup[] = [
           { k: 'candidates', v: '1–50 条：ref（必填，结果按它对应）、catalogNumber、barcode、artist、title、format、price、currency（JPY · CNY）、shippingToWarehouse', need: true },
           halfLife,
         ], ret: 'asOf · weighting · results[]；没卖过时预计利润为 null' },
+      { name: 'draft_purchase', title: '记待确认买入', scope: 'purchase:draft', http: '无（仅 MCP）',
+        does: '把决定买下的唱片记成草稿，出现在库存页「待确认买入」，由你核对后入账或丢弃；Agent 不直接改账本。同一商品链接重试返回原草稿。',
+        args: [
+          { k: 'items', v: '1–20 张：artist、title、price（必填，按 currency 计，JPY · CNY）、buyPostage、date、location、url、catalogNumber、barcode、condition、note', need: true },
+        ], ret: 'drafts[] · pending（待确认总数）' },
     ],
   },
   {
@@ -101,12 +107,14 @@ export const prompts: Prompt[] = [
   { name: 'xianyu_listing', title: '闲鱼上架到入账', scopes: 'listing:read + trading:write', args: 'record：要卖的唱片' },
   { name: 'check_before_buying', title: '买前查重复', scopes: 'collection:read', args: 'record：一张或多张' },
   { name: 'purchase_scouting', title: '采购时挑出值得买的', scopes: 'insight:read', args: 'source：网站或页面 · budget（可选）' },
+  { name: 'domestic_stocktake', title: '国内盘点', scopes: 'inventory:read', args: 'focus（可选）：没上架的、缺照片的…' },
+  { name: 'batch_correction', title: '批量校对标题和版号', scopes: 'record:correct', args: 'targets：清单、搜索词或规则' },
 ];
 
 export const protocol = [
   { k: '传输', v: '无状态 Streamable HTTP，只回 application/json；GET /mcp 返回 405，不开 SSE。' },
   { k: '版本', v: '2026-07-28（server/discover）；旧客户端经 initialize 协商 2025-11-25、2025-06-18、2025-03-26。' },
   { k: '方法', v: 'ping · tools/list · tools/call · prompts/list · prompts/get；只列令牌权限内的工具与模板。' },
-  { k: '出错', v: '工具失败回 isError 与中文原因；「冲突：」开头时停下交给人核对，不要改数据重试。' },
+  { k: '出错', v: '工具失败回 isError 与 structuredContent {code, message, retryable, hint}；conflict、stale_revision 先停下核对，retryable 为真才原样重试。' },
   { k: '鉴权', v: 'OAuth 通过 401 发现元数据，权限不足通过 403 提出新增 scope；兼容手工令牌。' },
 ];

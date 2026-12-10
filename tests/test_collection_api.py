@@ -67,20 +67,22 @@ class PurchaseQueryTests(unittest.TestCase):
 
     def test_authentication_and_existing_scopes_are_isolated(self):
         path = PURCHASES + '?q=Moon'
-        for token in (None, 'wrong', self.tokens['listing'], self.tokens['trading']):
+        for token in (None, 'wrong'):
             status, _, headers = self.request(path, token)
             self.assertEqual(status, 401)
             self.assertEqual(headers['WWW-Authenticate'], 'Bearer')
+        for token in (self.tokens['listing'], self.tokens['trading']):   # 迁移后的旧令牌：认得，但没这项权限
+            self.assertEqual(self.request(path, token)[0], 403)
         cookie = self.services.auth.login(current_code())
         self.assertEqual(self.request(path, cookie=cookie)[0], 401)
         token = self.tokens['collection']
         self.assertEqual(self.request(path, token, origin='https://other.test')[0], 403)
-        for target in ('/api/state', '/api/backup', '/api/listing/agent/package?q=Moon',
-                       f'/api/photo/{self.ids["dsotm-jp"]}/0'):
+        for target in ('/api/state', '/api/backup', f'/api/photo/{self.ids["dsotm-jp"]}/0'):
             self.assertEqual(self.request(target, token)[0], 401, target)
-        for target in ('/api/records', '/api/listing/agent/receipts', '/api/trading/agent/orders',
-                       '/api/trading/agent/settlements'):
-            self.assertEqual(self.request(target, token, body='{}')[0], 401, target)
+        self.assertEqual(self.request('/api/listing/agent/package?q=Moon', token)[0], 403)
+        self.assertEqual(self.request('/api/records', token, body='{}')[0], 401)
+        for target in ('/api/listing/agent/receipts', '/api/trading/agent/orders', '/api/trading/agent/settlements'):
+            self.assertEqual(self.request(target, token, body='{}')[0], 403, target)
         self.assertEqual(self.request(PURCHASES, token, body='{}')[0], 404)
 
     def test_purchase_statuses_and_historical_records(self):
@@ -186,6 +188,5 @@ class PurchaseQueryTests(unittest.TestCase):
         self.assertEqual(self.search('Illinois'), before)
 
     def test_disabling_credential_takes_effect_when_loaded_again(self):
-        (self.root / 'credentials' / 'collection-read.token').unlink()
-        self.services.collection_read_secret = build(self.root).collection_read_secret
+        agent_clients.revoke(self.root, '已购查询（旧令牌）')
         self.assertEqual(self.request(PURCHASES + '?q=Moon', self.tokens['collection'])[0], 404)

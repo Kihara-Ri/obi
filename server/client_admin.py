@@ -14,9 +14,9 @@ docker compose exec app python3 -m server.client_admin …（镜像已设 DATA_D
 import argparse
 import os
 from pathlib import Path
-import re
 
 from . import agent_clients as ac
+from .legacy_tokens import migrate
 
 
 def show_token(name, token):
@@ -36,7 +36,7 @@ def cmd_list(root, args):
         print(f"{c['name']}\t{' '.join(c['scopes'])}\t{c.get('createdAt', '')}")
     legacy = [f for f in ac.LEGACY if (Path(root) / 'credentials' / f).exists()]
     if legacy:
-        print('\n旧令牌文件（重启后生效，可用 import-legacy 迁移）：' + '、'.join(legacy))
+        print('\n旧令牌文件（Obi 下次启动时自动并入，或现在运行 import-legacy）：' + '、'.join(legacy))
 
 
 def cmd_scopes(root, args):
@@ -52,37 +52,12 @@ def cmd_revoke(root, args):
     print(f'已撤销「{args.name}」，立即生效')
 
 
-def _import_legacy(root):
-    data = ac.read(root)
-    hashes = {c['sha256'] for c in data['clients']}
-    moved = []
-    for filename, (scope, prefix) in ac.LEGACY.items():
-        path = Path(root) / 'credentials' / filename
-        if not path.exists():
-            continue
-        token = path.read_bytes().strip()
-        if not re.fullmatch(re.escape(prefix) + rb'[A-Za-z0-9_-]{43}', token):
-            raise SystemExit(f'{filename} 格式无效，未迁移任何文件')
-        if ac.digest(token) in hashes:
-            continue
-        name = ac.clean_name(f'旧令牌 {filename.removesuffix(".token")}')
-        if any(c['name'] == name for c in data['clients']):
-            raise SystemExit(f'调用方「{name}」已存在，未迁移任何文件')
-        data['clients'].append({'name': name, 'scopes': [scope], 'sha256': ac.digest(token), 'createdAt': ac.now()})
-        moved.append(filename)
-    if moved:
-        ac.write(root, data)
-    return moved
-
-
 def cmd_import_legacy(root, args):
-    with ac.edit_lock(root):
-        moved = _import_legacy(root)
+    moved = migrate(root)
     if not moved:
         print('没有需要迁移的旧令牌文件')
         return
-    print('已迁移：' + '、'.join(moved) + '。令牌不变，Agent 无需改配置。')
-    print('确认可用后删除这些旧文件并重启 Obi。')
+    print('已迁移：' + '、'.join(moved) + '。令牌不变，Agent 无需改配置；原文件已改名为 .migrated。')
 
 
 def main(argv=None):

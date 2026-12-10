@@ -1,15 +1,11 @@
 """Read-only purchase search for clients with a dedicated collection credential."""
 from domain import ValidationError
-from .agent_auth import load_secret, scope_guard
+from .agent_auth import scope_guard
 from .copy_search import lookup_value, matches_copy
 
 PAGE_SIZE = 20
 COPY_STATUSES = {'domestic': 'held', 'overseas': 'held', 'transit': 'in_transit',
                  'shipping': 'sale_pending', 'sold': 'resold', 'trash': 'removed'}
-
-
-def load_collection_read_secret(data_dir):
-    return load_secret(data_dir, 'collection-read.token', b'obi_collection_', '已购唱片查询')
 
 
 authorize_collection_read = scope_guard('collection:read', '已购唱片查询')

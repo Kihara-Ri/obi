@@ -8,7 +8,6 @@ from pathlib import Path
 
 from domain import ValidationError
 from . import agent_clients as ac
-from .agent_auth import LEGACY_FIELD
 from .mcp_activity import last
 from .oauth_protocol import BUNDLES
 
@@ -32,8 +31,7 @@ def _root_or_fail(svc):
 def _listing(svc, root):
     clients = [{**{k: c.get(k) for k in ('name', 'scopes', 'createdAt')}, 'lastUsed': last('client:' + c['name'])}
                for c in ac.read(root)['clients']]
-    legacy = [scope for scope, field in LEGACY_FIELD.items() if getattr(svc, field, None) is not None]
-    return {'available': True, 'path': '/mcp', 'scopes': list(ac.SCOPES), 'clients': clients, 'legacy': legacy,
+    return {'available': True, 'path': '/mcp', 'scopes': list(ac.SCOPES), 'clients': clients,
             'bundles': [{'id': k, 'label': label, 'scopes': list(m)} for k, label, m in BUNDLES]}
 
 

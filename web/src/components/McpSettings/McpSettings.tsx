@@ -78,7 +78,6 @@ export function McpSettings() {
             rotate: async () => { const a = await tokenOp('rotate', {name: c.name}, `已为「${c.name}」换新令牌，旧令牌立即失效`); a?.(); return !!a; },
             scopes: async scopes => { const a = await tokenOp('scopes', {name: c.name, scopes}, `已更新「${c.name}」的权限`); a?.(); return !!a; }}}/>)}
       </div>
-      {ready.legacy.length ? <p className="mcp-hint">服务器上另有旧的单功能令牌文件，可改用上面的手工令牌后删除。</p> : null}
 
       <Collapse open={adding} className="mcp-adding">
         <McpIssueForm key={formKey} busy={busy} bundles={ready.bundles} onCancel={() => setAdding(false)} onSubmit={(name, scopes) =>

@@ -20,7 +20,7 @@
 docker compose exec app python3 -m server.client_admin add 上架Agent --scope listing:read --scope trading:write
 ```
 
-`revoke` 立即撤销，`rotate` 换新令牌。令牌由实例管理，清单只存摘要，账本备份只包含账本与业务资产。旧方式 `credentials/listing-agent.token`（`obi_listing_` 前缀，重启后生效）仍按 `listing:read` 识别，可用 `import-legacy` 迁移。
+`revoke` 立即撤销，`rotate` 换新令牌。令牌由实例管理，清单只存摘要，账本备份只包含账本与业务资产。旧方式 `credentials/listing-agent.token` 在启动时自动并入手工令牌「上架 Agent（旧令牌）」，令牌不变。
 
 资料包请求带 `Authorization: Bearer <令牌>`。远程使用实例的 HTTPS 地址，隔离本机测试可使用回环 HTTP。浏览器本机模式与安卓本机模式不提供这两个 Agent 能力。
 
@@ -57,7 +57,7 @@ GET /api/listing/agent/package?id=0123456789abcdef0123456789abcdef
 
 ### 单独启用
 
-下文三个写入口需要 `trading:write` 权限。无人值守的订单监听器单独签发一枚只有 `trading:write` 的令牌，出问题时单独撤销，不影响上架 Agent。旧方式 `credentials/trading-agent.token`（`obi_trading_` 前缀，重启后生效）仍按 `trading:write` 识别。每个请求使用 `Authorization: Bearer <令牌>`，远程使用既有 HTTPS 地址。`listing:read` 只读，`trading:write` 只用于本节的三个写入口。
+下文三个写入口需要 `trading:write` 权限。无人值守的订单监听器单独签发一枚只有 `trading:write` 的令牌，出问题时单独撤销，不影响上架 Agent。旧方式 `credentials/trading-agent.token` 在启动时自动并入「交易同步 Agent（旧令牌）」。每个请求使用 `Authorization: Bearer <令牌>`，远程使用既有 HTTPS 地址。`listing:read` 只读，`trading:write` 只用于本节的三个写入口。
 
 交易同步也要求开启「二手交易」。错误返回 `{"error":"…"}`。没有调用方具有 `trading:write` 时返回 404，令牌无效返回 401，令牌缺少该权限返回 403，字段无效或模块关闭返回 400。遇到副本版本、商品绑定、订单或到账日期冲突时返回 409，由调用方保留事实供核对。
 

@@ -1,5 +1,5 @@
 """调用方令牌（D-050）：按权限授权、热加载、失败即关闭，旧令牌文件行为不变，管理脚本可迁移。"""
-from contextlib import closing, redirect_stdout
+from contextlib import redirect_stderr, closing, redirect_stdout
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 import io
@@ -107,23 +107,28 @@ class ClientTokenTests(unittest.TestCase):
             with self.assertRaises(SystemExit, msg=args), redirect_stdout(io.StringIO()):
                 self.cli(*args)
 
-    def test_legacy_files_keep_behaviour_and_import_keeps_token(self):
+    def test_legacy_files_merge_into_clients_at_startup_and_keep_token(self):
         credentials = self.root / 'credentials'
         credentials.mkdir(mode=0o700, exist_ok=True)
         legacy = 'obi_collection_' + secrets.token_urlsafe(32)
         (credentials / 'collection-read.token').write_text(legacy + '\n')
-        self.services.collection_read_secret = build(self.root).collection_read_secret
+        (credentials / 'trading-agent.token').write_text('obi_trading_short\n')     # 格式无效：留着不动
         lister = self.add('上架Agent', 'listing:read')
-        self.assertEqual(self.request(PURCHASES, legacy)[0], 200)
-        self.assertEqual(self.request(PACKAGE, legacy)[0], 401)       # legacy token never gains other scopes
-
-        self.assertIn('已迁移：collection-read.token', self.cli('import-legacy'))
-        self.assertIn('没有需要迁移', self.cli('import-legacy'))
-        (credentials / 'collection-read.token').unlink()
-        self.services.collection_read_secret = None                   # restart without the old file
-        self.assertEqual(self.request(PURCHASES, legacy)[0], 200)
+        with redirect_stderr(io.StringIO()) as err:
+            self.services.agent_clients = build(self.root).agent_clients          # 重启
+        self.assertIn('trading-agent.token 格式无效', err.getvalue())
+        self.assertFalse((credentials / 'collection-read.token').exists())
+        self.assertTrue((credentials / 'collection-read.token.migrated').exists())
+        self.assertTrue((credentials / 'trading-agent.token').exists())
+        self.assertEqual(self.request(PURCHASES, legacy)[0], 200)                # 令牌原样可用
+        self.assertEqual(self.request(PACKAGE, legacy)[0], 403)                  # 不会多出权限
         self.assertEqual(self.request(PURCHASES, lister)[0], 403)
-        self.assertIn('旧令牌 collection-read\tcollection:read', self.cli('list'))
+        self.assertIn('已购查询（旧令牌）\tcollection:read', self.cli('list'))
+        self.assertIn('没有需要迁移', self.cli('import-legacy'))
+        (credentials / 'collection-read.token.migrated').rename(credentials / 'collection-read.token')
+        with redirect_stderr(io.StringIO()):
+            self.assertIn('已迁移：collection-read.token', self.cli('import-legacy'))   # 已在清单：只改名
+        self.assertEqual(sum(c['name'].startswith('已购查询') for c in ac.read(self.root)['clients']), 1)
 
 
 if __name__ == '__main__':

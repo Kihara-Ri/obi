@@ -6,16 +6,12 @@ from zipfile import ZipFile
 
 from domain import ConflictError, ValidationError
 from domain_listing import photo_order, text
-from .agent_auth import load_secret, scope_guard
+from .agent_auth import scope_guard
 from .copy_search import lookup_value, matches_copy
 from .listing_context import public_context
 from .listing_photos import listing_record, read_photos
 
 PAGE_SIZE = 20
-
-
-def load_agent_secret(data_dir):
-    return load_secret(data_dir, 'listing-agent.token', b'obi_listing_', '上架 Agent')
 
 
 authorize_listing_agent = scope_guard('listing:read', '上架 Agent')

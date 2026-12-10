@@ -36,13 +36,16 @@ import {afterRecordCreated, ReserveBanner, useReservePrefill, type ReserveTarget
 import {useCoverSearch} from './record/useCoverSearch';
 import {useRecordHints} from './record/useRecordHints';
 import {useReleaseLookup} from './record/useReleaseLookup';
+import {DraftBanner, useDraftLookup} from './record/DraftLink';
+import {draftFields, type PurchaseDraft} from '../core/purchase-drafts';
 
-/** seed：从「查询」页带入已核对的发行版；reserve：从预定页「找到了」打开，保存后记为已找到。 */
-export function openRecordForm(app: AppCtx, id?: string, seed?: ReleaseCandidate, reserve?: ReserveTarget) {
-  app.openDrawer({title: id ? '编辑专辑' : reserve ? '找到了 · 添加专辑' : '添加专辑', asForm: true, content: <RecordForm id={id} seed={seed} reserve={reserve}/>});
+/** seed：从「查询」页带入已核对的发行版；reserve：从预定页「找到了」打开，保存后记为已找到；draft：待确认买入。 */
+export function openRecordForm(app: AppCtx, id?: string, seed?: ReleaseCandidate, reserve?: ReserveTarget, draft?: PurchaseDraft) {
+  app.openDrawer({title: id ? '编辑专辑' : reserve ? '找到了 · 添加专辑' : draft ? '核对买入' : '添加专辑', asForm: true,
+    content: <RecordForm id={id} seed={seed} reserve={reserve} draft={draft}/>});
 }
 
-export function RecordForm({id, seed, reserve}: {id?: string; seed?: ReleaseCandidate; reserve?: ReserveTarget}) {
+export function RecordForm({id, seed, reserve, draft}: {id?: string; seed?: ReleaseCandidate; reserve?: ReserveTarget; draft?: PurchaseDraft}) {
   const app = useApp();
   const {modules} = app;
   const r = id ? app.rec(id) : undefined;
@@ -52,7 +55,7 @@ export function RecordForm({id, seed, reserve}: {id?: string; seed?: ReleaseCand
     title: '', artist: '', price: '', date: modules.acquisition ? today() : '',
     currency: (prefs.get('currency', modules.circulation ? 'JPY' : 'CNY') as Currency) || 'CNY',
     location: modules.acquisition ? prefs.get('location', '') : '', fees: '0', actual: '', note: '',
-    ...(seed ? seedFields(seed) : {}),
+    ...(seed ? seedFields(seed) : {}), ...(draft ? draftFields(draft, today()) : {}),
   });
   const where: Status | null = r ? null : !modules.circulation ? 'domestic' : (base.current.currency === 'CNY' ? 'domestic' : 'overseas');
   const [v, setV] = useState<RecordValues>(() => initialValues(base.current, where));
@@ -63,6 +66,7 @@ export function RecordForm({id, seed, reserve}: {id?: string; seed?: ReleaseCand
   const {set} = ctx;
   const cover = useCoverSearch(ctx, !!r?.cover);
   const lookup = useReleaseLookup(ctx, cover, r);
+  useDraftLookup(lookup, draft);
   // 从查询页带入的版本：和「选用此版本」一样自动配封面（此版本自己的 → 同一张专辑的 → iTunes 数字封面）
   useEffect(() => {
     if (!seed || cover.hasCover) return;
@@ -119,13 +123,13 @@ export function RecordForm({id, seed, reserve}: {id?: string; seed?: ReleaseCand
         buildMetadataPayload(base.current, values, readyPhotos)));
       else prompt = await afterRecordCreated(app, (await api<{ids: string[]}>('records',
         buildPayload(base.current, values, where, readyPhotos, modules.acquisition))).ids?.[0], v.title, v.artist, reserve);
-    }, reserve ? (reserve.personId === ME ? '已入库，记为已入手' : `已入库，记为${reserve.name}的预定`) : '已保存', {backOnSave: !!id, refresh: !id}).then(() => prompt?.());
+    }, reserve ? (reserve.personId === ME ? '已入库，记为已入手' : `已入库，记为${reserve.name}的预定`) : draft ? '已入账，草稿已清除' : '已保存', {backOnSave: !!id, refresh: !id}).then(() => prompt?.());
   };
   return (
     <form id="record-form" ref={formRef} onSubmit={submit} noValidate
           data-status={where || r?.status} data-cur={v.currency}>
       <div className="drawer-body" inert={saving}>
-        <ReserveBanner target={reserve}/>
+        <ReserveBanner target={reserve}/><DraftBanner draft={draft}/>
         <PhotoEntry ctx={ctx} photos={photos} recordId={r?.id ?? null}/>
         <h3 className="section-title form-group-title">专辑资料</h3>
         <ReleaseLookupSection canLeaveManual={!id} v={v} lookup={lookup} cover={cover} coverSrc={base.current.cover || ''} coverOrigin={originOf(base.current.coverSource)}

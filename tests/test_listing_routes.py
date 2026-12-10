@@ -15,7 +15,8 @@ from urllib.parse import urlencode
 from auth_fixture import current_code, enroll_test_owner
 from security import Auth
 from server import Services, make_handler
-from server.listing_agent import load_agent_secret
+from server import agent_clients
+from server.agent_clients import ClientRegistry
 from tools.seed_samples import open_store, seed_legacy_listing_copy, seed_listing_photos
 
 
@@ -35,9 +36,9 @@ class ListingRouteTests(unittest.TestCase):
         self.session = auth.login(current_code())
         credentials = root / 'credentials'
         credentials.mkdir()
-        self.token = 'obi_listing_' + secrets.token_urlsafe(32)
-        (credentials / 'listing-agent.token').write_text(self.token + '\n')
-        self.services = Services(store=self.store, auth=auth, listing_agent_secret=load_agent_secret(root))
+        self.root = root
+        self.token = agent_clients.issue(root, '上架Agent', ['listing:read'])
+        self.services = Services(store=self.store, auth=auth, agent_clients=ClientRegistry(root))
         self.server = ThreadingHTTPServer(('127.0.0.1', 0), make_handler(self.services))
         threading.Thread(target=self.server.serve_forever, daemon=True, kwargs={'poll_interval': 0.04}).start()
         self.addCleanup(self.server.server_close)
@@ -82,7 +83,7 @@ class ListingRouteTests(unittest.TestCase):
             self.assertEqual(self.request(path, browser=True)[0], 404)
         for path in ('/api/listing/generate', '/api/listing/draft', '/api/listing/agent/draft'):
             self.assertEqual(self.request(path, {}, browser=True)[0], 404)
-        self.services.listing_agent_secret = None
+        agent_clients.revoke(self.root, '上架Agent')
         self.assertEqual(self.request(search, agent=self.token)[0], 404)
 
     def test_manual_listing_details_use_browser_session_and_preserve_order(self):

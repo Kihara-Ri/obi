@@ -15,6 +15,7 @@ from .listing_agent import api_agent_package, package_preview
 from .mcp_errors import error
 from .mcp_files import link
 from .mcp_paging import paged
+from . import mcp_purchase as purchase
 from .mcp_schemas import (ALBUMS, BY, CANDIDATE, COPIES, CORRECTED, CURSOR, DAY, EVALUATION, HALF_LIFE, INVENTORY,
                           LISTING_STATE, MONEY, ORDER, ORDERS, PACKAGE, PROFILE, READ, RECEIPT, VERIFIED_AT, WRITE, obj)
 from .oauth_protocol import CORRECTION_SCOPE
@@ -181,6 +182,8 @@ TOOLS = [
          '对账用：列出「售出中」的闲鱼销售单（按付款日期从早到晚），每单给订单号、付款日、成交价、商品、已知的买家收货与'
          '到账日期，以及 missing（还差哪几项）。核实后用 record_settlement 补齐。',
          obj({}), ORDERS, lambda _h, svc, args: agent_reads.open_orders(svc, args), READ),
+    tool('draft_purchase', '记一笔待确认买入', purchase.SCOPE, purchase.DESCRIPTION, purchase.INPUT, purchase.OUTPUT,
+         purchase.draft_purchase, {**WRITE, 'idempotentHint': True}, lock=True),
 ]
 BY_NAME = {t['name']: t for t in TOOLS}
 

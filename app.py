@@ -33,9 +33,7 @@ from server.catalog_art import ArtClient
 from server.shop_brands import ShopBrandService
 from server.starter_albums import seed_starter
 from storage import Store
-from server.collection_api import load_collection_read_secret
-from server.listing_agent import load_agent_secret
-from server.trading_agent import load_trading_agent_secret
+from server.legacy_tokens import migrate as migrate_legacy_tokens
 from server.agent_clients import ClientRegistry
 from server.oauth_store import OAuthStore
 
@@ -45,9 +43,8 @@ ROOT = Path(__file__).resolve().parent
 def build(data_dir, public_origin=None):
     """从数据目录组装全部服务；无全局单例，测试可用临时目录构建。"""
     data = Path(data_dir)
-    listing_agent_secret = load_agent_secret(data)
-    trading_agent_secret = load_trading_agent_secret(data)
-    collection_read_secret = load_collection_read_secret(data)
+    if moved := migrate_legacy_tokens(data):
+        print('旧令牌文件已并入手工令牌：' + '、'.join(moved))
     rates = RateService(data / 'rates.sqlite3')
     store = Store(data / 'albums.sqlite3', rates)
     mb = MusicBrainzClient()
@@ -56,9 +53,6 @@ def build(data_dir, public_origin=None):
     plugins = PluginManager(store, None, mb)   # 宿主不提供视觉模型：数字实体的生成在 Album Engine 项目中
     auth = Auth(data / 'auth.sqlite3')
     return Services(store=store, shops=ShopBrandService(store), plugins=plugins, catalog_art=ArtClient(),
-                    listing_agent_secret=listing_agent_secret,
-                    trading_agent_secret=trading_agent_secret,
-                    collection_read_secret=collection_read_secret,
                     agent_clients=ClientRegistry(data),
                     auth=auth, oauth=OAuthStore(auth),
                     covers=covers, releases=releases, twins=plugins.facade,

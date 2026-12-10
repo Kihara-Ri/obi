@@ -105,6 +105,7 @@
 | `ShipmentEntry` / `openShipmentDrawer`（`pages/ShipmentDrawer`，要挂卡片） | 专辑详情的「运回 日期 / 在途 MM-DD 发货」入口行，点开运输批次抽屉（复用 `ShipmentCard`，可签收 / 回滚）；没走过运输不显示 | `r` / `id` | 基于 `NavRow`；`aria-label` 带日期 | 出现 / 消失走 `Collapse`，文字变化淡入 |
 | `RollbackBlocked` / `rollbackStuck` / `rollbackTitle`（`forms/RollbackBlockers`） | 「回滚签收」被挡时的弹窗正文（方案 A 精简列表）：灰字「这批 N 张里有 M 张不在国内库存」、卡住的专辑逐行（小封面 + 专辑名 / 艺人 + 状态标签 + 箭头，最多 5 行，再多写「等 N 张」）、按状态的解决提示；标题换成「还不能回滚签收」，底部只有「知道了」。售出中的行打开售出单，其余打开专辑详情，都带「返回回滚签收」 | `shipmentId` `stuck` / `(app, shipmentId)` | 基于 `NavRow`；`aria-label` 带专辑名、状态和去向；列表是 `role=group` | 状态标签写文字（售出中 / 回收站…），回收站虚线框；行逐个淡入上移 |
 | `openSaleDrawer` / `shippingSaleOf`（`pages/SaleDrawer`，要挂卡片） | 单独打开一笔售出单的抽屉，复用 `SaleCard`（修改费用 / 确认收货 / ⋯ 退款退货、撤销售出）；`shippingSaleOf` 找专辑当前挂着的售出中交易 | `(app, id, back)` / `(app, recordId)` | 抽屉自带返回按钮；卡片里的专辑和艺人带「返回售出单」 | 沿用 `SaleCard` 的天数徽标与按钮 |
+| `PurchaseDrafts`（`pages/PurchaseDrafts`，要开表单） | 库存页「待确认买入」：Agent 经 MCP `draft_purchase` 记下的草稿（`core/purchase-drafts`）。每行专辑、艺人、标价 · 店铺 · 品相 · 来源，「商品页」「丢弃」（点两下）「核对入账」（`openRecordForm` 带 `draft`：表单顶部 `DraftBanner`，按条码 / 唱片编号自动查发行版，保存时同一事务清掉草稿） | 无（读 `state.settings`） | 区域 aria-label「待确认买入」；「丢弃」失焦即撤销待确认 | 整卡 `Collapse`；行出现展开、消失先收起 320ms；「确认丢弃」红字 |
 | `ShelfListedSeg`（`pages/`） | 库存页上架筛选「全部｜已上架 N｜未上架 N」，计数与列表同口径（地区 + 介质 + 搜索）；0 张的段变灰 | `records` `query` `value` `onValue` | 基于 `Seg`；段名「已上架 N 张」 | 数字变化淡入 |
 | `ShelfResults`（`pages/`） | 库存结果按买入月份或艺人分组，按录入或上架顺序逐张排列 | `records` `sort` `renderCard` |
 | `Cover` `Thumb` `PriceCell` | 封面、缩略图、价格格 | 卡片 / 详情 / 销售行共用 |
