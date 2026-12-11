@@ -82,7 +82,7 @@ public struct AccountSession {
             let server = try await ServerDiscovery(session: session).discover(address)
             let clientID = try await registeredClient(for: server, account: existing?.account)
             let credentials = try await authorize(at: server, clientID: clientID, web: web)
-            let account = existing?.account ?? AccountInfo(origin: server.origin, clientID: clientID, signedInAt: Date())
+            let account = AccountInfo(origin: server.origin, clientID: clientID, signedInAt: Date())
             let connection = connect(server)
             if let existing { await existing.suspendRefresh() }
             do {
@@ -92,6 +92,7 @@ public struct AccountSession {
                 throw error
             }
             if let existing {
+                existing.account = account
                 existing.resume(with: connection, full: true)
                 return existing
             }
@@ -114,13 +115,15 @@ public struct AccountSession {
         defer { state.busy = false }
         do {
             let credentials = try await authorize(at: connection.server, clientID: account.clientID, web: web)
+            let renewed = AccountInfo(origin: account.origin, clientID: account.clientID, signedInAt: Date())
             await model.suspendRefresh()
             do {
-                try await disk.saveCredentials(credentials, for: account.origin, store: tokens)
+                try await disk.saveAccount(renewed, server: connection.server, tokens: credentials, store: tokens)
             } catch {
                 model.resume(with: connection)
                 throw error
             }
+            model.account = renewed
             model.resume(with: connect(connection.server))
         } catch {
             throw signInError(error)

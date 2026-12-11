@@ -99,6 +99,7 @@ import Testing
     let model = try await session.signIn(address: server.origin, web: StubWeb())
     await model.refresh()
     let snapshot = model.snapshot
+    let before = try #require(model.account)
     try await model.enqueue(path: "/api/records", body: Data(#" {"date":null} "#.utf8), summary: "样本写入")
     await model.refresh()
     #expect(model.phase == .needsLogin)
@@ -111,9 +112,16 @@ import Testing
     #expect(model.phase == .needsLogin)
     #expect(model.snapshot == snapshot)
     #expect(model.pending == [entry])
+    #expect(model.account == before)
+    #expect(try dir.read(AccountInfo.self, "account.json") == before)
 
     loginAgain.withLock { $0 = true }
+    let started = Date()
     try await session.reauthorize(model, web: StubWeb())
+    let renewed = try #require(model.account)
+    #expect(renewed.signedInAt >= started)
+    #expect(renewed.origin == before.origin && renewed.clientID == before.clientID)
+    #expect(try dir.read(AccountInfo.self, "account.json") == renewed)
     await model.refresh()
     let writes = server.requests(to: "/api/records")
     #expect(writes.map { $0.header("Authorization") } == ["Bearer stub-access", "Bearer new-access"])

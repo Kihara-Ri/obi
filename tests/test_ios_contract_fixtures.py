@@ -4,9 +4,10 @@ import subprocess
 import sys
 import unittest
 
+from server.record_requirements import metadata_needs, purchase_needs
 from server.sync_feed import TABLES
 from tests.sync_feed_fixture import apply_changes
-from tools.ios_contract_fixtures import FIXTURE, GENERATOR, ROOT
+from tools.ios_contract_fixtures import ENTRY_FIXTURE, FIXTURE, GENERATOR, ROOT
 
 
 class IosContractFixtureTests(unittest.TestCase):
@@ -19,6 +20,19 @@ class IosContractFixtureTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.fixture['generator'], GENERATOR)
+
+    def test_entry_fixture_checks_server_needs_at_the_write_boundary(self):
+        cases = json.loads(ENTRY_FIXTURE.read_bytes())
+        self.assertGreaterEqual(len(cases), 20)
+        for case in cases:
+            with self.subTest(case=case['name']):
+                record = {**case['record'], 'obi': case['wireObi']}
+                server = metadata_needs(record)
+                if case.get('webStricter'):
+                    self.assertLess(set(server), set(case['metadata']))
+                else:
+                    self.assertEqual(server, case['metadata'])
+                self.assertEqual(purchase_needs(record), case['purchase'])
 
     def test_every_step_rebuilds_the_full_server_state(self):
         client = {table: [] for table in TABLES}
