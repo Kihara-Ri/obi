@@ -83,7 +83,9 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
         handle = self.start()[2]['Location'].split('#request=')[1]
         path = '/api/oauth/consent?request=' + handle
         self.assertEqual(self.http(path)[0], 401)
-        csrf = self.http(path, owner=True)[1]['csrf']
+        detail = self.http(path, owner=True)[1]
+        self.assertFalse(detail['suggestRemember'])
+        csrf = detail['csrf']
         body = {'request': handle, 'csrf': csrf, 'decision': 'once'}
         self.assertEqual(self.http('/api/oauth/consent', body, owner=True, origin='https://example.test')[0], 403)
         self.assertEqual(self.http('/api/oauth/consent', {**body, 'csrf': 'bad'}, owner=True, origin=self.origin)[0], 403)

@@ -59,6 +59,7 @@ class AppOAuthTests(OAuthFixture, unittest.TestCase):
         self.assertEqual(self.http(path)[0], 401)
         detail = self.http(path, owner=True)[1]
         self.assertEqual((detail['name'], detail['redirectUri']), (CLIENT_NAME, self.callback))
+        self.assertTrue(detail['suggestRemember'])
         self.assertEqual(detail['scopes'], [{'id': APP_SCOPE, 'write': True, 'label': '完整使用账本',
             'effect': '这台设备上的 Obi 应用可以像网页登录一样查看和修改全部账本数据。'}])
         body = {'request': handle, 'csrf': detail['csrf'], 'decision': 'remember'}

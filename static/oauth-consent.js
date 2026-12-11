@@ -19,6 +19,7 @@ async function load() {
   el('minutes').textContent = detail.onceSeconds / 60;
   el('remember').disabled = !detail.renewable;
   if (!detail.renewable) el('remember').parentElement.append(' · 此客户端不支持续期');
+  if (detail.suggestRemember) el('remember').checked = true;
   if (detail.bundles?.length) {   // 申请完整覆盖的常用场景；底下仍逐项列出
     el('bundles').textContent = '涵盖场景：' + detail.bundles.join(' · ');
     el('bundles').hidden = false;
