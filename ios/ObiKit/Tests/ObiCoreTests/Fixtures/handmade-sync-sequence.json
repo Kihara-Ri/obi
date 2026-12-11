@@ -1,0 +1,63 @@
+[
+  {
+    "changes": {
+      "epoch":"epoch-a","version":1,"cursor":"epoch-a:1:opaque-1","reset":true,
+      "put":{"records":[{"id":"a","cost":null,"future":{"z":9007199254740993,"a":1.2300}},{"id":"b","cost":"5.00"},{"id":"c"},{"id":"d"}],"sales":[{"id":"s1"},{"id":"s2","status":"shipping"}],"shipments":[{"id":"p1"},{"id":"p2"}]},
+      "drop":{"records":[],"sales":[],"shipments":[]},
+      "settings":{"sort":"added"},"modules":{"enabled":{"circulation":true}},
+      "audit":[{"id":1,"data":"{}"}],"rateService":{"days":1},"service":{"version":"sample"}
+    },
+    "expected": {
+      "cursor":"epoch-a:1:opaque-1",
+      "records":[{"id":"a","cost":null,"future":{"z":9007199254740993,"a":1.2300}},{"id":"b","cost":"5.00"},{"id":"c"},{"id":"d"}],
+      "sales":[{"id":"s1"},{"id":"s2","status":"shipping"}],"shipments":[{"id":"p1"},{"id":"p2"}],
+      "settings":{"sort":"added"},"modules":{"enabled":{"circulation":true}},
+      "audit":[{"id":1,"data":"{}"}],"rateService":{"days":1},"service":{"version":"sample"}
+    }
+  },
+  {
+    "changes": {
+      "epoch":"epoch-a","version":2,"cursor":"epoch-a:2:opaque-2","reset":false,
+      "put":{"records":[{"id":"b","cost":"5.50","status":"trash"},{"id":"e","cost":"10.00"}],"sales":[{"id":"s2","status":"complete","items":[{"recordId":"a","profit":null}]}],"shipments":[]},
+      "drop":{"records":["c","older-tombstone"],"sales":[],"shipments":["p2"]},
+      "order":{"sales":["s2","s1"]},
+      "settings":{"sort":"artist"},"modules":{"enabled":{"circulation":false}},
+      "audit":[{"id":2}],"rateService":{"days":2},"service":{"version":"sample"}
+    },
+    "expected": {
+      "cursor":"epoch-a:2:opaque-2",
+      "records":[{"id":"a","cost":null,"future":{"z":9007199254740993,"a":1.2300}},{"id":"d"},{"id":"b","cost":"5.50","status":"trash"},{"id":"e","cost":"10.00"}],
+      "sales":[{"id":"s2","status":"complete","items":[{"recordId":"a","profit":null}]},{"id":"s1"}],"shipments":[{"id":"p1"}],
+      "settings":{"sort":"artist"},"modules":{"enabled":{"circulation":false}},
+      "audit":[{"id":2}],"rateService":{"days":2},"service":{"version":"sample"}
+    }
+  },
+  {
+    "changes": {
+      "epoch":"epoch-a","version":3,"cursor":"epoch-a:3:opaque-3","reset":false,
+      "put":{"records":[],"sales":[],"shipments":[]},"drop":{"records":[],"sales":[],"shipments":[]},
+      "order":{"records":["e","d","a","b"]},
+      "settings":{"sort":"artist"},"modules":{"enabled":{"circulation":false}},
+      "audit":[{"id":2}],"rateService":{"days":2},"service":{"version":"sample"}
+    },
+    "expected": {
+      "cursor":"epoch-a:3:opaque-3",
+      "records":[{"id":"e","cost":"10.00"},{"id":"d"},{"id":"a","cost":null,"future":{"z":9007199254740993,"a":1.2300}},{"id":"b","cost":"5.50","status":"trash"}],
+      "sales":[{"id":"s2","status":"complete","items":[{"recordId":"a","profit":null}]},{"id":"s1"}],"shipments":[{"id":"p1"}],
+      "settings":{"sort":"artist"},"modules":{"enabled":{"circulation":false}},
+      "audit":[{"id":2}],"rateService":{"days":2},"service":{"version":"sample"}
+    }
+  },
+  {
+    "changes": {
+      "epoch":"epoch-b","version":1,"cursor":"epoch-b:1:opaque-new","reset":true,
+      "put":{"records":[{"id":"a","title":"新快照"}],"sales":[],"shipments":[{"id":"p3"}]},
+      "drop":{"records":[],"sales":[],"shipments":[]},
+      "settings":{},"modules":{},"audit":[],"service":{"version":"sample-new"}
+    },
+    "expected": {
+      "cursor":"epoch-b:1:opaque-new","records":[{"id":"a","title":"新快照"}],"sales":[],"shipments":[{"id":"p3"}],
+      "settings":{},"modules":{},"audit":[],"service":{"version":"sample-new"}
+    }
+  }
+]
