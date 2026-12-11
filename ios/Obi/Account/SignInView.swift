@@ -21,10 +21,19 @@ struct SignInView: View {
                         .onSubmit(submit)
                 }
                 Button(action: submit) {
-                    if isSigning {
-                        ProgressView("正在登录")
-                    } else {
-                        Label("登录", systemImage: "person.badge.key")
+                    HStack {
+                        ZStack {
+                            Image(systemName: "person.badge.key")
+                                .opacity(isSigning ? 0 : 1)
+                            if isSigning {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .transition(.opacity)
+                            }
+                        }
+                        .accessibilityHidden(true)
+                        Text(isSigning ? "正在登录" : "登录")
+                            .contentTransition(.opacity)
                     }
                 }
                 .disabled(!canSubmit)

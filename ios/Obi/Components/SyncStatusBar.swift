@@ -1,4 +1,4 @@
-// 同步状态放在导航栏上方，链接到同一账户的重新授权操作。
+// 同步状态随系统标签栏附件折叠，两种位置都可发起重新授权。
 import ObiSync
 import SwiftUI
 
@@ -6,51 +6,65 @@ struct SyncStatusBar: View {
     let model: LedgerModel
     let reauthorize: () async -> Void
 
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+
+    private var isInline: Bool { placement == .inline }
+
     var body: some View {
-        Group {
-            if model.phase != .idle || model.lastSynced != nil || !model.pending.isEmpty {
-                VStack(alignment: .leading) {
-                    phaseLabel
-                        .contentTransition(.opacity)
-                    if !model.pending.isEmpty {
-                        Label("\(model.pending.count) 项待发送", systemImage: "tray")
-                            .contentTransition(.numericText())
-                            .transition(.opacity)
+        let status = phaseStatus
+        let label = Label(isInline ? status.shortTitle : status.title, systemImage: status.symbol)
+            .lineLimit(isInline ? 1 : 2)
+            .contentTransition(.opacity)
+            .accessibilityLabel(status.title)
+
+        HStack {
+            Group {
+                if model.phase == .needsLogin {
+                    Button {
+                        Task { await reauthorize() }
+                    } label: {
+                        label
                     }
+                    .buttonStyle(.borderless)
+                    .transition(.opacity)
+                } else {
+                    label
+                        .foregroundStyle(.secondary)
+                        .transition(.opacity)
                 }
-                .font(.footnote)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal)
-                .padding(.vertical, 6)
-                .background(.background)
-                .transition(.opacity)
+            }
+            .layoutPriority(1)
+            if !model.pending.isEmpty {
+                Text(isInline ? "\(model.pending.count) 待发" : "\(model.pending.count) 项待发送")
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .contentTransition(.numericText())
+                    .accessibilityLabel("\(model.pending.count) 项待发送")
+                    .transition(.opacity)
             }
         }
+        .font(.footnote)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal)
+        .ledgerAnimation(value: placement)
+        .ledgerAnimation(value: model.phase)
+        .ledgerAnimation(value: model.lastSynced)
+        .ledgerAnimation(value: model.pending.count)
     }
 
-    @ViewBuilder private var phaseLabel: some View {
+    private var phaseStatus: (title: String, shortTitle: String, symbol: String) {
         switch model.phase {
         case .idle:
-            if let date = model.lastSynced {
-                Label {
-                    Text("上次同步 \(date.formatted(date: .numeric, time: .shortened))")
-                } icon: {
-                    Image(systemName: "clock")
-                }
-                .foregroundStyle(.secondary)
-            }
+            guard let date = model.lastSynced else { return ("尚未同步", "尚未同步", "clock") }
+            return ("上次同步 \(date.formatted(date: .numeric, time: .shortened))", "已同步", "clock")
         case .syncing:
-            Label("正在同步", systemImage: "arrow.trianglehead.clockwise")
+            return ("正在同步", "同步中", "arrow.trianglehead.clockwise")
         case .offline:
-            Label("离线", systemImage: "wifi.slash")
+            return ("离线", "离线", "wifi.slash")
         case .needsLogin:
-            Button {
-                Task { await reauthorize() }
-            } label: {
-                Label("需要重新登录", systemImage: "person.badge.key")
-            }
+            return ("需要重新登录", "重新登录", "person.badge.key")
         case .failed(let message):
-            Label("同步失败：\(message)", systemImage: "exclamationmark.triangle")
+            return ("同步失败：\(message)", "同步失败", "exclamationmark.triangle")
         }
     }
 }

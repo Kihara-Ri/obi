@@ -33,15 +33,12 @@ struct LedgerTabs: View {
                 NavigationStack { SettingsView(model: model, signOut: signOut) }
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .tabViewBottomAccessory {
             SyncStatusBar(model: model, reauthorize: reauthorize)
         }
         .onChange(of: circulation) { _, enabled in
             if !enabled && selection == .transit { selection = .stock }
         }
         .ledgerAnimation(value: circulation)
-        .ledgerAnimation(value: model.phase)
-        .ledgerAnimation(value: model.pending.count)
-        .ledgerAnimation(value: model.lastSynced)
     }
 }

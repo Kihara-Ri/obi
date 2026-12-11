@@ -44,6 +44,13 @@ struct StatisticsView: View {
                         .accessibilityValue("\(bucket.count) 张")
                 }
                 .chartYScale(domain: stock.map(\.id))
+                .chartYAxis {
+                    AxisMarks(preset: .aligned, position: .leading, values: stock.map(\.id)) { value in
+                        AxisValueLabel {
+                            if let name = value.as(String.self) { Text(name) }
+                        }
+                    }
+                }
                 .frame(minHeight: CGFloat(stock.count) * 44)
                 .accessibilityLabel("库存张数")
             }
