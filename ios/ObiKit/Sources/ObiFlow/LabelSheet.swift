@@ -56,6 +56,13 @@ public enum LabelSheet {
         return 1 + (count - 1) / labelsPerPage
     }
 
+    /// 打印时沿用网页版纸张和缩放说明。
+    public static func instructions(count: Int) -> String {
+        let pages = pageCount(for: count)
+        let pagination = pages > 1 ? "，\(pages) 页" : ""
+        return "A4 不干胶 3 × 8 格（70 × 37 毫米）· \(count) 张\(pagination)。打印时选「实际大小」，不要缩放。"
+    }
+
     /// 取包裹成员中有编号的副本，按网页的编号自然顺序排列。
     public static func labels(for shipment: Shipment, in model: ShipmentReadModel) -> [ShipmentLabel] {
         sorted(model.copies(in: shipment).compactMap { copy in

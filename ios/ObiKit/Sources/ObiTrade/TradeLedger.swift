@@ -25,6 +25,8 @@ public struct ShippingSummary: Equatable, Sendable {
     public let recordCount: Int
     /// 超过七天的待收货订单数。
     public let overdueCount: Int
+    /// 汇总金额覆盖的订单数，排除有排队写入的订单。
+    public let amountOrderCount: Int
     /// 服务器逐张预计到手之和。
     public let net: Decimal?
     /// 成本已知部分的利润之和。全部待补或模块关闭时为 nil。
@@ -93,16 +95,18 @@ public enum TradeLedger {
             .sorted { ($0.date ?? "", $0.createdAt ?? "") < ($1.date ?? "", $1.createdAt ?? "") }
             .map { card($0, records: records, showsProfit: acquisition(snapshot), today: today) }
     }
-
     /// 汇总所有待收货订单，模块关闭时隐藏利润及待补说明。
-    public static func shippingSummary(_ snapshot: LedgerSnapshot, today: String) -> ShippingSummary {
+    public static func shippingSummary(_ snapshot: LedgerSnapshot, today: String,
+                                       excludingAmountsFor excluded: Set<[UInt8]> = []) -> ShippingSummary {
         let sales = snapshot.sales.map(Sale.init).filter { $0.status == "shipping" }
-        let amounts = amounts(sales, showsProfit: acquisition(snapshot))
-        let deposit = sales.compactMap { $0.deposit?.decimal }.reduce(0, +)
+        let visibleSales = sales.filter { sale in sale.id.map { !excluded.contains(Array($0.utf8)) } ?? true }
+        let amounts = amounts(visibleSales, showsProfit: acquisition(snapshot))
+        let deposit = visibleSales.compactMap { $0.deposit?.decimal }.reduce(0, +)
         return ShippingSummary(
             orderCount: sales.count, recordCount: snapshot.records.map(Record.init).count { $0.status == .shipping },
             overdueCount: sales.count { daysSince($0.date, today: today) > SaleCardModel.longWaitDays },
-            net: amounts.net, profit: amounts.profit, showsProfit: acquisition(snapshot),
+            amountOrderCount: visibleSales.count, net: visibleSales.isEmpty && !sales.isEmpty ? nil : amounts.net,
+            profit: amounts.profit, showsProfit: acquisition(snapshot),
             unknownCostCount: amounts.unknown, deposit: deposit == 0 ? nil : deposit
         )
     }
@@ -134,7 +138,6 @@ public enum TradeLedger {
                                       profit: showsProfit && sales.isEmpty ? 0 : amounts.profit,
                                       showsProfit: showsProfit, unknownCostCount: amounts.unknown)
     }
-
     /// 按销售单原序关联每张实物副本。
     public static func details(of sale: Sale, in snapshot: LedgerSnapshot) -> [SaleDetail] {
         details(of: sale, records: index(snapshot))
@@ -149,7 +152,7 @@ public enum TradeLedger {
     public static func copyHistory(_ recordID: String, in snapshot: LedgerSnapshot) -> [CopySaleHistory] {
         let key = Array(recordID.utf8)
         let records = index(snapshot)
-        guard snapshot.modules.map(Modules.init)?.trading == true, records[key] != nil else { return [] }
+        guard (snapshot.modules.map(Modules.init)?.trading ?? true), records[key] != nil else { return [] }
         let showsProfit = acquisition(snapshot)
         return snapshot.sales.map(Sale.init).compactMap { sale in
             guard let item = sale.items?.first(where: { $0.recordId?.utf8.elementsEqual(key) == true }) else { return nil }
@@ -165,7 +168,7 @@ public enum TradeLedger {
     }
 
     private static func acquisition(_ snapshot: LedgerSnapshot) -> Bool {
-        snapshot.modules.map(Modules.init)?.acquisition == true
+        (snapshot.modules.map(Modules.init)?.acquisition ?? true)
     }
 
     private static func daysSince(_ date: String?, today: String) -> Int {
@@ -175,9 +178,8 @@ public enum TradeLedger {
         return max(0, calendar.dateComponents([.day], from: date, to: now).day ?? 0)
     }
 
-    private typealias Records = [[UInt8]: Record]
-
-    private static func index(_ snapshot: LedgerSnapshot) -> Records {
+    typealias Records = [[UInt8]: Record]
+    static func index(_ snapshot: LedgerSnapshot) -> Records {
         Dictionary(snapshot.records.map(Record.init).compactMap { copy in
             copy.id.map { (Array($0.utf8), copy) }
         }, uniquingKeysWith: { first, _ in first })

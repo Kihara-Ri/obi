@@ -1,4 +1,5 @@
-// 显示账户、待处理入口及退出确认，写队列仍由 LedgerModel 管理。
+// 显示账户、待处理和回收站入口，对照 web/src/pages/settings/DataSettings.tsx。
+import ObiFlow
 import ObiSync
 import SwiftUI
 
@@ -9,6 +10,7 @@ struct SettingsView: View {
     @State private var confirmSignOut = false
 
     var body: some View {
+        let trashCount = TrashReadModel(snapshot: model.snapshot).count
         List {
             if let account = model.account {
                 Section("账户") {
@@ -27,6 +29,21 @@ struct SettingsView: View {
                     Label("待处理", systemImage: "tray")
                 }
             }
+            Section("数据") {
+                NavigationLink {
+                    TrashView(ledger: model)
+                } label: {
+                    LabeledContent {
+                        if trashCount > 0 {
+                            Text("\(trashCount) 张").foregroundStyle(.secondary)
+                                .contentTransition(.numericText())
+                                .entryTransition()
+                        }
+                    } label: {
+                        Label("回收站", systemImage: "trash")
+                    }
+                }
+            }
             if model.account != nil {
                 Button("退出登录", role: .destructive, action: requestSignOut)
             }
@@ -34,6 +51,7 @@ struct SettingsView: View {
         .navigationTitle("设置")
         .refreshable { await model.refresh() }
         .ledgerAnimation(value: model.pending.count)
+        .ledgerAnimation(value: trashCount)
         .confirmationDialog("退出登录？", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("退出登录", role: .destructive) { Task { await signOut() } }
             Button("取消", role: .cancel) {}

@@ -43,10 +43,12 @@ struct CopyDetailView: View {
                     ("状态", statusName(record.status, circulation: modules.circulation)),
                     ("上架", modules.trading ? record.listed.map { $0 ? "已上架" : "未上架" } : nil)
                 ])
+                RecordTradeSection(record: record)
                 photos(record)
                 DetailFields(title: "备注", fields: [
                     ("这张副本", record.note), ("这张专辑（所有副本共享）", record.noteAlbum)
                 ])
+                RecordFlowSection(record: record).flowContext(model, covers: covers)
             } else {
                 ContentUnavailableView("记录不存在", systemImage: "opticaldisc")
             }

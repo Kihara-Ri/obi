@@ -85,9 +85,9 @@ public final class SaleFormModel {
     }
 
     /// 在线展示草稿估算，日期变化后忽略旧报价。
-    public func preview(isOnline: Bool, quote: TradeRateQuote? = nil) -> SalePreview? {
+    public func preview(isOnline: Bool, quote: TradeRateQuote? = nil, showsProfit: Bool? = nil) -> SalePreview? {
         TradePreviews.creation(draft: draft, records: records, isOnline: isOnline, quote: quote,
-                               showsProfit: snapshot.modules.map(Modules.init)?.acquisition == true)
+                               showsProfit: showsProfit ?? snapshot.modules.map(Modules.init)?.acquisition ?? true)
     }
 
     /// 返回可直接入队的请求。界面可在保存时记录非委托渠道供下次回填。

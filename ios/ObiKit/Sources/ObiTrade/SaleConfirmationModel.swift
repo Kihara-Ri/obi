@@ -37,6 +37,9 @@ public final class SaleConfirmationModel {
         SaleActionPayload.issues(sale, action: action, date: date, mode: mode, refund: refund, postage: returnPostage)
     }
 
+    /// 网页要求先明确选择退款场景，其他校验在提交时提示。
+    public var canConfirm: Bool { action != .refund || mode != nil }
+
     /// 网页确认按钮文案。
     public var confirmationTitle: String {
         switch action {

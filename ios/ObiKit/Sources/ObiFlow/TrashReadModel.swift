@@ -5,7 +5,7 @@ import ObiCore
 /// 设置与库存页使用的回收站只读列表。
 public struct TrashReadModel: Sendable {
     /// 回收站沿用库存基础排序。
-    public enum Sort: Sendable {
+    public enum Sort: Hashable, Sendable {
         /// 最近买入。
         case recentPurchase
         /// 最早买入。
@@ -16,6 +16,20 @@ public struct TrashReadModel: Sendable {
         case cost
         /// 按艺人。
         case artist
+
+        public var label: String {
+            switch self {
+            case .recentPurchase: "最近买入"
+            case .oldestPurchase: "最早买入"
+            case .recentEntry: "最近录入"
+            case .cost: "成本从高到低"
+            case .artist: "按艺人"
+            }
+        }
+
+        public static func options(acquisition: Bool) -> [Self] {
+            acquisition ? [.recentPurchase, .recentEntry, .oldestPurchase, .cost, .artist] : [.recentEntry, .artist]
+        }
     }
 
     private let records: [Record]
