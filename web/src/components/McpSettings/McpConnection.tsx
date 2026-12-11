@@ -6,7 +6,7 @@ import {useEffect, useId, useState} from 'react';
 import {Chevron} from '../ui/Chevron';
 import {Collapse} from '../ui/Collapse';
 import {McpIssueForm} from './McpIssueForm';
-import {type Bundle, type Connection, WRITE_SCOPES, ago, day, remaining, scopeLabel, scopeShort} from './scopes';
+import {type Bundle, type Connection, WRITE_SCOPES, ago, day, grantSource, remaining, scopeLabel, scopeShort} from './scopes';
 
 const LEAVE_MS = 320;
 
@@ -27,7 +27,7 @@ export function McpConnection({conn, busy, act, bundles}: {conn: Connection; bus
   useEffect(() => { const f = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(f); }, []);
 
   const once = conn.kind === 'oauth' && conn.grant.expiresAt !== null;
-  const source = conn.kind === 'oauth' ? `网页授权 · ${once ? remaining(conn.grant.expiresAt!) : '长期'}`
+  const source = conn.kind === 'oauth' ? `${grantSource(conn.grant)} · ${once ? remaining(conn.grant.expiresAt!) : '长期'}`
     : `手工令牌 · 签发于 ${day(conn.createdAt)}`;
   const seen = ago(conn.lastUsed);
   const revoke = async () => {

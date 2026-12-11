@@ -45,7 +45,7 @@
 
 ### iOS 客户端（`ios/`，D-066）
 - SwiftUI 原生、零第三方依赖；业务口径以服务器为准，手机只做本地副本与写操作队列，不重写金额与校验规则。说明见 [ios/README.md](ios/README.md)。
-- 改了 `ios/` 必须 `cd ios/ObiKit && swift test` 全绿；同步拼装的契约样例只由仓库里的生成脚本从固定样本库产出（见 ios/README.md），服务器同步接口变化时重新生成并提交。
+- 改了 `ios/` 必须 `cd ios/ObiKit && swift test` 全绿；同步拼装的契约样例由 [`tools/ios_contract_fixtures.py`](tools/ios_contract_fixtures.py) 从固定样本库生成。服务器同步接口变化时，从仓库根目录运行 `python3 tools/ios_contract_fixtures.py` 重新生成并提交。
 - 个人签名配置只放未跟踪的 `ios/Config/Local.xcconfig`；`ios/` 不进 Docker 镜像与发布包。
 
 ### 介绍站（`site/`）

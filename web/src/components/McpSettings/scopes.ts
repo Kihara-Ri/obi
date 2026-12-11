@@ -2,6 +2,7 @@
 // 手工令牌可签发的权限顺序沿用服务端 SCOPES（D-050）。
 export const SCOPE_LABELS: Record<string, string> = {
   'mcp:connect': '连接 Obi',
+  'app:ledger': '完整使用账本',
   'insight:read': '采购评估',
   'collection:read': '查已购',
   'collection:list': '全库 CD 目录',
@@ -16,7 +17,7 @@ export const SCOPE_LABELS: Record<string, string> = {
 
 /** 连接卡片上的短标签 */
 const SHORT: Record<string, string> = {'inventory:read': '国内库存', 'record:correct': '更正副本', 'collection:list': 'CD 目录', 'purchase:draft': '买入草稿', 'reserve:read': '查委托', 'reserve:write': '改委托'};
-export const WRITE_SCOPES = new Set(['trading:write', 'record:correct', 'purchase:draft', 'reserve:write']);
+export const WRITE_SCOPES = new Set(['app:ledger', 'trading:write', 'record:correct', 'purchase:draft', 'reserve:write']);
 export const SCOPE_ORDER = ['insight:read', 'collection:read', 'collection:list', 'inventory:read', 'listing:read', 'trading:write',
   'record:correct', 'purchase:draft', 'reserve:read', 'reserve:write'];
 
@@ -26,7 +27,7 @@ export type McpState =
   | {available: false; reason: string}
   | {available: true; path: string; scopes: string[]; clients: McpClient[]; bundles?: Bundle[]};
 export type Issued = McpState & {token: string; name: string};
-export type Grant = {id: string; clientId: string; name: string | null; redirectUri: string;
+export type Grant = {id: string; clientId: string; name: string | null; redirectUri: string; resource?: string;
   scopes: string[]; createdAt: number; expiresAt: number | null; lastUsed?: number | null};
 
 /** 网页授权与手工令牌合成一张列表 */
@@ -46,6 +47,7 @@ export function connections(grants: Grant[], clients: McpClient[]): Connection[]
 
 export const scopeLabel = (s: string) => SCOPE_LABELS[s] ?? s;
 export const scopeShort = (s: string) => SHORT[s] ?? scopeLabel(s);
+export const grantSource = (grant: Pick<Grant, 'resource'>) => grant.resource?.endsWith('/api') ? 'iOS 应用' : '网页授权';
 
 /** 「刚刚 / 5 分钟前 / 3 小时前 / 2 天前 / 11-20」 */
 export function ago(seconds: number | null | undefined, now = Date.now() / 1000): string {
