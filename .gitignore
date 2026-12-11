@@ -83,3 +83,15 @@ site/node_modules/
 site/dist/
 site/.astro/
 site/.cover-cache/
+
+# iOS 构建产物与个人签名配置（Team ID、Bundle ID 前缀、服务器地址只放 Local.xcconfig，不进库）
+ios/**/.build/
+ios/**/DerivedData/
+ios/**/.swiftpm/
+xcuserdata/
+*.xcuserstate
+ios/Config/Local.xcconfig
+*.mobileprovision
+*.p12
+*.p8
+*.cer

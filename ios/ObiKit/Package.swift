@@ -1,0 +1,20 @@
+// swift-tools-version: 6.2
+// Obi iOS 客户端的核心库：模型与同步拼装（ObiCore）、网络与授权（ObiNetwork）。
+// 不依赖任何第三方包；macOS 上 `swift test` 即可跑全部单元测试，不需要模拟器。
+import PackageDescription
+
+let package = Package(
+    name: "ObiKit",
+    platforms: [.iOS(.v26), .macOS(.v26)],
+    products: [
+        .library(name: "ObiCore", targets: ["ObiCore"]),
+        .library(name: "ObiNetwork", targets: ["ObiNetwork"]),
+    ],
+    targets: [
+        .target(name: "ObiCore"),
+        .target(name: "ObiNetwork", dependencies: ["ObiCore"]),
+        .testTarget(name: "ObiCoreTests", dependencies: ["ObiCore"], resources: [.copy("Fixtures")]),
+        .testTarget(name: "ObiNetworkTests", dependencies: ["ObiNetwork"]),
+    ],
+    swiftLanguageModes: [.v6]
+)

@@ -43,6 +43,11 @@
 - **改完必须** `npm --prefix web run typecheck && npm --prefix web run build`——服务端只认构建产物（`static/assets`、`static/index.html`），改源码不构建等于没改。产物不进 git（D-038），发布与 CI 都现构建。
 - `static/assets` 文件名保持稳定（不哈希）：服务端对构建产物下发 `Cache-Control: no-cache` + ETag（未变即 304），测试断言固定路径。
 
+### iOS 客户端（`ios/`，D-066）
+- SwiftUI 原生、零第三方依赖；业务口径以服务器为准，手机只做本地副本与写操作队列，不重写金额与校验规则。说明见 [ios/README.md](ios/README.md)。
+- 改了 `ios/` 必须 `cd ios/ObiKit && swift test` 全绿；同步拼装的契约样例只由仓库里的生成脚本从固定样本库产出（见 ios/README.md），服务器同步接口变化时重新生成并提交。
+- 个人签名配置只放未跟踪的 `ios/Config/Local.xcconfig`；`ios/` 不进 Docker 镜像与发布包。
+
 ### 介绍站（`site/`）
 - 对外介绍页独立在 `site/`（Astro 静态站，GitHub Pages 发布，D-044），不进镜像与发布包，后端与 `web/` 不为它改动。颜色只引用 `web/src/styles/tokens.css`；CSP 无内联同样适用（`npm --prefix site run check`）；封面墙只用 `site/scripts/pixel-covers.py` 按 `site/cover-wall.json` 清单产出的真实专辑像素图（见 D-044 补充）；增删专辑改清单，原图不得进站点，不放假想专辑。
 

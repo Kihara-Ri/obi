@@ -1,0 +1,23 @@
+# Obi iOS 原生客户端
+
+SwiftUI 原生应用，只支持 iOS 26、只做 iPhone（D-066）。服务器是唯一权威：手机保存本地只读副本，写操作排队发送，同步与授权协议见 [HTTP 接口一览](../docs/HTTP接口一览.md#持久增量同步)、[写请求幂等](../docs/HTTP接口一览.md#写请求幂等)、[原生应用授权](../docs/MCP接入.md#obi-原生应用授权)。
+
+## 目录
+
+- `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用。
+- `ObiKit/Tests/ObiCoreTests/Fixtures/`：由 `tools/ios_contract_fixtures.py` 从固定样本库生成的契约样例，保证手机端拼装结果与服务器逐字段一致。
+
+## 构建与测试
+
+```bash
+cd ios/ObiKit && swift test
+```
+
+包测试在 macOS 上运行，不需要模拟器。
+
+## 规则
+
+- 不加第三方依赖。
+- 金额只用 `Decimal`，从服务器的字符串解析；缺失是 `nil`，不当 0（红线 3）。
+- 个人签名信息（Team ID、Bundle ID 前缀、服务器地址）只放未跟踪的 `ios/Config/Local.xcconfig`。
+- 单文件不超过 200 行，文件顶部写用途注释。
