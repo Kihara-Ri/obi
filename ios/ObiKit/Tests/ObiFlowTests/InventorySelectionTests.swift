@@ -1,0 +1,89 @@
+// 对照 web/src/pages/{ShelfPage,BulkBar}.tsx 验证可见选择、批量操作和预定。
+import Foundation
+import ObiCore
+import ObiFlow
+import Testing
+
+@Test func selectionUsesCurrentResultsAndExcludesTransit() throws {
+    let fixture = try FlowFixture.load()
+    let ledger = try FlowFixture.snapshot(try #require(fixture["initial"]))
+    let records = ledger.records.map(Record.init)
+    let overseas = records.filter { $0.status == .overseas }
+    let transit = try #require(records.first { $0.status == .transit })
+    let first = try #require(overseas.first)
+    let second = try #require(overseas.dropFirst().first)
+    var selection = InventorySelection()
+    selection.begin()
+    selection.toggle(first)
+    selection.toggle(transit)
+    selection.toggle(second)
+    #expect(selection.ids == [first.id, second.id].compactMap { $0 })
+    #expect(selection.visibleIDs(in: [transit, second]) == [second.id].compactMap { $0 })
+    selection.toggleAll(in: [second, transit])
+    #expect(selection.ids.isEmpty && selection.isSelecting)
+    let filtered = Array(overseas.prefix(3)) + [transit]
+    selection.toggleAll(in: filtered)
+    #expect(selection.ids == overseas.prefix(3).compactMap(\.id))
+    #expect(selection.allSelected(in: filtered))
+    selection.toggle(first)
+    #expect(!selection.allSelected(in: filtered))
+    selection.exit()
+    #expect(selection.ids.isEmpty && !selection.isSelecting)
+}
+
+@Test func bulkActionsFollowShelfModulesAndListingMembership() throws {
+    let fixture = try FlowFixture.load()
+    let initial = try #require(fixture["initial"])
+    let ledger = try FlowFixture.snapshot(initial)
+    let records = ledger.records.map(Record.init)
+    func record(_ key: String) throws -> Record {
+        try #require(records.first { $0.id == fixture["ids"]?[key]?.stringValue })
+    }
+    let listed = try record("wywh")
+    let unlisted = try record("meddle")
+    let held = try record("frengers")
+    let overseas = try record("spiderland")
+    let heldID = try #require(held.id)
+    let settings = try JSONValue(data: Data("""
+    {"reservations-v1":{"revision":1,"people":[{"orders":[{"items":[{"status":"found","recordId":"\(heldID)"}]}]}]}}
+    """.utf8))
+    let reserved = try FlowFixture.snapshot(initial, settings: settings)
+    var selection = InventorySelection()
+    for record in [listed, held, unlisted, overseas] { selection.toggle(record) }
+
+    let domestic = InventoryBulkAction.available(selection: selection, results: records, shelf: .domestic, snapshot: reserved)
+    #expect(domestic.map(\.kind) == [.sell, .list, .unlist, .toOverseas, .moveToTrash])
+    #expect(domestic.map(\.label).prefix(3) == ["合单售出", "上架 1 张", "下架 1 张"])
+    #expect(domestic.first { $0.kind == .list }?.ids == [unlisted.id].compactMap { $0 })
+    #expect(domestic.first { $0.kind == .unlist }?.ids == [listed.id].compactMap { $0 })
+    #expect(domestic.first?.ids == [listed, held, unlisted].compactMap(\.id))
+
+    let abroad = InventoryBulkAction.available(selection: selection, results: records, shelf: .overseas, snapshot: ledger)
+    #expect(abroad.map(\.kind) == [.ship, .joinShipment, .list, .moveToTrash])
+    #expect(abroad.allSatisfy { $0.ids == [overseas.id].compactMap { $0 } })
+    let emptyLedger = try FlowFixture.snapshot(initial, shipments: [])
+    let empty = InventoryBulkAction.available(selection: .init(), results: records, shelf: .overseas, snapshot: emptyLedger)
+    #expect(empty.map(\.kind) == [.ship, .list, .moveToTrash])
+    #expect(empty.allSatisfy { $0.disabledReason == "请先选择专辑" })
+
+    let modules = try JSONValue(data: Data(#"{"enabled":{"circulation":false,"trading":false}}"#.utf8))
+    let disabled = try FlowFixture.snapshot(initial, modules: modules)
+    let collection = InventoryBulkAction.available(selection: selection, results: records, shelf: .domestic, snapshot: disabled)
+    #expect(collection.map(\.kind) == [.moveToTrash])
+    #expect(collection.first?.ids == [listed, held, unlisted, overseas].compactMap(\.id))
+}
+
+@Test func detailFlowOnlyOffersMovementAndRemovalForStock() throws {
+    let fixture = try FlowFixture.load()
+    let ledger = try FlowFixture.snapshot(try #require(fixture["initial"]))
+    let records = ledger.records.map(Record.init)
+    for record in records {
+        let options = InventoryRecordFlow(record: record, circulation: true)
+        #expect(InventoryRecordFlow(record: record, circulation: false).moveDestination == nil)
+        switch record.status {
+        case .overseas: #expect(options.moveDestination == .domestic && options.canMoveToTrash)
+        case .domestic: #expect(options.moveDestination == .overseas && options.canMoveToTrash)
+        default: #expect(options.moveDestination == nil && !options.canMoveToTrash)
+        }
+    }
+}

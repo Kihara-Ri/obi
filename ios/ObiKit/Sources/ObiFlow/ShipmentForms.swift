@@ -1,0 +1,141 @@
+// 打包和编辑的可观察表单，对照 web/src/forms/{ShipForm,ShipmentEditForm,shipShared}.tsx。
+import ObiCore
+import Observation
+
+/// 「打包运输」的草稿与本地校验，可离线生成请求。
+@MainActor @Observable
+public final class ShipFormModel {
+    /// 当前表单字段，换币种或金额时可调用草稿的输入规则。
+    public var draft: ShipmentDraft {
+        didSet { if Self.rateDate(oldValue) != rateDate { preview.clear() } }
+    }
+    /// 由库存选择传入的副本 ID。
+    public let ids: [String]
+    private let preview = ShipmentRatePreview()
+
+    /// 建立打包表单，调用方可沿用上一次选择的币种。
+    public init(ids: [String], draft: ShipmentDraft = .init()) {
+        self.ids = ids
+        self.draft = draft
+    }
+
+    /// 当前草稿所需的报价日期，可用作界面任务标识。
+    public var rateDate: String? { Self.rateDate(draft) }
+
+    /// 已取回的同日报价。
+    public var quote: ShipmentRateQuote? { preview.quote }
+
+    /// 在报价日期或联网状态变化时刷新，过期响应会被丢弃。
+    public func refreshRate(using service: ShipmentRateService, online: Bool) async {
+        await preview.reload(date: rateDate, online: online, service: service)
+    }
+
+    /// 只在联网编辑时提供折合成本提示，入队摘要不含预估。
+    public func rateLine(online: Bool) -> String? { draft.rateLine(preview, online: online) }
+
+    /// 校验并生成可入队的创建请求。
+    public func save() throws -> FlowRequest { try FlowPayload.createShipment(ids: ids, draft: draft) }
+
+    private static func rateDate(_ draft: ShipmentDraft) -> String? { draft.needsJPYRate ? draft.date : nil }
+}
+
+/// 「编辑包裹」的草稿、成员选择与变更检测。
+@MainActor @Observable
+public final class ShipmentEditModel {
+    /// 编辑前的包裹。
+    public let shipment: Shipment
+    /// 编辑前的草稿，用于只提交修改过的金额字段。
+    public let original: ShipmentDraft
+    /// 当前表单字段。
+    public var draft: ShipmentDraft {
+        didSet { if rateDate(for: oldValue) != rateDate { preview.clear() } }
+    }
+    /// 按勾选顺序加入的副本。
+    public private(set) var added: [String] = []
+    /// 按勾选顺序移出的副本。
+    public private(set) var removed: [String] = []
+    /// 是否展开候选副本。
+    public var isPicking = false
+    private let preview = ShipmentRatePreview()
+
+    /// 从服务器的原币填写值建立草稿，保留旧包裹的运输方式。
+    public init(shipment: Shipment) {
+        self.shipment = shipment
+        original = ShipmentDraft(shipment: shipment)
+        draft = original
+    }
+
+    /// 包裹是否允许增减副本。
+    public var canEditMembers: Bool { shipment.status == "transit" }
+    /// 保存后的副本数。
+    public var count: Int { (shipment.items?.count ?? 0) - removed.count + added.count }
+    /// 字段或成员是否有改动，恢复原值后归为未改动。
+    public var isEdited: Bool { draft != original || !added.isEmpty || !removed.isEmpty }
+    /// 与网页保存按钮的变更和副本数条件一致。
+    public var canSubmit: Bool { shipment.id != nil && shipment.status != "cancelled" && isEdited && count > 0 }
+    /// 金额或币种改动，或日元包裹改日期，均由服务器重算。
+    public var reprices: Bool { reprices(draft) }
+    /// 当前草稿所需的报价日期，可用作界面任务标识。
+    public var rateDate: String? { rateDate(for: draft) }
+    /// 重算时的预览报价，其他时候读取已入账的报价。
+    public var quote: ShipmentRateQuote? {
+        reprices ? preview.quote : shipment.json["rateQuote"].flatMap(ShipmentRateQuote.init)
+    }
+
+    /// 从最新副本中取海外库存候选，保持账本顺序。
+    public func candidates(in records: [Record]) -> [Record] {
+        guard canEditMembers else { return [] }
+        return records.filter { $0.status == .overseas }
+    }
+
+    /// 切换选中要加入的海外库存。
+    public func toggleAdd(_ record: Record) {
+        guard canEditMembers, let id = record.id else { return }
+        if let index = added.firstIndex(of: id) { added.remove(at: index) }
+        else if record.status == .overseas, !contains(id) { added.append(id) }
+    }
+
+    /// 切换移出或保留包内副本。
+    public func toggleRemove(id: String) {
+        guard canEditMembers, contains(id) else { return }
+        if let index = removed.firstIndex(of: id) { removed.remove(at: index) }
+        else { removed.append(id) }
+    }
+
+    /// 重算所需报价变化时刷新，过期响应会被丢弃。
+    public func refreshRate(using service: ShipmentRateService, online: Bool) async {
+        await preview.reload(date: rateDate, online: online, service: service)
+    }
+
+    /// 只预览需要重算的草稿。未改金额时显示服务端已记录的折合成本。
+    public func rateLine(online: Bool) -> String? {
+        guard draft.currency == .jpy else { return nil }
+        if reprices { return draft.rateLine(preview, online: online) }
+        guard let stored = shipment.cost else { return nil }
+        let amount = shipmentYuan(stored.decimal)
+        guard let quote else { return "已记录折合成本 " + amount }
+        return "折合成本 " + amount + " · " + quote.text
+    }
+
+    /// 生成编辑请求。空包、无改动或已撤销的包裹不可保存。
+    public func save() throws -> FlowRequest {
+        guard let id = shipment.id, shipment.status != "cancelled" else {
+            throw FlowValidationError(.shipment, "已撤销的包裹不能修改")
+        }
+        guard isEdited else { throw FlowValidationError(.shipment, "没有修改") }
+        guard count > 0 else {
+            throw FlowValidationError(.copies, "包裹至少留一张专辑；要清空请撤销这个包裹")
+        }
+        return try FlowPayload.editShipment(id: id, draft: draft, original: original, add: added, remove: removed)
+    }
+
+    private func reprices(_ value: ShipmentDraft) -> Bool {
+        value.moneyDiffers(from: original) || value.currency == .jpy && value.date != original.date
+    }
+
+    private func rateDate(for value: ShipmentDraft) -> String? {
+        reprices(value) && value.needsJPYRate ? value.date : nil
+    }
+
+    private func contains(_ id: String) -> Bool { shipment.items?.contains { $0.recordId == id } == true }
+}

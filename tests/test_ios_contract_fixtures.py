@@ -7,7 +7,7 @@ import unittest
 from server.record_requirements import metadata_needs, purchase_needs
 from server.sync_feed import TABLES
 from tests.sync_feed_fixture import apply_changes
-from tools.ios_contract_fixtures import ENTRY_FIXTURE, FIXTURE, GENERATOR, ROOT, TRADE_FIXTURE
+from tools.ios_contract_fixtures import ENTRY_FIXTURE, FIXTURE, FLOW_FIXTURE, GENERATOR, ROOT, TRADE_FIXTURE
 
 
 class IosContractFixtureTests(unittest.TestCase):
@@ -20,6 +20,28 @@ class IosContractFixtureTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.fixture['generator'], GENERATOR)
+        self.assertIn(str(FLOW_FIXTURE.relative_to(ROOT)), result.stdout)
+
+    def test_flow_fixture_records_route_successes_and_rejections(self):
+        flow = json.loads(FLOW_FIXTURE.read_bytes())
+        cases = {case['name']: case for case in flow['cases']}
+        self.assertEqual({name for name, case in cases.items() if case['status'] == 200}, {
+            'create-jpy', 'create-cny', 'join', 'edit-date-jpy', 'edit-metadata', 'edit-add',
+            'edit-remove', 'edit-combined', 'arrive', 'undo-arrive', 'cancel',
+            'to-domestic', 'undo-to-domestic', 'to-overseas-one', 'undo-to-overseas-one',
+            'to-overseas-many', 'undo-to-overseas-many', 'delete-one', 'delete-many', 'restore',
+        })
+        blocked = cases['undo-arrive-blocked']
+        self.assertEqual(blocked['status'], 400)
+        self.assertEqual(blocked['result'], {
+            'error': '《The Glow Pt. 2》（售出中）不在国内库存，无法回滚；请先处理这些专辑',
+        })
+        stale = cases['undo-to-overseas-stale']
+        self.assertEqual(stale['status'], 400)
+        self.assertIn('无法撤销', stale['result']['error'])
+        self.assertEqual(set(cases['edit-date-jpy']['request']), {'id', 'method', 'date', 'note'})
+        self.assertEqual(set(cases['join']['request']), {'id', 'add'})
+        self.assertEqual(flow['rate']['requestedDate'], '2026-09-26')
 
     def test_entry_fixture_checks_server_needs_at_the_write_boundary(self):
         cases = json.loads(ENTRY_FIXTURE.read_bytes())

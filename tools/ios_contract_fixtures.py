@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 iOS 增量同步、录入与交易契约。"""
+"""生成 iOS 增量同步、录入、交易与流转契约。"""
 import argparse
 import json
 import sys
@@ -17,12 +17,14 @@ sys.path.insert(0, str(ROOT))
 from server import Services, state_sync, sync_feed  # noqa: E402
 from tools.ios_entry_fixtures import build_record_needs  # noqa: E402
 from tools.ios_trade_fixtures import build_trades  # noqa: E402
+from tools.ios_flow_fixtures import build_flow  # noqa: E402
 from tools import seed_samples  # noqa: E402
 
 GENERATOR = 'tools/ios_contract_fixtures.py'
 FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiCoreTests/Fixtures/sync-sequence.json'
 ENTRY_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiEntryTests/Fixtures/record-needs.json'
 TRADE_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiTradeTests/Fixtures/transactions.json'
+FLOW_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiFlowTests/Fixtures/flow.json'
 FIXED_TIME = datetime(2026, 12, 11, 12, tzinfo=timezone.utc)
 FIXED_TIMESTAMP = int(FIXED_TIME.timestamp())
 
@@ -117,6 +119,7 @@ def main():
     fixtures = [
         (FIXTURE, generate()),
         (TRADE_FIXTURE, generate(build_trades, indent=2)),
+        (FLOW_FIXTURE, generate(build_flow)),
         (ENTRY_FIXTURE, (json.dumps(build_record_needs(), ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode()),
     ]
     for fixture, generated in fixtures:
