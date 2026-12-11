@@ -2,7 +2,7 @@
 import Foundation
 
 /// 通过发现校验的 Obi 实例和应用授权端点。
-public struct DiscoveredServer: Equatable, Sendable {
+public struct DiscoveredServer: Codable, Equatable, Sendable {
     /// 服务器根地址，同时用于比较 OAuth issuer 和划分凭据。
     public let origin: URL
     /// 服务器声明的原生接口级别。

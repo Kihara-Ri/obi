@@ -1,0 +1,5 @@
+// 真机签名由未跟踪的 Local.xcconfig 覆盖。
+PRODUCT_BUNDLE_IDENTIFIER = io.github.example.obi
+DEVELOPMENT_TEAM =
+CODE_SIGN_STYLE = Automatic
+#include? "Local.xcconfig"

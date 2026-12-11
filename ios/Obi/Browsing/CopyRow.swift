@@ -1,0 +1,50 @@
+// 库存与包裹共用副本摘要，金额由所在页面提供。
+import ObiCore
+import SwiftUI
+
+struct CopyRow: View {
+    let record: Record
+    let covers: CoverLoader?
+    let lastSynced: Date?
+    let amount: String?
+    let amountLabel: String
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var thumbSide = 48
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading))
+            : AnyLayout(HStackLayout(alignment: .top))
+        layout {
+            ArtworkView(source: record.cover.map(ArtworkReference.cover), label: "封面",
+                        loader: covers, lastSynced: lastSynced, side: thumbSide)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(record.title?.whenFilled ?? "未命名专辑")
+                    .font(.headline)
+                if let artist = record.artist?.whenFilled {
+                    Text(artist)
+                        .foregroundStyle(.secondary)
+                }
+                let identifiers = [record.label?.whenFilled, CopyMetadata(record).catalogNumber].compactMap { $0 }
+                if !identifiers.isEmpty {
+                    Text(identifiers.joined(separator: " · "))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if let amount {
+                    Text(amount)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("\(amountLabel) \(amount == "—" ? "待补" : amount)")
+                        .contentTransition(.numericText())
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .contentTransition(.opacity)
+        .ledgerAnimation(value: record)
+        .ledgerAnimation(value: amount)
+        .ledgerAnimation(value: typeSize)
+    }
+}

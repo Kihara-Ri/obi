@@ -4,10 +4,23 @@ SwiftUI 原生应用，只支持 iOS 26、只做 iPhone（D-066）。服务器�
 
 ## 目录
 
+- [`Obi.xcodeproj`](Obi.xcodeproj) 与 [`Obi/`](Obi/) 提供 iPhone 应用，包含登录、库存及副本详情、在途、统计、账户和待处理队列。
+- [`ObiTests/`](ObiTests/) 使用 Swift Testing 验证库存检索、统计口径和图片请求。
 - `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。
 - [`ObiKit/Tests/ObiCoreTests/Fixtures/`](ObiKit/Tests/ObiCoreTests/Fixtures/README.md)：由 [`tools/ios_contract_fixtures.py`](../tools/ios_contract_fixtures.py) 从固定样本库生成的契约样例，供手机端逐步核对拼装结果与服务器的三张表是否一致。
 
 ## 构建与测试
+
+使用 Xcode 26 或更高版本打开 `ios/Obi.xcodeproj`，选择共享 scheme `Obi`。从仓库根目录可以编译模拟器应用和测试包。
+
+```bash
+xcodebuild -project ios/Obi.xcodeproj -scheme Obi \
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/.build/DerivedData build
+xcodebuild -project ios/Obi.xcodeproj -scheme Obi \
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/.build/DerivedData build-for-testing
+```
+
+真机安装前，把 [签名配置示例](Config/Local.xcconfig.example) 复制为 `ios/Config/Local.xcconfig`，填入自己的 Team ID 和 Bundle ID。OAuth 回调地址为 `<Bundle ID>:/oauth`。Xcode 的 Debug 预览使用内置样例，可离线查看浏览页。
 
 ```bash
 cd ios/ObiKit && swift test

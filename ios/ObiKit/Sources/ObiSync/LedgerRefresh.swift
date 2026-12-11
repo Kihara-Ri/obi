@@ -1,0 +1,112 @@
+// 先发送待发写入，再按游标更新账本副本，按失败类别发布同步状态。
+import Foundation
+import ObiCore
+import ObiNetwork
+
+struct SyncFailure: LocalizedError {
+    let message: String
+    var errorDescription: String? { message }
+}
+
+struct PullValidator {
+    let since: String?
+    let etag: String
+}
+
+extension LedgerModel {
+    func runRefresh(disk: LedgerDisk, connection: LedgerConnection) async {
+        do {
+            try await sendPending(disk: disk, api: connection.api)
+        } catch APIError.serverError(let response) {
+            // 服务器可能已提交账本事务，随后在保存回执时返回 5xx。只读同步用于核对。
+            if !suspended { try? await pull(disk: disk, api: connection.sync) }
+            phase = failurePhase(for: APIError.serverError(response))
+            return
+        } catch {
+            phase = failurePhase(for: error)
+            return
+        }
+
+        guard !suspended else { return }
+        do {
+            try await pull(disk: disk, api: connection.sync)
+            phase = .idle
+        } catch {
+            phase = failurePhase(for: error)
+        }
+    }
+
+    private func sendPending(disk: LedgerDisk, api: APIClient) async throws {
+        while !suspended, let operation = await disk.firstWaiting() {
+            guard !suspended else { return }
+            let response: APIResponse
+            do {
+                response = try await api.post(operation.path, body: operation.body,
+                                              idempotencyKey: operation.id.uuidString.lowercased())
+            } catch let error as APIError {
+                guard let rejection = IdempotentWrites.rejection(error) else { throw error }
+                try await updateQueue { items in
+                    if let index = items.firstIndex(where: { $0.id == operation.id }) {
+                        items[index].state = rejection
+                    }
+                }
+                continue
+            }
+            if IdempotentWrites.needsFullPull(response) {
+                requiresFullPull = true
+                try await disk.requireFullPull()
+            }
+            try await updateQueue { $0.removeAll { $0.id == operation.id } }
+        }
+    }
+
+    private func pull(disk: LedgerDisk, api: SyncAPI) async throws {
+        let since = requiresFullPull ? nil : snapshot.cursor
+        let etag = validator.flatMap { $0.since == since && since != nil ? $0.etag : nil }
+        let result = try await api.changes(since: since, etag: etag)
+        switch result {
+        case .notModified(let responseTag):
+            guard let etag else { throw APIError.invalidResponse }
+            validator = PullValidator(since: since, etag: responseTag ?? etag)
+        case .changes(let data, let responseTag):
+            let updated: LedgerSnapshot
+            do {
+                updated = try await disk.applying(data, to: snapshot, full: since == nil)
+            } catch {
+                requiresFullPull = true
+                try await pullFullAfterInvalidChanges(disk: disk, api: api)
+                return
+            }
+            try await publish(updated, since: since, etag: responseTag, disk: disk)
+        }
+    }
+
+    private func pullFullAfterInvalidChanges(disk: LedgerDisk, api: SyncAPI) async throws {
+        do {
+            let full = try await api.changes(since: nil, etag: nil)
+            guard case .changes(let data, let tag) = full else { throw APIError.invalidResponse }
+            let replacement = try await disk.applying(data, to: snapshot, full: true)
+            try await publish(replacement, since: nil, etag: tag, disk: disk)
+        } catch {
+            throw SyncFailure(message: "整份同步失败：\(error.localizedDescription)")
+        }
+    }
+
+    private func publish(_ updated: LedgerSnapshot, since: String?, etag: String?, disk: LedgerDisk) async throws {
+        try await disk.saveSnapshot(updated, full: since == nil)
+        snapshot = updated
+        lastSynced = Date()
+        validator = etag.map { PullValidator(since: since, etag: $0) }
+        requiresFullPull = false
+    }
+
+    func failurePhase(for error: any Error) -> SyncPhase {
+        switch error {
+        case APIError.networkUnavailable, APIError.timedOut: .offline
+        case APIError.requiresLogin: .needsLogin
+        case is LedgerSyncError, is SyncChangesError, is JSONValueError:
+            .failed(message: "无法拼装服务器的账本副本")
+        default: .failed(message: error.localizedDescription)
+        }
+    }
+}
