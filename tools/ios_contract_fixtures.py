@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 iOS 增量同步与录入契约。"""
+"""生成 iOS 增量同步、录入与流转契约。"""
 import argparse
 import json
 import sys
@@ -16,11 +16,13 @@ sys.path.insert(0, str(ROOT))
 
 from server import Services, state_sync, sync_feed  # noqa: E402
 from tools.ios_entry_fixtures import build_record_needs  # noqa: E402
+from tools.ios_flow_fixtures import build_flow  # noqa: E402
 from tools import seed_samples  # noqa: E402
 
 GENERATOR = 'tools/ios_contract_fixtures.py'
 FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiCoreTests/Fixtures/sync-sequence.json'
 ENTRY_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiEntryTests/Fixtures/record-needs.json'
+FLOW_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiFlowTests/Fixtures/flow.json'
 FIXED_TIME = datetime(2026, 12, 11, 12, tzinfo=timezone.utc)
 FIXED_TIMESTAMP = int(FIXED_TIME.timestamp())
 
@@ -86,7 +88,7 @@ def build_sequence(data_dir):
     return {'generator': GENERATOR, 'steps': steps}
 
 
-def generate():
+def generate(builder=build_sequence):
     """固定输入源，保留服务器生成的所有响应字段。"""
     ids = count(1)
 
@@ -104,7 +106,7 @@ def generate():
         patch.object(sync_feed, 'uuid4', new=next_uuid),
         patch.object(state_sync, 'version', return_value='dev'),
     ):
-        sequence = build_sequence(data_dir)
+        sequence = builder(data_dir)
     return (json.dumps(sequence, ensure_ascii=False, sort_keys=True, indent=0) + '\n').encode('utf-8')
 
 
@@ -114,6 +116,7 @@ def main():
     args = parser.parse_args()
     fixtures = [
         (FIXTURE, generate()),
+        (FLOW_FIXTURE, generate(build_flow)),
         (ENTRY_FIXTURE, (json.dumps(build_record_needs(), ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode()),
     ]
     for fixture, generated in fixtures:
