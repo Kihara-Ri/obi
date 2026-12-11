@@ -20,7 +20,7 @@ public final class LedgerModel {
     /// 上次成功拉取增量的时间。
     public internal(set) var lastSynced: Date?
     /// 所属账户；预览模型为 nil。
-    public let account: AccountInfo?
+    public internal(set) var account: AccountInfo?
 
     /// 预览 / 测试用：不连服务器，只展示给定副本。`refresh` 等方法什么也不做。
     public init(preview snapshot: LedgerSnapshot, pending: [PendingOperation] = [], phase: SyncPhase = .idle) {

@@ -1,5 +1,6 @@
 import {compiledSources} from './helpers/compiled-sources.mjs';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {join} from 'node:path';
 
@@ -51,4 +52,16 @@ test('侧标：日版（含同版多地区里有 JP）必须选；其他地区�
 test('每一项带滚动定位的锚点', () => {
   const needs = newRecordNeeds({...FULL, price: '', location: ''}, ON);
   assert.deepEqual(needs.map(n => n.anchor), ['#f-price', '.shop-field']);
+});
+
+test('与 iOS 和服务端共享的录入契约逐例一致', () => {
+  const fixture = new URL('../../ios/ObiKit/Tests/ObiEntryTests/Fixtures/record-needs.json', import.meta.url);
+  const cases = JSON.parse(readFileSync(fixture, 'utf8'));
+  assert.ok(cases.length >= 20);
+  for (const c of cases) {
+    assert.deepEqual(labels(metadataNeeds(c.record)), c.metadata, c.name);
+    assert.deepEqual(labels(purchaseNeeds(c.record)), c.purchase, c.name);
+    assert.deepEqual(labels(newRecordNeeds(c.record, c.modules)), c.needs, c.name);
+    assert.equal(copyObi(c.record.obi, c.record.releaseInfo), c.wireObi, c.name);
+  }
 });
