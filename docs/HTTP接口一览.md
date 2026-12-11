@@ -26,6 +26,25 @@
 
 直接调用业务 HTTP 接口使用相应权限的手工令牌。管理员在「设置 → 高级 → MCP 服务 → 签发手工令牌」或用 `python3 -m server.client_admin` 签发带权限的令牌，见[对外令牌](对外令牌.md)。旧令牌按固定权限识别。客户端通过 HTTPS 的 `Authorization: Bearer` 请求头认证。
 
+## 写请求幂等
+
+服务器下列 JSON `POST` 接口可带 `Idempotency-Key`。请求照常经过登录与来源校验。操作标识使用规范的 36 字符带连字符 UUID，大小写等价。客户端应保留原 URL 路径与原始 JSON 字节，重试时连同原 UUID 发送。哈希按原始请求体计算，空格或字段顺序变化也会改变哈希。
+
+| 范围 | 支持的路径 |
+| --- | --- |
+| 副本、库存及上架 | `/api/records`、`/api/records/metadata`、`/api/records/correction`、`/api/bulk`、`/api/listing/details` |
+| 销售及运输 | `/api/sales`、`/api/sale-action`、`/api/sale-update`、`/api/shipments`、`/api/shipment-action`、`/api/shipment-update` |
+| 委托、草稿与设置 | `/api/reservations`、`/api/purchase-drafts/discard`、`/api/album-favorites`、`/api/showcase/groups`、`/api/modules` |
+| 其他账本操作 | `/api/restore`（JSON）、`/api/artists/bind`、`/api/artists/work-link`、`/api/artists/work-unlink`、`/api/twins/disc-calibration` |
+
+- 首次成功返回接口原有的状态码和 JSON。重复请求返回同一状态码和 JSON，并加 `Idempotent-Replay: true`。
+- 若已登记回执的业务事务提交后产生错误，服务器也会保存错误的状态码和 JSON，重试时原样返回。若同一请求再次进入含审计或回执写入的事务，后续事务回滚并返回 `500`，客户端应同步后核对账本。
+- 如果业务已提交而响应未保存，重发返回 `200` 与 `{"ok": true, "replayed": true}`，同样带 `Idempotent-Replay: true`。客户端收到后应整份同步。
+- 相同 UUID 的路径或请求体不同（且已有回执）返回 `422`，正文为 `{"error": "同一操作标识对应了不同的请求"}`。原请求仍在处理中时返回 `409` 与 `{"error": "同一操作正在处理"}`，稍后可重试原请求。
+- UUID 格式错误、重复提供请求头，或在其他会话型 JSON POST 上使用该头时返回 `400`。业务事务回滚后可用同一 UUID 修正后重试。未提供请求头的调用沿用原接口行为。
+- 回执自业务提交起保留 30 天，过期后新请求可再次执行。业务 JSON 和完整 ZIP 不带回执，恢复后保留当前实例的回执。每日 SQLite 快照与 Litestream 包含回执表，整库恢复时回执随库恢复。
+- 本机模式沿用 D-041 的 Worker 内存回执与落盘重试。
+
 ## 账户与实例管理
 
 | 方法 | 路径 | 授权 | 读写 | 用途 |

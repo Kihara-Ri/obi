@@ -9,6 +9,7 @@ import json
 import re
 from uuid import uuid4
 
+import op_receipt
 from domain import ConflictError, ValidationError, day, money, number
 from storage import now
 
@@ -108,6 +109,8 @@ def discard(store, draft_id):
         if len(kept) != len(drafts):
             _save(store, db, kept)
             store.audit(db, '丢弃买入草稿', {'id': draft_id})
+        else:
+            op_receipt.record(db)
     return {'ok': True, 'pending': len(kept)}
 
 

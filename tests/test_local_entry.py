@@ -6,6 +6,7 @@ import zipfile
 import tempfile
 import unittest
 from urllib import error, request
+from uuid import uuid4
 
 from server import local_entry
 
@@ -64,6 +65,14 @@ class EngineTests(unittest.TestCase):
                      '/api/collection/purchases?q=Moon'):
             self.assertEqual(self.call('GET', path)[0], 404)
         self.assertEqual(self.call('POST', '/api/listing/agent/receipts', {})[0], 404)
+
+    def test_server_idempotency_header_does_not_replace_worker_receipts(self):
+        headers = json.dumps({'Idempotency-Key': str(uuid4())})
+        raw = json.dumps(complete({'title': 'T', 'artist': 'A'})).encode()
+        one, two = (self.engine.handle('POST', '/api/records', headers, raw) for _ in range(2))
+        self.assertEqual((one[0], two[0]), (200, 200))
+        self.assertNotIn('Idempotent-Replay', json.loads(two[1]))
+        self.assertNotEqual(json.loads(one[2])['ids'], json.loads(two[2])['ids'])
 
     def test_backup_roundtrip_keeps_amounts_as_strings(self):
         self.call('POST', '/api/records', complete({'title': 'T', 'artist': 'A', 'price': '1000', 'currency': 'JPY'}))
