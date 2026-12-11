@@ -1,9 +1,10 @@
-"""MCP OAuth discovery, browser consent and token endpoints (D-058)."""
+"""MCP 与原生应用共用的 OAuth 发现、审批和令牌接口。"""
 import hmac
-import re
 from urllib.parse import urlsplit
 
 from . import oauth_protocol as protocol, oauth_tokens
+from .oauth_resources import (APP_METADATA, APP_RESOURCE, RESOURCE, RESOURCE_METADATA,
+                              available_resources, challenge, origin, ready, requested_resource)
 from .oauth_store import ACCESS_TTL, OAuthError
 
 AUTHORIZE = '/oauth/authorize'
@@ -11,39 +12,8 @@ CONSENT = '/oauth/consent'
 TOKEN = '/oauth/token'
 REGISTER = '/oauth/register'
 REVOKE = '/oauth/revoke'
-RESOURCE = '/mcp'
-RESOURCE_METADATA = '/.well-known/oauth-protected-resource/mcp'
 SERVER_METADATA = '/.well-known/oauth-authorization-server'
 NO_REFERRER = {'Referrer-Policy': 'no-referrer'}
-
-
-def origin(h, svc):
-    if not svc.oauth or not svc.auth:
-        return None
-    host = h.headers.get('Host', '')
-    if svc.public_origin:
-        return svc.public_origin if host == urlsplit(svc.public_origin).netloc else None
-    if re.fullmatch(r'(127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?', host) and h.client_address[0] in ('127.0.0.1', '::1'):
-        return 'http://' + host
-    return None
-
-
-def ready(h, svc):
-    root = origin(h, svc)
-    if root:
-        with svc.oauth.database() as db:
-            if svc.auth.oauth_owner(db):
-                return root
-    return None
-
-
-def challenge(root, error=None, scope=None):
-    attrs = {'resource_metadata': root + RESOURCE_METADATA}
-    if error:
-        attrs['error'] = error
-    if scope:
-        attrs['scope'] = scope
-    return {'WWW-Authenticate': 'Bearer ' + ', '.join(f'{k}="{v}"' for k, v in attrs.items())}
 
 
 def _error(h, exc):
@@ -88,10 +58,22 @@ def resource_metadata(h, svc, root):
 
 
 @_endpoint
+def app_metadata(h, svc, root):
+    resource = root + APP_RESOURCE
+    if resource not in available_resources(svc, root):
+        return h.send({'error': 'OAuth 授权不可用'}, 404)
+    h.send({'resource': resource, 'authorization_servers': [root],
+            'bearer_methods_supported': ['header'], 'scopes_supported': [protocol.APP_SCOPE]})
+
+
+@_endpoint
 def server_metadata(h, svc, root):
+    scopes = list(protocol.MCP_SCOPES)
+    if root + APP_RESOURCE in available_resources(svc, root):
+        scopes.append(protocol.APP_SCOPE)
     h.send({'issuer': root, 'authorization_endpoint': root + AUTHORIZE, 'token_endpoint': root + TOKEN,
             'registration_endpoint': root + REGISTER, 'revocation_endpoint': root + REVOKE,
-            'scopes_supported': list(protocol.OAUTH_SCOPES), 'response_types_supported': ['code'],
+            'scopes_supported': scopes, 'response_types_supported': ['code'],
             'grant_types_supported': list(protocol.GRANT_TYPES), 'token_endpoint_auth_methods_supported': list(protocol.AUTH_METHODS),
             'revocation_endpoint_auth_methods_supported': list(protocol.AUTH_METHODS),
             'code_challenge_methods_supported': ['S256'], 'authorization_response_iss_parameter_supported': True})
@@ -110,7 +92,8 @@ def authorize(h, svc, root):
     if not client or not protocol.matches_redirect(uri, client):
         raise OAuthError('invalid_request', '客户端或登记回调地址不匹配')
     try:
-        request = protocol.auth_request(params, root + RESOURCE)
+        resource = requested_resource(svc, root, params)
+        request = protocol.auth_request(params, resource, app=resource == root + APP_RESOURCE)
     except OAuthError as exc:
         return _navigate(h, protocol.response_uri(uri, root, params.get('state'), error=exc.code))
     request['renewable'] = 'refresh_token' in client['grant_types']
@@ -132,7 +115,7 @@ def consent_request(h, svc, root):
     pending = _query(h).get('request')
     cookie, csrf = _session(h, svc, pending)
     with svc.oauth.database() as db:
-        _, request = svc.oauth.pending(db, pending, root + RESOURCE, cookie)
+        _, request = svc.oauth.pending(db, pending, available_resources(svc, root), cookie)
     meta, _ = svc.oauth.client(root, request['client_id'])
     h.send({'clientId': request['client_id'], 'redirectUri': request['redirect_uri'],
             'name': meta['client_name'], 'purpose': meta['client_purpose'], 'csrf': csrf,
@@ -157,14 +140,14 @@ def consent_decision(h, svc, root, body):
         raise OAuthError('access_denied', '请重新打开审批页', 403)
     if choice not in ('deny', 'once', 'remember'):
         raise OAuthError('invalid_request')
-    request, code = svc.oauth.decide(body['request'], root + RESOURCE, cookie, choice)
+    request, code = svc.oauth.decide(body['request'], available_resources(svc, root), cookie, choice)
     response = {'code': code} if code else {'error': 'access_denied'}
     h.send({'redirect': protocol.response_uri(request['redirect_uri'], root, request['state'], **response)}, headers=NO_REFERRER)
 
 
 @_endpoint
 def grants(h, svc, root):
-    h.send({'grants': svc.oauth.grants(root + RESOURCE, h.headers.get('Cookie', ''))})
+    h.send({'grants': svc.oauth.grants(available_resources(svc, root), h.headers.get('Cookie', ''))})
 
 
 @_endpoint
@@ -172,24 +155,24 @@ def revoke_grant(h, svc, root, body):
     _same_origin(h, root)
     if not isinstance(body.get('id'), str):
         raise OAuthError('invalid_request')
-    h.send({'grants': svc.oauth.grants(root + RESOURCE, h.headers.get('Cookie', ''), revoke=body['id'])})
+    h.send({'grants': svc.oauth.grants(available_resources(svc, root), h.headers.get('Cookie', ''), revoke=body['id'])})
 
 
 @_endpoint
 def token(h, svc, root, body):
-    store, resource = svc.oauth, root + RESOURCE
+    store = svc.oauth
     cid, meta = protocol.authenticate(store, root, body, h.headers.get('Authorization', ''))
     flow = body.get('grant_type')
     if flow not in protocol.GRANT_TYPES:
         raise OAuthError('unsupported_grant_type')
     if flow not in meta['grant_types']:
         raise OAuthError('unauthorized_client')
-    protocol.resource_check(body.get('resource'), resource)
+    resource = requested_resource(svc, root, body)
     if flow == 'authorization_code':
         result = oauth_tokens.exchange(store, cid, resource, body['code'], body.get('redirect_uri'),
                                        protocol.code_challenge(body.get('code_verifier')), 'refresh_token' in meta['grant_types'])
     else:
-        scope = protocol.scopes(body['scope']) if 'scope' in body else None
+        scope = protocol.scopes(body['scope'], app=resource == root + APP_RESOURCE) if 'scope' in body else None
         result = oauth_tokens.renew(store, cid, resource, body['refresh_token'], scope)
     h.send(result, headers={'Pragma': 'no-cache'})
 
@@ -197,5 +180,5 @@ def token(h, svc, root, body):
 @_endpoint
 def revoke_token(h, svc, root, body):
     cid, _ = protocol.authenticate(svc.oauth, root, body, h.headers.get('Authorization', ''))
-    oauth_tokens.revoke(svc.oauth, cid, root + RESOURCE, body['token'])
+    oauth_tokens.revoke(svc.oauth, cid, available_resources(svc, root), body['token'])
     h.send(b'', 200, headers={'Pragma': 'no-cache'})

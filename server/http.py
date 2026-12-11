@@ -8,8 +8,10 @@ import tempfile
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlsplit
 
+from audit_actor import acting_as
 from domain import ValidationError, ConflictError
 from . import routes, static_files
+from .http_guard import RequestGuard
 
 # img-src 含 blob:：详情页实物照片缩略图用本地 blob 地址显示，与保存预取共用一份下载（2026-12-09）
 CSP = ("default-src 'self'; img-src 'self' data: blob: https://*.mzstatic.com https://archive.org "
@@ -34,9 +36,15 @@ def _gzip(data, etag):
 
 
 def make_handler(svc):
-    class Handler(BaseHTTPRequestHandler):
+    class Handler(RequestGuard, BaseHTTPRequestHandler):
+        services = svc
         timeout = TIMEOUT
         protocol_version = 'HTTP/1.1'  # Content-Length 全程齐备，keep-alive 省去每请求重握手
+
+        def handle_one_request(self):
+            # HTTP keep-alive 会复用 Handler，每次请求重新确定审计调用方。
+            self.app_actor = None
+            super().handle_one_request()
 
         # ── 响应 ──
         def send(self, data, status=200, mime='application/json; charset=utf-8', filename=None,
@@ -70,78 +78,22 @@ def make_handler(svc):
             self.send_header('Cache-Control', cache)
             self.end_headers()
 
-        # ── 请求守卫 ──
-        def trusted(self):
-            """只认本机回环地址与（可选的）公网源；挡跨站脚本伪造与错误 Host。
-
-            回环主机（127.0.0.1/localhost/::1）允许任意端口——Docker 端口映射时浏览器
-            Host 是宿主机端口、容器内是另一端口。跨站防护不依赖这一条：Origin 必须
-            命中白名单或与当前 Host 完全一致，Sec-Fetch-Site 挡跨站。
-            """
-            host = self.headers.get('Host', '')
-            port = self.server.server_port
-            origins = {f'http://127.0.0.1:{port}', f'http://localhost:{port}'}
-            if svc.public_origin: origins.add(svc.public_origin)
-            hostname = (urlsplit(f'//{host}').hostname or '').lower()
-            loopback = hostname in ('127.0.0.1', 'localhost', '::1')
-            allowed = {urlsplit(o).netloc for o in origins}
-            if loopback: allowed.add(host)
-            if host not in allowed:
-                self.send({'error': '访问地址未配置'}, 403); return False
-            origin = self.headers.get('Origin')
-            if origin:
-                onetloc = urlsplit(origin).netloc
-                if onetloc not in allowed and not (loopback and onetloc == host):
-                    self.send({'error': '不允许跨站请求'}, 403); return False
-            if self.headers.get('Sec-Fetch-Site') == 'cross-site':
-                # Following an external link is a normal *top-level page navigation*,
-                # not a cross-site API call. Keep the exception narrow: only the
-                # two HTML entry points, GET, no Origin, and browser navigation
-                # metadata. POST and every /api/ request remain CSRF-protected.
-                page_navigation = (self.command == 'GET' and not origin
-                    and urlsplit(self.path).path in (static_files.ALIASES.keys() | routes.NAVIGATION_GET)
-                    and self.headers.get('Sec-Fetch-Mode') == 'navigate'
-                    and self.headers.get('Sec-Fetch-Dest') == 'document')
-                if not page_navigation:
-                    self.send({'error': '不允许跨站请求'}, 403); return False
-            return True
-
-        def logged_in(self):
-            return not svc.auth or svc.auth.valid(self.headers.get('Cookie'))
-
-        def authorized(self):
-            if not self.logged_in():
-                self.send({'error': '请登录后继续操作'}, 401); return False
-            return True
-
-        def redirect_login(self, *, discard_fragment=False):
-            # 页面与静态资源未登录走 302，由静态页模块选择绑定或登录入口；API 走 authorized() 的 401
-            self.send_response(302)
-            suffix = '#' if discard_fragment else ''
-            self.send_header('Location', static_files.auth_page(svc) + suffix)
-            self.send_header('Cache-Control', 'no-store')
-            self.send_header('Content-Length', '0')
-            self.end_headers()
-
-        def session_cookie(self, token, logout=False):
-            # 服务端会话 30 天滑动续期（security.valid）才是真正的门；cookie 寿命给足
-            # 余量，避免仍在使用的设备因 cookie 先到期而被迫重新登录。
-            return ('album_session=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age='
-                    + ('0' if logout else str(180 * 86400))
-                    + ('; Secure' if svc.public_origin else ''))
-
         # ── 分发 ──
         def do_GET(self):
             if not self.trusted(): return
             path = urlsplit(self.path).path
             found = routes.resolve_get(path)
             if found or path.startswith('/api/'):
-                fn, access = found or (None, True)
+                if not found:
+                    if self.authorized(allow_bearer=False):
+                        return self.send({'error': '接口不存在'}, 404)
+                    return
+                fn, access = found
                 if not routes.authorize(self, svc, access): return
-                if not fn: return self.send({'error': '接口不存在'}, 404)
                 try:
                     routes.recover(svc)
-                    return fn(self, svc)
+                    with acting_as(self.app_actor):
+                        return fn(self, svc)
                 except ConflictError as e:
                     return self.send({'error': str(e)}, 409)
                 except (ValidationError, ValueError, TypeError, KeyError) as e:
@@ -176,7 +128,8 @@ def make_handler(svc):
                 f.flush()
                 try:
                     routes.recover(svc)
-                    with routes.WRITE_LOCK: fn(self, svc, f.name)
+                    with acting_as(self.app_actor), routes.WRITE_LOCK:
+                        fn(self, svc, f.name)
                 except ConflictError as e:
                     self.send({'error': str(e)}, 409)
                 except (ValidationError, ValueError, TypeError, KeyError) as e:
@@ -220,9 +173,10 @@ def make_handler(svc):
                 fn, access, needs_lock = found
                 if not routes.authorize(self, svc, access): return
                 routes.recover(svc)
-                if needs_lock:
-                    with routes.WRITE_LOCK: fn(self, svc, body)
-                else: fn(self, svc, body)
+                with acting_as(self.app_actor):
+                    if needs_lock:
+                        with routes.WRITE_LOCK: fn(self, svc, body)
+                    else: fn(self, svc, body)
             except ConflictError as e:
                 self.send({'error': str(e)}, 409)
             except (ValidationError, json.JSONDecodeError, ValueError, TypeError, KeyError) as e:
