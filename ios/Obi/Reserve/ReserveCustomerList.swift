@@ -108,14 +108,38 @@ struct ReserveHistory<Rows: View>: View {
     let title: String
     @ViewBuilder let rows: () -> Rows
     @State private var expanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @ViewBuilder
     var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
-            rows().entryTransition()
-        } label: {
-            Text(title).contentTransition(.opacity)
+        if reduceMotion {
+            Button {
+                // 原生列表折叠自带位移动画，减少动态效果时让相邻行直接到位。
+                var transaction = Transaction(animation: nil)
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { expanded.toggle() }
+            } label: {
+                HStack {
+                    Text(title)
+                    Spacer()
+                    Image(systemName: expanded ? "chevron.down" : "chevron.forward")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(expanded ? "已展开" : "已收起")
+            if expanded { rows() }
+        } else {
+            DisclosureGroup(isExpanded: $expanded) {
+                rows().entryTransition()
+            } label: {
+                Text(title).contentTransition(.opacity)
+            }
+            .ledgerAnimation(value: expanded)
+            .ledgerAnimation(value: title)
         }
-        .ledgerAnimation(value: expanded)
-        .ledgerAnimation(value: title)
     }
 }
