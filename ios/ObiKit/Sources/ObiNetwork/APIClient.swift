@@ -1,0 +1,83 @@
+// 带应用 Bearer 的账本 JSON 请求，保留原始字节并处理一次认证重试。
+import Foundation
+
+/// 使用已发现的服务器和共享令牌提供者请求 Obi API。
+public actor APIClient {
+    private let tokenProvider: TokenProvider
+    private let transport: HTTPTransport
+
+    /// 绑定服务器会话，可注入测试传输。
+    public init(tokenProvider: TokenProvider, session: URLSession = .shared) {
+        self.tokenProvider = tokenProvider
+        transport = HTTPTransport(session: session)
+    }
+
+    /// GET 账本 JSON，可发送 If-None-Match，304 作为正常响应返回。
+    public func get(
+        _ path: String, query: [URLQueryItem] = [], ifNoneMatch: String? = nil
+    ) async throws -> APIResponse {
+        var request = try makeRequest(path, query: query)
+        request.httpMethod = "GET"
+        request.setValue(ifNoneMatch, forHTTPHeaderField: "If-None-Match")
+        return try await send(request)
+    }
+
+    /// POST 已编码的 JSON 原始字节。鉴权重试复用同一正文和操作标识。
+    public func post(
+        _ path: String, body: Data, idempotencyKey: String? = nil, query: [URLQueryItem] = []
+    ) async throws -> APIResponse {
+        var request = try makeRequest(path, query: query)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(idempotencyKey, forHTTPHeaderField: "Idempotency-Key")
+        request.httpBody = body
+        return try await send(request)
+    }
+
+    private func makeRequest(_ path: String, query: [URLQueryItem]) throws -> URLRequest {
+        guard path.hasPrefix("/api/"), let parsed = URLComponents(string: path),
+              parsed.query == nil, parsed.fragment == nil,
+              parsed.path.hasPrefix("/api/"), !parsed.path.contains("\\"),
+              !parsed.path.split(separator: "/").contains(where: { $0 == "." || $0 == ".." }),
+              var url = URLComponents(url: tokenProvider.origin, resolvingAgainstBaseURL: false)
+        else { throw APIError.invalidAPIPath }
+
+        url.percentEncodedPath = parsed.percentEncodedPath
+        if !query.isEmpty { url.percentEncodedQuery = encodedParameters(query) }
+        guard let endpoint = url.url else { throw APIError.invalidAPIPath }
+        var request = URLRequest(url: endpoint)
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        return request
+    }
+
+    private func send(_ original: URLRequest) async throws -> APIResponse {
+        var request = original
+        let accessToken = try await tokenProvider.accessToken()
+        try Task.checkCancellation()
+        request.setValue("Bearer " + accessToken, forHTTPHeaderField: "Authorization")
+        var response = try await transport.send(request)
+        if response.statusCode == 401, Self.invalidToken(response) {
+            let renewed = try await tokenProvider.accessToken(rejectedToken: accessToken)
+            try Task.checkCancellation()
+            request.setValue("Bearer " + renewed, forHTTPHeaderField: "Authorization")
+            response = try await transport.send(request)
+        }
+
+        if (200..<300).contains(response.statusCode) || (request.httpMethod == "GET" && response.statusCode == 304) {
+            return response
+        }
+        throw APIError.status(response)
+    }
+
+    private static func invalidToken(_ response: APIResponse) -> Bool {
+        guard let field = response.header("WWW-Authenticate"),
+              let scheme = field.range(of: #"\A(?i:Bearer)[ \t]+"#, options: .regularExpression)
+        else { return false }
+        return field[scheme.upperBound...].split(separator: ",").contains {
+            $0.trimmingCharacters(in: .whitespaces).range(
+                of: #"\A(?i:error)[ \t]*=[ \t]*(?:"invalid_token"|invalid_token)\z"#,
+                options: .regularExpression
+            ) != nil
+        }
+    }
+}
