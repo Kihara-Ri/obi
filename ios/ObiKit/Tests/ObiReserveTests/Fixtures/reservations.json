@@ -1,0 +1,2863 @@
+{
+"cases": [
+{
+"after": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户",
+"note": "",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-18",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "20.00",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": "样本委托"
+}
+]
+}
+],
+"revision": 1
+}
+},
+"before": {},
+"body": {
+"mine": [],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户",
+"note": "",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-18",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "20.00",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": "样本委托"
+}
+]
+}
+],
+"revision": 1
+},
+"name": "new_order",
+"path": "/api/reservations",
+"request": "{\"action\":\"new_order\",\"customer\":{\"name\":\"样本客户\"},\"expectedRevision\":0,\"items\":[{\"artist\":\"King Crimson\",\"deposit\":\"20\",\"note\":\"\",\"requirement\":\"\",\"title\":\"Red\"},{\"artist\":\"King Crimson\",\"deposit\":\"\",\"note\":\"\",\"requirement\":\"\",\"title\":\"Discipline\"}],\"order\":{\"deposit\":\"10\",\"due\":\"2026-12-18\",\"note\":\"样本委托\"}}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-18",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "20.00",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": "样本委托"
+}
+]
+}
+],
+"revision": 2
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户",
+"note": "",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-18",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "20.00",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": "样本委托"
+}
+]
+}
+],
+"revision": 1
+}
+},
+"body": {
+"mine": [],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-18",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "20.00",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": "样本委托"
+}
+]
+}
+],
+"revision": 2
+},
+"name": "save_person",
+"path": "/api/reservations",
+"request": "{\"action\":\"save_person\",\"expectedRevision\":1,\"person\":{\"id\":\"00000000000040008000000000000027\",\"name\":\"样本客户 A\",\"note\":\"样本备注\"}}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 3
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-18",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "20.00",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": "样本委托"
+}
+]
+}
+],
+"revision": 2
+}
+},
+"body": {
+"mine": [],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 3
+},
+"name": "save_order",
+"path": "/api/reservations",
+"request": "{\"action\":\"save_order\",\"expectedRevision\":2,\"order\":{\"deposit\":\"10.00\",\"deposits\":{\"00000000000040008000000000000029\":\"21.50\",\"0000000000004000800000000000002a\":\"\"},\"due\":\"2026-12-19\",\"id\":\"00000000000040008000000000000028\",\"note\":\"\"},\"personId\":\"00000000000040008000000000000027\"}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 4
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 3
+}
+},
+"body": {
+"mine": [],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 4
+},
+"name": "save_item",
+"path": "/api/reservations",
+"request": "{\"action\":\"save_item\",\"expectedRevision\":3,\"item\":{\"artist\":\"King Crimson\",\"deposit\":\"\",\"id\":\"0000000000004000800000000000002a\",\"note\":\"\",\"requirement\":\"初回限定\",\"title\":\"Discipline\"},\"orderId\":\"00000000000040008000000000000028\",\"personId\":\"00000000000040008000000000000027\"}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "found",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 5
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 4
+}
+},
+"body": {
+"mine": [],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "found",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 5
+},
+"name": "found_without_copy",
+"path": "/api/reservations",
+"request": "{\"action\":\"found\",\"expectedRevision\":4,\"itemId\":\"00000000000040008000000000000029\",\"personId\":\"00000000000040008000000000000027\",\"recordId\":null}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 6
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "found",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 5
+}
+},
+"body": {
+"mine": [],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 6
+},
+"name": "unlink_without_copy",
+"path": "/api/reservations",
+"request": "{\"action\":\"unlink\",\"expectedRevision\":5,\"itemId\":\"00000000000040008000000000000029\",\"personId\":\"00000000000040008000000000000027\"}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"status": "found",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 7
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 6
+}
+},
+"body": {
+"mine": [],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"status": "found",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 7
+},
+"name": "found",
+"path": "/api/reservations",
+"request": "{\"action\":\"found\",\"expectedRevision\":6,\"itemId\":\"00000000000040008000000000000029\",\"personId\":\"00000000000040008000000000000027\",\"recordId\":\"00000000000040008000000000000004\"}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"lastRecordId": "00000000000040008000000000000004",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 8
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"status": "found",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 7
+}
+},
+"body": {
+"mine": [],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"lastRecordId": "00000000000040008000000000000004",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 8
+},
+"name": "unlink",
+"path": "/api/reservations",
+"request": "{\"action\":\"unlink\",\"expectedRevision\":7,\"itemId\":\"00000000000040008000000000000029\",\"personId\":\"00000000000040008000000000000027\"}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"lastRecordId": "00000000000040008000000000000004",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 8
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"lastRecordId": "00000000000040008000000000000004",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 8
+}
+},
+"body": {
+"error": "预定单已在其他设备修改，请刷新后重试"
+},
+"name": "stale",
+"path": "/api/reservations",
+"request": "{\"action\":\"found\",\"expectedRevision\":0,\"itemId\":\"00000000000040008000000000000029\",\"personId\":\"00000000000040008000000000000027\",\"recordId\":\"00000000000040008000000000000004\"}",
+"status": 409
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"status": "found",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 9
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"lastRecordId": "00000000000040008000000000000004",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 8
+}
+},
+"body": {
+"mine": [],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"status": "found",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 9
+},
+"name": "refound",
+"path": "/api/reservations",
+"request": "{\"action\":\"found\",\"expectedRevision\":8,\"itemId\":\"00000000000040008000000000000029\",\"personId\":\"00000000000040008000000000000027\",\"recordId\":\"00000000000040008000000000000004\"}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"status": "found",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 10
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"status": "found",
+"title": "Red"
+},
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002a",
+"note": "",
+"requirement": "初回限定",
+"status": "wanted",
+"title": "Discipline"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 9
+}
+},
+"body": {
+"mine": [],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"status": "found",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 10
+},
+"name": "delete_item",
+"path": "/api/reservations",
+"request": "{\"action\":\"delete_item\",\"expectedRevision\":9,\"itemId\":\"0000000000004000800000000000002a\",\"personId\":\"00000000000040008000000000000027\"}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"status": "found",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 11
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"status": "found",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 10
+}
+},
+"body": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"status": "found",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 11
+},
+"name": "add_items",
+"path": "/api/reservations",
+"request": "{\"action\":\"add_items\",\"expectedRevision\":10,\"items\":[{\"artist\":\"Pink Floyd\",\"note\":\"\",\"requirement\":\"\",\"title\":\"The Dark Side of the Moon\"}],\"orderId\":\"me\",\"personId\":\"me\"}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 12
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"status": "found",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 11
+}
+},
+"body": {
+"id": "0000000000004000800000000000002c"
+},
+"name": "deliver",
+"path": "/api/sales",
+"request": "{\"address\":\"样本客户 A\",\"channel\":\"私人\",\"currency\":\"CNY\",\"date\":\"2026-12-04\",\"fees\":\"0\",\"ids\":[\"00000000000040008000000000000004\"],\"note\":\"\",\"orderId\":\"\",\"packing\":\"0\",\"postage\":\"0\",\"prices\":{\"00000000000040008000000000000004\":\"135\"},\"reservation\":\"00000000000040008000000000000027\"}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 12
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 12
+}
+},
+"body": {
+"error": "这次委托已有交付记录，不能删除"
+},
+"name": "delete_locked_order",
+"path": "/api/reservations",
+"request": "{\"action\":\"delete_order\",\"expectedRevision\":12,\"orderId\":\"00000000000040008000000000000028\",\"personId\":\"00000000000040008000000000000027\"}",
+"status": 400
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 12
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 12
+}
+},
+"body": {
+"error": "已有交付记录，不能删除这位客户"
+},
+"name": "delete_locked_person",
+"path": "/api/reservations",
+"request": "{\"action\":\"delete_person\",\"expectedRevision\":12,\"personId\":\"00000000000040008000000000000027\"}",
+"status": 400
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+},
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "0.00",
+"due": "",
+"id": "0000000000004000800000000000002d",
+"items": [
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002e",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Islands"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 13
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 12
+}
+},
+"body": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+},
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "0.00",
+"due": "",
+"id": "0000000000004000800000000000002d",
+"items": [
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002e",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Islands"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 13
+},
+"name": "new_for_existing",
+"path": "/api/reservations",
+"request": "{\"action\":\"new_order\",\"customer\":{\"id\":\"00000000000040008000000000000027\"},\"expectedRevision\":12,\"items\":[{\"artist\":\"King Crimson\",\"deposit\":\"\",\"note\":\"\",\"requirement\":\"\",\"title\":\"Islands\"}],\"order\":{\"deposit\":\"\",\"due\":\"\",\"note\":\"\"}}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 14
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+},
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "0.00",
+"due": "",
+"id": "0000000000004000800000000000002d",
+"items": [
+{
+"artist": "King Crimson",
+"id": "0000000000004000800000000000002e",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Islands"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 13
+}
+},
+"body": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 14
+},
+"name": "delete_order",
+"path": "/api/reservations",
+"request": "{\"action\":\"delete_order\",\"expectedRevision\":13,\"orderId\":\"0000000000004000800000000000002d\",\"personId\":\"00000000000040008000000000000027\"}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+},
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "0000000000004000800000000000002f",
+"name": "样本客户 B",
+"note": "",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "0.00",
+"due": "",
+"id": "00000000000040008000000000000030",
+"items": [
+{
+"artist": "King Crimson",
+"id": "00000000000040008000000000000031",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Larks’ Tongues in Aspic"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 15
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 14
+}
+},
+"body": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+},
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "0000000000004000800000000000002f",
+"name": "样本客户 B",
+"note": "",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "0.00",
+"due": "",
+"id": "00000000000040008000000000000030",
+"items": [
+{
+"artist": "King Crimson",
+"id": "00000000000040008000000000000031",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Larks’ Tongues in Aspic"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 15
+},
+"name": "new_other",
+"path": "/api/reservations",
+"request": "{\"action\":\"new_order\",\"customer\":{\"name\":\"样本客户 B\"},\"expectedRevision\":14,\"items\":[{\"artist\":\"King Crimson\",\"deposit\":\"\",\"note\":\"\",\"requirement\":\"\",\"title\":\"Larks’ Tongues in Aspic\"}],\"order\":{\"deposit\":\"\",\"due\":\"\",\"note\":\"\"}}",
+"status": 200
+},
+{
+"after": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 16
+}
+},
+"before": {
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+},
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "0000000000004000800000000000002f",
+"name": "样本客户 B",
+"note": "",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "0.00",
+"due": "",
+"id": "00000000000040008000000000000030",
+"items": [
+{
+"artist": "King Crimson",
+"id": "00000000000040008000000000000031",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "Larks’ Tongues in Aspic"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 15
+}
+},
+"body": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"ok": true,
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 16
+},
+"name": "delete_person",
+"path": "/api/reservations",
+"request": "{\"action\":\"delete_person\",\"expectedRevision\":15,\"personId\":\"0000000000004000800000000000002f\"}",
+"status": 200
+},
+{
+"after": {
+"purchase-drafts-v1": {
+"drafts": [
+{
+"artist": "Pink Floyd",
+"createdAt": "2026-12-11T12:00:00",
+"currency": "CNY",
+"id": "00000000000000000000000000000321",
+"price": "125.00",
+"title": "The Dark Side of the Moon",
+"via": "MCP · 样本",
+"wantedFor": "自己",
+"wantedItemId": "0000000000004000800000000000002b"
+}
+]
+},
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 16
+}
+},
+"before": {
+"purchase-drafts-v1": {
+"drafts": [
+{
+"artist": "King Crimson",
+"createdAt": "2026-12-11T12:00:00",
+"currency": "JPY",
+"id": "00000000000000000000000000000320",
+"price": "1800.00",
+"title": "Red",
+"via": "MCP · 样本"
+},
+{
+"artist": "Pink Floyd",
+"createdAt": "2026-12-11T12:00:00",
+"currency": "CNY",
+"id": "00000000000000000000000000000321",
+"price": "125.00",
+"title": "The Dark Side of the Moon",
+"via": "MCP · 样本",
+"wantedFor": "自己",
+"wantedItemId": "0000000000004000800000000000002b"
+}
+]
+},
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 16
+}
+},
+"body": {
+"ok": true,
+"pending": 1
+},
+"name": "discard_draft",
+"path": "/api/purchase-drafts/discard",
+"request": "{\"id\":\"00000000000000000000000000000320\"}",
+"status": 200
+},
+{
+"after": {
+"purchase-drafts-v1": {
+"drafts": []
+},
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"recordId": "00000000000040008000000000000032",
+"requirement": "",
+"status": "found",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 17
+}
+},
+"before": {
+"purchase-drafts-v1": {
+"drafts": [
+{
+"artist": "Pink Floyd",
+"createdAt": "2026-12-11T12:00:00",
+"currency": "CNY",
+"id": "00000000000000000000000000000321",
+"price": "125.00",
+"title": "The Dark Side of the Moon",
+"via": "MCP · 样本",
+"wantedFor": "自己",
+"wantedItemId": "0000000000004000800000000000002b"
+}
+]
+},
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"requirement": "",
+"status": "wanted",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 16
+}
+},
+"body": {
+"ids": [
+"00000000000040008000000000000032"
+]
+},
+"name": "take_draft",
+"path": "/api/records",
+"request": "{\"artist\":\"Pink Floyd\",\"currency\":\"CNY\",\"date\":\"2026-12-04\",\"location\":\"样本购买渠道\",\"obi\":\"带侧标\",\"pressing\":\"日版\",\"price\":\"125\",\"purchaseDraft\":\"00000000000000000000000000000321\",\"releaseInfo\":{\"countryOverride\":\"JP\",\"format\":\"CD\",\"pendingRelease\":\"1\"},\"status\":\"domestic\",\"title\":\"The Dark Side of the Moon\",\"version\":\"Jewel Case\"}",
+"status": 200
+},
+{
+"after": {
+"purchase-drafts-v1": {
+"drafts": []
+},
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"recordId": "00000000000040008000000000000032",
+"requirement": "",
+"status": "found",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 17
+}
+},
+"before": {
+"purchase-drafts-v1": {
+"drafts": []
+},
+"reservations-v1": {
+"mine": [
+{
+"artist": "Pink Floyd",
+"id": "0000000000004000800000000000002b",
+"note": "",
+"recordId": "00000000000040008000000000000032",
+"requirement": "",
+"status": "found",
+"title": "The Dark Side of the Moon"
+}
+],
+"people": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"id": "00000000000040008000000000000027",
+"name": "样本客户 A",
+"note": "样本备注",
+"orders": [
+{
+"createdAt": "2026-12-11T12:00:00",
+"deposit": "10.00",
+"depositSaleId": "0000000000004000800000000000002c",
+"due": "2026-12-19",
+"id": "00000000000040008000000000000028",
+"items": [
+{
+"artist": "King Crimson",
+"deposit": "21.50",
+"id": "00000000000040008000000000000029",
+"note": "",
+"recordId": "00000000000040008000000000000004",
+"requirement": "",
+"saleId": "0000000000004000800000000000002c",
+"status": "delivered",
+"title": "Red"
+}
+],
+"note": ""
+}
+]
+}
+],
+"revision": 17
+}
+},
+"body": {
+"error": "这张买入草稿已经入账或被丢弃，请关闭表单"
+},
+"name": "take_draft_twice",
+"path": "/api/records",
+"request": "{\"artist\":\"Pink Floyd\",\"currency\":\"CNY\",\"date\":\"2026-12-04\",\"location\":\"样本购买渠道\",\"obi\":\"带侧标\",\"pressing\":\"日版\",\"price\":\"125\",\"purchaseDraft\":\"00000000000000000000000000000321\",\"releaseInfo\":{\"countryOverride\":\"JP\",\"format\":\"CD\",\"pendingRelease\":\"1\"},\"status\":\"domestic\",\"title\":\"The Dark Side of the Moon\",\"version\":\"Jewel Case\"}",
+"status": 409
+}
+],
+"generator": "tools/ios_contract_fixtures.py"
+}

@@ -1,0 +1,113 @@
+// 委托文案、状态与定金摘要，对照 web/src/pages/ReservationCard.tsx 和 web/src/forms/{ReservationForms,ReserveStatus}.tsx。
+import Foundation
+import ObiCore
+
+public enum ReservePresentation {
+    public static func personConfirmation(_ person: ReservePerson) -> String {
+        "删除客户「\(person.name)」？\(person.orders.count) 次委托、\(person.items.count) 张专辑的记录一并删除，已入库的专辑不受影响。"
+    }
+
+    public static func orderConfirmation(_ order: ReserveOrder) -> String {
+        "删除这次委托？其中 \(order.items.count) 张专辑的记录一并删除，已入库的专辑不受影响。"
+    }
+
+    public static func itemConfirmation(_ target: ReserveTarget) -> String {
+        target.isMine ? "从想要清单里删除这张？" : "删除这条预定？"
+    }
+
+    public static func unlinkLabel(_ target: ReserveTarget) -> String {
+        target.item.recordID == nil ? "还没找到" : "不是这张"
+    }
+
+    public static func pendingIntakeTitle(_ target: ReserveTarget) -> String? {
+        guard target.item.status == .found, target.item.recordID == nil else { return nil }
+        return target.foundLabel + "，还没入库"
+    }
+
+    public static func rowTitle(_ item: ReserveItem) -> String {
+        item.title.isEmpty ? item.artist : item.title
+    }
+
+    public static func rowDetail(_ item: ReserveItem, grouped: Bool) -> String {
+        let via = item.via.map { "经 " + ($0.hasPrefix("MCP · ") ? String($0.dropFirst(6)) : $0) }
+        return [item.deposit.map { "定金 " + $0.formatted(as: .cny) },
+                grouped || item.title.isEmpty ? nil : item.artist, item.year,
+                item.requirement, item.note, via].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    public static func status(_ target: ReserveTarget, record: Record?) -> String {
+        switch target.item.status {
+        case .wanted: target.isMine ? "想要" : "待找"
+        case .found: target.foundLabel + (record?.status == .transit ? " · 在途" : "")
+        case .delivered: "已交付"
+        }
+    }
+
+    public static func validDeposit(_ value: String) -> Bool {
+        value.trimmed.isEmpty || value.trimmed.wholeMatch(of: /[0-9]+(\.[0-9]{0,2})?|\.[0-9]{1,2}/) != nil
+    }
+
+    public static func orderDetail(_ order: ReserveOrder) -> String {
+        let deposits = ReserveDeposits(order)
+        let amounts = deposits.hasAmount ? [
+            deposits.perCopy > 0 ? "定金 " + yuan(deposits.perCopy) : "",
+            deposits.legacy > 0 ? "整次定金（旧）" + yuan(deposits.legacy) : "",
+            deposits.used > 0 ? "已抵扣 " + yuan(deposits.used) : "",
+            deposits.unset > 0 ? "\(deposits.unset) 张未定" : "",
+        ].filter { !$0.isEmpty }.joined(separator: "，") : ""
+        return [order.due.isEmpty ? "" : "约定 " + ReserveRules.workDate(order.due), amounts, order.note]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    static func yuan(_ value: Decimal) -> String {
+        "¥" + value.formatted(.number.locale(Locale(identifier: "zh_CN")).precision(.fractionLength(2)))
+    }
+}
+
+public struct ReserveDeposits: Equatable, Sendable {
+    public let perCopy: Decimal
+    public let legacy: Decimal
+    public let used: Decimal
+    public let unset: Int
+    public var hasAmount: Bool { perCopy + legacy > 0 }
+
+    public init(_ order: ReserveOrder) {
+        legacy = order.legacyDeposit?.decimal ?? 0
+        perCopy = order.items.compactMap(\.deposit?.decimal).reduce(0, +)
+        used = (order.depositSaleID == nil ? 0 : legacy)
+            + order.items.filter(\.isLocked).compactMap(\.deposit?.decimal).reduce(0, +)
+        unset = order.items.count { !$0.isLocked && $0.deposit == nil }
+    }
+}
+
+public struct ReserveDelivery: Equatable, Sendable {
+    public let personID: String
+    public let name: String
+    public let recordIDs: [String]
+    public let deposit: Decimal
+
+    public init?(_ person: ReservePerson, records: [Record]) {
+        let stocked = Set(records.filter { [.domestic, .overseas].contains($0.status) }.compactMap(\.id))
+        var ids: [String] = []
+        var credit: Decimal = 0
+        for order in person.orders {
+            let items = order.items.filter { $0.status == .found && $0.recordID.map(stocked.contains) == true }
+            guard !items.isEmpty else { continue }
+            ids += items.compactMap(\.recordID)
+            credit += items.compactMap(\.deposit?.decimal).reduce(0, +)
+            if order.depositSaleID == nil { credit += order.legacyDeposit?.decimal ?? 0 }
+        }
+        guard !ids.isEmpty else { return nil }
+        personID = person.id
+        name = person.name
+        recordIDs = ids
+        deposit = credit
+    }
+
+    public func line(gross: Decimal?) -> String {
+        guard deposit > 0 else { return "渠道「私人」，交付后这些专辑在预定里记为已交付。" }
+        let paid = "已收定金 " + ReservePresentation.yuan(deposit)
+        guard let gross else { return paid + "，填好成交价后算出还需收多少" }
+        return paid + "，还需收 " + ReservePresentation.yuan(max(0, gross - deposit))
+    }
+}
