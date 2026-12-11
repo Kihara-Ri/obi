@@ -20,6 +20,7 @@ import Testing
     let session = dir.session(server, tokens: tokens)
     #expect(session.restore() == nil)
     let model = try await session.signIn(address: server.origin, web: StubWeb())
+    let client = try #require(model.apiClient)
     await model.refresh()
     let account = try #require(model.account)
     #expect(account.clientID == "ios-client")
@@ -47,6 +48,7 @@ import Testing
     #expect(revoked["client_id"] == "ios-client")
     #expect(tokens.load(for: account.origin) == nil)
     #expect(session.restore() == nil)
+    #expect(model.apiClient == nil)
     #expect(model.pending.isEmpty)
     for name in ["account.json", "server.json", "snapshot.json", "outbox.json"] {
         #expect(!FileManager.default.fileExists(atPath: dir.url.appending(path: name).path))
@@ -54,6 +56,7 @@ import Testing
 
     let reopened = dir.session(server, tokens: tokens)
     let second = try await reopened.signIn(address: server.origin + "/", web: StubWeb())
+    #expect(second.apiClient != nil && second.apiClient !== client)
     await second.refresh()
     #expect(second.account?.clientID == account.clientID)
     #expect(server.requests(to: "/oauth/register").count == 1)
@@ -99,6 +102,8 @@ import Testing
     let model = try await session.signIn(address: server.origin, web: StubWeb())
     await model.refresh()
     let snapshot = model.snapshot
+    let before = try #require(model.account)
+    let oldClient = try #require(model.apiClient)
     try await model.enqueue(path: "/api/records", body: Data(#" {"date":null} "#.utf8), summary: "样本写入")
     await model.refresh()
     #expect(model.phase == .needsLogin)
@@ -111,9 +116,20 @@ import Testing
     #expect(model.phase == .needsLogin)
     #expect(model.snapshot == snapshot)
     #expect(model.pending == [entry])
+    #expect(model.account == before)
+    #expect(model.apiClient === oldClient)
+    #expect(try dir.read(AccountInfo.self, "account.json") == before)
 
     loginAgain.withLock { $0 = true }
+    let started = Date()
     try await session.reauthorize(model, web: StubWeb())
+    let client = try #require(model.apiClient)
+    #expect(client !== oldClient)
+    await #expect(throws: CancellationError.self) { try await oldClient.get("/api/records") }
+    let renewed = try #require(model.account)
+    #expect(renewed.signedInAt >= started)
+    #expect(renewed.origin == before.origin && renewed.clientID == before.clientID)
+    #expect(try dir.read(AccountInfo.self, "account.json") == renewed)
     await model.refresh()
     let writes = server.requests(to: "/api/records")
     #expect(writes.map { $0.header("Authorization") } == ["Bearer stub-access", "Bearer new-access"])

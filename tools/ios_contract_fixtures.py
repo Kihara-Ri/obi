@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从临时样本账本生成 iOS 增量同步契约。"""
+"""生成 iOS 增量同步与录入契约。"""
 import argparse
 import json
 import sys
@@ -15,10 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from server import Services, state_sync, sync_feed  # noqa: E402
+from tools.ios_entry_fixtures import build_record_needs  # noqa: E402
 from tools import seed_samples  # noqa: E402
 
 GENERATOR = 'tools/ios_contract_fixtures.py'
 FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiCoreTests/Fixtures/sync-sequence.json'
+ENTRY_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiEntryTests/Fixtures/record-needs.json'
 FIXED_TIME = datetime(2026, 12, 11, 12, tzinfo=timezone.utc)
 FIXED_TIMESTAMP = int(FIXED_TIME.timestamp())
 
@@ -110,16 +112,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='检查已生成的样例是否为最新字节，不写入文件')
     args = parser.parse_args()
-    generated = generate()
-    path = FIXTURE.relative_to(ROOT)
-    if args.check:
-        if not FIXTURE.is_file() or FIXTURE.read_bytes() != generated:
-            print(f'{path} 缺失或已过期。运行 python3 {GENERATOR} 重新生成。', file=sys.stderr)
-            return 1
-        print(f'{path} 与重新生成的样例逐字节一致。')
-    else:
-        FIXTURE.write_bytes(generated)
-        print(f'已生成 {path}')
+    fixtures = [
+        (FIXTURE, generate()),
+        (ENTRY_FIXTURE, (json.dumps(build_record_needs(), ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode()),
+    ]
+    for fixture, generated in fixtures:
+        path = fixture.relative_to(ROOT)
+        if args.check:
+            if not fixture.is_file() or fixture.read_bytes() != generated:
+                print(f'{path} 缺失或已过期。运行 python3 {GENERATOR} 重新生成。', file=sys.stderr)
+                return 1
+            print(f'{path} 与重新生成的样例逐字节一致。')
+        else:
+            fixture.write_bytes(generated)
+            print(f'已生成 {path}')
     return 0
 
 

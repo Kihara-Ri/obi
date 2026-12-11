@@ -10,6 +10,7 @@ public actor TokenProvider {
     private var renewal: Task<String, Error>?
     private var pendingSave: OAuthTokens?
     private var pendingDeletion = false
+    private var suspended = false
 
     /// 绑定发现结果和令牌存储。完成重新授权后可用已保存的新记录创建新的 provider。
     public init(
@@ -28,8 +29,8 @@ public actor TokenProvider {
     }
 
     func accessToken(rejectedToken: String?) async throws -> String {
-        try Task.checkCancellation()
-        if let renewal { return try await renewal.value }
+        try checkActive()
+        if let renewal { return try await activeResult(renewal) }
         if pendingDeletion { try requireLogin() }
         if let pendingSave {
             try store.save(pendingSave, for: origin)
@@ -43,7 +44,26 @@ public actor TokenProvider {
         guard let refreshToken = tokens.refreshToken else { try requireLogin() }
         let task = Task { try await renew(refreshToken, clientID: tokens.clientID) }
         renewal = task
-        return try await task.value
+        return try await activeResult(task)
+    }
+
+    func suspend() async {
+        suspended = true
+        // 轮换可能已在服务器提交，等旧凭据写入结束后才能替换或清除。
+        _ = await renewal?.result
+    }
+
+    func resume() { suspended = false }
+
+    private func activeResult(_ task: Task<String, Error>) async throws -> String {
+        let result = await task.result
+        try checkActive()
+        return try result.get()
+    }
+
+    private func checkActive() throws {
+        try Task.checkCancellation()
+        if suspended { throw CancellationError() }
     }
 
     private func renew(_ refreshToken: String, clientID: String) async throws -> String {

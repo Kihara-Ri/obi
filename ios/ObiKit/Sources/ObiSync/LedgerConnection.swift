@@ -6,10 +6,16 @@ struct LedgerConnection {
     let server: DiscoveredServer
     let api: APIClient
     let sync: SyncAPI
+    let authorization: LedgerAuthorizationObserver
 
+    @MainActor
     init(server: DiscoveredServer, tokens: any TokenStore, session: URLSession) {
         self.server = server
-        api = APIClient(tokenProvider: TokenProvider(server: server, store: tokens, session: session), session: session)
+        let authorization = LedgerAuthorizationObserver()
+        self.authorization = authorization
+        api = APIClient(tokenProvider: TokenProvider(server: server, store: tokens, session: session), session: session) { client in
+            await authorization.requiresLogin(from: client)
+        }
         sync = SyncAPI(client: api)
     }
 
@@ -25,6 +31,15 @@ struct LedgerConnection {
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = Data("client_id=\(encodedClient)&token=\(encodedToken)".utf8)
         _ = try? await session.data(for: request, delegate: RejectRevocationRedirects())
+    }
+}
+
+@MainActor
+final class LedgerAuthorizationObserver {
+    weak var ledger: LedgerModel?
+
+    func requiresLogin(from client: APIClient) {
+        ledger?.refreshAfterAuthorizationFailure(from: client)
     }
 }
 

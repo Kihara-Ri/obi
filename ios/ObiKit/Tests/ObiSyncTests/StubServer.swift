@@ -45,20 +45,22 @@ struct StubReply: Sendable {
     let status: Int
     let body: Data
     let headers: [String: String]
+    let untilCancelled: Bool
 
     init(
-        _ status: Int = 200, _ json: String = "", headers: [String: String] = [:]
+        _ status: Int = 200, _ json: String = "", headers: [String: String] = [:], untilCancelled: Bool = false
     ) {
         self.status = status
         body = Data(json.utf8)
         self.headers = headers
+        self.untilCancelled = untilCancelled
     }
 }
 
 private final class StubURLProtocol: URLProtocol {
     typealias Handler = @Sendable (StubRequest) throws -> StubReply
 
-    static let handlers = Mutex<[String: Handler]>([:])
+    static let handlers = Mutex<[String: (load: Handler, stop: @Sendable (URL) -> Void)]>([:])
 
     override class func canInit(with request: URLRequest) -> Bool { true }
 
@@ -67,9 +69,10 @@ private final class StubURLProtocol: URLProtocol {
     override func startLoading() {
         do {
             let request = try StubRequest(request)
-            let handler = Self.handlers.withLock { $0[request.url.host ?? ""] }
+            let handler = Self.handlers.withLock { $0[request.url.host ?? ""]?.load }
             guard let handler else { throw URLError(.unsupportedURL) }
             let reply = try handler(request)
+            if reply.untilCancelled { return }
             let response = HTTPURLResponse(
                 url: request.url, statusCode: reply.status, httpVersion: "HTTP/1.1", headerFields: reply.headers
             )!
@@ -81,7 +84,10 @@ private final class StubURLProtocol: URLProtocol {
         }
     }
 
-    override func stopLoading() {}
+    override func stopLoading() {
+        guard let url = request.url else { return }
+        Self.handlers.withLock { $0[url.host ?? ""]?.stop }?(url)
+    }
 }
 
 final class StubServer: Sendable {
@@ -89,6 +95,7 @@ final class StubServer: Sendable {
 
     private final class Log: Sendable {
         let requests = Mutex<[StubRequest]>([])
+        let stopped = Mutex<[URL]>([])
     }
 
     let origin: String
@@ -132,7 +139,7 @@ final class StubServer: Sendable {
                 throw URLError(.unsupportedURL)
             }
         }
-        StubURLProtocol.handlers.withLock { $0[host] = handler }
+        StubURLProtocol.handlers.withLock { $0[host] = (handler, { url in log.stopped.withLock { $0.append(url) } }) }
     }
 
     deinit {
@@ -149,5 +156,9 @@ final class StubServer: Sendable {
             guard let path else { return requests }
             return requests.filter { $0.url.path == path }
         }
+    }
+
+    func stoppedRequests(to path: String) -> Int {
+        log.stopped.withLock { $0.count { $0.path == path } }
     }
 }

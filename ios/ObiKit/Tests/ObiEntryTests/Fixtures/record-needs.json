@@ -1,0 +1,973 @@
+[
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "bound",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "discogs-bound",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "US",
+        "discogsReleaseId": "1",
+        "format": "CD"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [
+      "发行版"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "no-identity",
+    "needs": [
+      "发行版"
+    ],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "CD"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "manual-official",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "countryOverride": "JP",
+        "format": "CD",
+        "manualRelease": "1"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "manual-unofficial",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "countryOverride": "JP",
+        "format": "CD",
+        "manualRelease": "1",
+        "unofficial": "1"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "manual-pending",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "countryOverride": "JP",
+        "format": "CD",
+        "pendingRelease": "1"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [
+      "地区"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "pending-ignores-catalog-country",
+    "needs": [
+      "地区"
+    ],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "CD",
+        "pendingRelease": "1"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [
+      "介质",
+      "地区"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "digital-no-physical-facts",
+    "needs": [
+      "介质",
+      "地区"
+    ],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "catalogKind": "digital",
+        "country": "US",
+        "format": "Digital Media",
+        "itunesId": "1"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "digital-with-physical-facts",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "catalogKind": "digital",
+        "country": "US",
+        "countryOverride": "JP",
+        "format": "CD",
+        "itunesId": "1"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [
+      "介质"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "missing-medium",
+    "needs": [
+      "介质"
+    ],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "disc-medium",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "",
+        "media": [
+          {
+            "format": "SACD"
+          }
+        ],
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [
+      "介质"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "unknown-medium",
+    "needs": [
+      "介质"
+    ],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "unspecified",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [
+      "地区"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "unknown-country",
+    "needs": [
+      "地区"
+    ],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "XU",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [
+      "地区"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "override-unknown",
+    "needs": [
+      "地区"
+    ],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "countryOverride": "XU",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "group-regions",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release",
+        "regionCandidates": "JP / XU / TW"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [
+      "侧标"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "group-with-japan-needs-obi",
+    "needs": [
+      "侧标"
+    ],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release",
+        "regionCandidates": "JP / TW"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": ""
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "group-without-japan-defaults-obi",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release",
+        "regionCandidates": "US / XE / XU"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [
+      "侧标"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "japan-needs-obi",
+    "needs": [
+      "侧标"
+    ],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": ""
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "overseas-default-obi",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "RU",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "overseas-with-obi",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "带侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "RU",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "带侧标"
+  },
+  {
+    "metadata": [
+      "地区",
+      "侧标"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "unknown-region-and-obi",
+    "needs": [
+      "地区",
+      "侧标"
+    ],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": ""
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "custom-packaging",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "示例实物包装"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [
+      "包装"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "unknown-packaging",
+    "needs": [
+      "包装"
+    ],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release",
+        "packaging": "Jewel Case"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "待核对"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [
+      "包装"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "unknown-structure",
+    "needs": [
+      "包装"
+    ],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": {
+        "structure": "unknown"
+      },
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "catalog-packaging",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release",
+        "packaging": "Jewel Case"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": ""
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [
+      "包装"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "vinyl-stale-cd-packaging",
+    "needs": [
+      "包装"
+    ],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": {
+        "structure": "jewel"
+      },
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "12\" Vinyl",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "webStricter": true,
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "vinyl-packaging",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "12\" Vinyl",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Single Jacket"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "free-purchase",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "0",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "blank-purchase",
+    "needs": [
+      "买入金额",
+      "买入日期",
+      "购买渠道"
+    ],
+    "purchase": [
+      "买入金额",
+      "买入日期",
+      "购买渠道"
+    ],
+    "record": {
+      "artist": "示例艺人",
+      "date": "",
+      "location": "\t",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "  ",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": false,
+      "circulation": true
+    },
+    "name": "acquisition-disabled",
+    "needs": [],
+    "purchase": [
+      "买入金额",
+      "买入日期",
+      "购买渠道"
+    ],
+    "record": {
+      "artist": "示例艺人",
+      "date": "",
+      "location": "",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "domestic",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [],
+    "modules": {
+      "acquisition": true,
+      "circulation": false
+    },
+    "name": "circulation-disabled",
+    "needs": [],
+    "purchase": [],
+    "record": {
+      "artist": "示例艺人",
+      "date": "2026-12-11",
+      "location": "示例店",
+      "obi": "无侧标",
+      "packaging": null,
+      "price": "1000",
+      "releaseInfo": {
+        "country": "JP",
+        "format": "CD",
+        "musicBrainzReleaseId": "example-release"
+      },
+      "status": "",
+      "title": "示例专辑",
+      "version": "Jewel Case"
+    },
+    "wireObi": "无侧标"
+  },
+  {
+    "metadata": [
+      "发行版",
+      "介质",
+      "专辑名",
+      "艺人",
+      "地区",
+      "包装",
+      "侧标"
+    ],
+    "modules": {
+      "acquisition": true,
+      "circulation": true
+    },
+    "name": "all-empty",
+    "needs": [
+      "发行版",
+      "介质",
+      "专辑名",
+      "艺人",
+      "地区",
+      "包装",
+      "侧标",
+      "买入金额",
+      "买入日期",
+      "购买渠道",
+      "入库位置"
+    ],
+    "purchase": [
+      "买入金额",
+      "买入日期",
+      "购买渠道"
+    ],
+    "record": {
+      "artist": "",
+      "date": "",
+      "location": "",
+      "obi": "",
+      "packaging": null,
+      "price": "",
+      "releaseInfo": {},
+      "status": "",
+      "title": "",
+      "version": ""
+    },
+    "wireObi": ""
+  }
+]

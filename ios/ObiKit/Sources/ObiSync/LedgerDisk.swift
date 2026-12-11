@@ -115,10 +115,6 @@ actor LedgerDisk {
         try store.load(for: origin)
     }
 
-    func saveCredentials(_ tokens: OAuthTokens, for origin: URL, store: any TokenStore) throws {
-        try store.save(tokens, for: origin)
-    }
-
     func clearAccount(_ account: AccountInfo, store: any TokenStore) throws {
         queueClosed = true
         try store.delete(for: account.origin)

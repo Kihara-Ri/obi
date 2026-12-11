@@ -6,21 +6,25 @@ import UIKit
 
 @MainActor
 final class CoverLoader {
-    private let service: ArtworkService
+    private weak var ledger: LedgerModel?
+    private let service = ArtworkService()
     private let cache = NSCache<NSURL, UIImage>()
 
-    init(account: AccountInfo, tokens: any TokenStore) {
-        service = ArtworkService(account: account, tokens: tokens)
+    init(ledger: LedgerModel) {
+        self.ledger = ledger
         cache.totalCostLimit = 24 * 1024 * 1024
     }
 
+    var clientID: ObjectIdentifier? { ledger?.apiClient.map(ObjectIdentifier.init) }
+
     func image(for reference: ArtworkReference) async throws -> UIImage? {
-        guard let request = reference.request,
+        guard let client = ledger?.apiClient, let request = reference.request,
               let key = URLComponents(path: request.path, query: request.query).url as NSURL?
         else { return nil }
         if let image = cache.object(forKey: key) { return image }
 
-        guard let thumbnail = try await service.thumbnail(path: request.path, query: request.query) else { return nil }
+        guard let thumbnail = try await service.thumbnail(client: client, path: request.path, query: request.query),
+              ledger?.apiClient === client else { return nil }
         try Task.checkCancellation()
         let image = UIImage(cgImage: thumbnail)
         cache.setObject(image, forKey: key, cost: thumbnail.bytesPerRow * thumbnail.height)
@@ -29,19 +33,7 @@ final class CoverLoader {
 }
 
 private actor ArtworkService {
-    private let account: AccountInfo
-    private let tokens: any TokenStore
-    private let session = URLSession(configuration: .ephemeral)
-    private var client: APIClient?
-    private var opening: Task<APIClient, any Error>?
-
-    init(account: AccountInfo, tokens: any TokenStore) {
-        self.account = account
-        self.tokens = tokens
-    }
-
-    func thumbnail(path: String, query: [URLQueryItem]) async throws -> CGImage? {
-        let client = try await getClient()
+    func thumbnail(client: APIClient, path: String, query: [URLQueryItem]) async throws -> CGImage? {
         try Task.checkCancellation()
         let response = try await client.get(path, query: query)
         guard response.header("Content-Type")?.hasPrefix("image/") == true else { throw APIError.invalidResponse }
@@ -52,25 +44,6 @@ private actor ArtworkService {
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: 480,
         ] as CFDictionary)
-    }
-
-    private func getClient() async throws -> APIClient {
-        if let client { return client }
-        if let opening { return try await opening.value }
-
-        let address = account.origin.absoluteString
-        let store = ArtworkAccessTokens(source: tokens, clientID: account.clientID)
-        let session = session
-        let task = Task {
-            let server = try await ServerDiscovery(session: session).discover(address)
-            let provider = TokenProvider(server: server, store: store, session: session)
-            return APIClient(tokenProvider: provider, session: session)
-        }
-        opening = task
-        defer { opening = nil }
-        let opened = try await task.value
-        client = opened
-        return opened
     }
 }
 

@@ -11,6 +11,9 @@ struct LedgerTabs: View {
     let signOut: () async -> Void
 
     @State private var selection: Selection = .stock
+    @State private var settingsPath: [SettingsDestination] = []
+
+    private enum SettingsDestination: Hashable { case pending }
 
     var body: some View {
         let circulation = LedgerModules(model.snapshot).circulation
@@ -19,7 +22,10 @@ struct LedgerTabs: View {
             set: { selection = $0 }
         )) {
             Tab("库存", systemImage: "opticaldisc", value: .stock) {
-                NavigationStack { InventoryView(model: model, covers: covers) }
+                NavigationStack {
+                    InventoryView(model: model, covers: covers,
+                                  reauthorize: reauthorize, showPending: openPending)
+                }
             }
             if circulation {
                 Tab("在途", systemImage: "airplane", value: .transit) {
@@ -30,7 +36,12 @@ struct LedgerTabs: View {
                 NavigationStack { StatisticsView(model: model) }
             }
             Tab("设置", systemImage: "gearshape", value: .settings) {
-                NavigationStack { SettingsView(model: model, signOut: signOut) }
+                NavigationStack(path: $settingsPath) {
+                    SettingsView(model: model, signOut: signOut)
+                        .navigationDestination(for: SettingsDestination.self) { _ in
+                            PendingOperationsView(model: model)
+                        }
+                }
             }
         }
         .tabViewBottomAccessory {
@@ -40,5 +51,10 @@ struct LedgerTabs: View {
             if !enabled && selection == .transit { selection = .stock }
         }
         .ledgerAnimation(value: circulation)
+    }
+
+    private func openPending() {
+        settingsPath = [.pending]
+        selection = .settings
     }
 }

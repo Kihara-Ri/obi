@@ -18,6 +18,7 @@ struct ArtworkView: View {
     private struct Request: Equatable {
         let source: ArtworkReference?
         let lastSynced: Date?
+        let clientID: ObjectIdentifier?
     }
 
     var body: some View {
@@ -40,7 +41,7 @@ struct ArtworkView: View {
             .clipShape(.rect(cornerRadius: 8))
             .accessibilityLabel(image == nil ? "\(label)，暂无图片" : label)
             .ledgerAnimation(value: image != nil)
-            .task(id: Request(source: source, lastSynced: lastSynced)) {
+            .task(id: Request(source: source, lastSynced: lastSynced, clientID: loader?.clientID)) {
                 guard let source, let loader, loaded?.source != source else { return }
                 if let image = try? await loader.image(for: source), !Task.isCancelled {
                     loaded = Loaded(source: source, image: image)

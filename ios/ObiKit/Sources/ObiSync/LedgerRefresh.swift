@@ -19,7 +19,16 @@ extension LedgerModel {
             try await sendPending(disk: disk, api: connection.api)
         } catch APIError.serverError(let response) {
             // 服务器可能已提交账本事务，随后在保存回执时返回 5xx。只读同步用于核对。
-            if !suspended { try? await pull(disk: disk, api: connection.sync) }
+            if !suspended {
+                do {
+                    try await pullAndPrepareRates(disk: disk, api: connection.sync)
+                } catch APIError.requiresLogin {
+                    phase = failurePhase(for: APIError.requiresLogin)
+                    return
+                } catch {
+                    // 保留原始写入失败，供用户判断待发操作。
+                }
+            }
             phase = failurePhase(for: APIError.serverError(response))
             return
         } catch {
@@ -29,11 +38,26 @@ extension LedgerModel {
 
         guard !suspended else { return }
         do {
-            try await pull(disk: disk, api: connection.sync)
+            try await pullAndPrepareRates(disk: disk, api: connection.sync)
             phase = .idle
         } catch {
             phase = failurePhase(for: error)
         }
+    }
+
+    func runRateRefresh(disk: LedgerDisk, connection: LedgerConnection) async {
+        do {
+            try await pullAndPrepareRates(disk: disk, api: connection.sync)
+        } catch APIError.requiresLogin {
+            // 共享客户端已经通知账本用常规路径处理授权失效。
+        } catch {
+            if !suspended { ratePreparation.pullFailed() }
+        }
+    }
+
+    private func pullAndPrepareRates(disk: LedgerDisk, api: SyncAPI) async throws {
+        try await pull(disk: disk, api: api)
+        if !suspended { ratePreparation.didPull() }
     }
 
     private func sendPending(disk: LedgerDisk, api: APIClient) async throws {
@@ -56,6 +80,7 @@ extension LedgerModel {
                 requiresFullPull = true
                 try await disk.requireFullPull()
             }
+            acceptNewRecordReceipt(operation, body: response.body)
             try await updateQueue { $0.removeAll { $0.id == operation.id } }
         }
     }
@@ -68,6 +93,7 @@ extension LedgerModel {
         case .notModified(let responseTag):
             guard let etag else { throw APIError.invalidResponse }
             validator = PullValidator(since: since, etag: responseTag ?? etag)
+            pruneNewRecordHandoffs()
         case .changes(let data, let responseTag):
             let updated: LedgerSnapshot
             do {
@@ -87,6 +113,8 @@ extension LedgerModel {
             guard case .changes(let data, let tag) = full else { throw APIError.invalidResponse }
             let replacement = try await disk.applying(data, to: snapshot, full: true)
             try await publish(replacement, since: nil, etag: tag, disk: disk)
+        } catch APIError.requiresLogin {
+            throw APIError.requiresLogin
         } catch {
             throw SyncFailure(message: "整份同步失败：\(error.localizedDescription)")
         }
@@ -95,9 +123,16 @@ extension LedgerModel {
     private func publish(_ updated: LedgerSnapshot, since: String?, etag: String?, disk: LedgerDisk) async throws {
         try await disk.saveSnapshot(updated, full: since == nil)
         snapshot = updated
+        pruneNewRecordHandoffs()
         lastSynced = Date()
         validator = etag.map { PullValidator(since: since, etag: $0) }
         requiresFullPull = false
+    }
+
+    private func pruneNewRecordHandoffs() {
+        guard !newRecordHandoffs.isEmpty else { return }
+        let ids = Set(snapshot.records.compactMap { $0["id"]?.stringValue.map { Array($0.utf8) } })
+        newRecordHandoffs.removeAll { !ids.contains(Array($0.recordID.utf8)) }
     }
 
     func failurePhase(for error: any Error) -> SyncPhase {
