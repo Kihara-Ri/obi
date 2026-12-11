@@ -55,12 +55,14 @@ struct ShipmentFields: View {
             }
             .pickerStyle(.segmented)
             LabeledContent {
-                TextField("打包费", text: $packing, prompt: Text("0"))
-                    .keyboardType(draft.currency == .jpy ? .numberPad : .decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .focused($amountInput, equals: .packing)
-                    .onChange(of: packing) { _, value in draft.setAmount(value, field: .packing) }
-                Text(draft.currency == .jpy ? "円" : "元").foregroundStyle(.secondary)
+                HStack(spacing: 4) {
+                    TextField("打包费", text: $packing, prompt: Text("0"))
+                        .keyboardType(draft.currency == .jpy ? .numberPad : .decimalPad)
+                        .multilineTextAlignment(.trailing)
+                        .focused($amountInput, equals: .packing)
+                        .onChange(of: packing) { _, value in draft.setAmount(value, field: .packing) }
+                    Text(draft.currency == .jpy ? "円" : "元").foregroundStyle(.secondary)
+                }
             } label: { Text("打包费") }
             if let rateLine {
                 Text(rateLine).font(.footnote).foregroundStyle(.secondary)

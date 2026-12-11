@@ -128,9 +128,11 @@ private struct ShipmentCardPresentation: ViewModifier {
                     case .labels: ShipmentLabelView(shipment: shipment, read: read)
                     case .confirm(let action):
                         ShipmentConfirmationView(action: action, shipmentID: id, ledger: ledger, covers: covers)
+                            .presentationDetents([.medium, .large])
                     case .blockers(let message):
                         ShipmentConfirmationView(action: .undoArrival, shipmentID: id, ledger: ledger, covers: covers,
                                                  rejection: message)
+                            .presentationDetents([.medium, .large])
                     }
                 }
             }

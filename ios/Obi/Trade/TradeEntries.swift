@@ -16,13 +16,18 @@ extension EnvironmentValues {
 
 public struct BundleSaleButton: View {
     let recordIDs: [String]
+    let onQueued: @MainActor () -> Void
     @Environment(\.tradeContext) private var context
 
-    public init(recordIDs: [String]) { self.recordIDs = recordIDs }
+    /// `onQueued` 在售出进入写入队列后调用，批量栏用它退出选择模式（与流转动作一致）。
+    public init(recordIDs: [String], onQueued: @escaping @MainActor () -> Void = {}) {
+        self.recordIDs = recordIDs
+        self.onQueued = onQueued
+    }
 
     public var body: some View {
         if let context, LedgerModules(context.ledger.snapshot).trading {
-            SaleEntryButton(ids: recordIDs, fromBulkBar: true, context: context)
+            SaleEntryButton(ids: recordIDs, fromBulkBar: true, context: context, onQueued: onQueued)
                 .entryTransition()
         }
     }
@@ -88,6 +93,7 @@ private struct SaleEntryButton: View {
     let ids: [String]
     let fromBulkBar: Bool
     let context: TradeContext
+    var onQueued: @MainActor () -> Void = {}
     @AppStorage("saleChannel") private var lastChannel = "闲鱼"
     @State private var selection: Selection?
 
@@ -108,7 +114,7 @@ private struct SaleEntryButton: View {
         .ledgerAnimation(value: canSell)
         .sheet(item: $selection) { selection in
             SaleSheet(records: selection.records, ledger: context.ledger, lastChannel: lastChannel,
-                      fromBulkBar: fromBulkBar)
+                      fromBulkBar: fromBulkBar, onQueued: onQueued)
         }
     }
 }

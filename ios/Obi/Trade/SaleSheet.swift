@@ -7,15 +7,18 @@ import SwiftUI
 struct SaleSheet: View {
     let ledger: LedgerModel
     let fromBulkBar: Bool
+    let onQueued: @MainActor () -> Void
     @State private var form: SaleFormModel
     private let initial: SaleDraft
     @AppStorage("saleChannel") private var lastChannel = "闲鱼"
     @State private var priceReset = 0
     @State private var showsMore = false
 
-    init(records: [Record], ledger: LedgerModel, lastChannel: String, fromBulkBar: Bool) {
+    init(records: [Record], ledger: LedgerModel, lastChannel: String, fromBulkBar: Bool,
+         onQueued: @escaping @MainActor () -> Void = {}) {
         self.ledger = ledger
         self.fromBulkBar = fromBulkBar
+        self.onQueued = onQueued
         let model = SaleFormModel(records: records, snapshot: ledger.snapshot, lastChannel: lastChannel)
         _form = State(initialValue: model)
         initial = model.draft
@@ -28,7 +31,7 @@ struct SaleSheet: View {
             let preview = form.preview(isOnline: online, quote: quote, showsProfit: acquisition)
             TradeForm(ledger: ledger, title: TradePresentation.formTitle(bundle: form.isBundle),
                       submitTitle: "确认售出", edited: initial != form.draft,
-                      issue: form.issues.first, request: request, onQueued: { lastChannel = form.draft.channel }) {
+                      issue: form.issues.first, request: request, onQueued: { lastChannel = form.draft.channel; onQueued() }) {
                 SalePriceRows(entries: form.records.map { .init(id: $0.id, record: $0) },
                               prices: form.draft.prices, currency: form.draft.currency,
                               showsCost: acquisition, editsPrices: form.isBundle, reset: priceReset,

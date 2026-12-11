@@ -114,9 +114,9 @@ struct InventoryView: View {
         }
         .safeAreaInset(edge: .bottom) {
             if selection.isSelecting {
-                InventoryBulkBar(ids: chosen, actions: actions) { action in
+                InventoryBulkBar(ids: chosen, actions: actions, run: { action in
                     Task { await flow.run(action, ledger: model) { selection.exit() } }
-                }
+                }, extra: { ids in BundleSaleButton(recordIDs: chosen.filter(ids.contains)) { selection.exit() } })
                 .disabled(flow.submission.busy)
             }
         }

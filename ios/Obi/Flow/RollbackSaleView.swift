@@ -1,4 +1,4 @@
-// 从回滚预检进入售出单和退款退货入口，对照 web/src/pages/SaleDrawer.tsx 和 forms/ConfirmForm.tsx。
+// 从回滚预检进入售出单；退款退货复用交易界面的 SaleConfirmationSheet。对照 web/src/pages/SaleDrawer.tsx 和 forms/ConfirmForm.tsx。
 import ObiCore
 import ObiSync
 import ObiTrade
@@ -9,7 +9,7 @@ struct RollbackSaleView: View {
     let ledger: LedgerModel
     let covers: CoverLoader?
 
-    @State private var refund: SaleConfirmationModel?
+    @State private var refund: Sale?
 
     var body: some View {
         let sale = ledger.snapshot.sales.lazy.map(Sale.init).first { $0.id == id }
@@ -28,7 +28,7 @@ struct RollbackSaleView: View {
                     }
                 }
                 if sale.allowedActions.contains(.refund) {
-                    Button("退款 / 退货") { refund = SaleConfirmationModel(action: .refund, sale: sale) }
+                    Button("退款 / 退货") { refund = sale }
                         .disabled(operations.contains { $0.state == .waiting })
                         .entryTransition()
                 }
@@ -46,42 +46,11 @@ struct RollbackSaleView: View {
             get: { refund != nil },
             set: { if !$0 { refund = nil } }
         )) {
-            if let refund { NavigationStack { RollbackSaleRefundView(ledger: ledger, form: refund) } }
+            if let refund {
+                SaleConfirmationSheet(ledger: ledger, card: TradeLedger.card(for: refund, in: ledger.snapshot,
+                                                                               today: TradeRules.today()), action: .refund)
+            }
         }
     }
 }
 
-private struct RollbackSaleRefundView: View {
-    let ledger: LedgerModel
-    @Bindable var form: SaleConfirmationModel
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var submission = FlowSubmission()
-
-    var body: some View {
-        let modules = LedgerModules(ledger.snapshot)
-        Form {
-            Picker("退款场景", selection: $form.mode) {
-                Text("选择场景").tag(SaleRefundMode?.none)
-                Text("还没发货 · 退款").tag(SaleRefundMode?.some(.unshipped))
-                Text("已发货 · 退货").tag(SaleRefundMode?.some(.returned))
-            }
-            Text(RefundCopy.hint(mode: form.mode, circulation: modules.circulation))
-                .font(.footnote).foregroundStyle(.secondary).contentTransition(.opacity)
-            TextField("退款总额（元）", text: $form.refund).keyboardType(.decimalPad)
-            if form.showsReturnPostage {
-                TextField("寄回运费（元）", text: $form.returnPostage)
-                    .keyboardType(.decimalPad)
-                    .entryTransition()
-            }
-            FlowDateField(title: "处理日期", text: $form.date)
-        }
-        .navigationTitle("退款 / 退货")
-        .navigationBarTitleDisplayMode(.inline)
-        .ledgerAnimation(value: form.mode)
-        .flowToolbar(title: form.confirmationTitle, disabled: form.mode == nil || !modules.trading,
-                     submission: submission, cancel: { dismiss() }) {
-            Task { if await submission.send(form.save, to: ledger) { dismiss() } }
-        }
-    }
-}
