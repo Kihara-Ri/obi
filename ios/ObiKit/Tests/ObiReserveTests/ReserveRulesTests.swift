@@ -1,0 +1,58 @@
+// 核对名称匹配与复制文案，对照 web/src/core/reservations.ts 和 web/src/forms/ReserveItemHead.tsx。
+import Foundation
+import ObiCore
+import ObiReserve
+import Testing
+
+@Test func normalizesOnlyWebMatchCharacters() {
+    #expect(ReserveRules.normalized(" ＡＢＣ・It's – （Live）【1】 ") == "abcitslive1")
+    #expect(ReserveRules.normalized("AC/DC & A+B") == "ac/dc&a+b")
+}
+
+@Test func copiesTheExactSearchOrder() {
+    #expect(ReserveRules.query(title: "The Dark Side", artist: "Pink Floyd") == "Pink Floyd The Dark Side CD")
+    #expect(ReserveRules.query(title: "東京", artist: "") == "東京 CD")
+}
+
+@Test func draftDetailsIncludeOriginalAmountsAndAvailableMetadata() throws {
+    let raw = try JSONValue(data: Data(#"""
+        {"id":"sample","price":"120","buyPostage":"12","currency":"CNY","location":"测试",
+         "date":"2026-12-11","catalogNumber":"TEST-001","barcode":"4900000000014",
+         "condition":"良好","wantedFor":"样本客户","via":"MCP · 样本"}
+        """#.utf8))
+    let draft = try #require(PurchaseDraft(raw))
+    #expect(draft.details == "为样本客户找的 · ¥120.00 + 运费 ¥12.00 · 测试 · 买入日期 2026-12-11 · 唱片编号 TEST-001 · 条码 4900000000014 · 良好 · MCP · 样本")
+
+    let yen = try JSONValue(data: Data(#"{"id":"yen","currency":"JPY","price":"2800.5","buyPostage":"300"}"#.utf8))
+    #expect(PurchaseDraft(yen)?.details == "JP¥2,801 + 运费 JP¥300")
+    let missingPrice = try JSONValue(data: Data(#"{"id":"empty","currency":"CNY"}"#.utf8))
+    #expect(PurchaseDraft(missingPrice)?.details == "")
+}
+
+@Test func itemActionsDistinguishWantedFoundAndLinkedCopies() throws {
+    func target(status: String, associated: Bool, mine: Bool = false) throws -> ReserveTarget {
+        let item = try #require(ReserveItem(.object([
+            .init("id", .string("item")), .init("status", .string(status)),
+            .init("recordId", associated ? .string("copy") : .null),
+        ])))
+        return mine ? ReserveTarget(mine: item) : ReserveTarget(personID: "person", orderID: "order", name: "客户", item: item)
+    }
+
+    let wanted = try target(status: "wanted", associated: false)
+    #expect(wanted.item.canDelete)
+    #expect(ReservePresentation.itemConfirmation(wanted) == "删除这条预定？")
+    #expect(ReservePresentation.pendingIntakeTitle(wanted) == nil)
+
+    let found = try target(status: "found", associated: false)
+    #expect(!found.item.canDelete && found.item.canUnlink)
+    #expect(ReservePresentation.pendingIntakeTitle(found) == "已找到，还没入库")
+    #expect(ReservePresentation.unlinkLabel(found) == "还没找到")
+
+    let linked = try target(status: "found", associated: true)
+    #expect(!linked.item.canDelete && linked.item.canUnlink)
+    #expect(ReservePresentation.pendingIntakeTitle(linked) == nil)
+    #expect(ReservePresentation.unlinkLabel(linked) == "不是这张")
+
+    let mine = try target(status: "wanted", associated: false, mine: true)
+    #expect(ReservePresentation.itemConfirmation(mine) == "从想要清单里删除这张？")
+}

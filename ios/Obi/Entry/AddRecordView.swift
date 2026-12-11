@@ -1,4 +1,4 @@
-// 添加专辑表单的导航、缺项定位与队列提交。
+// 添加专辑的导航、缺项和提交，对照 web/src/forms/RecordForm.tsx 与 record/{ReserveLink,DraftLink}.tsx。
 import ObiCore
 import ObiEntry
 import ObiNetwork
@@ -9,11 +9,13 @@ struct AddRecordView: View {
     let ledger: LedgerModel
     let catalog: CatalogService
     let covers: CoverLoader?
-    let reauthorize: () async -> Void
+    let reauthorize: (() async -> Void)?
+    let reserve: ReserveEntryContext?
     let onSaved: (String) -> Void
 
     @State private var model: RecordEntryModel
     @State private var initial: RecordDraft
+    @State private var reserveMatch: ReserveMatch?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -29,14 +31,16 @@ struct AddRecordView: View {
     @State private var inputFocus: EntryInputFocus?
 
     init(ledger: LedgerModel, catalog: CatalogService, covers: CoverLoader?,
-         reauthorize: @escaping () async -> Void, onSaved: @escaping (String) -> Void) {
+         reauthorize: (() async -> Void)?, reserve: ReserveEntryContext? = nil, onSaved: @escaping (String) -> Void) {
         self.ledger = ledger
         self.catalog = catalog
         self.covers = covers
         self.reauthorize = reauthorize
         self.onSaved = onSaved
+        self.reserve = reserve
         let modules = EntryModules(Modules(ledger.snapshot.modules ?? .object([])))
         let model = RecordEntryModel(catalog: catalog, modules: modules)
+        if let reserve { model.applyPrefill(reserve.prefill) }
         _model = State(initialValue: model)
         _initial = State(initialValue: model.draft)
     }
@@ -59,6 +63,7 @@ struct AddRecordView: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 Form {
+                    ReserveEntryBanner(context: reserve)
                     EntryPhotoSection(model: model, importing: $photoImporting, announced: $announced)
                     RecordLookupSection(model: model, catalog: catalog, covers: covers,
                                         requiresLogin: ledger.phase == .needsLogin, focus: $focus,
@@ -90,6 +95,8 @@ struct AddRecordView: View {
                 }
             }
         }
+        .task { await reserve?.search(model) }
+        .reserveMatchDialog($reserveMatch, confirm: confirmReserve, cancel: finishSaving)
         .interactiveDismissDisabled(edited || saving)
         .confirmationDialog("放弃这次录入？", isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("放弃录入", role: .destructive, action: abandon)
@@ -98,10 +105,8 @@ struct AddRecordView: View {
         .alert("保存并入库", isPresented: Binding(
             get: { preparationError != nil }, set: { if !$0 { preparationError = nil } }
         )) {
-            Button("好", role: .cancel) {}
-        } message: {
-            Text(preparationError ?? "")
-        }
+            Button("好", role: .cancel) { if saving { finishSaving() } }
+        } message: { Text(preparationError ?? "") }
         .onChange(of: ledger.apiClient.map(ObjectIdentifier.init)) { _, connection in
             guard connection != nil, case .invalid(let message) = model.flow.state,
                   message == APIError.requiresLogin.errorDescription else { return }
@@ -112,8 +117,7 @@ struct AddRecordView: View {
     private func footer(_ proxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if ledger.phase == .needsLogin {
-                SyncStatusBar(model: ledger, reauthorize: reauthorize)
-                    .entryTransition()
+                ReserveEntryAuthorization(ledger: ledger, reauthorize: reauthorize).entryTransition()
             }
             NeedChipsBar(items: needs.map { NeedChip(key: $0.key, label: $0.label) }) { key in
                 if let need = EntryNeed(rawValue: key) { go(to: need, proxy: proxy) }
@@ -168,14 +172,14 @@ struct AddRecordView: View {
         guard !saving else { return }
         focus = nil
         let request: (path: String, body: Data, summary: String)
-        do { request = try model.save() }
+        do { request = try ReserveEntryWorkflow.request(model, context: reserve, ledger: ledger) }
         catch { preparationError = error.localizedDescription; return }
         saving = true
         Task {
             do {
-                try await ledger.enqueue(path: request.path, body: request.body, summary: request.summary)
-                onSaved(model.draft.status)
-                dismiss()
+                reserveMatch = try await ReserveEntryWorkflow.enqueue(request, context: reserve, ledger: ledger,
+                                                                      entry: model.draft, allowsWaiting: !model.isOffline)
+                if reserveMatch == nil { finishSaving() }
             } catch {
                 queueError = error.localizedDescription
                 saving = false
@@ -183,8 +187,11 @@ struct AddRecordView: View {
         }
     }
 
-    private func abandon() {
-        model.cancelSearch()
-        dismiss()
+    private func finishSaving() { onSaved(model.draft.status); dismiss() }
+
+    private func confirmReserve(_ match: ReserveMatch) {
+        ReserveEntryWorkflow.finish(match, in: ledger, saved: finishSaving) { preparationError = $0 }
     }
+
+    private func abandon() { model.cancelSearch(); dismiss() }
 }

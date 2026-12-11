@@ -1,0 +1,121 @@
+// 委托客户、进度和历史，对照 web/src/pages/{ReservationCard,ReservationsPage}.tsx。
+import ObiCore
+import ObiReserve
+import ObiSync
+import ObiTrade
+import SwiftUI
+
+struct ReserveCustomerList: View {
+    let doc: ReserveLedger
+    let records: [Record]
+    let model: LedgerModel
+    let covers: CoverLoader?
+    let waiting: Bool
+    let open: (ReserveRoute) -> Void
+    let toggle: (ReserveTarget) -> Void
+    let delete: (ReserveTarget) -> Void
+    let showPending: () -> Void
+
+    var body: some View {
+        if doc.people.isEmpty {
+            Section {
+                ContentUnavailableView {
+                    Label("还没有委托", systemImage: "person.2")
+                } actions: {
+                    Button("新委托") { open(.newOrder(nil)) }.buttonStyle(.borderedProminent).disabled(waiting)
+                }
+                .listRowBackground(Color.clear)
+                .entryTransition()
+            }
+        } else {
+            Section {
+                ReserveCustomerSummary(active: doc.activeCount, wanted: doc.wantedCount, found: doc.foundCount)
+                    .entryTransition()
+            }
+            ForEach(doc.customers) { person in
+                Section {
+                    Button {
+                        open(.person(person))
+                    } label: {
+                        ReserveCustomerHeader(person: person)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("编辑客户")
+                    ForEach(person.openOrders) { order in orderRows(person, order) }
+                    if !person.completedOrders.isEmpty {
+                        ReserveHistory(title: "已完成 \(person.completedOrders.count) 次委托") {
+                            ForEach(person.completedOrders) { order in orderRows(person, order) }
+                        }
+                        .entryTransition()
+                    }
+                    Button("新委托", systemImage: "plus") { open(.newOrder(person)) }.disabled(waiting)
+                    if let delivery = ReserveDelivery(person, records: records) {
+                        let queue = TradeQueuePresentation(model.pending)
+                        if let entry = delivery.recordIDs.compactMap({ queue.entry(forCopy: $0) }).first {
+                            TradeQueueRow(entry: entry, showSummary: false, openPending: showPending).entryTransition()
+                        } else {
+                            Button("交付 \(delivery.recordIDs.count) 张", systemImage: "shippingbox") {
+                                open(.deliver(delivery))
+                            }
+                            .disabled(waiting)
+                            .entryTransition()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func orderRows(_ person: ReservePerson, _ order: ReserveOrder) -> some View {
+        Group {
+            Button {
+                open(.order(person, order))
+            } label: {
+                ReserveOrderHeader(order: order)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("编辑这次委托")
+            ReserveGroupedRows(items: order.items) { item, grouped in
+                let target = ReserveTarget(personID: person.id, orderID: order.id, name: person.name, item: item)
+                ReserveItemRow(target: target, grouped: grouped,
+                               record: records.first { item.recordID != nil && $0.id == item.recordID },
+                               covers: covers, lastSynced: model.lastSynced, waiting: waiting,
+                               open: { open(.item(target)) }, toggle: { toggle(target) }, delete: { delete(target) })
+            }
+            if order.isOpen {
+                Button("添加专辑", systemImage: "plus") { open(.add(person, order)) }.disabled(waiting)
+            }
+        }
+    }
+}
+
+struct ReserveGroupedRows<Item: ReserveArtistEntry & Identifiable, Row: View>: View {
+    let items: [Item]
+    @ViewBuilder let row: (Item, Bool) -> Row
+
+    var body: some View {
+        ForEach(ReserveRules.group(items), id: \.artist) { group in
+            if items.count > 1 {
+                Label(group.label, systemImage: "person")
+                    .font(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
+            }
+            ForEach(group.items) { row($0, items.count > 1) }
+        }
+    }
+}
+
+struct ReserveHistory<Rows: View>: View {
+    let title: String
+    @ViewBuilder let rows: () -> Rows
+    @State private var expanded = false
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $expanded) {
+            rows().entryTransition()
+        } label: {
+            Text(title).contentTransition(.opacity)
+        }
+        .ledgerAnimation(value: expanded)
+        .ledgerAnimation(value: title)
+    }
+}

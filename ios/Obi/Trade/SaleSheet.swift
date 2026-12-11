@@ -1,5 +1,6 @@
 // 以同一表单登记单张和合单售出，对照 web/src/forms/{SaleForm,SalePrices}.tsx。
 import ObiCore
+import ObiReserve
 import ObiSync
 import ObiTrade
 import SwiftUI
@@ -7,6 +8,7 @@ import SwiftUI
 struct SaleSheet: View {
     let ledger: LedgerModel
     let fromBulkBar: Bool
+    let delivery: ReserveDelivery?
     let onQueued: @MainActor () -> Void
     @State private var form: SaleFormModel
     private let initial: SaleDraft
@@ -15,11 +17,14 @@ struct SaleSheet: View {
     @State private var showsMore = false
 
     init(records: [Record], ledger: LedgerModel, lastChannel: String, fromBulkBar: Bool,
-         onQueued: @escaping @MainActor () -> Void = {}) {
+         delivery: ReserveDelivery? = nil, onQueued: @escaping @MainActor () -> Void = {}) {
         self.ledger = ledger
         self.fromBulkBar = fromBulkBar
         self.onQueued = onQueued
-        let model = SaleFormModel(records: records, snapshot: ledger.snapshot, lastChannel: lastChannel)
+        self.delivery = delivery
+        let deliveryContext = delivery.map { SaleDelivery(personID: $0.personID, name: $0.name) }
+        let model = SaleFormModel(records: records, snapshot: ledger.snapshot, lastChannel: lastChannel,
+                                  delivery: deliveryContext)
         _form = State(initialValue: model)
         initial = model.draft
     }
@@ -29,9 +34,9 @@ struct SaleSheet: View {
         let acquisition = LedgerModules(ledger.snapshot).acquisition
         TradeRatePreview(ledger: ledger, quoteDate: { form.quoteDate(isOnline: $0) }) { online, quote in
             let preview = form.preview(isOnline: online, quote: quote, showsProfit: acquisition)
-            TradeForm(ledger: ledger, title: TradePresentation.formTitle(bundle: form.isBundle),
+            TradeForm(ledger: ledger, title: delivery.map { "交付给 \($0.name)" } ?? TradePresentation.formTitle(bundle: form.isBundle),
                       submitTitle: "确认售出", edited: initial != form.draft,
-                      issue: form.issues.first, request: request, onQueued: { lastChannel = form.draft.channel; onQueued() }) {
+                      issue: form.issues.first, request: request, onQueued: rememberChannel) {
                 SalePriceRows(entries: form.records.map { .init(id: $0.id, record: $0) },
                               prices: form.draft.prices, currency: form.draft.currency,
                               showsCost: acquisition, editsPrices: form.isBundle, reset: priceReset,
@@ -42,9 +47,14 @@ struct SaleSheet: View {
                     SaleFeeRows(costs: form.draft.costs, currency: form.draft.currency,
                                 showsPlatformFee: form.showsPlatformFee, reset: priceReset,
                                 edit: { form.setFee($1, for: $0) })
-                    channel
+                    if delivery == nil { channel }
+                    else { TradeValue("渠道", "私人") }
                 }
                 Section {
+                    if let delivery {
+                        Text(delivery.line(gross: preview?.gross))
+                            .foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
+                    }
                     if form.draft.currency == .jpy {
                         let line = TradePresentation.rateLine(online: online, hasPrice: form.total != nil,
                             quoteRequested: form.quoteDate(isOnline: online) != nil, quote: quote, gross: preview?.gross)
@@ -137,10 +147,25 @@ struct SaleSheet: View {
         .ledgerAnimation(value: showsMore)
     }
 
+    private func rememberChannel() {
+        if delivery == nil { lastChannel = form.draft.channel }
+        onQueued()
+    }
+
+    private func selectionIsCurrent() -> Bool {
+        guard let delivery else {
+            return TradeLedger.saleRecords(form.recordIDs, in: ledger.snapshot, fromBulkBar: fromBulkBar) != nil
+        }
+        let doc = ReserveLedger(ledger.snapshot)
+        guard LedgerModules(ledger.snapshot).trading, ReserveQueue.reserve(ledger) == nil,
+              let person = doc.people.first(where: { $0.id == delivery.personID }),
+              let ready = ReserveDelivery(person, records: ledger.snapshot.records.map(Record.init)) else { return false }
+        return ready == delivery && ready.recordIDs == form.recordIDs
+    }
+
     private func request() throws -> TradeRequest {
         let queue = TradeQueuePresentation(ledger.pending)
-        guard TradeLedger.saleRecords(form.recordIDs, in: ledger.snapshot, fromBulkBar: fromBulkBar) != nil,
-              form.recordIDs.allSatisfy({ queue.entry(forCopy: $0) == nil }) else {
+        guard selectionIsCurrent(), form.recordIDs.allSatisfy({ queue.entry(forCopy: $0) == nil }) else {
             throw TradeFormStateError.selectionChanged
         }
         return try form.save()
