@@ -1,0 +1,3 @@
+// 复制为同目录下的 Local.xcconfig，再填写 Xcode 账户中自己的 Team ID 和唯一 Bundle ID。
+DEVELOPMENT_TEAM =
+PRODUCT_BUNDLE_IDENTIFIER = io.github.example.obi
