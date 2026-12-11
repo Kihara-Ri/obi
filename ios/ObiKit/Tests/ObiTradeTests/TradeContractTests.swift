@@ -16,10 +16,14 @@ import Testing
         let body = try JSONValue(data: bytes)
         #expect(entry["result"]?["status"]?.intValue == 200, Comment(rawValue: name))
         let request: TradeRequest
+        let target: TradeRequestTarget
         switch expectedPath {
-        case "/api/sales": request = try saleRequest(body, name: name, snapshot: snapshot)
+        case "/api/sales":
+            request = try saleRequest(body, name: name, snapshot: snapshot)
+            target = .copies(try #require(body["ids"]?.arrayValues).compactMap(\.stringValue))
         case "/api/sale-update":
             let sale = Sale(try #require(entry["before"]))
+            target = .sale(try #require(sale.id))
             let model = SaleCostsModel(sale: sale, title: "专辑")
             model.costs = fees(body)
             for (id, price) in prices(body) { model.setPrice(price, for: id) }
@@ -27,13 +31,16 @@ import Testing
             #expect(model.canEditPrices == (name == "bundle-prices"))
             #expect(request.summary == "修改费用 · 专辑")
         case "/api/sale-action":
-            request = try confirmation(body, sale: Sale(try #require(entry["before"])))
+            let sale = Sale(try #require(entry["before"]))
+            target = .sale(try #require(sale.id))
+            request = try confirmation(body, sale: sale)
         default:
             Issue.record("未知请求路径 \(expectedPath)")
             continue
         }
         #expect(request.path == expectedPath, Comment(rawValue: name))
         #expect(request.body == bytes, Comment(rawValue: name))
+        #expect(TradeRequestTarget(path: request.path, body: request.body) == target, Comment(rawValue: name))
     }
     #expect(names == ["single", "receive", "completed-fees", "bundle", "bundle-prices", "private-single", "cancel",
                       "refund-sale", "refund-unshipped", "undo-unshipped", "refund-again", "return-sale",
@@ -74,10 +81,12 @@ private func confirmation(_ body: JSONValue, sale: Sale) throws -> TradeRequest 
     let action = try #require(body["action"]?.stringValue.flatMap(SaleAction.init(rawValue:)))
     let model = SaleConfirmationModel(action: action, sale: sale, title: "专辑",
                                       today: body["date"]?.stringValue ?? "2026-12-11")
+    #expect(model.canConfirm == (action != .refund))
     if let refund = body["refund"]?.stringValue {
         model.refund = refund
         model.mode = body["unshipped"]?.boolValue == true ? .unshipped : .returned
     }
+    #expect(model.canConfirm)
     if let postage = body["returnPostage"]?.stringValue { model.returnPostage = postage }
     let result = try model.save()
     let summary = switch action {

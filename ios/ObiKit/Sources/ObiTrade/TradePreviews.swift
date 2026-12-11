@@ -55,7 +55,7 @@ enum TradePreviews {
             updated(costs.packing, was: originalCosts.packing, cny: sale.packing?.decimal ?? 0),
         ])
         let net = gross.flatMap { value in fees.map { value - $0 } }
-        let showsProfit = snapshot.modules.map(Modules.init)?.acquisition == true
+        let showsProfit = (snapshot.modules.map(Modules.init)?.acquisition ?? true)
         let recordCosts = TradeLedger.details(of: sale, in: snapshot).map { $0.record?.cost?.decimal }
         let unknown = showsProfit && (items.contains { $0.profit == nil } || recordCosts.contains(nil))
         let profit = showsProfit && !unknown ? net.flatMap { value in sum(recordCosts).map { value - $0 } } : nil

@@ -23,6 +23,7 @@ import Testing
     #expect(cards[1].countAndNote == "3 张")
     #expect(cards[1].hasUnknownProfits)
     #expect(cards[1].profit == nil)
+    #expect(cards[1].knownShippingProfit == cards[1].details.compactMap { $0.item.profit?.decimal }.reduce(0, +))
     #expect(cards[2].remainingAfterDeposit == 115)
     #expect(cards[3].remainingAfterDeposit == nil)
     #expect(cards[1].charges.map(\.label) == ["成交", "扣费", "运费", "打包"])
@@ -142,4 +143,44 @@ import Testing
     let ordered = try TradeFixture.snapshot(records: snapshot.records, sales: sales,
                                             modules: try #require(snapshot.modules))
     #expect(TradeLedger.shipping(ordered, today: "2026-12-11").map(\.sale.id) == [early.id, late.id])
+}
+
+@Test func recordSaleSelectionUsesRealInventoryAndKeepsSelectionOrder() throws {
+    let fixture = try TradeFixture()
+    let snapshot = try fixture.snapshot("paid")
+    let domestic = try [fixture.id("ants"), fixture.id("american-football")]
+    let overseas = try fixture.id("dsotm-en")
+    let transit = try fixture.id("mbdtf")
+    #expect(TradeLedger.saleRecords(domestic, in: snapshot, fromBulkBar: true)?.compactMap(\.id) == domestic)
+    #expect(TradeLedger.saleRecords([domestic[0]], in: snapshot, fromBulkBar: true)?.count == 1)
+    #expect(TradeLedger.saleRecords([overseas], in: snapshot, fromBulkBar: false)?.first?.status == .overseas)
+    #expect(TradeLedger.saleRecords([overseas], in: snapshot, fromBulkBar: true) == nil)
+    #expect(TradeLedger.saleRecords([transit], in: snapshot, fromBulkBar: false) == nil)
+    #expect(TradeLedger.saleRecords([domestic[0], domestic[0]], in: snapshot, fromBulkBar: true) == nil)
+    #expect(TradeLedger.saleRecords([domestic[0], ""], in: snapshot, fromBulkBar: true) == nil)
+    let closed = try fixture.snapshot("paid", trading: false)
+    #expect(TradeLedger.saleRecords(domestic, in: closed, fromBulkBar: true) == nil)
+    let combined = try TradeFixture.snapshot(records: snapshot.records, sales: snapshot.sales,
+        modules: .object([JSONMember("enabled", .object([JSONMember("circulation", .bool(false))]))]))
+    #expect(TradeLedger.saleRecords([domestic[0], overseas], in: combined, fromBulkBar: true)?.count == 2)
+    #expect(TradeLedger.copyHistory(try fixture.id("court-jp"), in: combined).count == 1)
+}
+
+@Test func shippingSummaryExcludesPendingOrderAmountsButKeepsServerTaskCount() throws {
+    let fixture = try TradeFixture()
+    let snapshot = try fixture.snapshot("paid")
+    let cards = TradeLedger.shipping(snapshot, today: "2026-12-11")
+    let allIDs = Set(cards.compactMap { $0.sale.id.map { Array($0.utf8) } })
+    let bundleID = try #require(fixture.sale(after: "bundle-prices").id)
+    let all = TradeLedger.shippingSummary(snapshot, today: "2026-12-11")
+    let withoutBundle = TradeLedger.shippingSummary(snapshot, today: "2026-12-11",
+                                                    excludingAmountsFor: [Array(bundleID.utf8)])
+    #expect(withoutBundle.orderCount == all.orderCount)
+    #expect(withoutBundle.unknownCostCount == 0)
+    #expect(withoutBundle.net == (all.net ?? 0) - (cards[1].net ?? 0))
+    let hidden = TradeLedger.shippingSummary(snapshot, today: "2026-12-11", excludingAmountsFor: allIDs)
+    #expect(hidden.orderCount == all.orderCount)
+    #expect(hidden.net == nil)
+    #expect(hidden.profit == nil)
+    #expect(hidden.deposit == nil)
 }

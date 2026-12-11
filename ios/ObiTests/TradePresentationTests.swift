@@ -1,0 +1,75 @@
+// 复核交易界面与网页 ConfirmForm、SaleCard、ShippingPage 的展示分支。
+import Foundation
+import ObiCore
+import ObiSync
+import ObiTrade
+import Testing
+@testable import Obi
+
+@Test func tradeConfirmationCopyDistinguishesRefundScenariosAndModules() {
+    let unshipped = Sale(.object([JSONMember("status", .string("refunded")), JSONMember("unshipped", .bool(true))]))
+    let returned = Sale(.object([JSONMember("status", .string("returned")), JSONMember("returnPostage", .string("4.12"))]))
+    let restore = TradePresentation.confirmationNote(.undoRefund, sale: unshipped, acquisition: false)
+    #expect(restore.contains("清零的平台扣费与寄出运费恢复"))
+    #expect(restore.contains("专辑已再次售出或移动时不能撤销"))
+    #expect(!restore.contains("寄回运费清空"))
+    let undoReturn = TradePresentation.confirmationNote(.undoRefund, sale: returned, acquisition: true)
+    #expect(undoReturn.contains("寄回运费清空"))
+    #expect(!undoReturn.contains("清零的平台扣费"))
+    #expect(TradePresentation.confirmationNote(.receive, sale: unshipped, acquisition: false).contains("到账金额计入统计"))
+    #expect(TradePresentation.confirmationNote(.receive, sale: unshipped, acquisition: true).contains("利润计入统计"))
+    #expect(TradePresentation.refundNote(.returned, circulation: false).contains("我的收藏"))
+    #expect(TradePresentation.refundNote(.returned, circulation: true).contains("国内库存"))
+}
+
+@Test func pendingTradeRowsIdentifyTargetsAndHideOnlyAffectedActions() throws {
+    let create = PendingOperation(path: "/api/sales", body: Data(#"{"ids":["copy"],"gross":"250.00"}"#.utf8),
+                                  summary: "卖出")
+    let update = PendingOperation(path: "/api/sale-update", body: Data(#"{"id":"sale","fees":"5.00"}"#.utf8),
+                                  summary: "修改费用", state: .needsAttention(status: 409, message: "冲突"))
+    let action = PendingOperation(path: "/api/sale-action", body: Data(#"{"id":"sale","action":"cancel"}"#.utf8),
+                                  summary: "撤销售出")
+    let other = PendingOperation(path: "/api/shipment-action", body: action.body, summary: "签收")
+    let queue = TradeQueuePresentation([create, action, update, other])
+    #expect(queue.saleIDs == [Array("sale".utf8)])
+    #expect(queue.newSales.map(\.label) == ["已排队"])
+    #expect(queue.entry(forCopy: "copy")?.id == create.id)
+    #expect(queue.entry(forSale: "sale")?.label == "待处理")
+    #expect(queue.entry(forSale: "other") == nil)
+    let sale = Sale(.object([JSONMember("id", .string("sale")), JSONMember("status", .string("shipping"))]))
+    let card = TradeLedger.card(for: sale, in: LedgerSnapshot(), today: "2026-12-12")
+    #expect(TradePresentation.visibleActions(card, hasPendingWrite: false) == [.editCosts, .receive, .refund, .cancel])
+    #expect(TradePresentation.visibleActions(card, hasPendingWrite: true).isEmpty)
+    let summary = TradeLedger.shippingSummary(LedgerSnapshot(), today: "2026-12-12")
+    #expect(!TradePresentation.showsShippingAmounts(summary, hasQueuedSales: true))
+    #expect(TradePresentation.showsShippingAmounts(summary, hasQueuedSales: false))
+}
+
+@Test func tradeAgentSourceTracksServerSettlementAndLocksOnlyPrice() throws {
+    let facts = JSONMember("xianyuSettlement", .object([
+        JSONMember("buyerReceived", .bool(true)), JSONMember("settledDate", .string("2026-12-12"))
+    ]))
+    let paid = [
+        JSONMember("id", .string("sale")), JSONMember("xianyuOrder", .object([])),
+        JSONMember("items", .array([.object([]), .object([])]))
+    ]
+    let shipping = Sale(.object(paid + [JSONMember("status", .string("shipping")), facts]))
+    let complete = Sale(.object(paid + [JSONMember("status", .string("complete")), facts,
+                                       JSONMember("receivedDate", .string("2026-12-12"))]))
+    #expect(TradePresentation.agentLabel(try #require(SaleAgentFacts(shipping))) == "闲鱼同步")
+    #expect(TradePresentation.agentLabel(try #require(SaleAgentFacts(complete))) == "闲鱼同步 · 已结算")
+    #expect(!complete.canEditPrices)
+    #expect(complete.allowedActions == [.editCosts])
+}
+
+@Test func tradeRateCopyHidesOfflineEstimatesAndKeepsCurrencyFacts() {
+    let quote = TradeRateQuote(.object([
+        JSONMember("requestedDate", .string("2026-12-12")), JSONMember("quoteDate", .string("2026-12-11")),
+        JSONMember("rate", .string("4.50"))
+    ]))
+    #expect(TradePresentation.rateLine(online: false, hasPrice: true, quoteRequested: true, quote: quote, gross: 45)
+            == "联网后由服务器折算")
+    #expect(TradePresentation.rateLine(online: true, hasPrice: true, quoteRequested: true, quote: quote, gross: 45)
+            == "折合 ¥45.00 · 2026-12-11 报价 · 100 円 = ¥4.50")
+    #expect(TradePresentation.originalAmount(yen: Money("100"), cny: nil) == "100 円（—）")
+}

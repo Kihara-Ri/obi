@@ -4,9 +4,9 @@ SwiftUI 原生应用，只支持 iOS 26、只做 iPhone（D-066）。服务器�
 
 ## 目录
 
-- [`Obi.xcodeproj`](Obi.xcodeproj) 与 [`Obi/`](Obi/) 提供 iPhone 应用，包含登录、库存及副本详情、添加专辑、在途、统计、账户和待处理队列。
-- [`ObiTests/`](ObiTests/) 使用 Swift Testing 验证库存检索、统计口径、图片请求和录入表单辅助逻辑。
-- `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。`ObiEntry` 按 D-064 管理新增录入、资料库查询、照片压缩和保存正文。
+- [`Obi.xcodeproj`](Obi.xcodeproj) 与 [`Obi/`](Obi/) 提供 iPhone 应用，包含登录、库存及副本详情、添加专辑、在途、交易、统计、账户和待处理队列。
+- [`ObiTests/`](ObiTests/) 使用 Swift Testing 验证库存检索、统计口径、图片请求、录入表单和交易展示逻辑。
+- `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。`ObiEntry` 按 D-064 管理新增录入、资料库查询、照片压缩和保存正文。`ObiTrade` 负责交易表单、售出日汇率、写入正文及销售单读取。
 - [`ObiKit/Tests/ObiCoreTests/Fixtures/`](ObiKit/Tests/ObiCoreTests/Fixtures/README.md)：由 [`tools/ios_contract_fixtures.py`](../tools/ios_contract_fixtures.py) 从固定样本库生成的契约样例，供手机端逐步核对拼装结果与服务器的三张表是否一致。
 
 ## 构建与测试
@@ -37,6 +37,13 @@ cd ios/ObiKit && swift test
 录入时把同步到的模块开关传给 `RecordEntryModel`。界面绑定模型的输入和缺项，扫码时调用 `scanBarcode`。保存时把 `save()` 返回的路径、正文和摘要传给 `LedgerModel.enqueue`；库存可以读取 `pendingNewRecords`。照片以 JPEG 内嵌在正文中，随操作原样持久化和重发。
 
 服务器同步或新增录入契约变更后，在仓库根目录运行 `python3 tools/ios_contract_fixtures.py` 并提交更新后的样例。加 `--check` 可检查样例是否为最新版本。新增录入的 [record-needs.json](ObiKit/Tests/ObiEntryTests/Fixtures/record-needs.json) 同时由 Python、网页和 Swift 测试读取。
+
+## 交易
+
+- 启用「二手交易」后，从库存副本详情点「记录售出」。合单复用同一张表单并逐张定价。批量条接入入口是 `BundleSaleButton(recordIDs:)`，按库存选择顺序接收副本 ID。
+- 在「交易」标签切换「售出中」和「交易记录」。角标是服务器账本的待确认收货笔数。售出中按售出日从早到晚排序，严格超过七天才提示。交易记录可筛选状态并搜索副本字段，汇总始终覆盖全部已完成交易。关闭「购入记录」后隐藏利润。
+- 交易写入可离线排队。挂起的售出或已有订单操作显示「已排队」，并收起对应金额，服务器拒绝后可点「待处理」。日元在线使用售出日汇率预览，断网时显示「联网后由服务器折算」。分摊、入账金额和利润以同步结果为准。
+- 闲鱼订单与结算来源从服务器快照读取。同步单锁定成交价，仍可按订单状态修改费用。副本详情中的「交易历史」保留各次销售、到账、利润和地址。
 
 ## 规则
 

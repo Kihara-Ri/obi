@@ -130,6 +130,12 @@ public struct SaleCardModel: Equatable, Sendable {
     public var net: Decimal? { sum((sale.items ?? []).map { $0.net?.decimal }) }
     /// 任一张利润缺失时，卡片整单利润显示待补。
     public var profit: Decimal? { showsProfit ? sum((sale.items ?? []).map { $0.profit?.decimal }) : nil }
+    /// 售出中可展示成本已知的小计。完整利润仍使用服务器逐张利润的总和。
+    public var knownShippingProfit: Decimal? {
+        guard waitDays != nil, showsProfit else { return nil }
+        let known = details.compactMap { $0.item.profit?.decimal }
+        return known.isEmpty ? nil : known.reduce(0, +)
+    }
     /// 网页的合单利润「待补」提示。
     public var hasUnknownProfits: Bool { showsProfit && (sale.items ?? []).contains { $0.profit == nil } }
     /// 已退货单的寄回运费操作文案。
