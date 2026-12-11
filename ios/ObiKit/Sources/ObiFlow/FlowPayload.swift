@@ -109,6 +109,36 @@ public enum FlowPayload {
         try bulk("restore", [id], "恢复专辑")
     }
 
+    /// 批量取消上架，对照 web/src/pages/BulkBar.tsx。
+    public static func unlist(ids: [String]) throws -> FlowRequest {
+        try bulk("unlist", ids, "取消上架")
+    }
+
+    /// 按网页传递每张副本的版本与已有商品链接。
+    public static func markListed(records: [Record], channel: String) throws -> FlowRequest {
+        guard !records.isEmpty else { throw FlowValidationError(.copies, "请先选择专辑") }
+        let trimmed = channel.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.unicodeScalars.count <= 100 else {
+            throw FlowValidationError(.copies, "上架资料过长")
+        }
+        let entries = try records.map { record -> JSONValue in
+            guard let id = record.id, record.status == .overseas || record.status == .domestic else {
+                throw FlowValidationError(.copies, "专辑已变更，请重新选择")
+            }
+            let selectedChannel = records.count > 1 && trimmed.isEmpty
+                ? record.json["listingChannel"]?.stringValue ?? "" : channel
+            var fields: [JSONMember] = [
+                .init("id", .string(id)),
+                .init("url", .string(record.json["listingUrl"]?.stringValue ?? "")),
+                .init("channel", .string(selectedChannel))
+            ]
+            if let revision = record.json["revision"] { fields.append(.init("revision", revision)) }
+            return .object(fields)
+        }
+        return try request("/api/listing/details", "标记上架",
+                           [.init("mode", .string("list")), .init("entries", .array(entries))])
+    }
+
     private static func shipmentAction(
         _ action: String, _ id: String, _ summary: String, date: String? = nil
     ) throws -> FlowRequest {

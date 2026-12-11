@@ -4,9 +4,9 @@ SwiftUI 原生应用，只支持 iOS 26、只做 iPhone（D-066）。服务器�
 
 ## 目录
 
-- [`Obi.xcodeproj`](Obi.xcodeproj) 与 [`Obi/`](Obi/) 提供 iPhone 应用，包含登录、库存及副本详情、添加专辑、在途、交易、统计、账户和待处理队列。
-- [`ObiTests/`](ObiTests/) 使用 Swift Testing 验证库存检索、统计口径、图片请求、录入表单和交易展示逻辑。
-- `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。`ObiEntry` 按 D-064 管理新增录入、资料库查询、照片压缩和保存正文。`ObiTrade` 负责交易表单、售出日汇率、写入正文及销售单读取。
+- [`Obi.xcodeproj`](Obi.xcodeproj) 与 [`Obi/`](Obi/) 提供 iPhone 应用，包含登录、库存及副本详情、添加专辑、在途、运输与签收、交易、回收站、统计、账户和待处理队列。
+- [`ObiTests/`](ObiTests/) 使用 Swift Testing 验证库存检索、统计口径、图片请求、录入表单、交易展示、流转确认语、批量条动作和队列反馈。
+- `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。`ObiEntry` 按 D-064 管理新增录入、资料库查询、照片压缩和保存正文。`ObiTrade` 负责交易表单、售出日汇率、写入正文及销售单读取。`ObiFlow` 提供运输和库存流转的请求、表单校验、回滚预检和标签 PDF。
 - [`ObiKit/Tests/ObiCoreTests/Fixtures/`](ObiKit/Tests/ObiCoreTests/Fixtures/README.md)：由 [`tools/ios_contract_fixtures.py`](../tools/ios_contract_fixtures.py) 从固定样本库生成的契约样例，供手机端逐步核对拼装结果与服务器的三张表是否一致。
 
 ## 构建与测试
@@ -35,6 +35,12 @@ cd ios/ObiKit && swift test
 同步成功后，若服务端快照列出缺失汇率日期，客户端用共享连接调用 `POST /api/rates/prepare`。准备是只读请求，完成后补拉服务器算好的成本与利润。同一组日期有 300 秒节流，失败或无进展时安排 300.1 秒重试，另按快照的 `retryAt` 补拉。网络失败静默处理，进入后台、切换连接或退出时取消准备和定时器。
 
 录入时把同步到的模块开关传给 `RecordEntryModel`。界面绑定模型的输入和缺项，扫码时调用 `scanBarcode`。保存时把 `save()` 返回的路径、正文和摘要传给 `LedgerModel.enqueue`；库存可以读取 `pendingNewRecords`。照片以 JPEG 内嵌在正文中，随操作原样持久化和重发。
+
+在库存点「选择」进入多选。「全选」只选中当前检索结果里的库存副本。在海外库存可「打包运输」或「加入已有包裹」。国内库存可「调回海外」，两个库存分组都可批量移入回收站。副本详情的「流转」可切换单张库存位置，服务器审计和副本版本确认移库后可「撤销」。
+
+「在途」显示待处理包裹和最近六批签收。可展开副本、编辑包裹、确认签收或撤销；已签收批次还可从关联副本的「运回」进入。回滚受阻时可查看副本，售出中的副本在启用交易时可进入售出单登记退款或退货。带编号的在途包裹可以生成 A4 3 × 8 标签 PDF，通过系统分享保存或打印。设置 → 数据 → 回收站支持搜索、详情和逐张恢复。
+
+运输和库存流转的写操作支持离线排队。队列状态显示「已排队」或「待处理」，包裹、编号和逐张费用分摊等服务器同步后显示。日元运输表单可查询发货日报价，已入账的费用由服务器返回。
 
 服务器同步或新增录入契约变更后，在仓库根目录运行 `python3 tools/ios_contract_fixtures.py` 并提交更新后的样例。加 `--check` 可检查样例是否为最新版本。新增录入的 [record-needs.json](ObiKit/Tests/ObiEntryTests/Fixtures/record-needs.json) 同时由 Python、网页和 Swift 测试读取。
 

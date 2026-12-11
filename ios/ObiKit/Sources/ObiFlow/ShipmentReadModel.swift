@@ -39,7 +39,7 @@ public struct ShipmentCopy: Equatable, Sendable {
 /// 运输包裹与副本的只读投影。
 public struct ShipmentReadModel: Sendable {
     /// 包裹卡片可执行的动作，批次详情沿用同一规则。
-    public enum CardAction: Equatable, Sendable {
+    public enum CardAction: Hashable, Sendable {
         /// 确认签收。
         case arrive
         /// 编辑包裹。
@@ -111,6 +111,15 @@ public struct ShipmentReadModel: Sendable {
         guard circulation, let id = record.shipmentId else { return nil }
         return shipments.first { $0.id == id && $0.status != "cancelled" }
     }
+
+    /// 运输详情读取最新的包裹，关闭流转时隐藏入口。
+    public func shipment(id: String) -> Shipment? {
+        guard circulation else { return nil }
+        return shipments.first { $0.id == id }
+    }
+
+    /// 按选择顺序读取副本。
+    public func records(withIDs ids: [String]) -> [Record] { ids.compactMap { byID[$0] } }
 
     /// 依包裹服务器的明细顺序配对副本与分摊，跳过失效副本引用。
     public func copies(in shipment: Shipment) -> [ShipmentCopy] {

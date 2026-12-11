@@ -1,5 +1,6 @@
-// 按发出日期和录入时间列出未签收包裹，沿用包裹内原有副本顺序。
+// 海外在途、页首汇总和最近签收，对照 web/src/pages/TransitPage.tsx 和 ShipmentCard.tsx。
 import ObiCore
+import ObiFlow
 import ObiSync
 import SwiftUI
 
@@ -7,77 +8,53 @@ struct TransitView: View {
     let model: LedgerModel
     let covers: CoverLoader?
 
-    private struct ItemRow: Identifiable {
-        enum ID: Hashable { case record(CopyLink), missing(Int) }
-
-        let item: ShipmentItem
-        let id: ID
-
-        init(index: Int, item: ShipmentItem) {
-            self.item = item
-            id = item.recordId.map { .record(CopyLink($0)) } ?? .missing(index)
-        }
-    }
-
     var body: some View {
-        let shipments = model.snapshot.shipments.map(Shipment.init).filter { $0.status == "transit" }
-            .sorted { ($0.date ?? "", $0.createdAt ?? "") < ($1.date ?? "", $1.createdAt ?? "") }
-        let entries = model.snapshot.records.map(Record.init).compactMap(ShelfEntry.init)
-        let records = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
-
+        let read = ShipmentReadModel(snapshot: model.snapshot)
+        let inTransit = read.inTransit
+        let arrived = read.recentlyArrived
+        let queue = FlowQueuePresentation.operations(model.pending, paths: ["/api/shipments"])
         List {
-            if shipments.isEmpty {
-                ContentUnavailableView("没有在途包裹", systemImage: "airplane")
+            FlowQueueStatus(ledger: model, operations: queue)
+            TransitSummaryRow(summary: read.summary)
+            if inTransit.isEmpty && arrived.isEmpty {
+                ContentUnavailableView("没有在途包裹", systemImage: "airplane",
+                                       description: Text("在海外库存勾选多张专辑，打包为一趟运输。"))
+                    .entryTransition()
             }
-            ForEach(shipments, id: \.id) { shipment in
-                let items = (shipment.items ?? []).enumerated().map(ItemRow.init)
-                Section {
-                    ForEach(items) { row in
-                        if case .record(let id) = row.id, let entry = records[id] {
-                            NavigationLink(value: id) {
-                                CopyRow(record: entry.record, covers: covers, lastSynced: model.lastSynced,
-                                        amount: share(row.item, shipment: shipment),
-                                        amountLabel: (shipment.packing?.decimal ?? 0) != 0
-                                            ? "运费+打包分摊" : "运费分摊")
-                            }
-                        } else {
-                            Label("副本资料不可用", systemImage: "opticaldisc")
-                                .foregroundStyle(.secondary)
-                        }
+            ForEach(inTransit, id: \.id) { shipment in
+                ShipmentCardView(shipment: shipment, ledger: model, covers: covers)
+                    .entryTransition()
+            }
+            if !inTransit.isEmpty || !arrived.isEmpty {
+                Section("最近签收 · 可回滚") {
+                    if arrived.isEmpty { Text("暂无已签收包裹。").entryTransition() }
+                    ForEach(arrived, id: \.id) { shipment in
+                        ShipmentCardView(shipment: shipment, ledger: model, covers: covers)
+                            .entryTransition()
                     }
-                } header: {
-                    shipmentHeader(shipment, count: items.count)
                 }
             }
         }
         .navigationTitle("海外在途")
         .copyDetails(model: model, covers: covers)
         .refreshable { await model.refresh() }
-        .ledgerAnimation(value: shipments)
-        .ledgerAnimation(value: entries)
+        .ledgerAnimation(value: inTransit)
+        .ledgerAnimation(value: arrived)
+        .ledgerAnimation(value: queue)
     }
+}
 
-    private func shipmentHeader(_ shipment: Shipment, count: Int) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            let batch = shipment.batch?.whenFilled.map { "批次 \($0)" }
-            Text([batch, shipment.method?.whenFilled].compactMap { $0 }.joined(separator: " · ").whenFilled ?? "包裹")
+private struct TransitSummaryRow: View {
+    let summary: TransitSummary
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("\(summary.shipmentCount) 个在途包裹 · \(summary.copyCount) 张专辑")
+            Text("\(summary.feeLabel)合计 \(summary.total.map { formatAmount($0) } ?? "待补")")
                 .font(.headline)
-            let date = shipment.date?.whenFilled.map { "\($0) 发货" }
-            Text([date, "\(count) 张"].compactMap { $0 }.joined(separator: " · "))
-                .contentTransition(.numericText())
-            if let note = shipment.note?.whenFilled { Text(note) }
         }
-        .textCase(nil)
-        .contentTransition(.opacity)
-    }
-
-    private func share(_ item: ShipmentItem, shipment: Shipment) -> String? {
-        guard let fee = item.fee else { return nil }
-        let cny = formatAmount(fee.decimal + (item.packing?.decimal ?? 0))
-        if shipment.currency == .jpy, let original = item.feeOriginal {
-            let jpy = original.decimal + (item.packingOriginal?.decimal ?? 0)
-            return formatAmount(jpy, currency: .jpy) + "（≈" + cny + "）"
-        }
-        return cny
+        .fixedSize(horizontal: false, vertical: true)
+        .contentTransition(.numericText())
+        .ledgerAnimation(value: summary)
     }
 }
