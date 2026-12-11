@@ -9,6 +9,7 @@ export const app: Group[] = [
     id: 'app-collection', title: '收藏',
     routes: [
       { m: 'GET', p: '/api/state', does: '整本账：副本、专辑、销售、包裹与派生成本。', ret: '账本 · service（login、version、backup）；ETag 未变 304' },
+      { m: 'GET', p: '/api/sync/changes', does: '按持久游标同步副本、销售和包裹。', body: 'since（原样回传上次的 cursor）', ret: 'cursor · epoch · version · put · drop · order? · reset · 账本附属信息；ETag 未变 304' },
       { m: 'POST', p: '/api/records', does: '新增或更新副本；带 id 为更新。条码或版本改了会先联网核对。',
         body: '单个副本，或 items*（1–500）· batchFees · allocation（price 按金额分摊）', ret: 'ids' },
       { m: 'POST', p: '/api/records/metadata', does: '只改发行、包装与照片资料，不动金额。', body: '同上', ret: 'ids' },

@@ -6,7 +6,7 @@
 
 | 方法 | 路径 | 授权 | 读写 | 用途 |
 | --- | --- | --- | --- | --- |
-| GET | `/api/health` | 免登录 | 读 | 服务是否正常、构建版本、账本结构版本和运行时长。 |
+| GET | `/api/health` | 免登录 | 读 | 正常时返回 `ok`、构建 `version`、账本 `schema`、`uptime` 和原生接口级别 `apiLevel`（当前为整数 `1`）。 |
 | GET | `/api/collection/cd-albums` | `collection:list` | 读 | 读取一次一致的全库 CD 目录。 [目录契约](已购唱片查询接口.md#全库-cd-目录) |
 | GET | `/api/inventory/domestic` | `inventory:read` | 读 | 分页枚举国内实物副本、账本上架标记和照片数量。 [库存契约](Agent上架接口.md#列出国内实物库存) |
 | GET | `/api/collection/purchases` | `collection:read` | 读 | 按艺人、专辑、编号或条码查找有购买依据的副本和已录入的发行资料，覆盖持有、在途及交易历史。 [请求与 curl 示例](已购唱片查询接口.md) |
@@ -54,6 +54,7 @@
 | 方法 | 路径 | 读写 | 用途 |
 | --- | --- | --- | --- |
 | GET | `/api/state` | 读 | 读取应用的账本状态及派生成本、交易和包裹。 |
+| GET | `/api/sync/changes` | 读和缓存 | 以持久游标读取账本增量。 [客户端拼装契约](#持久增量同步) |
 | GET | `/api/album-favorites` | 读 | 读取专辑的喜欢状态。 |
 | POST | `/api/album-favorites` | 写 | 设置喜欢状态。 |
 | POST | `/api/records`、`/api/records/metadata` | 写 | 新增或更新副本。`metadata` 只编辑发行、包装和照片等资料；黑胶副本可带 `vinyl`（尺寸、转速、彩胶、品相，见 D-055），传 `null` 清空。 |
@@ -86,6 +87,17 @@
 | GET | `/api/twin-model-assets/{任务编号}/{文件}`、`/api/twin-assets/{任务编号}/{文件}`、`/api/twin-review-assets/{任务编号}/{文件}` | 读 | 读取已发布模型、实物资产或核对用资产。 |
 | GET | `/api/twin-source-preview/{任务编号}/{图片序号}` | 读 | 预览插件任务可选的来源图。 |
 | POST | `/api/twins/accessories`、`/api/twins/disc-calibration` | 写 | 保存数字实体配件和盘面校准，需要安装 Album Engine。 |
+
+### 持久增量同步
+
+首次请求 `GET /api/sync/changes`。之后原样保存上一次成功应用的响应中的 `cursor`，再作为 `since` 参数回传。客户端无需解析或自行拼接游标。
+
+- 每次返回 `cursor`、`epoch`、`version`、`reset`，以及 `put`、`drop` 两个对象。两者都包含 `records`、`sales`、`shipments` 三个数组；`put` 是与 `/api/state` 相同的当前派生整行，`drop` 是已从状态消失的 ID。进入回收站的副本仍是 `put`，其 `status` 为 `trash`。
+- `reset: true` 时，以 `put` 替换三张本地表，`drop` 均为空。缺少游标、格式无效、`epoch` 不同、版本低于可增量下限或超过当前版本时都返回整份。账本和索引一起回滚后，即使版本号已经重新增长，原游标仍会按版本标识校验，查不到对应版本或标识不一致时返回整份。只有 `epoch:version` 两段、不带版本标识的游标一律返回整份。
+- `reset: false` 时，按 ID 移除 `drop` 和被 `put` 替换的旧行，保留其余行的相对顺序，再按返回顺序追加 `put`。若 `order` 含某张表的键，按该键中的完整 ID 数组重排该表。仅顺序变化也会推进版本；跨过历史换位的响应可能附上顺序数组。
+- `settings`、`modules`、`audit`、`service` 及可用时的 `rateService` 每次整份返回，与 `/api/state` 相同。只有这些值变化时，游标可保持原值，客户端仍需应用新响应。
+- `ETag` 对应 `since` 请求的响应体。重复请求同一 URL 时带 `If-None-Match`，响应体不变则返回 `304`，无需再应用。
+- 服务端在读取同步状态时清理超过 90 天的删除标记，保留时间从首次观测到行消失起算。索引文件为数据目录下的 `sync-index.sqlite3`，随服务重启保留，完整备份不含该文件。索引被移除后，下次请求生成新 `epoch`，客户端重新拉全量。
 
 ## 实例开关与已退役入口
 

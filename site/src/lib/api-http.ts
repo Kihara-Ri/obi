@@ -39,7 +39,7 @@ const q = 'q*（1–200 字）· by（text · catalogNumber · barcode）· offs
 export const open: Group = {
   id: 'http-open', title: '对外接口', lead: '调用方令牌。每项标出所需权限；上架与交易另需开启二手交易。路径带 agent 的也是普通 HTTP，不需要 MCP 客户端；只有 /mcp 走 MCP。',
   routes: [
-    { m: 'GET', p: '/api/health', auth: '免登录', does: '存活与版本探测，给部署脚本和监控。', ret: 'ok · version · schema · uptime；数据库不可用时 503' },
+    { m: 'GET', p: '/api/health', auth: '免登录', does: '存活与版本探测，给部署脚本、监控和原生客户端。', ret: 'ok · version · schema · uptime · apiLevel；数据库不可用时 503' },
     { m: 'GET', p: '/api/collection/purchases', auth: 'collection:read', does: '查有买入依据的副本，含交易历史；不含金额。每页 20 条。',
       q: `${q} · status（held · in_transit · sale_pending · resold · removed）`, ret: 'copies[]（艺人、专辑、状态、版本与发行资料）· nextOffset' },
     { m: 'GET', p: '/api/inventory/domestic', auth: 'inventory:read', does: '列出国内实物副本及账本上架标记、照片计数。每页 50 件。',

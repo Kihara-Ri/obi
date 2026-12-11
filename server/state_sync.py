@@ -13,6 +13,8 @@ import json
 import threading
 from collections import OrderedDict
 
+from .version import version
+
 TABLES = ('records', 'sales', 'shipments', 'audit')
 KEEP = 8   # 记住最近几份状态：多设备、多标签页各自停在不同的旧版本
 
@@ -49,7 +51,7 @@ def _table_delta(before, after, rows):
 class StateCache:
     """每个服务实例一份：上一份 /api/state 的 (指纹, 已序列化的响应)。
 
-    只缓存调用方认定稳定的状态（汇率都已取到）；否则每次照常重算，缺失的汇率继续按原节奏补取。
+    汇率状态有独立指纹，补取报价后即使账本没写入也会重算。
     """
     def __init__(self):
         self._lock = threading.Lock()
@@ -65,21 +67,43 @@ class StateCache:
 
 
 def _prepare(state):
+    body, etag = _encode(state)
+    return state, body, etag, _index(state)
+
+
+def _encode(state):
     body = _dumps(state).encode()
-    return state, body, '"' + hashlib.sha256(body).hexdigest()[:32] + '"', _index(state)
+    return body, '"' + hashlib.sha256(body).hexdigest()[:32] + '"'
 
 
 def send_state(h, state):
     _respond(h, *_prepare(state))
 
 
-def send_cached_state(h, cache, key, build, cacheable):
-    """key 必须在 build() 之前取：期间若有写入，缓存里只会是更新的数据，下次指纹不同照样重算。"""
-    prepared = cache.get(key)
+def cached_state(svc):
+    """两种状态接口共用派生数据及行摘要；先取指纹，并发写入后下次会按新指纹重算。"""
+    store = svc.store
+    service = {'login': bool(svc.auth), 'version': version(),
+               'backup': svc.backups.status() if svc.backups else {}}
+    rate_key = store.rates.cache_key() if store.rates else None
+    key = (store.fingerprint(), json.dumps(rate_key, ensure_ascii=False, sort_keys=True),
+           json.dumps(service, ensure_ascii=False, sort_keys=True))
+    prepared = svc.state_cache.get(key)
     if prepared is None:
-        prepared = _prepare(build())
-        if cacheable(prepared[0]): cache.put(key, prepared)
-    _respond(h, *prepared)
+        prepared = _prepare({**store.state(), 'service': service})
+        svc.state_cache.put(key, prepared)
+    return prepared
+
+
+def send_cached_state(h, svc):
+    _respond(h, *cached_state(svc))
+
+
+def send_conditional_json(h, value):
+    body, etag = _encode(value)
+    if h.headers.get('If-None-Match') == etag:
+        return h.not_modified(etag)
+    h.send(body, etag=etag)
 
 
 def _respond(h, state, body, etag, index):

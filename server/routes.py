@@ -26,8 +26,8 @@ from .collection_api import api_purchased_copies, authorize_collection_read
 from .cd_catalog import api_cd_catalog, authorize_cd_catalog
 from .domestic_inventory import PATH as DOMESTIC, api_domestic_inventory, authorize_inventory
 from .insight_api import api_insight_evaluate, api_insight_profile, api_insight_release, authorize_insight
-from .state_sync import send_cached_state
-from .version import uptime, version
+from .state_sync import cached_state, send_cached_state, send_conditional_json
+from .version import API_LEVEL, uptime, version
 from .listing_agent import authorize_listing_agent, api_agent_package
 from .local_barcode import local_barcode_candidates
 from .record_release import prepare_release_update, release_catalog as releases, verify_barcode_release
@@ -77,22 +77,16 @@ def api_health(h, svc):
             db.execute('SELECT 1').fetchone()
     except Exception:
         return h.send({'ok': False, 'version': version(), 'error': 'database unavailable'}, 503)
-    h.send({'ok': True, 'version': version(), 'schema': SCHEMA, 'uptime': uptime()})
+    h.send({'ok': True, 'version': version(), 'schema': SCHEMA, 'uptime': uptime(), 'apiLevel': API_LEVEL})
 
 
 def api_state(h, svc):
-    store = svc.store
-    service = {'login': bool(svc.auth), 'version': version(),
-               'backup': svc.backups.status() if svc.backups else {}}
-    # 状态只由账本库、汇率缓存和服务信息决定：三者都没变就复用上一份响应（见 state_sync.StateCache）
-    rate_key = store.rates.cache_key() if store.rates else None
-    key = (store.fingerprint(), _dumps_key(rate_key), _dumps_key(service))
-    send_cached_state(h, svc.state_cache, key, lambda: {**store.state(), 'service': service},
-                      lambda state: True)
+    send_cached_state(h, svc)
 
 
-def _dumps_key(value):
-    return json.dumps(value, ensure_ascii=False, sort_keys=True)
+def api_sync_changes(h, svc):
+    changes = svc.sync_feed.changes(query(h).get('since', ''), lambda: cached_state(svc))
+    send_conditional_json(h, changes)
 
 
 def api_shop_brands(h, svc):
@@ -657,6 +651,7 @@ def api_twin_asset(h, svc):
 GET = {
     '/api/health': api_health,
     '/api/state': api_state,
+    '/api/sync/changes': api_sync_changes,
     '/api/album-favorites': api_album_favorites,
     '/api/rate': api_rate,
     '/api/shop-brands': api_shop_brands,

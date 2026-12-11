@@ -59,6 +59,23 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(self.call('GET', '/index.html')[0], 404)
         self.assertEqual(self.call('POST', '/api/nope', {})[0], 404)
 
+    def test_sync_feed_uses_the_same_routes_and_keeps_its_cursor_on_reopen(self):
+        path = '/api/sync/changes'
+        status, headers, raw = self.call('GET', path)
+        self.assertEqual(status, 200)
+        self.assertIn('ETag', headers)
+        first = json.loads(raw)
+        self.assertTrue(first['reset'])
+        self.assertEqual(first['put']['records'], self.state()['records'])
+        self.call('POST', '/api/records', complete({'title': 'T', 'artist': 'A'}))
+        self.engine = local_entry.Engine(self.tmp.name)
+        status, _, raw = self.call('GET', f"{path}?since={first['cursor']}")
+        self.assertEqual(status, 200)
+        delta = json.loads(raw)
+        self.assertFalse(delta['reset'])
+        self.assertEqual(delta['version'], first['version'] + 1)
+        self.assertEqual([row['title'] for row in delta['put']['records']], ['T'])
+
     def test_local_has_no_external_collection_or_listing_access(self):
         for path in ('/api/listing/status', '/api/listing/agent/package?q=Moon',
                      '/api/collection/purchases?q=Moon'):
@@ -67,9 +84,12 @@ class EngineTests(unittest.TestCase):
 
     def test_backup_roundtrip_keeps_amounts_as_strings(self):
         self.call('POST', '/api/records', complete({'title': 'T', 'artist': 'A', 'price': '1000', 'currency': 'JPY'}))
+        self.call('GET', '/api/sync/changes')   # 索引已存在，完整备份仍只含业务数据
         status, headers, raw = self.call('GET', '/api/backup')
         self.assertEqual(headers['Content-Type'], 'application/zip')
-        with zipfile.ZipFile(io.BytesIO(raw)) as z: backup = json.loads(z.read('ledger.json'))
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            self.assertNotIn('sync-index.sqlite3', z.namelist())
+            backup = json.loads(z.read('ledger.json'))
         self.assertTrue(any(r['price'] == '1000.00' for r in backup['records']))
         with tempfile.TemporaryDirectory() as other:
             fresh = local_entry.Engine(other)

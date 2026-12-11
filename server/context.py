@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from .state_sync import StateCache
+from .sync_feed import SyncFeed
 
 
 @dataclass
@@ -24,3 +25,7 @@ class Services:
     auth_setup: Optional[Any] = None  # auth_setup.AuthSetup —— 新公网实例首次绑定
     oauth: Optional[Any] = None      # Owns MCP client registrations and authorization grants.
     lookup_cache: Optional[Any] = None  # lookup_cache.LookupCache —— 搜索过的资料存盘（首次用时建）
+    sync_feed: SyncFeed = field(init=False)  # 派生状态的持久游标，与账本同目录
+
+    def __post_init__(self):
+        self.sync_feed = SyncFeed(self.store.path.with_name('sync-index.sqlite3'))
