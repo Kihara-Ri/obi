@@ -1,4 +1,4 @@
-// 库存与包裹共用副本摘要，金额由所在页面提供。
+// 库存与包裹共用副本摘要，库存上架标识对照 web/src/components/Cards.tsx。
 import ObiCore
 import SwiftUI
 
@@ -9,6 +9,7 @@ struct CopyRow: View {
     let amount: String?
     let amountLabel: String
 
+    @Environment(\.showsShelfListingStatus) private var showsListingStatus
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var thumbSide = 48
 
@@ -32,6 +33,9 @@ struct CopyRow: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+                if showsListingStatus && record.listed == true {
+                    ShelfListingBadge().entryTransition()
+                }
                 if let amount {
                     Text(amount)
                         .font(.subheadline.monospacedDigit())
@@ -46,5 +50,6 @@ struct CopyRow: View {
         .ledgerAnimation(value: record)
         .ledgerAnimation(value: amount)
         .ledgerAnimation(value: typeSize)
+        .ledgerAnimation(value: showsListingStatus)
     }
 }

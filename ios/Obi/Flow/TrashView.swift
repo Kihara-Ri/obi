@@ -1,15 +1,17 @@
-// 设置回收站的搜索、详情与逐张恢复，对照 web/src/pages/ShelfPage.tsx 和 settings/DataSettings.tsx。
+// 回收站的筛选、详情和恢复，对照 web/src/pages/{ShelfPage,ShelfResults}.tsx 和 settings/DataSettings.tsx。
 import ObiCore
 import ObiFlow
+import ObiShelf
 import ObiSync
 import SwiftUI
 
 struct TrashView: View {
     let ledger: LedgerModel
 
+    @AppStorage("shelfMedium") private var medium = ShelfMedium.all
     @State private var covers: CoverLoader
     @State private var query = ""
-    @State private var sort = TrashReadModel.Sort.recentPurchase
+    @State private var sort = ShelfSort.recentPurchase
     @State private var submission = FlowSubmission()
 
     init(ledger: LedgerModel) {
@@ -18,63 +20,69 @@ struct TrashView: View {
     }
 
     var body: some View {
-        let read = TrashReadModel(snapshot: ledger.snapshot)
         let modules = LedgerModules(ledger.snapshot)
-        let records = read.results(query: query, sort: sort)
+        let records = RecordGroups(records: ledger.snapshot.records)[.trash]
+        let hasVinyl = ShelfMedium.hasVinyl(in: ledger.snapshot.records)
+        let activeMedium: ShelfMedium = hasVinyl ? medium : .all
+        let results = ShelfResults(records, query: query, medium: activeMedium, sort: sort,
+                                   acquisition: modules.acquisition, trash: true)
         let queue = FlowQueuePresentation.operations(ledger.pending, paths: ["/api/bulk"], action: "restore")
         List {
+            LabeledContent("回收站", value: ShelfPresentation.count(results.totals.count))
+                .contentTransition(.numericText())
             FlowQueueStatus(ledger: ledger, operations: queue)
-            if records.isEmpty {
-                if read.count == 0 { ContentUnavailableView("回收站为空", systemImage: "trash").entryTransition() }
-                else { ContentUnavailableView.search(text: query).entryTransition() }
-            }
-            ForEach(records, id: \.id) { record in
-                if let id = record.id {
-                    let waiting = FlowQueuePresentation.operations(queue, paths: ["/api/bulk"], id: id)
-                        .contains { $0.state == .waiting }
-                    NavigationLink(value: CopyLink(id)) {
-                        CopyRow(record: record, covers: covers, lastSynced: ledger.lastSynced,
-                                amount: modules.acquisition ? record.cost?.formatted(as: .cny) ?? "—" : nil,
-                                amountLabel: "成本")
-                    }
-                    .swipeActions(allowsFullSwipe: false) {
-                        Button("恢复", systemImage: "arrow.uturn.backward") { restore(id) }
-                            .disabled(waiting || submission.busy)
-                    }
-                    .contextMenu {
-                        Button("恢复", systemImage: "arrow.uturn.backward") { restore(id) }
-                            .disabled(waiting || submission.busy)
-                    }
-                    .entryTransition()
+            if results.sections.isEmpty {
+                if query.whenFilled != nil {
+                    ContentUnavailableView.search(text: query).entryTransition()
+                } else {
+                    let filtered = activeMedium != .all
+                    let state = ShelfEmptyPresentation(title: filtered ? "这里没有\(activeMedium.label)" : "回收站是空的",
+                                                       resetTitle: filtered ? "看全部介质" : nil)
+                    ShelfEmptyRows(state: state, icon: "trash", clear: { medium = .all })
                 }
+            }
+            ForEach(results.sections) { section in
+                Section {
+                    ForEach(section.records.compactMap(ShelfEntry.init)) { entry in
+                        let record = entry.record
+                        if let id = record.id {
+                            let waiting = FlowQueuePresentation.operations(queue, paths: ["/api/bulk"], id: id)
+                                .contains { $0.state == .waiting }
+                            NavigationLink(value: entry.id) {
+                                CopyRow(record: record, covers: covers, lastSynced: ledger.lastSynced,
+                                        amount: modules.acquisition ? record.cost?.formatted(as: .cny) ?? "—" : nil,
+                                        amountLabel: "成本")
+                            }
+                            .swipeActions(allowsFullSwipe: false) { restoreButton(id, waiting: waiting) }
+                            .contextMenu { restoreButton(id, waiting: waiting) }
+                            .entryTransition()
+                        }
+                    }
+                } header: {
+                    ShelfGroupHeader(section: section, acquisition: modules.acquisition)
+                }
+                .entryTransition()
             }
         }
         .navigationTitle("回收站")
-        .searchable(text: $query, prompt: modules.acquisition ? "搜索专辑、艺人或渠道…" : "搜索专辑或艺人…")
+        .searchable(text: $query, prompt: ShelfPresentation.searchPrompt(acquisition: modules.acquisition))
         .copyDetails(model: ledger, covers: covers)
         .refreshable { await ledger.refresh() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("排序方式", systemImage: "arrow.up.arrow.down") {
-                    Picker("排序方式", selection: $sort) {
-                        ForEach(TrashReadModel.Sort.options(acquisition: modules.acquisition), id: \.self) {
-                            Text($0.label).tag($0)
-                        }
-                    }
-                }
-                .disabled(read.count == 0)
+                ShelfControls(acquisition: modules.acquisition, hasVinyl: hasVinyl, medium: $medium, sort: $sort)
             }
         }
-        .onChange(of: modules.acquisition, initial: true) { _, enabled in
-            if !TrashReadModel.Sort.options(acquisition: enabled).contains(sort) { sort = .recentEntry }
-        }
         .flowFeedback(submission)
-        .ledgerAnimation(value: records)
+        .ledgerAnimation(value: results)
         .ledgerAnimation(value: queue)
         .ledgerAnimation(value: modules)
     }
 
-    private func restore(_ id: String) {
-        Task { _ = await submission.send({ try FlowPayload.restore(id: id) }, to: ledger) }
+    private func restoreButton(_ id: String, waiting: Bool) -> some View {
+        Button("恢复", systemImage: "arrow.uturn.backward") {
+            Task { _ = await submission.send({ try FlowPayload.restore(id: id) }, to: ledger) }
+        }
+        .disabled(waiting || submission.busy)
     }
 }

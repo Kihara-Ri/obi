@@ -1,4 +1,4 @@
-// 「这一张」按网页顺序确认这份实物，复用 ObiEntry 的缺项和预设。
+// 「这一张」的实物字段，对照 web/src/forms/record/CopyCard.tsx。
 import ObiEntry
 import SwiftUI
 
@@ -7,35 +7,12 @@ struct EntryCopySection: View {
     let focus: FocusState<EntryAnchor?>.Binding
     let announced: AccessibilityFocusState<EntryAnchor?>.Binding
 
-    @State private var title: String
-    @State private var artist: String
-
-    init(model: RecordEntryModel, focus: FocusState<EntryAnchor?>.Binding,
-         announced: AccessibilityFocusState<EntryAnchor?>.Binding) {
-        self.model = model
-        self.focus = focus
-        self.announced = announced
-        _title = State(initialValue: model.draft.title)
-        _artist = State(initialValue: model.draft.artist)
-    }
-
     var body: some View {
         Section("这一张") {
             if let kind = model.entryKind { entryKind(kind).entryTransition() }
-            if model.showMedium { medium.entryTransition() }
-            if showCredits {
-                credit("专辑名", text: $title, anchor: .title)
-                    .onChange(of: title) { _, value in
-                        if value != model.draft.title { model.setTitle(value) }
-                    }
-                    .entryTransition()
-                credit("艺人", text: $artist, anchor: .artist)
-                    .onChange(of: artist) { _, value in
-                        if value != model.draft.artist { model.setArtist(value) }
-                    }
-                    .entryTransition()
-            }
-            if model.showRegion { region.entryTransition() }
+            if showMedium { medium.entryTransition() }
+            if showCredits { EntryCredits(model: model, focus: focus, announced: announced).entryTransition() }
+            if showRegion { region.entryTransition() }
             EntryPackaging(model: model, focus: focus, announced: announced)
             if model.physicalMedium == .vinyl {
                 let spec = model.draft.vinyl
@@ -49,33 +26,27 @@ struct EntryCopySection: View {
                 .entryTransition()
             }
             obi
-            if model.entryKind != nil {
+            if model.entryKind != nil || model.originalRecord != nil {
                 EntryCopyField(title: "版本说明", value: model.edition, required: false) {
                     EntryEditionPicker(model: model, focus: focus)
                 }
                 .entryTransition()
             }
         }
-        .onChange(of: identityOf(model.draft.releaseInfo)) { _, identity in
-            guard !identity.isEmpty else { return }
-            if EntryTextPolicy.mayApplyExternalText(isFocused: focus.wrappedValue == .title) {
-                title = model.draft.title
-            }
-            if EntryTextPolicy.mayApplyExternalText(isFocused: focus.wrappedValue == .artist) {
-                artist = model.draft.artist
-            }
-        }
         .ledgerAnimation(value: model.entryKind)
-        .ledgerAnimation(value: model.showMedium)
+        .ledgerAnimation(value: showMedium)
         .ledgerAnimation(value: showCredits)
-        .ledgerAnimation(value: model.showRegion)
+        .ledgerAnimation(value: showRegion)
         .ledgerAnimation(value: model.physicalMedium)
     }
 
     private var showCredits: Bool {
-        // 已绑定版本只补缺字段时，也要等到用户离开输入框才收起。
-        model.showCredits || focus.wrappedValue == .title || focus.wrappedValue == .artist
+        if model.originalRecord != nil { return boundSource(model.draft.releaseInfo) == nil }
+        return model.showCredits || focus.wrappedValue == .title || focus.wrappedValue == .artist
     }
+
+    private var showMedium: Bool { model.showMedium || model.originalRecord != nil }
+    private var showRegion: Bool { model.showRegion || model.originalRecord != nil }
 
     private func entryKind(_ kind: EntryKind) -> some View {
         EntryCopyField(title: "发行版类型", hint: kind.hint, value: kind.label) {
@@ -110,18 +81,6 @@ struct EntryCopySection: View {
         }
     }
 
-    private func credit(_ label: String, text: Binding<String>, anchor: EntryAnchor) -> some View {
-        LabeledContent {
-            TextField("必填", text: text)
-                .accessibilityLabel(label)
-                .multilineTextAlignment(.trailing)
-                .autocorrectionDisabled()
-                .entryInputFocus(focus, at: anchor)
-                .accessibilityFocused(announced, equals: anchor)
-        } label: { Text(label) }
-        .id(anchor)
-    }
-
     private var region: some View {
         VStack(alignment: .leading) {
             Picker("地区", selection: Binding(
@@ -129,7 +88,8 @@ struct EntryCopySection: View {
                     ? "" : regionCode(model.draft.releaseInfo["countryOverride"]?.stringValue) },
                 set: model.setRegion
             )) {
-                Text("请选择").tag("").disabled(true)
+                Text(model.originalRecord != nil ? "沿用资料库" : "请选择").tag("")
+                    .disabled(model.originalRecord == nil)
                 ForEach(REGION_CHOICES, id: \.value) { Text($0.label).tag($0.value) }
             }
             .pickerStyle(.navigationLink)

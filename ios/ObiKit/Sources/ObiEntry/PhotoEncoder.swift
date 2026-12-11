@@ -56,6 +56,8 @@ public struct EntryPhoto: Equatable, Identifiable, Sendable {
     public enum State: Equatable, Sendable {
         /// 占位等待压缩。
         case processing
+        /// 已保存在服务器上的照片索引。
+        case existing(Int)
         /// 压缩完的 JPEG 字节。
         case ready(Data)
         /// 可显示的失败说明。

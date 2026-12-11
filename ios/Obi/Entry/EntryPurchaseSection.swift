@@ -1,4 +1,4 @@
-// 按模块显示购买信息与入库位置，预览金额仅使用 Decimal。
+// 共用买入表单与汇率，对照 web/src/forms/PurchaseForm.tsx 和 record/MoneySection.tsx。
 import ObiCore
 import ObiEntry
 import SwiftUI
@@ -35,7 +35,7 @@ struct EntryPurchaseSection: View {
                 moneyRows
                 shop
             }
-            if model.modules.circulation {
+            if model.modules.circulation && model.originalRecord == nil {
                 VStack(alignment: .leading) {
                     Text("入库位置")
                     Picker("入库位置", selection: Binding(get: { draft.status }, set: model.setStatus)) {
@@ -52,6 +52,8 @@ struct EntryPurchaseSection: View {
         }
         .ledgerAnimation(value: jpy)
         .ledgerAnimation(value: paidHint)
+        .ledgerAnimation(value: draft.date.isEmpty)
+        .ledgerAnimation(value: referenceRate)
         .task(id: quoteDay) { await loadRate(for: quoteDay) }
     }
 
@@ -79,9 +81,13 @@ struct EntryPurchaseSection: View {
         .focused(focus, equals: .date)
         .accessibilityFocused(announced, equals: .date)
         .id(EntryAnchor.date)
+        if model.originalRecord != nil, draft.date.isEmpty {
+            Button("使用今天") { model.setDate(EntryPurchaseDay.style.format(.now)) }
+                .entryTransition()
+        }
         amount("额外费用", draft.fees, model.setFees, anchor: .fees, unit: "元", integer: false)
-        if jpy {
-            Text(costText).font(.footnote).foregroundStyle(.secondary)
+        if jpy && (model.originalRecord == nil || quoteDay?.isEmpty == false) {
+            Text(model.originalRecord == nil ? costText : referenceRate).font(.footnote).foregroundStyle(.secondary)
                 .contentTransition(.opacity).entryTransition()
                 .ledgerAnimation(value: costText)
         }
@@ -145,6 +151,12 @@ struct EntryPurchaseSection: View {
         EntryAmount.paidHint(price: draft.price, postage: draft.buyPostage, coupon: draft.coupon, currency: draft.currency)
     }
 
+    private var referenceRate: String {
+        if model.isOffline { return "联网后由服务器折算" }
+        guard let day = quoteDay, quotedDay == day, let quote else { return "查询汇率…" }
+        return quote.hint(requested: day)
+    }
+
     private var costText: String {
         guard let quoteDay else { return "折合成本 —" }
         let rate = quotedDay == quoteDay ? quote : nil
@@ -155,7 +167,7 @@ struct EntryPurchaseSection: View {
     }
 
     private func loadRate(for day: String?) async {
-        guard let day else { quote = nil; quotedDay = nil; return }
+        guard let day, !day.isEmpty else { quote = nil; quotedDay = nil; return }
         let result: JSONValue
         do { result = try await catalog.rate(on: day) }
         catch { result = .object([]) }
