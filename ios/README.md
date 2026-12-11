@@ -6,7 +6,7 @@ SwiftUI 原生应用，只支持 iOS 26、只做 iPhone（D-066）。服务器�
 
 - [`Obi.xcodeproj`](Obi.xcodeproj) 与 [`Obi/`](Obi/) 提供 iPhone 应用，包含登录、库存及副本详情、添加专辑、在途、运输与签收、交易、回收站、统计、账户和待处理队列。
 - [`ObiTests/`](ObiTests/) 使用 Swift Testing 验证库存检索、统计口径、图片请求、录入表单、交易展示、流转确认语、批量条动作、库存工具条和上架队列反馈，以及查询、找专辑与艺人页面的展示。
-- `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。`ObiEntry` 按 D-064 管理新增录入、资料库查询、照片压缩和保存正文。`ObiTrade` 负责交易表单、售出日汇率、写入正文及销售单读取。`ObiFlow` 提供运输和库存流转的请求、表单校验、回滚预检、上架请求和标签 PDF。`ObiShelf` 提供库存与回收站共用的检索、筛选、排序和分组，并汇总已知的服务器成本。`ObiCatalog` 提供公开目录与发行版核对。 `ObiReserve` 读取委托与草稿并构建写入请求。
+- `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。`ObiEntry` 按 D-064 管理新增录入、资料库查询、照片压缩和保存正文。`ObiTrade` 负责交易表单、售出日汇率、写入正文及销售单读取。`ObiFlow` 提供运输和库存流转的请求、表单校验、回滚预检、上架请求和标签 PDF。`ObiShelf` 提供库存与回收站共用的检索、筛选、排序和分组，并汇总已知的服务器成本。`ObiCatalog` 提供公开目录与发行版核对。 `ObiReserve` 读取委托与草稿并构建写入请求。 `ObiArtist` 提供艺人资料、作品与副本关联。
 - [`ObiKit/Tests/ObiCoreTests/Fixtures/`](ObiKit/Tests/ObiCoreTests/Fixtures/README.md)：由 [`tools/ios_contract_fixtures.py`](../tools/ios_contract_fixtures.py) 从固定样本库生成的契约样例，供手机端逐步核对拼装结果与服务器的三张表是否一致。
 
 ## 构建与测试
@@ -80,6 +80,13 @@ cd ios/ObiKit && swift test
 - 委托交付复用售出表单，合并客户名下已经找到的库存副本，渠道固定「私人」。提交成交全价，服务器记录交付及定金抵扣。
 - 启用「购入记录」且存在草稿时，库存汇总卡片显示「待确认买入」和草稿数，点整行进入草稿列表，查看 Agent 来源及报价、打开商品页、核对入账或确认丢弃。核对入账复用录入表单，保存请求携带草稿 ID，由服务器在新增事务中一并清除草稿。
 - 在「更多」接入 `ReserveRootView(model:covers:)`，在库存汇总的 `List` 容器里放入 `PurchaseDraftsRow(model:covers:reauthorize:)`。生产路由契约见 [reservations.json](ObiKit/Tests/ObiReserveTests/Fixtures/reservations.json)。
+
+## 库内艺人页
+
+- 从副本详情及销售单里的艺人名进入。概况显示库内封面、MusicBrainz 的类型、地区、日期、简介和别名。持有包含国内、海外及在途副本。启用「二手交易」才显示「售出中」和「曾收藏」统计。
+- 「作品」按专辑、EP、单曲、现场、精选和其他分类，可筛选「全部」「已收藏」「待确认」。展开作品可查看库内副本和 MusicBrainz 来源。名称相同只生成待确认建议。可确认建议、为副本手选作品、关联其他副本或取消手动关联。
+- 右上角「来源与资料管理」显示来源、缓存和更新时间，可更新资料、搜索名称或更换艺人。资料和发行版核对需要连接服务器，断网时仍可看见本机收藏摘要。手动绑定与关联操作可离线排队，挂起时显示「已排队」，服务器拒绝后进入「待处理」。
+- 导航集成时，在副本详情和销售单所在的 `NavigationStack` 根内容接 `.artistDestination(model:covers:)`。可用 `ArtistRoute(name:)` 构建其他入口，直接嵌入时也可使用 `ArtistPage(name:model:covers:)`。作品中的「详情」复用栈上的 `.copyDetails(model:covers:)`。
 
 ## 规则
 

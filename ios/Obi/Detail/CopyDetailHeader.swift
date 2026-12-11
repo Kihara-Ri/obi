@@ -32,7 +32,7 @@ struct CopyDetailHeader: View {
                     .contentTransition(.opacity)
                     .modifier(CopyTextMenu(value: title))
                 if let artist = record.artist?.whenFilled {
-                    Text(artist).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
+                    ArtistNameLink(name: artist).entryTransition()
                 }
                 if let id = record.id, record.status != .trash {
                     CopyFavoriteButton(recordID: id, model: model).entryTransition()
