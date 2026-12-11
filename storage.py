@@ -19,6 +19,7 @@ from decimal import Decimal
 import financial_rates
 import domain_trade_sync as trade_sync
 import audit_actor
+import op_receipt
 from domain_listing import clean_listing_preparation
 import domain_reservations as reservations
 import domain_reservation_ops as reservation_ops
@@ -182,7 +183,10 @@ class Store:
             CREATE TABLE IF NOT EXISTS sales(id TEXT PRIMARY KEY, data TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS shipments(id TEXT PRIMARY KEY, data TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, at TEXT, action TEXT, data TEXT);
-            CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, data TEXT NOT NULL);''')
+            CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, data TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS op_receipts(key TEXT PRIMARY KEY, path TEXT, body_hash TEXT,
+                at TEXT, status INTEGER, response TEXT);
+            CREATE INDEX IF NOT EXISTS op_receipts_at ON op_receipts(at);''')
         self.migrate()
         self.finish_archive_restore()
         self.finish_photo_swaps()  # 上次进程在照片切换途中退出：按日志补完
@@ -244,6 +248,17 @@ class Store:
         db.execute(sql,(r['id'],dumps(r)))
     def audit(self, db, action, data):
         db.execute('INSERT INTO audit(at,action,data) VALUES(?,?,?)',(now(),action,dumps(audit_actor.tag(data))))
+        op_receipt.record(db)
+    def operation_receipt(self, key):
+        with closing(self.connect()) as db:
+            return db.execute(f'SELECT * FROM op_receipts WHERE key=? AND at > {op_receipt.EXPIRY}',
+                              (key,)).fetchone()
+    def save_operation_response(self, operation, status, response):
+        with closing(self.connect()) as db, db:
+            updated = db.execute('''UPDATE op_receipts SET status=?, response=?
+                WHERE key=? AND status=0 AND response=?''',
+                (status, response, operation.key, operation.marker))
+            return updated.rowcount == 1
     def _retire_listing_copy(self, db):
         changed = False
         for table in ('records', 'audit'):
@@ -287,7 +302,7 @@ class Store:
         db = sqlite3.connect(self.path, isolation_level=None)
         db.execute('VACUUM'); db.close()
     def backup(self):
-        """完整快照（checkpoint / 导出用）。"""
+        """业务完整快照（checkpoint / 导出用），操作回执仅留在工作库。"""
         with closing(self.connect()) as db, db:
             rows=[dict(r) for r in db.execute('SELECT * FROM audit')]
             return {'format':'album-ledger','schema':SCHEMA,'createdAt':now(),
@@ -586,6 +601,8 @@ class Store:
                            ('album-entities-v1',dumps(entities)))
                 self.audit(db,'设置专辑喜欢状态',
                            {'recordId':body['recordId'],'albumId':aid,'liked':body['liked']})
+            else:
+                op_receipt.record(db)  # 喜好未变时仍可能补齐旧库的专辑关联。
         return self.album_favorites()
 
     def set_modules(self, enabled, start_page=None):
@@ -930,6 +947,7 @@ class Store:
                     before['catalogNumber'] = info.get('catalogNumber')
                     record['releaseInfo'] = {**info, 'catalogNumber': values['catalogNumber']}
             if not before:
+                op_receipt.record(db)
                 return {'id': rid, 'revision': revision, 'changed': False}, []
             record['revision'] += 1
             self.put(db, 'records', record)
@@ -1014,6 +1032,7 @@ class Store:
                 record['revision'] += 1
                 self.put(db, 'records', record)
                 self.audit(db, '修改上架信息' if editing else 'list', {'id': record_id, 'before': before})
+            op_receipt.record(db)  # 已上架资料全未变化时不会写审计。
         return {'count': len(entries)}
 
     def bulk(self, data):

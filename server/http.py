@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from audit_actor import acting_as
 from domain import ValidationError, ConflictError
-from . import routes, static_files
+from . import idempotency, routes, static_files
 from .http_guard import RequestGuard
 
 # img-src 含 blob:：详情页实物照片缩略图用本地 blob 地址显示，与保存预取共用一份下载（2026-12-09）
@@ -172,18 +172,11 @@ def make_handler(svc):
                 if not found: return self.send({'error': '接口不存在'}, 404)
                 fn, access, needs_lock = found
                 if not routes.authorize(self, svc, access): return
-                routes.recover(svc)
                 with acting_as(self.app_actor):
-                    if needs_lock:
-                        with routes.WRITE_LOCK: fn(self, svc, body)
-                    else: fn(self, svc, body)
-            except ConflictError as e:
-                self.send({'error': str(e)}, 409)
-            except (ValidationError, json.JSONDecodeError, ValueError, TypeError, KeyError) as e:
-                self.send({'error': str(e)}, 400)
-            except Exception:
-                import traceback; traceback.print_exc()
-                self.send({'error': '保存失败，请重试；输入内容仍保留'}, 500)
+                    idempotency.dispatch(self, svc, path, raw, body, fn, needs_lock,
+                                         session_json=access is True and not form)
+            except Exception as e:
+                idempotency.send_post_error(self, e)
 
         def log_request(self, code='-', size='-'):
             # OAuth state and signed downloads can occur in the query string.

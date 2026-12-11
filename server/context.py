@@ -1,9 +1,28 @@
 """每个服务器实例注入的依赖集合，路由函数只通过它访问业务模块。"""
 from dataclasses import dataclass, field
+from threading import Lock
 from typing import Any, Optional
 
 from .state_sync import StateCache
 from .sync_feed import SyncFeed
+
+
+class PendingWrites:
+    """同一实例的在途 key；锁只保护登记与释放，远程核对等操作不占锁。"""
+    def __init__(self):
+        self.lock = Lock()
+        self.keys = set()
+
+    def claim(self, key):
+        with self.lock:
+            if key in self.keys:
+                return False
+            self.keys.add(key)
+            return True
+
+    def release(self, key):
+        with self.lock:
+            self.keys.remove(key)
 
 
 @dataclass
@@ -25,6 +44,7 @@ class Services:
     auth_setup: Optional[Any] = None  # auth_setup.AuthSetup —— 新公网实例首次绑定
     oauth: Optional[Any] = None      # Owns MCP client registrations and authorization grants.
     lookup_cache: Optional[Any] = None  # lookup_cache.LookupCache —— 搜索过的资料存盘（首次用时建）
+    pending_writes: PendingWrites = field(default_factory=PendingWrites)
     sync_feed: SyncFeed = field(init=False)  # 派生状态的持久游标，与账本同目录
 
     def __post_init__(self):

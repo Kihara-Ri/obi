@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install official patch releases through deploy.sh; standard library only."""
+"""通过 deploy.sh 安装官方补丁版本，只用 Python 标准库。"""
 import argparse
 import hashlib
 import json
@@ -19,7 +19,8 @@ BUILD_RE = re.compile(VERSION_RE.pattern[:-1] + r'(?:-[0-9]+-g[0-9a-f]+)?(?:-dir
 # 必须覆盖 package_app.py 打包的每一个根级文件/目录，否则新包会被旧校验拒收
 # （v2.4.0 加了 musicbrainz.py 却漏在这里，导致之后的补丁更新一直被拒）。
 # tests/test_updates.py 有对账测试防止再次漏加。
-PACKAGE_ROOTS = {'VERSION', 'app.py', 'domain.py', 'domain_listing.py', 'domain_trade_sync.py', 'domain_reservations.py', 'domain_reservation_ops.py', 'storage.py', 'audit_actor.py', 'covers.py',
+PACKAGE_ROOTS = {'VERSION', 'app.py', 'domain.py', 'domain_listing.py', 'domain_trade_sync.py', 'domain_reservations.py',
+                 'domain_reservation_ops.py', 'storage.py', 'audit_actor.py', 'op_receipt.py', 'covers.py',
                  'cjkvariants.py', 'kana.py', 'musicbrainz.py', 'rates.py', 'rate_cache.py', 'rate_provider.py', 'financial_rates.py', 'security.py',
                  'backups.py', 'twins.py', 'photo_uploads.py', 'README.md', '使用说明.md', '部署说明.md',
                  'CHANGELOG.md', 'deploy.toml', '.ai-kit', 'server', 'static', 'deploy', 'tools',
