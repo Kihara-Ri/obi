@@ -59,15 +59,29 @@ struct RecordListingSection: View {
     }
 
     @ViewBuilder private func productRow(_ product: ListingProductLink?) -> some View {
-        LabeledContent("链接") {
-            if let product {
-                Button("打开商品页面", systemImage: "arrow.up.right") { open(product) }
+        HStack(alignment: .firstTextBaseline) {
+            Text("链接").layoutPriority(1)
+            Group {
+                if let product {
+                    Button { open(product) } label: {
+                        HStack(spacing: 4) {
+                            Text("打开商品页面")
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption)
+                                .fixedSize()
+                                .accessibilityHidden(true)
+                        }
+                    }
                     .buttonStyle(.borderless)
                     .entryTransition()
-            } else {
-                Text("未记录").entryTransition()
+                } else {
+                    Text("未记录").foregroundStyle(.secondary).entryTransition()
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
+        .lineLimit(1)
+        .fixedSize(horizontal: false, vertical: true)
         .entryTransition()
     }
 
