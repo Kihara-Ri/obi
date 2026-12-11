@@ -14,10 +14,10 @@ from uuid import UUID
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from server import Services, state_sync, sync_feed  # noqa: E402
+from server import Services, idempotency, routes, state_sync, sync_feed  # noqa: E402
 from tools.ios_entry_fixtures import build_record_needs  # noqa: E402
 from tools.ios_trade_fixtures import build_trades  # noqa: E402
-from tools.ios_flow_fixtures import build_flow  # noqa: E402
+from tools.ios_flow_fixtures import Response, build_flow  # noqa: E402
 from tools import seed_samples  # noqa: E402
 
 GENERATOR = 'tools/ios_contract_fixtures.py'
@@ -25,6 +25,7 @@ FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiCoreTests/Fixtures/sync-sequence.json'
 ENTRY_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiEntryTests/Fixtures/record-needs.json'
 TRADE_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiTradeTests/Fixtures/transactions.json'
 FLOW_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiFlowTests/Fixtures/flow.json'
+LISTING_EDIT_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiFlowTests/Fixtures/listing-edit.json'
 FIXED_TIME = datetime(2026, 12, 11, 12, tzinfo=timezone.utc)
 FIXED_TIMESTAMP = int(FIXED_TIME.timestamp())
 
@@ -90,6 +91,43 @@ def build_sequence(data_dir):
     return {'generator': GENERATOR, 'steps': steps}
 
 
+def build_listing_edit(data_dir):
+    """编辑已上架副本并以真实路由核对其上架顺序和修改冲突。"""
+    ids = seed_samples.seed(data_dir)
+    store = seed_samples.open_store(data_dir)
+    services = Services(store=store)
+    record_id = ids['wywh']
+
+    def read():
+        return next(row for row in store.state()['records'] if row['id'] == record_id)
+
+    before = read()
+    request = {'mode': 'edit', 'entries': [
+        {'id': record_id, 'revision': before['revision'], 'channel': '闲鱼',
+         'url': 'https://www.goofish.com/item?id=0000000000000001'},
+    ]}
+    path = '/api/listing/details'
+    raw = json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(',', ':')).replace('/', r'\/').encode()
+    handler, access, lock = routes.resolve_post(path)
+    assert access is True
+
+    def post(operation):
+        response = Response(str(UUID(int=operation, version=4)), path)
+        idempotency.dispatch(response, services, path, raw, request, handler, lock, session_json=True)
+        return response
+
+    saved, replay, stale = post(1), post(1), post(2)
+    assert saved.status == replay.status == 200 and stale.status == 409
+    assert replay.options['headers']['Idempotent-Replay'] == 'true'
+    fields = ('id', 'revision', 'status', 'listed', 'listingChannel', 'listingUrl', 'listingOrder', 'xianyuItemId')
+
+    def listing(row):
+        return {key: row[key] for key in fields if key in row}
+
+    return {'generator': GENERATOR, 'path': path, 'request': request, 'bodyUTF8': raw.decode(),
+            'before': listing(before), 'after': listing(read()), 'result': saved.body, 'stale': stale.body}
+
+
 def generate(builder=build_sequence, *, indent=0):
     """固定输入源，保留服务器生成的所有响应字段。"""
     ids = count(1)
@@ -120,6 +158,7 @@ def main():
         (FIXTURE, generate()),
         (TRADE_FIXTURE, generate(build_trades, indent=2)),
         (FLOW_FIXTURE, generate(build_flow)),
+        (LISTING_EDIT_FIXTURE, generate(build_listing_edit, indent=2)),
         (ENTRY_FIXTURE, (json.dumps(build_record_needs(), ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode()),
     ]
     for fixture, generated in fixtures:

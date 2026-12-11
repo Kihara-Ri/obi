@@ -7,7 +7,8 @@ import unittest
 from server.record_requirements import metadata_needs, purchase_needs
 from server.sync_feed import TABLES
 from tests.sync_feed_fixture import apply_changes
-from tools.ios_contract_fixtures import ENTRY_FIXTURE, FIXTURE, FLOW_FIXTURE, GENERATOR, ROOT, TRADE_FIXTURE
+from tools.ios_contract_fixtures import (ENTRY_FIXTURE, FIXTURE, FLOW_FIXTURE, GENERATOR,
+                                         LISTING_EDIT_FIXTURE, ROOT, TRADE_FIXTURE)
 
 
 class IosContractFixtureTests(unittest.TestCase):
@@ -42,6 +43,18 @@ class IosContractFixtureTests(unittest.TestCase):
         self.assertEqual(set(cases['edit-date-jpy']['request']), {'id', 'method', 'date', 'note'})
         self.assertEqual(set(cases['join']['request']), {'id', 'add'})
         self.assertEqual(flow['rate']['requestedDate'], '2026-09-26')
+
+    def test_listing_edit_preserves_order_and_checks_revision(self):
+        case = json.loads(LISTING_EDIT_FIXTURE.read_bytes())
+        before, after = case['before'], case['after']
+        self.assertEqual(case['result'], {'count': 1})
+        self.assertEqual(case['path'], '/api/listing/details')
+        self.assertEqual(json.loads(case['bodyUTF8']), case['request'])
+        self.assertTrue(before['listed'] and after['listed'])
+        self.assertEqual(after['listingOrder'], before['listingOrder'])
+        self.assertEqual(after['revision'], before['revision'] + 1)
+        self.assertEqual(after['xianyuItemId'], '0000000000000001')
+        self.assertEqual(case['stale'], {'error': '专辑的上架状态或资料已变更，请重新打开表单'})
 
     def test_entry_fixture_checks_server_needs_at_the_write_boundary(self):
         cases = json.loads(ENTRY_FIXTURE.read_bytes())

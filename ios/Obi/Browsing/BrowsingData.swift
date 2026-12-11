@@ -1,6 +1,7 @@
-// 从本地副本读取库存分组、检索结果与稳定的导航标识。
+// 库存检索与稳定的副本导航标识，对照 web/src/{core/search.ts,pages/ShelfPage.tsx}。
 import Foundation
 import ObiCore
+import ObiShelf
 
 struct LedgerModules: Equatable {
     let acquisition: Bool
@@ -36,31 +37,8 @@ struct ShelfEntry: Identifiable, Equatable {
 
 enum InventorySearch {
     static func filter(_ records: [Record], query: String) -> [Record] {
-        let terms = query.split(whereSeparator: \.isWhitespace).map(String.init)
-        guard !terms.isEmpty else { return records }
-
-        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
-        let labelKey = normalizedCode(query)
-        let wholeLabel = labelKey.wholeMatch(of: /[0-9]{6}[a-z]?[0-9]{2,3}/) != nil
-        return records.filter { record in
-            let info = record.releaseInfo
-            let label = record.label.map(normalizedCode) ?? ""
-            if wholeLabel && label == labelKey { return true }
-            let text = [record.title, record.artist].compactMap { $0 }
-            let codes = ([info?.catalogNumber, info?.barcode].compactMap { $0 } + (info?.barcodes ?? []))
-                .map(normalizedCode)
-            return terms.allSatisfy { term in
-                if text.contains(where: { $0.range(of: term, options: options) != nil }) { return true }
-                let code = normalizedCode(term)
-                return !code.isEmpty && (codes.contains(where: { $0.contains(code) })
-                                            || (!wholeLabel && label.contains(code)))
-            }
-        }
-    }
-
-    private static func normalizedCode(_ value: String) -> String {
-        value.folding(options: [.caseInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
-            .filter { $0.isLetter || $0.isNumber }
+        let search = ShelfSearch(query)
+        return records.filter { search.score($0) != nil }
     }
 }
 

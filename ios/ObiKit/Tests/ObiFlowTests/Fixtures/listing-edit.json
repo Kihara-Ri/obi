@@ -1,0 +1,41 @@
+{
+  "after": {
+    "id": "00000000000040008000000000000002",
+    "listed": true,
+    "listingChannel": "闲鱼",
+    "listingOrder": 2,
+    "listingUrl": "https://www.goofish.com/item?id=0000000000000001",
+    "revision": 3,
+    "status": "domestic",
+    "xianyuItemId": "0000000000000001"
+  },
+  "before": {
+    "id": "00000000000040008000000000000002",
+    "listed": true,
+    "listingChannel": "示例二手平台",
+    "listingOrder": 2,
+    "listingUrl": "https://example.com/listing/1002",
+    "revision": 2,
+    "status": "domestic"
+  },
+  "bodyUTF8": "{\"entries\":[{\"channel\":\"闲鱼\",\"id\":\"00000000000040008000000000000002\",\"revision\":2,\"url\":\"https:\\/\\/www.goofish.com\\/item?id=0000000000000001\"}],\"mode\":\"edit\"}",
+  "generator": "tools/ios_contract_fixtures.py",
+  "path": "/api/listing/details",
+  "request": {
+    "entries": [
+      {
+        "channel": "闲鱼",
+        "id": "00000000000040008000000000000002",
+        "revision": 2,
+        "url": "https://www.goofish.com/item?id=0000000000000001"
+      }
+    ],
+    "mode": "edit"
+  },
+  "result": {
+    "count": 1
+  },
+  "stale": {
+    "error": "专辑的上架状态或资料已变更，请重新打开表单"
+  }
+}

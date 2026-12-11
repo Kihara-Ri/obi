@@ -40,10 +40,10 @@ struct CopyDetailView: View {
                     DetailFields(title: "买入", fields: purchaseFields(record))
                 }
                 DetailFields(title: "状态", fields: [
-                    ("状态", statusName(record.status, circulation: modules.circulation)),
-                    ("上架", modules.trading ? record.listed.map { $0 ? "已上架" : "未上架" } : nil)
+                    ("状态", statusName(record.status, circulation: modules.circulation))
                 ])
                 RecordTradeSection(record: record)
+                RecordListingSection(record: record)
                 photos(record)
                 DetailFields(title: "备注", fields: [
                     ("这张副本", record.note), ("这张专辑（所有副本共享）", record.noteAlbum)
