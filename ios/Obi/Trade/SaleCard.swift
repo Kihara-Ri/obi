@@ -67,11 +67,8 @@ struct SaleCard: View {
 
     private func detailRow(_ detail: SaleDetail) -> some View {
         VStack(alignment: .leading) {
-            if let id = detail.recordID, detail.record != nil {
-                NavigationLink(value: CopyLink(id)) { album(detail.record) }
-            } else {
-                album(detail.record)
-            }
+            TradeAlbumName(record: detail.record, showsCost: card.showsProfit && queueEntry == nil,
+                           copyLink: detail.record.flatMap { _ in detail.recordID.map(CopyLink.init) })
             if queueEntry == nil {
                 VStack(alignment: .leading) {
                     TradeValue(card.netLabel, TradePresentation.amount(detail.item.net?.decimal))
@@ -83,10 +80,6 @@ struct SaleCard: View {
                 .entryTransition()
             }
         }
-    }
-
-    private func album(_ record: Record?) -> some View {
-        TradeAlbumName(record: record, showsCost: card.showsProfit && queueEntry == nil)
     }
 
     private var amounts: some View {

@@ -198,3 +198,17 @@ class IosContractFixtureTests(unittest.TestCase):
         self.assertEqual(restored['changes']['drop'], {'records': [added['id']], 'sales': [sale['id']],
                                                        'shipments': [shipment['id']]})
         self.assertEqual(restored['expected'], initial)
+
+    def test_artist_mutations_use_idempotent_routes_and_reject_stale_associations(self):
+        from tools.ios_contract_fixtures import ARTIST_FIXTURE
+
+        fixture = json.loads(ARTIST_FIXTURE.read_bytes())
+        cases = {case['name']: case for case in fixture['cases']}
+        self.assertEqual({name for name, case in cases.items() if case['status'] == 409},
+                         {'stale-bind', 'stale-link', 'stale-unlink'})
+        self.assertIsNone(json.loads(cases['bind']['bodyUTF8'])['expectedArtistMbid'])
+        self.assertEqual(cases['stale-bind']['binding']['artistMbid'], fixture['artistIDs'][1])
+        self.assertIsNone(json.loads(cases['link']['bodyUTF8'])['expectedReleaseGroupMbid'])
+        self.assertEqual(cases['stale-unlink']['link']['releaseGroupMbid'], fixture['workIDs'][1])
+        self.assertIsNone(cases['unlink']['link'])
+        self.assertEqual(cases['unlink']['result'], {'ok': True})

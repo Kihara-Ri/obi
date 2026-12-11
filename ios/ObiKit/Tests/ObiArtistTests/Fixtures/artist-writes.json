@@ -1,0 +1,257 @@
+{
+  "artistIDs": [
+    "00000000-0000-4000-8000-0000000001f5",
+    "00000000-0000-4000-8000-0000000001f6"
+  ],
+  "cases": [
+    {
+      "binding": {
+        "artistMbid": "00000000-0000-4000-8000-0000000001f5",
+        "confirmedAt": "2026-12-11T12:00:00",
+        "method": "manual",
+        "sourceName": "Pink Floyd"
+      },
+      "bodyUTF8": "{\"artist\":\"Pink Floyd\",\"artistMbid\":\"00000000-0000-4000-8000-0000000001f5\",\"expectedArtistMbid\":null}",
+      "link": null,
+      "name": "bind",
+      "path": "/api/artists/bind",
+      "result": {
+        "binding": {
+          "artistMbid": "00000000-0000-4000-8000-0000000001f5",
+          "confirmedAt": "2026-12-11T12:00:00",
+          "method": "manual",
+          "sourceName": "Pink Floyd"
+        },
+        "ok": true
+      },
+      "status": 200
+    },
+    {
+      "binding": {
+        "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+        "confirmedAt": "2026-12-11T12:00:00",
+        "method": "manual",
+        "sourceName": "Pink Floyd"
+      },
+      "bodyUTF8": "{\"artist\":\"Pink Floyd\",\"artistMbid\":\"00000000-0000-4000-8000-0000000001f6\",\"expectedArtistMbid\":\"00000000-0000-4000-8000-0000000001f5\"}",
+      "link": null,
+      "name": "rebind",
+      "path": "/api/artists/bind",
+      "result": {
+        "binding": {
+          "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+          "confirmedAt": "2026-12-11T12:00:00",
+          "method": "manual",
+          "sourceName": "Pink Floyd"
+        },
+        "ok": true
+      },
+      "status": 200
+    },
+    {
+      "binding": {
+        "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+        "confirmedAt": "2026-12-11T12:00:00",
+        "method": "manual",
+        "sourceName": "Pink Floyd"
+      },
+      "bodyUTF8": "{\"artist\":\"Pink Floyd\",\"artistMbid\":\"00000000-0000-4000-8000-0000000001f5\",\"expectedArtistMbid\":null}",
+      "link": null,
+      "name": "stale-bind",
+      "path": "/api/artists/bind",
+      "result": {
+        "error": "当前绑定已被修改，请刷新后重新确认"
+      },
+      "status": 409
+    },
+    {
+      "binding": {
+        "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+        "confirmedAt": "2026-12-11T12:00:00",
+        "method": "manual",
+        "sourceName": "Pink Floyd"
+      },
+      "bodyUTF8": "{\"artist\":\"Pink Floyd\",\"expectedReleaseGroupMbid\":null,\"recordArtist\":\"Pink Floyd\",\"recordId\":\"00000000000040008000000000000002\",\"recordTitle\":\"Wish You Were Here\",\"releaseGroupMbid\":\"00000000-0000-4000-8000-0000000001f7\"}",
+      "link": {
+        "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+        "confirmedAt": "2026-12-11T12:00:00",
+        "method": "manual",
+        "recordArtist": "Pink Floyd",
+        "recordTitle": "Wish You Were Here",
+        "releaseGroupMbid": "00000000-0000-4000-8000-0000000001f7"
+      },
+      "name": "link",
+      "path": "/api/artists/work-link",
+      "result": {
+        "link": {
+          "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+          "confirmedAt": "2026-12-11T12:00:00",
+          "method": "manual",
+          "recordArtist": "Pink Floyd",
+          "recordTitle": "Wish You Were Here",
+          "releaseGroupMbid": "00000000-0000-4000-8000-0000000001f7"
+        },
+        "ok": true
+      },
+      "status": 200
+    },
+    {
+      "binding": {
+        "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+        "confirmedAt": "2026-12-11T12:00:00",
+        "method": "manual",
+        "sourceName": "Pink Floyd"
+      },
+      "bodyUTF8": "{\"artist\":\"Pink Floyd\",\"expectedReleaseGroupMbid\":\"00000000-0000-4000-8000-0000000001f7\",\"recordArtist\":\"Pink Floyd\",\"recordId\":\"00000000000040008000000000000002\",\"recordTitle\":\"Wish You Were Here\",\"releaseGroupMbid\":\"00000000-0000-4000-8000-0000000001f8\"}",
+      "link": {
+        "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+        "confirmedAt": "2026-12-11T12:00:00",
+        "method": "manual",
+        "recordArtist": "Pink Floyd",
+        "recordTitle": "Wish You Were Here",
+        "releaseGroupMbid": "00000000-0000-4000-8000-0000000001f8"
+      },
+      "name": "relink",
+      "path": "/api/artists/work-link",
+      "result": {
+        "link": {
+          "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+          "confirmedAt": "2026-12-11T12:00:00",
+          "method": "manual",
+          "recordArtist": "Pink Floyd",
+          "recordTitle": "Wish You Were Here",
+          "releaseGroupMbid": "00000000-0000-4000-8000-0000000001f8"
+        },
+        "ok": true
+      },
+      "status": 200
+    },
+    {
+      "binding": {
+        "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+        "confirmedAt": "2026-12-11T12:00:00",
+        "method": "manual",
+        "sourceName": "Pink Floyd"
+      },
+      "bodyUTF8": "{\"artist\":\"Pink Floyd\",\"expectedReleaseGroupMbid\":null,\"recordArtist\":\"Pink Floyd\",\"recordId\":\"00000000000040008000000000000002\",\"recordTitle\":\"Wish You Were Here\",\"releaseGroupMbid\":\"00000000-0000-4000-8000-0000000001f7\"}",
+      "link": {
+        "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+        "confirmedAt": "2026-12-11T12:00:00",
+        "method": "manual",
+        "recordArtist": "Pink Floyd",
+        "recordTitle": "Wish You Were Here",
+        "releaseGroupMbid": "00000000-0000-4000-8000-0000000001f8"
+      },
+      "name": "stale-link",
+      "path": "/api/artists/work-link",
+      "result": {
+        "error": "关联已被修改，请刷新后重试"
+      },
+      "status": 409
+    },
+    {
+      "binding": {
+        "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+        "confirmedAt": "2026-12-11T12:00:00",
+        "method": "manual",
+        "sourceName": "Pink Floyd"
+      },
+      "bodyUTF8": "{\"expectedReleaseGroupMbid\":\"00000000-0000-4000-8000-0000000001f7\",\"recordId\":\"00000000000040008000000000000002\"}",
+      "link": {
+        "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+        "confirmedAt": "2026-12-11T12:00:00",
+        "method": "manual",
+        "recordArtist": "Pink Floyd",
+        "recordTitle": "Wish You Were Here",
+        "releaseGroupMbid": "00000000-0000-4000-8000-0000000001f8"
+      },
+      "name": "stale-unlink",
+      "path": "/api/artists/work-unlink",
+      "result": {
+        "error": "关联已被修改，请刷新后重试"
+      },
+      "status": 409
+    },
+    {
+      "binding": {
+        "artistMbid": "00000000-0000-4000-8000-0000000001f6",
+        "confirmedAt": "2026-12-11T12:00:00",
+        "method": "manual",
+        "sourceName": "Pink Floyd"
+      },
+      "bodyUTF8": "{\"expectedReleaseGroupMbid\":\"00000000-0000-4000-8000-0000000001f8\",\"recordId\":\"00000000000040008000000000000002\"}",
+      "link": null,
+      "name": "unlink",
+      "path": "/api/artists/work-unlink",
+      "result": {
+        "ok": true
+      },
+      "status": 200
+    }
+  ],
+  "generator": "tools/ios_contract_fixtures.py",
+  "record": {
+    "actual": "",
+    "artist": "Pink Floyd",
+    "buyPostage": "0.00",
+    "condition": "",
+    "coupon": "0.00",
+    "cover": "",
+    "createdAt": "2026-12-11T12:00:00",
+    "currency": "JPY",
+    "date": "2026-07-05",
+    "fees": "0.00",
+    "id": "00000000000040008000000000000002",
+    "listed": true,
+    "listingChannel": "示例二手平台",
+    "listingUrl": "https://example.com/listing/1002",
+    "location": "示例唱片行·A 店",
+    "note": "",
+    "noteAlbum": "示例专辑笔记：与外版副本共享",
+    "obi": "带侧标",
+    "photoCount": 0,
+    "pressing": "日版",
+    "price": "380.00",
+    "rawRemark": "",
+    "releaseInfo": {
+      "alternateReleaseIds": "",
+      "barcode": "2001000000029",
+      "barcodeConfirmedByUser": "",
+      "catalogKind": "",
+      "catalogNumber": "TOCP-0002 / TOCP-0002 / TOCP-0002",
+      "country": "JP",
+      "countryOverride": "",
+      "deezerId": "",
+      "discCount": "1",
+      "discogsReleaseId": "",
+      "edition": "",
+      "extras": "",
+      "format": "CD",
+      "itunesId": "",
+      "label": "示例厂牌",
+      "manualRelease": "",
+      "matrix": "",
+      "musicBrainzReleaseId": "",
+      "ndlBibId": "",
+      "observations": "",
+      "packaging": "",
+      "pendingRelease": "",
+      "regionCandidates": "",
+      "releaseDate": "2026-01-02",
+      "tracklist": [],
+      "unofficial": ""
+    },
+    "releaseYear": "2000",
+    "revision": 2,
+    "status": "domestic",
+    "storage": "示例书架·A-1",
+    "tag": "",
+    "title": "Wish You Were Here",
+    "tradeNote": "",
+    "version": "Jewel Case"
+  },
+  "workIDs": [
+    "00000000-0000-4000-8000-0000000001f7",
+    "00000000-0000-4000-8000-0000000001f8"
+  ]
+}

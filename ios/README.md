@@ -5,8 +5,8 @@ SwiftUI 原生应用，只支持 iOS 26、只做 iPhone（D-066）。服务器�
 ## 目录
 
 - [`Obi.xcodeproj`](Obi.xcodeproj) 与 [`Obi/`](Obi/) 提供 iPhone 应用，包含登录、库存及副本详情、添加专辑、在途、运输与签收、交易、回收站、统计、账户和待处理队列。
-- [`ObiTests/`](ObiTests/) 使用 Swift Testing 验证库存检索、统计口径、图片请求、录入表单、交易展示、流转确认语、批量条动作、库存工具条和上架队列反馈。
-- `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。`ObiEntry` 按 D-064 管理新增录入、资料库查询、照片压缩和保存正文。`ObiTrade` 负责交易表单、售出日汇率、写入正文及销售单读取。`ObiFlow` 提供运输和库存流转的请求、表单校验、回滚预检、上架请求和标签 PDF。`ObiShelf` 提供库存与回收站共用的检索、筛选、排序和分组，并汇总已知的服务器成本。
+- [`ObiTests/`](ObiTests/) 使用 Swift Testing 验证库存检索、统计口径、图片请求、录入表单、交易展示、流转确认语、批量条动作、库存工具条、上架队列反馈和艺人页文案与筛选可用性。
+- `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。`ObiEntry` 按 D-064 管理新增录入、资料库查询、照片压缩和保存正文。`ObiTrade` 负责交易表单、售出日汇率、写入正文及销售单读取。`ObiFlow` 提供运输和库存流转的请求、表单校验、回滚预检、上架请求和标签 PDF。`ObiShelf` 提供库存与回收站共用的检索、筛选、排序和分组，并汇总已知的服务器成本。`ObiArtist` 提供库内艺人资料、作品目录、收藏与待确认判断、分批核对和艺人写入正文。
 - [`ObiKit/Tests/ObiCoreTests/Fixtures/`](ObiKit/Tests/ObiCoreTests/Fixtures/README.md)：由 [`tools/ios_contract_fixtures.py`](../tools/ios_contract_fixtures.py) 从固定样本库生成的契约样例，供手机端逐步核对拼装结果与服务器的三张表是否一致。
 
 ## 构建与测试
@@ -42,7 +42,7 @@ cd ios/ObiKit && swift test
 
 运输和库存流转的写操作支持离线排队。队列状态显示「已排队」或「待处理」，包裹、编号和逐张费用分摊等服务器同步后显示。日元运输表单可查询发货日报价，已入账的费用由服务器返回。
 
-服务器同步、录入或副本编辑契约变更后，在仓库根目录运行 `python3 tools/ios_contract_fixtures.py` 并提交更新后的样例。加 `--check` 可检查样例是否为最新版本。新增录入的 [record-needs.json](ObiKit/Tests/ObiEntryTests/Fixtures/record-needs.json) 同时由 Python、网页和 Swift 测试读取。
+服务器同步、录入、副本编辑或艺人写入契约变更后，在仓库根目录运行 `python3 tools/ios_contract_fixtures.py` 并提交更新后的样例。加 `--check` 可检查样例是否为最新版本。新增录入的 [record-needs.json](ObiKit/Tests/ObiEntryTests/Fixtures/record-needs.json) 同时由 Python、网页和 Swift 测试读取。
 
 ## 副本详情与编辑
 
@@ -65,6 +65,13 @@ cd ios/ObiKit && swift test
 - 在「交易」标签切换「售出中」和「交易记录」。角标是服务器账本的待确认收货笔数。售出中按售出日从早到晚排序，严格超过七天才提示。交易记录可筛选状态并搜索副本字段，汇总始终覆盖全部已完成交易。关闭「购入记录」后隐藏利润。
 - 交易写入可离线排队。挂起的售出或已有订单操作显示「已排队」，并收起对应金额，服务器拒绝后可点「待处理」。日元在线使用售出日汇率预览，断网时显示「联网后由服务器折算」。分摊、入账金额和利润以同步结果为准。
 - 闲鱼订单与结算来源从服务器快照读取。同步单锁定成交价，仍可按订单状态修改费用。副本详情中的「交易历史」保留各次销售、到账、利润和地址。
+
+## 库内艺人页
+
+- 从副本详情及销售单里的艺人名进入。概况显示库内封面、MusicBrainz 的类型、地区、日期、简介和别名。持有包含国内、海外及在途副本。启用「二手交易」才显示「售出中」和「曾收藏」统计。
+- 「作品」按专辑、EP、单曲、现场、精选和其他分类，可筛选「全部」「已收藏」「待确认」。展开作品可查看库内副本和 MusicBrainz 来源。名称相同只生成待确认建议。可确认建议、为副本手选作品、关联其他副本或取消手动关联。
+- 右上角「来源与资料管理」显示来源、缓存和更新时间，可更新资料、搜索名称或更换艺人。资料和发行版核对需要连接服务器，断网时仍可看见本机收藏摘要。手动绑定与关联操作可离线排队，挂起时显示「已排队」，服务器拒绝后进入「待处理」。
+- 导航集成时，在副本详情和销售单所在的 `NavigationStack` 根内容接 `.artistDestination(model:covers:)`。可用 `ArtistRoute(name:)` 构建其他入口，直接嵌入时也可使用 `ArtistPage(name:model:covers:)`。作品中的「详情」复用栈上的 `.copyDetails(model:covers:)`。
 
 ## 规则
 

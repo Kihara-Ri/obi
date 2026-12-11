@@ -6,12 +6,21 @@ import SwiftUI
 struct TradeAlbumName: View {
     let record: Record?
     var showsCost = false
+    var copyLink: CopyLink?
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text(TradePresentation.title(record)).font(.headline).contentTransition(.opacity)
+            if let copyLink {
+                NavigationLink(value: copyLink) { albumTitle }.buttonStyle(.borderless)
+            } else {
+                albumTitle
+            }
             if let artist = record?.artist?.whenFilled {
-                Text(artist).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
+                if copyLink != nil {
+                    ArtistNameLink(name: artist).entryTransition()
+                } else {
+                    Text(artist).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
+                }
             }
             if let label = record?.label?.whenFilled {
                 Text(label).font(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
@@ -21,9 +30,13 @@ struct TradeAlbumName: View {
                     .font(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: copyLink == nil ? .combine : .contain)
         .ledgerAnimation(value: record)
         .ledgerAnimation(value: showsCost)
+    }
+
+    private var albumTitle: some View {
+        Text(TradePresentation.title(record)).font(.headline).contentTransition(.opacity)
     }
 }
 
