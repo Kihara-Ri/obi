@@ -1,4 +1,4 @@
-// 稳定的缩略图标识把处理状态与顺序交给录入表单管理。
+// 录入与详情共用方形实物照片格，对照 web/src/forms/PhotoSlots.tsx 和 DetailDrawer.tsx。
 import SwiftUI
 import UIKit
 
@@ -38,15 +38,24 @@ struct PhotoTile: Identifiable {
 }
 
 struct PhotoTileView: View {
-    let tile: PhotoTile
+    let state: PhotoTile.State
     let size: CGFloat
+
+    init(tile: PhotoTile, size: CGFloat) {
+        self.init(state: tile.state, size: size)
+    }
+
+    init(state: PhotoTile.State, size: CGFloat) {
+        self.state = state
+        self.size = size
+    }
 
     var body: some View {
         Color.secondary.opacity(0.1)
             .frame(width: size, height: size)
             .overlay {
                 ZStack {
-                    switch tile.state {
+                    switch state {
                     case .processing:
                         ProgressView()
                     case .complete(let image):
@@ -66,7 +75,7 @@ struct PhotoTileView: View {
                     }
                 }
                 .transition(.opacity)
-                .animation(LedgerMotion.fade, value: tile.state.kind)
+                .animation(LedgerMotion.fade, value: state.kind)
             }
             .clipShape(.rect(cornerRadius: 12))
     }

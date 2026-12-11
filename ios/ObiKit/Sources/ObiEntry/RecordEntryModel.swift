@@ -81,6 +81,8 @@ public final class RecordEntryModel {
     /// 最近的照片数量提示。
     public internal(set) var notice = ""
 
+    public internal(set) var originalRecord: Record?
+
     @ObservationIgnored let catalog: CatalogService
     @ObservationIgnored let defaults: UserDefaults
     @ObservationIgnored private let offlineCheck: @MainActor () -> Bool
@@ -126,7 +128,8 @@ public final class RecordEntryModel {
     public var manualOffered: Bool { ObiEntry.manualOffered(flow, offline: isOffline) }
     /// 是否只允许「待核对」类型。
     public var lockPending: Bool {
-        entryKind != nil && (!identityOf(draft.releaseInfo).isEmpty || flow.attempts < MANUAL_AFTER || isOffline)
+        entryKind != nil && (!identityOf(draft.releaseInfo).isEmpty
+            || (originalRecord == nil && (flow.attempts < MANUAL_AFTER || isOffline)))
     }
     /// 是否显示专辑名 / 艺人输入。
     public var showCredits: Bool {

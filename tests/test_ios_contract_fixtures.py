@@ -7,7 +7,7 @@ import unittest
 from server.record_requirements import metadata_needs, purchase_needs
 from server.sync_feed import TABLES
 from tests.sync_feed_fixture import apply_changes
-from tools.ios_contract_fixtures import (ENTRY_FIXTURE, FIXTURE, FLOW_FIXTURE, GENERATOR,
+from tools.ios_contract_fixtures import (DETAIL_FIXTURE, ENTRY_FIXTURE, FIXTURE, FLOW_FIXTURE, GENERATOR,
                                          LISTING_EDIT_FIXTURE, ROOT, TRADE_FIXTURE)
 
 
@@ -109,6 +109,31 @@ class IosContractFixtureTests(unittest.TestCase):
         settled = cases['agent-buyer-received']['after']
         self.assertEqual((settled['status'], settled['receivedDate']), ('complete', '2026-12-11'))
         self.assertEqual(fixture['quote']['requestedDate'], '2026-12-04')
+
+    def test_copy_detail_writes_follow_web_contract(self):
+        fixture = json.loads(DETAIL_FIXTURE.read_bytes())
+        cases = {case['name']: case for case in fixture['cases']}
+        self.assertEqual(set(cases), {'metadata', 'photos', 'cover', 'correction', 'purchase',
+                                      'favorite', 'unfavorite', 'stale-correction'})
+        for name, case in cases.items():
+            self.assertEqual(case['status'], 409 if name == 'stale-correction' else 200)
+        meta = cases['metadata']
+        self.assertEqual(set(json.loads(meta['bodyUTF8'])), {'id', 'revision', 'note', 'noteAlbum'})
+        self.assertEqual(meta['before']['actual'], meta['after']['actual'])
+        self.assertEqual(meta['before']['photoRevision'], meta['after']['photoRevision'])
+        photos = cases['photos']
+        self.assertEqual(photos['after']['photoRevision'], photos['before']['photoRevision'] + 1)
+        self.assertEqual(photos['after']['photoCount'], 2)
+        self.assertEqual(photos['after']['packaging']['photos'], {'disc': 0})
+        self.assertTrue(cases['cover']['after']['cover'].startswith('/api/cover/'))
+        correction = cases['correction']
+        key = 'musicBrainzReleaseId'
+        self.assertEqual(correction['before']['releaseInfo'][key], correction['after']['releaseInfo'][key])
+        self.assertEqual(cases['purchase']['after']['actual'], '')
+        self.assertEqual(cases['purchase']['after']['price'], '1150.00')
+        self.assertTrue(fixture['favorites']['favorites'][correction['before']['id']])
+        self.assertFalse(fixture['afterUnfavorite'])
+        self.assertEqual(cases['stale-correction']['before'], cases['stale-correction']['after'])
 
     def test_every_step_rebuilds_the_full_server_state(self):
         client = {table: [] for table in TABLES}
