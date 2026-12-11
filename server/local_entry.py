@@ -35,13 +35,14 @@ class _Headers(dict):
 
 
 class LocalHandler:
-    """路由只用到 path / headers / send() / not_modified() / client_address。"""
+    """为共享路由提供请求、响应和本机会话接口。"""
     client_address = ('browser', 0)
 
     def __init__(self, method, target, headers):
         self.command, self.path, self.headers = method, target, _Headers(headers)
         self.status, self.out_headers, self.body = 200, {}, b''
 
+    def authorized(self): return True  # 本机数据只在当前浏览器，无服务器会话。
     def send(self, data, status=200, mime='application/json; charset=utf-8', filename=None,
              headers=None, cache=None, etag=None):
         if not isinstance(data, bytes):

@@ -95,6 +95,24 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
         self.now += 91
         self.assertEqual(self.exchange(code)[1]['error'], 'invalid_grant')
 
+    def test_required_resource_and_client_revocation(self):
+        _, _, headers = self.start(resource=None)
+        self.assertEqual(parse_qs(urlsplit(headers['Location']).query).get('error'), ['invalid_target'])
+        code = self.approval()['code'][0]
+        self.assertEqual(self.exchange(code, resource=None)[:2], (400, {'error': 'invalid_target'}))
+        status, tokens, _ = self.exchange(code)
+        self.assertEqual(status, 200, tokens)
+        refresh = tokens['refresh_token']
+        access = tokens['access_token']
+        self.assertEqual(self.refresh(refresh, resource=None)[:2], (400, {'error': 'invalid_target'}))
+        other = {'client_id': self.register(), 'token': refresh}
+        self.assertEqual(self.http('/oauth/revoke', other, form=True)[0], 200)
+        self.assertEqual(self.mcp(access)[0], 200)
+        owner = {'client_id': self.client, 'token': refresh}
+        self.assertEqual(self.http('/oauth/revoke', owner, form=True)[0], 200)
+        self.assertEqual(self.mcp(access)[0], 401)
+        self.assertEqual(self.refresh(refresh)[1]['error'], 'invalid_grant')
+
     def test_renewal_step_up_session_expiry_and_revocation(self):
         once = self.exchange(self.approval(decision='once')['code'][0])[1]
         self.assertNotIn('refresh_token', once)

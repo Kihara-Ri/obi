@@ -1,5 +1,5 @@
-"""Loopback MCP OAuth client and fixed-sample server for integration tests."""
-from contextlib import closing
+"""OAuth 集成测试共用的回环 HTTP 服务和固定样本。"""
+from contextlib import closing, nullcontext
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 import json
@@ -20,12 +20,15 @@ INVENTORY = 'inventory:read'
 
 
 class OAuthFixture:
+    public_origin = None
+    callback = CALLBACK
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.ids = seed_listing_photos(self.root, copy_key='wywh')
-        self.svc = build(self.root)
+        self.svc = build(self.root, public_origin=self.public_origin)
         enroll_test_owner(self.svc.auth)
         self.now = int(self.svc.oauth.clock())
         self.svc.oauth.clock = lambda: self.now
@@ -34,36 +37,41 @@ class OAuthFixture:
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         self.port = server.server_port
-        self.origin = f'http://127.0.0.1:{self.port}'
+        self.origin = self.public_origin or f'http://127.0.0.1:{self.port}'
         self.resource = self.origin + '/mcp'
         self.cookie = self.http('/api/login', {'code': current_code()})[2]['Set-Cookie'].split(';')[0]
         self.client = self.register()
 
-    def http(self, path, body=None, *, auth=None, owner=False, origin=None, form=False, host=None):
-        headers = {'Content-Type': 'application/x-www-form-urlencoded' if form else 'application/json'}
+    def http(self, path, body=None, *, auth=None, owner=False, origin=None, form=False, host=None, connection=None):
+        mime = 'application/x-www-form-urlencoded' if form else 'application/json'
+        headers = {'Content-Type': 'application/octet-stream' if isinstance(body, bytes) else mime,
+                   'Host': host or urlsplit(self.origin).netloc}
         if auth: headers['Authorization'] = auth
         if owner: headers['Cookie'] = self.cookie
         if origin: headers['Origin'] = origin
-        if host: headers['Host'] = host
-        with closing(HTTPConnection('127.0.0.1', self.port, timeout=5)) as conn:
-            data = (urlencode(body) if form else json.dumps(body)) if body is not None else None
+        if isinstance(body, dict):
+            data = urlencode({k: v for k, v in body.items() if v is not None}) if form else json.dumps(body)
+        else:
+            data = body
+        client = nullcontext(connection) if connection else closing(HTTPConnection('127.0.0.1', self.port, timeout=5))
+        with client as conn:
             conn.request('GET' if data is None else 'POST', path, data, headers)
             r = conn.getresponse()
             buf = r.read()
             return r.status, json.loads(buf) if buf and r.headers.get_content_type() == 'application/json' else buf, dict(r.getheaders())
 
     def register(self, **kwargs):
-        status, data, _ = self.http('/oauth/register', {'redirect_uris': [CALLBACK], 'application_type': 'native',
+        status, data, _ = self.http('/oauth/register', {'redirect_uris': [self.callback], 'application_type': 'native',
             'token_endpoint_auth_method': 'none', 'grant_types': ['authorization_code', 'refresh_token'],
             'client_name': 'Sample MCP client', 'client_purpose': '库存核对', **kwargs})
         self.assertEqual(status, 201, data)
         return data['client_id']
 
     def start(self, scopes=INVENTORY, **kwargs):
-        return self.http('/oauth/authorize?' + urlencode({
-            'client_id': self.client, 'redirect_uri': CALLBACK, 'scope': scopes, 'response_type': 'code',
-            'state': 'fixture-state', 'resource': self.resource, 'code_challenge': code_challenge(VERIFY),
-            'code_challenge_method': 'S256', **kwargs}))
+        params = {'client_id': self.client, 'redirect_uri': self.callback, 'scope': scopes, 'response_type': 'code',
+                  'state': 'fixture-state', 'resource': self.resource, 'code_challenge': code_challenge(VERIFY),
+                  'code_challenge_method': 'S256', **kwargs}
+        return self.http('/oauth/authorize?' + urlencode({k: v for k, v in params.items() if v is not None}))
 
     def approval(self, scopes=INVENTORY, decision='remember', **kwargs):
         status, _, headers = self.start(scopes, **kwargs)
@@ -81,7 +89,7 @@ class OAuthFixture:
 
     def exchange(self, code, **kwargs):
         return self.http('/oauth/token', {'grant_type': 'authorization_code', 'client_id': self.client,
-            'redirect_uri': CALLBACK, 'code': code, 'code_verifier': VERIFY, 'resource': self.resource, **kwargs}, form=True)
+            'redirect_uri': self.callback, 'code': code, 'code_verifier': VERIFY, 'resource': self.resource, **kwargs}, form=True)
 
     def refresh(self, token, **kwargs):
         return self.http('/oauth/token', {'grant_type': 'refresh_token', 'client_id': self.client,

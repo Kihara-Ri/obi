@@ -15,9 +15,18 @@ OAuth 使用授权码、S256 PKCE、`resource=https://your.domain/mcp` 与回调
 
 支持 `--scopes` 和动态注册选项的 Codex CLI 可用 `codex mcp login obi --scopes inventory:read --oauth-client-registration dcr` 显式申请国内库存权限。
 
+### Obi 原生应用授权
+
+配置 HTTPS 公网源并绑定动态码后，原生应用可向同一授权服务器申请 `resource=https://your.domain/api` 和 `scope=app:ledger`。MCP 使用 `/mcp` 资源及其对应权限。两类令牌各自绑定资源，手工令牌不能签发 `app:ledger`。
+
+1. 使用 `application_type: native`、`token_endpoint_auth_method: none` 注册，例如回调 `io.github.example.obi:/oauth`。私有 scheme 使用小写反向域名，必须带路径，回调地址按登记原文匹配。需要续期时在 `grant_types` 同时声明 `authorization_code` 和 `refresh_token`。
+2. 用系统浏览器会话打开 `/oauth/authorize`，显式传入应用资源、权限、`state` 和 S256 PKCE 参数。网页要求所有者登录并审批。应用收到回调后应核对 `state` 和 `iss`，再用登记的 `redirect_uri` 和原始 `code_verifier` 兑换。
+3. 用访问令牌调用账本接口。授权、兑换和续期都须显式传入所属资源的 `resource`，缺失时返回 `invalid_target`。客户端撤销使用客户端凭据与 `token`，服务端在可用资源中查找该客户端的令牌并撤销整组授权，忽略传入的 `resource`。访问令牌最长有效 15 分钟。「允许至撤销」可续期，没有固定的续期或闲置期限。每次续期都须保存新令牌，重放已消耗的续期令牌会撤销整组授权。
+4. 账本写操作的审计记录带 `iPhone · 客户端名称`。所有者可在网页「设置 → 高级 → MCP 服务」查看连接、最近使用和撤销授权。
+
 ### 高级兼容 · 手工令牌
 
-在「设置 → 高级 → MCP 服务」底部点「签发手工令牌」，选择所需权限，签发时保存令牌。手工令牌和网页授权列在同一张「已连接」列表里，点开可改权限、换令牌或撤销。也可用[服务器命令行](对外令牌.md)签发。OAuth 令牌供 `/mcp` 使用，直接调用 REST 接口用手工令牌。
+在「设置 → 高级 → MCP 服务」底部点「签发手工令牌」，选择所需权限，签发时保存令牌。手工令牌和网页授权列在同一张「已连接」列表里，点开可改权限、换令牌或撤销。也可用[服务器命令行](对外令牌.md)签发。MCP OAuth 令牌供 `/mcp` 使用，直接调用有独立权限的对外 REST 接口用手工令牌。
 
 ```sh
 docker compose exec app python3 -m server.client_admin add 采购Agent --scope insight:read
@@ -67,7 +76,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `list_cd_albums` | `collection:list` | `GET /api/collection/cd-albums`（HTTP 一次全量，MCP 每页 200） | 只读，分页 |
 | `list_domestic_inventory` | `inventory:read` | `GET /api/inventory/domestic` | 只读，逐件分页 |
 | `find_copies` | `record:correct` | 无（仅 MCP） | 只读，按 id 或名称、编号、条码查副本的当前资料与 `revision` |
-| `correct_record_metadata` | `record:correct` | `POST /api/records/correction`（仅网页登录） | 写单张副本的标题、版号 |
+| `correct_record_metadata` | `record:correct` | `POST /api/records/correction`（账本会话鉴权） | 写单张副本的标题、版号 |
 | `find_purchases` | `collection:read` | `GET /api/collection/purchases` | 只读，分页 |
 | `find_listing_copies` | `listing:read` | `GET /api/listing/agent/package?q=…` | 只读，分页 |
 | `get_listing_package` | `listing:read` | `GET /api/listing/agent/package?id=…`（见下） | 只读 |

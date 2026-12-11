@@ -1,6 +1,6 @@
 # Obi HTTP 接口一览
 
-本页列出服务器版的 HTTP 路由。已授权的外部客户端可使用有独立契约的接口。应用与管理路由使用 `album_session` 登录会话。服务器对请求的 Host 和 Origin 仍做正常校验。表中的「读」指读取业务数据，标有缓存的路径可以更新服务端缓存。按任务串起调用顺序见[接口场景指南](接口场景指南.md)。介绍站「接口」页的路由数据（`site/src/lib/api-http.ts`、`site/src/lib/api-app.ts`）照本页逐条列出，路由增减时一并改。
+本页列出服务器版的 HTTP 路由。已授权的外部客户端可使用有独立契约的接口。应用与管理路由使用 `album_session` 登录会话，启用应用 OAuth 后也可用应用访问令牌调用账本接口。服务器对请求的 Host 和 Origin 仍做正常校验。表中的「读」指读取业务数据，标有缓存的路径可以更新服务端缓存。按任务串起调用顺序见[接口场景指南](接口场景指南.md)。介绍站「接口」页的路由数据（`site/src/lib/api-http.ts`、`site/src/lib/api-app.ts`）照本页逐条列出，路由增减时一并改。
 
 ## 对外接口
 
@@ -18,13 +18,16 @@
 | POST | `/api/insight/evaluate` | `insight:read` | 读 | 一次评估 1–50 条网站候选：是否已有、同版本或同专辑的历史成本与净收入、落地成本和预计利润。不保存候选。 |
 | GET | `/api/insight/releases` | `insight:read` | 读 | 按单个候选的字段查询，返回内容同 `evaluate` 的一条。 |
 | POST | `/mcp` | OAuth 或兼容调用方令牌 | 按工具 | 按权限列出工具与场景模板。副本更正单独使用 OAuth `record:correct`。`GET /mcp` 返回 405。 [MCP 接入](MCP接入.md) |
-| GET | `/.well-known/oauth-protected-resource/mcp`、`/.well-known/oauth-authorization-server` | 免登录 | 读 | 发现资源和授权服务器。 |
+| GET | `/.well-known/oauth-protected-resource/mcp`、`/.well-known/oauth-protected-resource/api`、`/.well-known/oauth-authorization-server` | 免登录 | 读 | 发现资源和授权服务器。 |
 | POST | `/oauth/register` | 免登录 | 写认证 | 为 OAuth 客户端登记回调及认证方式。 |
-| GET | `/oauth/authorize` | 免登录 | 写认证 | 验证请求并进入 Obi 审批页。 |
-| POST | `/oauth/token`、`/oauth/revoke` | OAuth 客户端与相应凭据 | 写认证 | 授权码兑换、轮换续期及撤销。表单编码。 |
+| GET | `/oauth/authorize` | 免登录 | 写认证 | 验证请求并进入 Obi 审批页。必须显式提供 `resource`，缺失或不可用时返回 `invalid_target`。 |
+| POST | `/oauth/token` | OAuth 客户端与相应凭据 | 写认证 | 授权码兑换与轮换续期。表单编码，必须显式提供 `resource`，缺失或不可用时返回 `invalid_target`。 |
+| POST | `/oauth/revoke` | OAuth 客户端与相应凭据 | 写认证 | 表单提交 `token`，在服务端可用资源中查找该客户端的访问或续期令牌，撤销整组授权。忽略请求中的 `resource`。 |
 | GET | `/api/mcp/package` | 链接内签名（10 分钟） | 读 | 下载 `get_listing_package` 对应版本的 ZIP，副本或照片版本变化时返回 409。 |
 
-直接调用业务 HTTP 接口使用相应权限的手工令牌。管理员在「设置 → 高级 → MCP 服务 → 签发手工令牌」或用 `python3 -m server.client_admin` 签发带权限的令牌，见[对外令牌](对外令牌.md)。旧令牌按固定权限识别。客户端通过 HTTPS 的 `Authorization: Bearer` 请求头认证。
+直接调用对外表中的独立权限接口使用相应权限的手工令牌。管理员在「设置 → 高级 → MCP 服务 → 签发手工令牌」或用 `python3 -m server.client_admin` 签发带权限的令牌，见[对外令牌](对外令牌.md)。旧令牌按固定权限识别。客户端通过 HTTPS 的 `Authorization: Bearer` 请求头认证。
+
+对需要登录的 `/api/*` GET、JSON POST、二进制上传及按前缀匹配的照片和封面，客户端可通过 `Authorization: Bearer <access_token>` 登录。服务端核对应用资源和权限，Bearer 优先于 Cookie，令牌无效、过期或撤销返回 401。应用 OAuth 可用时，`WWW-Authenticate` 还提供应用资源的 `resource_metadata`。静态页面仍用 Cookie，审批与 OAuth 授权管理要求所有者的网页会话。独立鉴权的对外接口继续使用各自的凭据。登记和续期参数见[原生应用授权](MCP接入.md#obi-原生应用授权)。
 
 ## 账户与实例管理
 
@@ -36,7 +39,7 @@
 | GET | `/api/clients` | 服务器版登录会话 | 读 | 列出 MCP 地址、调用方名称、权限和签发时间。 |
 | POST | `/api/clients/issue`、`/api/clients/rotate`、`/api/clients/scopes`、`/api/clients/revoke` | 服务器版登录会话 | 写凭据 | 签发、轮换、改权限或撤销。仅签发和轮换响应返回明文令牌。 |
 | GET、POST | `/api/oauth/consent` | 服务器版登录会话 | 审批 | 读取申请、允许或拒绝。提交需同源与当前页面的校验值。 |
-| GET | `/api/oauth/grants` | 服务器版登录会话 | 读 | 查看有效 OAuth 授权。 |
+| GET | `/api/oauth/grants` | 服务器版登录会话 | 读 | 查看有效的 MCP 和应用 OAuth 授权，返回资源 `resource`、权限、客户端名称及最近使用时间。 |
 | POST | `/api/oauth/grants/revoke` | 服务器版登录会话 | 写认证 | 撤销指定授权及其凭据。 |
 | GET | `/api/backup` | 登录会话 | 读 | 下载包含账本和业务资产的完整 ZIP。 |
 | GET | `/api/export` | 登录会话 | 读 | 导出专辑 CSV，`scope=sales` 时导出交易 CSV。 |
@@ -49,7 +52,7 @@
 
 ## 应用内部接口
 
-下表每项都需要登录会话。App 用这些接口完成界面操作，部分能力取决于启用的模块、已安装的插件或外部资料源。
+下表每项都需要 Cookie 会话或应用访问令牌。App 用这些接口完成界面操作，部分能力取决于启用的模块、已安装的插件或外部资料源。
 
 | 方法 | 路径 | 读写 | 用途 |
 | --- | --- | --- | --- |

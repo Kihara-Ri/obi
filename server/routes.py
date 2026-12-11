@@ -52,7 +52,7 @@ def recover(svc):
 def authorize(h, svc, access):
     if callable(access):
         return access(h, svc)
-    return not access or not svc.auth or h.authorized()
+    return not access or h.authorized()
 
 
 def query(h):
@@ -672,6 +672,7 @@ GET = {
     '/api/clients': api_clients,
     '/api/settings/discogs': api_discogs,
     oauth.RESOURCE_METADATA: oauth.resource_metadata,
+    oauth.APP_METADATA: oauth.app_metadata,
     oauth.SERVER_METADATA: oauth.server_metadata,
     oauth.AUTHORIZE: oauth.authorize,
     '/api/oauth/consent': oauth.consent_request,
@@ -679,7 +680,7 @@ GET = {
 }
 PUBLIC_GET = {  # 免登录（监控与部署探测）
     '/api/health',
-    oauth.RESOURCE_METADATA, oauth.SERVER_METADATA, oauth.AUTHORIZE,
+    oauth.RESOURCE_METADATA, oauth.APP_METADATA, oauth.SERVER_METADATA, oauth.AUTHORIZE,
     '/api/oauth/consent',  # Handler checks the enrolled owner's session before exposing the request.
 }
 NAVIGATION_GET = {oauth.AUTHORIZE}

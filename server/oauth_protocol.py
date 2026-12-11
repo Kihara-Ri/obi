@@ -15,7 +15,9 @@ DRAFT_SCOPE = 'purchase:draft'
 RESERVE_READ, RESERVE_WRITE = 'reserve:read', 'reserve:write'
 AUTH_METHODS = ('none', 'client_secret_basic', 'client_secret_post')
 GRANT_TYPES = ('authorization_code', 'refresh_token')
+APP_SCOPE = 'app:ledger'
 SCOPE_INFO = {
+    APP_SCOPE: ('完整使用账本', '这台设备上的 Obi 应用可以像网页登录一样查看和修改全部账本数据。'),
     CONNECT_SCOPE: ('建立 MCP 连接', '连接 Obi。仅有此权限时，不读取账本或执行工具。'),
     'collection:read': ('查已购唱片', '查有买入依据的唱片及副本状态，不含金额和照片。'),
     'collection:list': ('全库 CD 目录', '读全库 CD 的作品、版次识别码和副本数。'),
@@ -28,8 +30,8 @@ SCOPE_INFO = {
     RESERVE_WRITE: ('改委托', '在你点选的委托里加专辑、标记已找到或撤回待找；弹出选项卡片让你选。定金、交付和删除客户仍在 Obi 里操作。'),
     CORRECTION_SCOPE: ('更正副本标题和版号', '可查副本当前的专辑名、唱片编号和版本，并修改指定副本的这两项。发行版匹配、照片、库存和交易保持原样。'),
 }
-OAUTH_SCOPES = (CONNECT_SCOPE, *SCOPES)
-WRITE_SCOPES = ('trading:write', CORRECTION_SCOPE, DRAFT_SCOPE, RESERVE_WRITE)
+MCP_SCOPES = (CONNECT_SCOPE, *SCOPES)
+WRITE_SCOPES = (APP_SCOPE, 'trading:write', CORRECTION_SCOPE, DRAFT_SCOPE, RESERVE_WRITE)
 # 按场景打包（审批页、签发表单）：底下仍是细分权限，场景只是常用组合
 BUNDLES = (
     ('inventory', '盘点', ('inventory:read', 'collection:list')),
@@ -49,6 +51,11 @@ CHALLENGE = re.compile(r'[A-Za-z0-9_-]{43}')
 HANDLE = re.compile(r'[A-Za-z0-9_-]{43}')
 LOOPBACK = ('127.0.0.1', '::1', 'localhost')
 
+_DOMAIN_LABEL = r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
+_PRIVATE_SCHEME = re.compile(rf'[a-z](?:[a-z0-9-]{{0,61}}[a-z0-9])?(?:\.{_DOMAIN_LABEL})+')
+_URI_CHAR = r"(?:[A-Za-z0-9._~!$&'()*+,;=:@/-]|%[0-9a-fA-F]{2})"
+_PRIVATE_URI = re.compile(rf'/(?!/){_URI_CHAR}+(?:\?(?:{_URI_CHAR}|[?])*)?')
+
 
 def params(query):
     values = parse_qs(query, keep_blank_values=True, max_num_fields=30, errors='strict')
@@ -61,17 +68,20 @@ def _choice_list(value, choices):
     return isinstance(value, list) and bool(value) and all(isinstance(v, str) and v in choices for v in value)
 
 
-def redirect_uri(value):
+def redirect_uri(value, *, native=False):
     if not isinstance(value, str) or len(value) > 2048 or not re.fullmatch(r'[!-~]+', value) or '\\' in value or '#' in value:
         raise OAuthError('invalid_redirect_uri')
     try:
         parts = urlsplit(value)
         query = parse_qs(parts.query, keep_blank_values=True, max_num_fields=30)
-        valid = (parts.hostname and parts.username is None and '%' not in parts.netloc
+        raw_scheme, _, suffix = value.partition(':')
+        private = (native and len(raw_scheme) <= 253 and _PRIVATE_SCHEME.fullmatch(raw_scheme)
+                   and _PRIVATE_URI.fullmatch(suffix))
+        hosted = (parts.hostname and parts.username is None and '%' not in parts.netloc
                  and re.fullmatch(r'[a-zA-Z0-9.:-]+', parts.hostname)
                  and (parts.port is None or parts.port > 0)
-                 and (parts.scheme == 'https' or (parts.scheme == 'http' and parts.hostname in LOOPBACK))
-                 and not (query.keys() & {'code', 'state', 'iss', 'error', 'error_description', 'error_uri'}))
+                 and (parts.scheme == 'https' or (parts.scheme == 'http' and parts.hostname in LOOPBACK)))
+        valid = (private or hosted) and not (query.keys() & {'code', 'state', 'iss', 'error', 'error_description', 'error_uri'})
     except ValueError:
         valid = False
     if not valid:
@@ -80,12 +90,13 @@ def redirect_uri(value):
 
 
 def matches_redirect(value, meta):
-    parts = redirect_uri(value)
+    native = meta['application_type'] == 'native'
+    parts = redirect_uri(value, native=native)
     for registered in meta['redirect_uris']:
         if registered == value:
             return True
-        if parts.scheme == 'http' and meta['application_type'] == 'native':
-            known = redirect_uri(registered)
+        if parts.scheme == 'http' and native:
+            known = redirect_uri(registered, native=True)
             if known._replace(netloc=known.hostname) == parts._replace(netloc=parts.hostname):
                 return True
     return False
@@ -95,7 +106,7 @@ def registration(body):
     uris = body.get('redirect_uris')
     if not isinstance(uris, list) or not 1 <= len(uris) <= 8:
         raise OAuthError('invalid_redirect_uri')
-    redirects = [redirect_uri(uri) for uri in uris]
+    redirects = [redirect_uri(uri, native=body.get('application_type') == 'native') for uri in uris]
     application = body.get('application_type', 'native' if all(p.scheme == 'http' for p in redirects) else 'web')
     method = body.get('token_endpoint_auth_method', 'client_secret_basic')
     grants = body.get('grant_types', ['authorization_code'])
@@ -113,30 +124,25 @@ def registration(body):
             'response_types': response, 'client_name': clean(name), 'client_purpose': clean(purpose)}
 
 
-def scopes(value):
-    if not value or any(scope not in OAUTH_SCOPES for scope in value.split(' ')):
+def scopes(value, *, app=False):
+    allowed = (APP_SCOPE,) if app else MCP_SCOPES
+    if not value or any(scope not in allowed for scope in value.split(' ')):
         raise OAuthError('invalid_scope')
     return ' '.join(dict.fromkeys(value.split(' ')))
 
 
-def resource_check(value, expected):
-    if value != expected:
-        raise OAuthError('invalid_target')
-
-
-def auth_request(query, resource):
+def auth_request(query, resource, *, app=False):
     if query.get('response_type') != 'code':
         raise OAuthError('unsupported_response_type')
     challenge = query.get('code_challenge', '')
     if query.get('code_challenge_method') != 'S256' or not CHALLENGE.fullmatch(challenge):
         raise OAuthError('invalid_request', '需要 S256 PKCE')
-    resource_check(query.get('resource'), resource)
     return {'client_id': query['client_id'], 'redirect_uri': query['redirect_uri'], 'challenge': challenge,
-            'resource': resource, 'scope': scopes(query.get('scope', CONNECT_SCOPE)), 'state': query.get('state')}
+            'resource': resource, 'scope': scopes(query.get('scope', '' if app else CONNECT_SCOPE), app=app), 'state': query.get('state')}
 
 
 def response_uri(uri, issuer, state, **response):
-    parts = redirect_uri(uri)
+    parts = redirect_uri(uri, native=True)
     params = {'iss': issuer, **response}
     if state is not None:
         params['state'] = state

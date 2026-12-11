@@ -1,4 +1,4 @@
-"""Private OAuth state in the auth DB, separate from the ledger and its backups."""
+"""OAuth 客户端与授权存在认证库中，独立于账本和手工令牌。"""
 import hashlib
 import json
 import secrets
@@ -92,21 +92,21 @@ class OAuthStore:
                        json.dumps(request), now + REQUEST_TTL))
         return pending
 
-    def pending(self, db, pending, resource, cookie):
+    def pending(self, db, pending, resources, cookie):
         owner = self.auth.oauth_owner(db, cookie)
         if not owner:
             raise OAuthError('access_denied', '请先登录 Obi', 401)
         row = db.execute('SELECT * FROM oauth_pending WHERE id=? AND owner=? AND expires>?',
                          (digest(pending), owner, self.clock())).fetchone()
         request = json.loads(row['request']) if row else None
-        if not request or request['resource'] != resource:
+        if not request or request['resource'] not in resources:
             raise OAuthError('invalid_request', '申请已过期或已处理')
         return owner, request
 
-    def decide(self, pending, resource, cookie, decision):
+    def decide(self, pending, resources, cookie, decision):
         now = int(self.clock())
         with self.database(write=True) as db:
-            owner, request = self.pending(db, pending, resource, cookie)
+            owner, request = self.pending(db, pending, resources, cookie)
             if decision == 'remember' and not request['renewable']:
                 raise OAuthError('invalid_request', '客户端未声明支持续期')
             db.execute('DELETE FROM oauth_pending WHERE id=?', (digest(pending),))
@@ -117,24 +117,27 @@ class OAuthStore:
             db.execute('DELETE FROM oauth_grants WHERE owner!=? OR expires<=?', (owner, now))
             db.execute('DELETE FROM oauth_codes WHERE expires<=?', (now,))
             db.execute('INSERT INTO oauth_grants VALUES (?,?,?,?,?,?,?,?)',
-                       (grant, owner, request['client_id'], resource, request['scope'],
+                       (grant, owner, request['client_id'], request['resource'], request['scope'],
                         request['redirect_uri'], now, expires))
             db.execute('INSERT INTO oauth_codes VALUES (?,?,?,?,0)', (digest(code), grant, request['challenge'], now + CODE_TTL))
         return request, code
 
-    def grants(self, resource, cookie, revoke=None):
+    def grants(self, resources, cookie, revoke=None):
+        slots = ','.join('?' for _ in resources)
         with self.database(write=revoke is not None) as db:
             owner = self.auth.oauth_owner(db, cookie)
             if not owner:
                 raise OAuthError('access_denied', '请先登录 Obi', 401)
             if revoke is not None:
-                db.execute('DELETE FROM oauth_grants WHERE id=? AND owner=? AND resource=?', (revoke, owner, resource))
-            rows = db.execute('''SELECT g.*,c.metadata,(SELECT MAX(a.expires) FROM oauth_access a WHERE a.grant_id=g.id) AS issued
+                db.execute(f'DELETE FROM oauth_grants WHERE id=? AND owner=? AND resource IN ({slots})',
+                           (revoke, owner, *resources))
+            rows = db.execute(f'''SELECT g.*,c.metadata,(SELECT MAX(a.expires) FROM oauth_access a WHERE a.grant_id=g.id) AS issued
                                FROM oauth_grants g JOIN oauth_clients c ON g.client=c.id
-                               WHERE owner=? AND resource=? AND (expires IS NULL OR expires>?)
-                               ORDER BY created DESC, g.id''', (owner, resource, self.clock()))
+                               WHERE owner=? AND resource IN ({slots}) AND (expires IS NULL OR expires>?)
+                               ORDER BY created DESC, g.id''', (owner, *resources, self.clock()))
             return [{'id': row['id'], 'clientId': row['client'], 'redirectUri': row['redirect'],
                      'name': json.loads(row['metadata']).get('client_name'), 'scopes': row['scopes'].split(),
+                     'resource': row['resource'],
                      'createdAt': row['created'], 'expiresAt': row['expires'],
                      'lastUsed': _last_used(row['id'], row['issued'])} for row in rows]
 
@@ -154,7 +157,7 @@ class OAuthStore:
 
 
 def _last_used(grant, issued):
-    """最近活动：本进程见到的最近一次 MCP 请求，或最近一次签发访问令牌（到期时间减有效期）。"""
+    """最近活动：本进程见到的最近一次已授权请求，或最近一次签发访问令牌（到期时间减有效期）。"""
     from .mcp_activity import last
     times = [t for t in (last('grant:' + grant), issued - ACCESS_TTL if issued else None) if t]
     return max(times) if times else None

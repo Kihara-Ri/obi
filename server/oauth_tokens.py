@@ -60,10 +60,13 @@ def renew(store, client_id, resource, token, scope=None):
         return _issue(db, row, scope if scope is not None else row['granted_scopes'], now, True)
 
 
-def revoke(store, client_id, resource, token):
+def revoke(store, client_id, resources, token):
+    """按客户端和令牌撤销整组授权，资源范围由服务端决定。"""
     with store.database(write=True) as db:
         owner = store.auth.oauth_owner(db)
-        row = (_row(db, 'oauth_refresh', token, client_id, resource, owner)
-               or _row(db, 'oauth_access', token, client_id, resource, owner))
-        if row:
-            db.execute('DELETE FROM oauth_grants WHERE id=?', (row['id'],))
+        for resource in resources:
+            row = (_row(db, 'oauth_refresh', token, client_id, resource, owner)
+                   or _row(db, 'oauth_access', token, client_id, resource, owner))
+            if row:
+                db.execute('DELETE FROM oauth_grants WHERE id=?', (row['id'],))
+                return
