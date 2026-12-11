@@ -5,8 +5,8 @@ SwiftUI 原生应用，只支持 iOS 26、只做 iPhone（D-066）。服务器�
 ## 目录
 
 - [`Obi.xcodeproj`](Obi.xcodeproj) 与 [`Obi/`](Obi/) 提供 iPhone 应用，包含登录、库存及副本详情、添加专辑、在途、运输与签收、交易、回收站、统计、账户和待处理队列。
-- [`ObiTests/`](ObiTests/) 使用 Swift Testing 验证库存检索、统计口径、图片请求、录入表单、交易展示、流转确认语、批量条动作、库存工具条和上架队列反馈。
-- `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。`ObiEntry` 按 D-064 管理新增录入、资料库查询、照片压缩和保存正文。`ObiTrade` 负责交易表单、售出日汇率、写入正文及销售单读取。`ObiFlow` 提供运输和库存流转的请求、表单校验、回滚预检、上架请求和标签 PDF。`ObiShelf` 提供库存与回收站共用的检索、筛选、排序和分组，并汇总已知的服务器成本。
+- [`ObiTests/`](ObiTests/) 使用 Swift Testing 验证库存检索、统计口径、图片请求、录入表单、交易展示、流转确认语、批量条动作、库存工具条和上架队列反馈及查询结果展示。
+- `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。`ObiEntry` 按 D-064 管理新增录入、资料库查询、照片压缩和保存正文。`ObiTrade` 负责交易表单、售出日汇率、写入正文及销售单读取。`ObiFlow` 提供运输和库存流转的请求、表单校验、回滚预检、上架请求和标签 PDF。`ObiShelf` 提供库存与回收站共用的检索、筛选、排序和分组，并汇总已知的服务器成本。`ObiCatalog` 提供公开目录搜索与艺人作品、查询识别、最近查询、账本命中、复制文本和版本核对请求。
 - [`ObiKit/Tests/ObiCoreTests/Fixtures/`](ObiKit/Tests/ObiCoreTests/Fixtures/README.md)：由 [`tools/ios_contract_fixtures.py`](../tools/ios_contract_fixtures.py) 从固定样本库生成的契约样例，供手机端逐步核对拼装结果与服务器的三张表是否一致。
 
 ## 构建与测试
@@ -58,6 +58,13 @@ cd ios/ObiKit && swift test
 - 启用「二手交易」后，摘要下方常驻「全部／已上架／未上架」分段，显示当前范围内的上架与未上架张数。「已上架」先沿用库存排序，单独选择后记住该分段的排序，也可选择最近或最早上架。导航栏菜单提供介质、排序与「只看未核对」。筛选或搜索无结果时，点「显示全部」可复位。买入排序在浏览时按月分组，按艺人排序使用艺人组。显示方式和介质选择会记住。回收站共用介质筛选和基础排序。
 - 启用「二手交易」后，可从库存列表左滑、卡片菜单或副本详情标记上架或取消上架。单张与批量共用平台选择。单张标记和编辑默认以半屏打开，也可上拉到全屏。已预定副本没有标记上架入口。详情的「上架」区可补填平台和商品链接，沿用原上架时间。可识别的闲鱼商品优先尝试打开闲鱼，唤起失败时打开保存的网址。
 - 上架写入可离线排队，状态显示「已排队」。服务器拒绝后进入「待处理」，以同步结果更新上架状态和资料。编辑上架的 [listing-edit.json](ObiKit/Tests/ObiFlowTests/Fixtures/listing-edit.json) 由生成脚本通过真实路由验证请求、修订冲突与原上架顺序。
+
+## 查询与版本核对
+
+- `LookupRootView(model:covers:)` 声明原生搜索框。输入条码、唱片编号、专辑名或艺人名，或用右上角相机扫码。介质可选「自动／CD／黑胶／其他」。最近查询最多八条，与介质一同保存在本机，可重跑或清除。
+- 条码或编号结果先显示账本同码副本。文字搜索可按艺人作品分类浏览。展开专辑可以看风格、评分、简介、代表版曲目与来源，再按介质打开具体版本。发行版可复制资料或提问，也可把所选资料带进录入控件，继续核对实物与必填项。
+- 查询空态会列出未核对版本。副本详情的「实体版本」行也可带着目标副本进入查询。确认实体版、使用数字作品资料和标为已处理均按打开时的副本 revision 入队。数字作品资料仍保留实体版待核对状态。原条码和手写实物证据保留，状态以服务器同步结果为准。生产写路由样例见 [release-verification.json](ObiKit/Tests/ObiCatalogTests/Fixtures/release-verification.json)。
+- 集成时把根视图放在 `Tab(role: .search)` 所属的 `NavigationStack`。根视图的 `.searchable` 使用 `.navigationBarDrawer(displayMode: .always)`，让搜索框在进入标签时立即显示。在该栈的根内容使用 `.copyDetails(model:covers:)` 注册 `CopyLink`。在任何能打开副本详情的栈根内容加 `.lookupVerificationDestination(model:covers:)`，处理详情中的 `LookupRoute.verify(recordID:)`。
 
 ## 交易
 

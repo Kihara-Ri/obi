@@ -14,6 +14,7 @@ let package = Package(
         .library(name: "ObiTrade", targets: ["ObiTrade"]),
         .library(name: "ObiFlow", targets: ["ObiFlow"]),
         .library(name: "ObiShelf", targets: ["ObiShelf"]),
+        .library(name: "ObiCatalog", targets: ["ObiCatalog"]),
         .library(name: "ObiSync", targets: ["ObiSync"]),
     ],
     targets: [
@@ -23,6 +24,7 @@ let package = Package(
         .target(name: "ObiTrade", dependencies: ["ObiCore", "ObiNetwork"]),
         .target(name: "ObiFlow", dependencies: ["ObiCore", "ObiNetwork"]),
         .target(name: "ObiShelf", dependencies: ["ObiCore", "ObiEntry"]),
+        .target(name: "ObiCatalog", dependencies: ["ObiCore", "ObiEntry", "ObiNetwork"]),
         .target(name: "ObiSync", dependencies: ["ObiCore", "ObiNetwork"]),
         .testTarget(name: "ObiCoreTests", dependencies: ["ObiCore"], resources: [.copy("Fixtures")]),
         .testTarget(name: "ObiNetworkTests", dependencies: ["ObiNetwork"]),
@@ -31,6 +33,8 @@ let package = Package(
                     resources: [.copy("Fixtures")]),
         .testTarget(name: "ObiFlowTests", dependencies: ["ObiFlow", "ObiCore", "ObiNetwork"], resources: [.copy("Fixtures")]),
         .testTarget(name: "ObiShelfTests", dependencies: ["ObiShelf", "ObiCore"]),
+        .testTarget(name: "ObiCatalogTests", dependencies: ["ObiCatalog", "ObiCore", "ObiEntry", "ObiNetwork"],
+                    resources: [.copy("Fixtures")]),
         .testTarget(name: "ObiSyncTests", dependencies: ["ObiSync"]),
     ],
     swiftLanguageModes: [.v6]

@@ -198,3 +198,30 @@ class IosContractFixtureTests(unittest.TestCase):
         self.assertEqual(restored['changes']['drop'], {'records': [added['id']], 'sales': [sale['id']],
                                                        'shipments': [shipment['id']]})
         self.assertEqual(restored['expected'], initial)
+
+
+class LookupContractFixtureTests(unittest.TestCase):
+    def test_release_verification_preserves_copy_evidence(self):
+        from tools.ios_contract_fixtures import LOOKUP_FIXTURE
+
+        cases = {case['name']: case for case in json.loads(LOOKUP_FIXTURE.read_bytes())['cases']}
+        self.assertEqual(set(cases), {'digital-reference', 'bind-physical', 'stale-physical', 'mark-handled'})
+        for name, case in cases.items():
+            with self.subTest(name=name):
+                self.assertEqual(case['path'], '/api/records')
+                request = json.loads(case['bodyUTF8'])
+                self.assertEqual(set(request), {'id', 'revision', 'releaseInfo'})
+                self.assertEqual(request['revision'], case['before']['revision'])
+                self.assertEqual(case['status'], 400 if name == 'stale-physical' else 200)
+                for key in ('title', 'artist', 'price', 'version', 'cover'):
+                    self.assertEqual(case['after'].get(key), case['before'].get(key))
+                for key in ('barcode', 'matrix', 'extras', 'observations', 'countryOverride'):
+                    self.assertEqual(case['after']['releaseInfo'][key], case['before']['releaseInfo'][key])
+        digital = cases['digital-reference']['after']['releaseInfo']
+        self.assertEqual((digital['catalogKind'], digital['format'], digital['deezerId']), ('digital', 'CD', '42'))
+        self.assertEqual(digital['catalogNumber'], '')
+        physical = cases['bind-physical']['after']['releaseInfo']
+        self.assertEqual((physical['discogsReleaseId'], physical['deezerId'], physical['pendingRelease']), ('42', '', ''))
+        self.assertEqual(cases['stale-physical']['after'], cases['bind-physical']['after'])
+        handled = cases['mark-handled']['after']['releaseInfo']
+        self.assertEqual((handled['pendingRelease'], handled['manualRelease']), ('', '1'))

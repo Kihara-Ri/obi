@@ -1,4 +1,5 @@
 // 发行资料、实物与可复制行，对照 web/src/forms/detail/{ReleasePage,Rows}.tsx 和 DetailDrawer.tsx。
+import ObiCatalog
 import ObiCore
 import ObiEntry
 import SwiftUI
@@ -12,9 +13,10 @@ struct CopyReleaseFields: View {
         let sourceLabel = physical ? "来源" : "数字参考"
         let source = info?.unofficial == "1" ? nil : CopyDetailPresentation.sourceURL(info?.json)
         let barcodeLabel = info?.barcodeConfirmedByUser == "1" ? "条码（用户确认）" : "条码"
+        let canVerify = LookupOwnership.needsVerification(metadata.record)
         DetailFields(title: "发行资料", fields: [
             (sourceLabel, source == nil ? metadata.sourceName : nil),
-            ("实体版本", !physical || info?.pendingRelease == "1" ? "待核对" : nil),
+            ("实体版本", !canVerify && (!physical || info?.pendingRelease == "1") ? "待核对" : nil),
             ("发行日期", physical ? info?.releaseDate : nil),
             ("厂牌", physical ? info?.label : nil),
             ("唱片编号", metadata.catalogNumber),
@@ -29,6 +31,13 @@ struct CopyReleaseFields: View {
             if let source {
                 CopyReleaseSourceRow(label: sourceLabel, name: sourceName(info?.json), destination: source)
                     .entryTransition()
+            }
+            if canVerify, let id = metadata.record.id {
+                NavigationLink(value: LookupRoute.verify(recordID: id)) {
+                    LabeledContent("实体版本", value: "待核对 · 去核对")
+                }
+                .accessibilityLabel("实体版本待核对，去核对")
+                .entryTransition()
             }
         }
         let discs = info?.trackDiscs ?? []
