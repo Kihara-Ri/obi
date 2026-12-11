@@ -67,7 +67,7 @@ public enum InventoryShelf: Sendable {
 /// 批量条的操作及其实际生效副本。
 public struct InventoryBulkAction: Equatable, Sendable {
     /// 可供界面绑定到相应表单或请求的操作。
-    public enum Kind: Sendable {
+    public enum Kind: Hashable, Sendable {
         /// 打包运输。
         case ship
         /// 加入已有包裹。
