@@ -23,7 +23,7 @@ public struct PendingRecordPreview: Equatable, Identifiable, Sendable {
     public let state: PendingState
 
     fileprivate init?(_ operation: PendingOperation) {
-        guard operation.path == "/api/records",
+        guard !operation.state.recordAlreadySaved, operation.path == "/api/records",
               let payload = try? JSONDecoder().decode(NewRecordBody.self, from: operation.body)
         else { return nil }
         id = operation.id
@@ -52,13 +52,15 @@ extension LedgerModel {
         pending.compactMap(PendingRecordPreview.init)
     }
 
-    func acceptNewRecordReceipt(_ operation: PendingOperation, body: Data) {
+    func acceptNewRecordReceipt(_ operation: PendingOperation, body: Data) -> String? {
         guard operation.path == "/api/records",
               let receipt = try? JSONDecoder().decode(NewRecordReceipt.self, from: body),
-              receipt.ids.count == 1, let id = receipt.ids.first, !id.isEmpty,
-              let preview = PendingRecordPreview(operation) else { return }
-        newRecordHandoffs.removeAll { $0.preview.id == preview.id }
-        newRecordHandoffs.append(.init(preview: preview, recordID: id))
+              receipt.ids.count == 1, let id = receipt.ids.first, !id.isEmpty else { return nil }
+        if let preview = PendingRecordPreview(operation) {
+            newRecordHandoffs.removeAll { $0.preview.id == preview.id }
+            newRecordHandoffs.append(.init(preview: preview, recordID: id))
+        }
+        return id
     }
 }
 

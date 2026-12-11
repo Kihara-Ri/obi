@@ -83,17 +83,26 @@ struct ReserveEntryBanner: View {
 struct ReserveMatch: Identifiable, Equatable {
     let target: ReserveTarget
     let recordID: String
+    var operationID: UUID? = nil
     var id: String { recordID }
 }
 
 extension View {
-    func reserveMatchDialog(_ match: Binding<ReserveMatch?>, confirm: @escaping (ReserveMatch) -> Void,
+    func reserveMatchDialog(_ match: Binding<ReserveMatch?>, ledger: LedgerModel, confirm: @escaping (ReserveMatch) -> Void,
                             cancel: @escaping () -> Void = {}) -> some View {
         confirmationDialog(match.wrappedValue?.target.matchTitle ?? "", isPresented: Binding(
-            get: { match.wrappedValue != nil }, set: { if !$0 { match.wrappedValue = nil } }
+            get: { match.wrappedValue != nil }, set: { shown in
+                if !shown {
+                    if let id = match.wrappedValue?.operationID { ledger.releaseRecordMatch(id) }
+                    match.wrappedValue = nil
+                }
+            }
         ), titleVisibility: .visible, presenting: match.wrappedValue) { hit in
             Button(hit.target.associationLabel) { confirm(hit) }
-            Button("不是这张", role: .cancel, action: cancel)
+            Button("不是这张", role: .cancel) {
+                if let id = hit.operationID { Task { await ledger.discard(id) } }
+                cancel()
+            }
         } message: { hit in
             Text(hit.target.matchMessage)
         }

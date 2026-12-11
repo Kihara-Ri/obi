@@ -56,7 +56,7 @@ struct SettingsView: View {
             Button("退出登录", role: .destructive) { Task { await signOut() } }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("仍有 \(model.pending.count) 项待发送。退出后会移除这台 iPhone 上的队列和账本副本。")
+            Text("仍有 \(model.pending.count) 项操作待处理。退出后会移除这台 iPhone 上的队列和账本副本。")
         }
     }
 

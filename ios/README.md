@@ -4,7 +4,7 @@ SwiftUI 原生应用，只支持 iOS 26、只做 iPhone（D-066）。服务器�
 
 ## 目录
 
-- [`Obi.xcodeproj`](Obi.xcodeproj) 与 [`Obi/`](Obi/) 提供 iPhone 应用，包含登录、库存及副本详情、添加专辑、在途、运输与签收、交易、回收站、统计、账户和待处理队列。
+- [`Obi.xcodeproj`](Obi.xcodeproj) 与 [`Obi/`](Obi/) 提供 iPhone 应用，包含登录、库存及副本详情、添加专辑、在途、运输与签收、交易、回收站、统计、公开查询、找专辑、艺人、账户和待处理队列。
 - [`ObiTests/`](ObiTests/) 使用 Swift Testing 验证库存检索、统计口径、图片请求、录入表单、交易展示、流转确认语、批量条动作、库存工具条和上架队列反馈，以及查询、找专辑与艺人页面的展示。
 - `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。`ObiEntry` 按 D-064 管理新增录入、资料库查询、照片压缩和保存正文。`ObiTrade` 负责交易表单、售出日汇率、写入正文及销售单读取。`ObiFlow` 提供运输和库存流转的请求、表单校验、回滚预检、上架请求和标签 PDF。`ObiShelf` 提供库存与回收站共用的检索、筛选、排序和分组，并汇总已知的服务器成本。`ObiCatalog` 提供公开目录与发行版核对。 `ObiReserve` 读取委托与草稿并构建写入请求。 `ObiArtist` 提供艺人资料、作品与副本关联。
 - [`ObiKit/Tests/ObiCoreTests/Fixtures/`](ObiKit/Tests/ObiCoreTests/Fixtures/README.md)：由 [`tools/ios_contract_fixtures.py`](../tools/ios_contract_fixtures.py) 从固定样本库生成的契约样例，供手机端逐步核对拼装结果与服务器的三张表是否一致。
@@ -71,22 +71,21 @@ cd ios/ObiKit && swift test
 - `LookupRootView(model:covers:)` 声明原生搜索框。输入条码、唱片编号、专辑名或艺人名，或用右上角相机扫码。介质可选「自动／CD／黑胶／其他」。最近查询最多八条，与介质一同保存在本机，可重跑或清除。
 - 条码或编号结果先显示账本同码副本。文字搜索可按艺人作品分类浏览。展开专辑可以看风格、评分、简介、代表版曲目与来源，再按介质打开具体版本。发行版可复制资料或提问，也可把所选资料带进录入控件，继续核对实物与必填项。
 - 查询空态会列出未核对版本。副本详情的「实体版本」行也可带着目标副本进入查询。确认实体版、使用数字作品资料和标为已处理均按打开时的副本 revision 入队。数字作品资料仍保留实体版待核对状态。原条码和手写实物证据保留，状态以服务器同步结果为准。生产写路由样例见 [release-verification.json](ObiKit/Tests/ObiCatalogTests/Fixtures/release-verification.json)。
-- 集成时把根视图放在 `Tab(role: .search)` 所属的 `NavigationStack`。根视图的 `.searchable` 使用 `.navigationBarDrawer(displayMode: .always)`，让搜索框在进入标签时立即显示。在该栈的根内容使用 `.copyDetails(model:covers:)` 注册 `CopyLink`。在任何能打开副本详情的栈根内容加 `.lookupVerificationDestination(model:covers:)`，处理详情中的 `LookupRoute.verify(recordID:)`。
+- 底部「查询」打开搜索；从查询结果进入已有副本、库内艺人或版本核对后，返回可继续原来的浏览。
 
 ## 找专辑与待确认买入
 
-- 「找专辑」随「二手交易」显示。想要清单支持多张手填、已入手历史。委托依约定日期排列客户，区分待找、已找到和已完成。逐张定金留空表示未定。旧版整次定金保留原金额，抵扣后锁定。
-- 条目可复制找货检索词，或者先标记找到，再从库存或在途匹配副本。扫码入库复用添加专辑，服务器返回新副本 ID 后发送关联。普通录入命中待找或待入库条目时可确认关联，先匹配客户委托，再匹配想要清单。
-- 委托交付复用售出表单，合并客户名下已经找到的库存副本，渠道固定「私人」。提交成交全价，服务器记录交付及定金抵扣。
+- 「找专辑」随「二手交易」显示。想要和客户委托都可以从公开目录选择多张专辑，补充手填条目；想要页面可查看已入手历史。委托依约定日期排列客户，区分待找、已找到和已完成。逐张定金留空表示未定。旧版整次定金保留原金额，抵扣后锁定。
+- 条目可复制找货检索词，或者先标记找到，再从库存或在途匹配副本。扫码入库复用添加专辑，选定条目后，App 把入库与后续关联一起保存到手机，收到服务器返回的副本 ID 后继续发送关联。普通录入命中待找或待入库条目时可确认关联，先匹配客户委托，再匹配想要清单。
+- 委托交付复用售出表单，合并客户名下已经找到的库存副本，渠道固定「私人」。提交成交全价，服务器记录交付及定金抵扣。买家签收且钱款到账后，在「交易 → 售出中」点「确认收货」，按实际日期保存后可在「交易记录」查回。
 - 启用「购入记录」且存在草稿时，库存汇总卡片显示「待确认买入」和草稿数，点整行进入草稿列表，查看 Agent 来源及报价、打开商品页、核对入账或确认丢弃。核对入账复用录入表单，保存请求携带草稿 ID，由服务器在新增事务中一并清除草稿。
-- 在「更多」接入 `ReserveRootView(model:covers:)`，在库存汇总的 `List` 容器里放入 `PurchaseDraftsRow(model:covers:reauthorize:)`。生产路由契约见 [reservations.json](ObiKit/Tests/ObiReserveTests/Fixtures/reservations.json)。
+- 从「更多」进入「找专辑」、统计及设置。找专辑的请求与状态按固定样本验证。[委托契约](ObiKit/Tests/ObiReserveTests/Fixtures/reservations.json)
 
 ## 库内艺人页
 
 - 从副本详情及销售单里的艺人名进入。概况显示库内封面、MusicBrainz 的类型、地区、日期、简介和别名。持有包含国内、海外及在途副本。启用「二手交易」才显示「售出中」和「曾收藏」统计。
 - 「作品」按专辑、EP、单曲、现场、精选和其他分类，可筛选「全部」「已收藏」「待确认」。展开作品可查看库内副本和 MusicBrainz 来源。名称相同只生成待确认建议。可确认建议、为副本手选作品、关联其他副本或取消手动关联。
 - 右上角「来源与资料管理」显示来源、缓存和更新时间，可更新资料、搜索名称或更换艺人。资料和发行版核对需要连接服务器，断网时仍可看见本机收藏摘要。手动绑定与关联操作可离线排队，挂起时显示「已排队」，服务器拒绝后进入「待处理」。
-- 导航集成时，在副本详情和销售单所在的 `NavigationStack` 根内容接 `.artistDestination(model:covers:)`。可用 `ArtistRoute(name:)` 构建其他入口，直接嵌入时也可使用 `ArtistPage(name:model:covers:)`。作品中的「详情」复用栈上的 `.copyDetails(model:covers:)`。
 
 ## 规则
 

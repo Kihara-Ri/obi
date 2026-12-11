@@ -23,7 +23,9 @@ struct LookupResults: View {
 
     var body: some View {
         if let text = result.text {
-            LookupTextResults(found: text, context: context, retry: retry)
+            LookupTextResults(found: text, service: context.session.service, retry: retry) { albums in
+                LookupAlbumResults(albums: albums, context: context)
+            }
         } else {
             exactRows
         }
@@ -64,15 +66,18 @@ struct LookupResults: View {
     }
 }
 
-private struct LookupTextResults: View {
+struct LookupTextResults<AlbumRows: View>: View {
     let found: CatalogTextResults
-    let context: LookupResultContext
+    let service: LookupService
+    @ViewBuilder let albumRows: ([CatalogAlbum]) -> AlbumRows
     let retry: () -> Void
     @State private var artist: CatalogArtist?
 
-    init(found: CatalogTextResults, context: LookupResultContext, retry: @escaping () -> Void) {
+    init(found: CatalogTextResults, service: LookupService, retry: @escaping () -> Void,
+         @ViewBuilder albumRows: @escaping ([CatalogAlbum]) -> AlbumRows) {
         self.found = found
-        self.context = context
+        self.service = service
+        self.albumRows = albumRows
         self.retry = retry
         _artist = State(initialValue: found.exact)
     }
@@ -80,7 +85,8 @@ private struct LookupTextResults: View {
     var body: some View {
         Group {
             if let artist {
-                LookupArtistWorks(artist: artist, context: context, onBack: found.canShowOtherResults ? { self.artist = nil } : nil)
+                LookupArtistWorks(artist: artist, service: service, onBack: found.canShowOtherResults ? { self.artist = nil } : nil,
+                                  albumRows: albumRows)
                     .id(artist.id)
                     .entryTransition()
             } else {
@@ -121,7 +127,7 @@ private struct LookupTextResults: View {
             if found.albums.isEmpty {
                 Text(title).foregroundStyle(.secondary).entryTransition()
             } else {
-                Section(title) { LookupAlbumResults(albums: found.albums, context: context) }
+                Section(title) { albumRows(found.albums) }
                     .entryTransition()
             }
         }

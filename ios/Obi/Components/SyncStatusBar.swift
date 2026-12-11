@@ -35,11 +35,13 @@ struct SyncStatusBar: View {
             }
             .layoutPriority(1)
             if !model.pending.isEmpty {
-                Text(isInline ? "\(model.pending.count) 待发" : "\(model.pending.count) 项待发送")
+                let needsReview = model.pending.contains { $0.state != .waiting }
+                let title = "\(model.pending.count) 项" + (needsReview ? "待处理" : "待发送")
+                Text(isInline ? "\(model.pending.count) " + (needsReview ? "待处理" : "待发") : title)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .contentTransition(.numericText())
-                    .accessibilityLabel("\(model.pending.count) 项待发送")
+                    .accessibilityLabel(title)
                     .transition(.opacity)
             }
         }

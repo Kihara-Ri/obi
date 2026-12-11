@@ -1,23 +1,10 @@
 """通过固定样本、真实路由和 POST 幂等分发生成 iOS 流转契约。"""
 import json
-from email.message import Message
 from uuid import UUID
 
 from server import Services, idempotency, routes
 from tools import seed_samples
-
-
-class Response:
-    def __init__(self, key=None, path=''):
-        self.headers = Message()
-        self.path = path
-        if key:
-            self.headers['Idempotency-Key'] = key
-
-    def send(self, data, status=200, **options):
-        self.status = status
-        self.body = json.loads(data) if isinstance(data, bytes) else data
-        self.options = options
+from tools.ios_fixture_support import Response
 
 
 def build_flow(data_dir):

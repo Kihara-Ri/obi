@@ -28,7 +28,8 @@ struct ReserveOrderForm: View {
     @State private var orderInput: ReserveOrderInput
     @State private var customerName = ""
     @State private var customerID: String?
-    @State private var albums: [ReserveManualRow] = [.init()]
+    @State private var albums: [ReserveManualRow] = []
+    @State private var selection = ReserveCatalogSelection()
     @State private var showDelete = false
     @State private var deleting = false
     @State private var error: String?
@@ -42,7 +43,7 @@ struct ReserveOrderForm: View {
 
     private var storedOrder: ReserveOrder? { mode.order }
     private var customer: ReserveCustomer { customerID.map(ReserveCustomer.existing) ?? .named(customerName) }
-    private var albumInputs: [ReserveAlbumInput] { albums.map(\.input).filter(\.hasName) }
+    private var albumInputs: [ReserveAlbumInput] { selection.inputs(manual: albums.map(\.input)) }
     private var waiting: Bool { deleting || ReserveQueue.reserve(model) != nil }
     private var submitTitle: String {
         switch mode {
@@ -75,7 +76,7 @@ struct ReserveOrderForm: View {
             case .new(let person):
                 if person == nil { customerFields }
                 metadata
-                ReserveManualAlbums(rows: $albums, withDeposit: true)
+                albumFields(withDeposit: true)
             case .edit(_, let order):
                 metadata
                 Section("每张定金") {
@@ -96,10 +97,10 @@ struct ReserveOrderForm: View {
                     Button("删除", role: .destructive) { showDelete = true }.disabled(waiting)
                 }
             case .addMine:
-                ReserveManualAlbums(rows: $albums, withDeposit: false)
+                albumFields(withDeposit: false)
                 Label("入库对上时提醒 · 在想要清单里", systemImage: "bell")
             case .add(let person, _):
-                ReserveManualAlbums(rows: $albums, withDeposit: true)
+                albumFields(withDeposit: true)
                 Label("入库对上时提醒 · \(person.name)预定了这张", systemImage: "bell")
             }
             if let error { Text(error).foregroundStyle(.secondary).entryTransition() }
@@ -113,6 +114,19 @@ struct ReserveOrderForm: View {
             Button("取消", role: .cancel) {}
         }
         .sensoryFeedback(.error, trigger: error) { _, new in new != nil }
+    }
+
+    @ViewBuilder private func albumFields(withDeposit: Bool) -> some View {
+        Section("要找的专辑") {
+            ReserveSelectedAlbums(selection: $selection, model: model, withDeposit: withDeposit)
+            NavigationLink {
+                ReserveCatalogSearch(model: model, selection: $selection)
+            } label: {
+                Label("从公开目录选专辑", systemImage: "magnifyingglass")
+            }
+        }
+        .ledgerAnimation(value: selection.picks.map(\.id))
+        ReserveManualAlbums(rows: $albums, withDeposit: withDeposit)
     }
 
     private var customerFields: some View {

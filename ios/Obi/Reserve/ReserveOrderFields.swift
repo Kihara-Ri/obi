@@ -16,7 +16,6 @@ struct ReserveManualAlbums: View {
 
     var body: some View {
         let numbers = Dictionary(uniqueKeysWithValues: rows.enumerated().map { ($0.element.id, $0.offset + 1) })
-        // R03 可把公开目录选中项转为 ReserveAlbumInput，再复用同一提交入口。
         ForEach($rows) { $row in
             let id = row.id
             let number = numbers[id] ?? 1
@@ -40,7 +39,7 @@ struct ReserveManualAlbums: View {
             .entryTransition()
         }
         Section {
-            Button("再加一张", systemImage: "plus") { rows.append(.init()) }
+            Button(rows.isEmpty ? "手动填写" : "再加一张", systemImage: "pencil") { rows.append(.init()) }
         }
     }
 }

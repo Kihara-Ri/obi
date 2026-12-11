@@ -16,16 +16,20 @@ public struct PendingOperation: Codable, Identifiable, Equatable, Sendable {
     public let createdAt: Date
     /// 当前处理状态。
     public var state: PendingState
+    /// 用户从委托条目发起入库时，由同一份待发文件持久化关联请求。
+    public let reservationLink: PendingReservationLink?
 
     /// 创建一项新的待发送操作。
     public init(id: UUID = UUID(), path: String, body: Data, summary: String,
-                createdAt: Date = Date(), state: PendingState = .waiting) {
+                createdAt: Date = Date(), state: PendingState = .waiting,
+                reservationLink: PendingReservationLink? = nil) {
         self.id = id
         self.path = path
         self.body = body
         self.summary = summary
         self.createdAt = createdAt
         self.state = state
+        self.reservationLink = reservationLink
     }
 }
 
@@ -36,6 +40,17 @@ public enum PendingState: Codable, Equatable, Sendable {
     /// 服务器明确拒绝（400 校验失败、409 冲突、422 标识冲突等），需要用户查看后重试或放弃；
     /// 后面的操作照常发送，不被它卡住。
     case needsAttention(status: Int?, message: String)
+    /// 服务器确认入库，却只返回了占位回执。用户需在委托里选回副本。
+    case missingRecordID
+    /// 副本已入库，用户需要确认是否是某项委托／想要的专辑。
+    case awaitingReservationMatch(String)
+
+    public var recordAlreadySaved: Bool {
+        switch self {
+        case .missingRecordID, .awaitingReservationMatch: true
+        default: false
+        }
+    }
 }
 
 /// 整体同步阶段，供界面显示状态条。

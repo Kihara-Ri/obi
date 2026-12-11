@@ -6,7 +6,10 @@ import SwiftUI
 
 @MainActor enum ReserveQueue {
     static func reserve(_ model: LedgerModel) -> PendingOperation? {
-        model.pending.first { $0.path == ReserveRequest.reservationsPath && $0.state == .waiting }
+        model.pending.first {
+            ($0.path == ReserveRequest.reservationsPath || $0.reservationLink.map { $0 != .suggestion } == true)
+                && $0.state == .waiting
+        }
     }
 
     static func draft(_ model: LedgerModel, id: String) -> PendingOperation? {

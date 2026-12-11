@@ -48,7 +48,7 @@ struct PurchaseDraftsRow: View {
         .sheet(isPresented: $shown, onDismiss: resumeEntry) {
             PurchaseDraftsView(model: model, covers: covers, reauthorize: reauthorize)
         }
-        .reserveMatchDialog($match) { hit in
+        .reserveMatchDialog($match, ledger: model) { hit in
             ReserveEntryWorkflow.finish(hit, in: model, saved: {
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             }, failed: { error = $0 })
@@ -57,7 +57,7 @@ struct PurchaseDraftsRow: View {
             get: { error != nil }, set: { if !$0 { error = nil } }
         )) { Button("好", role: .cancel) {} } message: { Text(error ?? "") }
         .sensoryFeedback(.error, trigger: error) { _, new in new != nil }
-        .task(id: model.newRecordHandoffs) { resumeEntry() }
+        .task(id: model.pendingRecordMatchIDs) { resumeEntry() }
         .onChange(of: model.snapshot.cursor) { _, _ in resumeEntry() }
         .ledgerAnimation(value: drafts.count)
         .onChange(of: LedgerModules(model.snapshot).acquisition) { _, enabled in

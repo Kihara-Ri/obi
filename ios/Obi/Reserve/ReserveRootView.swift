@@ -80,8 +80,8 @@ struct ReserveRootView: View {
                 Button("删除", role: .destructive) { act(.deleteItem(target)) }
                 Button("取消", role: .cancel) {}
             }
-            .reserveMatchDialog($confirmation, confirm: confirmMatch)
-            .task(id: model.newRecordHandoffs) {
+            .reserveMatchDialog($confirmation, ledger: model, confirm: confirmMatch)
+            .task(id: model.pendingRecordMatchIDs) {
                 if route == nil && confirmation == nil { confirmation = ReserveEntryWorkflow.resume(in: model) }
             }
             .onChange(of: model.snapshot.cursor) { _, _ in

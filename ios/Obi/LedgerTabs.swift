@@ -3,8 +3,16 @@ import ObiSync
 import ObiTrade
 import SwiftUI
 
+struct LedgerReauthorization: Sendable {
+    let perform: @MainActor () async -> Void
+}
+
+extension EnvironmentValues {
+    @Entry var ledgerReauthorization: LedgerReauthorization?
+}
+
 struct LedgerTabs: View {
-    private enum Selection: Hashable { case stock, transit, trade, statistics, settings }
+    private enum Selection: Hashable { case stock, transit, trade, more, lookup }
 
     let model: LedgerModel
     let covers: CoverLoader?
@@ -12,9 +20,9 @@ struct LedgerTabs: View {
     let signOut: () async -> Void
 
     @State private var selection: Selection = .stock
-    @State private var settingsPath: [SettingsDestination] = []
+    @State private var morePath = NavigationPath()
 
-    private enum SettingsDestination: Hashable { case pending }
+    private enum MoreDestination: Hashable { case reserve, statistics, settings, pending }
 
     var body: some View {
         let modules = LedgerModules(model.snapshot)
@@ -44,15 +52,41 @@ struct LedgerTabs: View {
                 }
                 .badge(orderCount)
             }
-            Tab("统计", systemImage: "chart.bar.xaxis", value: .statistics) {
-                NavigationStack { StatisticsView(model: model) }
-            }
-            Tab("设置", systemImage: "gearshape", value: .settings) {
-                NavigationStack(path: $settingsPath) {
-                    SettingsView(model: model, signOut: signOut)
-                        .navigationDestination(for: SettingsDestination.self) { _ in
-                            PendingOperationsView(model: model)
+            Tab("更多", systemImage: "ellipsis.circle", value: .more) {
+                NavigationStack(path: $morePath) {
+                    List {
+                        if trading {
+                            NavigationLink(value: MoreDestination.reserve) {
+                                Label("找专辑", systemImage: "music.note.list")
+                            }.entryTransition()
                         }
+                        NavigationLink(value: MoreDestination.statistics) {
+                            Label("统计", systemImage: "chart.bar.xaxis")
+                        }
+                        NavigationLink(value: MoreDestination.settings) {
+                            Label("设置", systemImage: "gearshape")
+                        }
+                    }
+                    .navigationTitle("更多")
+                    .ledgerAnimation(value: trading)
+                    .navigationDestination(for: MoreDestination.self) { destination in
+                        switch destination {
+                        case .reserve:
+                            ReserveRootView(model: model, covers: covers, reauthorize: reauthorize)
+                                .onChange(of: trading, initial: true) { _, enabled in
+                                    if !enabled { morePath = NavigationPath() }
+                                }
+                        case .statistics: StatisticsView(model: model)
+                        case .settings: SettingsView(model: model, signOut: signOut)
+                        case .pending: PendingOperationsView(model: model)
+                        }
+                    }
+                }
+            }
+            Tab("查询", systemImage: "magnifyingglass", value: .lookup, role: .search) {
+                NavigationStack {
+                    LookupRootView(model: model, covers: covers)
+                        .copyDetails(model: model, covers: covers)
                 }
             }
         }
@@ -66,6 +100,7 @@ struct LedgerTabs: View {
             if !enabled && selection == .trade { selection = .stock }
         }
         .environment(\.tradeContext, tradeContext)
+        .environment(\.ledgerReauthorization, LedgerReauthorization { await reauthorize() })
         .sensoryFeedback(.error, trigger: rejected) { old, new in !new.subtracting(old).isEmpty }
         .ledgerAnimation(value: circulation)
         .ledgerAnimation(value: trading)
@@ -73,7 +108,7 @@ struct LedgerTabs: View {
     }
 
     private func openPending() {
-        settingsPath = [.pending]
-        selection = .settings
+        morePath = NavigationPath([MoreDestination.pending])
+        selection = .more
     }
 }

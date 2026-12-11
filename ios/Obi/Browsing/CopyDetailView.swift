@@ -75,5 +75,7 @@ extension View {
         navigationDestination(for: CopyLink.self) { id in
             CopyDetailView(id: id, model: model, covers: covers)
         }
+        .artistDestination(model: model, covers: covers)
+        .lookupVerificationDestination(model: model, covers: covers)
     }
 }

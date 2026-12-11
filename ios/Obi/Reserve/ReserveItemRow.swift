@@ -62,11 +62,27 @@ struct ReserveAlbumHeading: View {
     let lastSynced: Date?
     @ScaledMetric(relativeTo: .body) private var side = 48
 
+    private var catalogCover: URL? {
+        guard let cover = item.cover, let url = URL(string: cover),
+              url.scheme == "https", url.host != nil else { return nil }
+        return url
+    }
+
+    private var fallbackCover: URL? {
+        guard item.source == "musicbrainz", let id = item.albumID, UUID(uuidString: id) != nil else { return nil }
+        return URL(string: "https://coverartarchive.org/release-group/\(id)/front-250")
+    }
+
     var body: some View {
         HStack(alignment: .top) {
-            ArtworkView(source: item.cover.map(ArtworkReference.cover), label: "封面",
-                        loader: covers, lastSynced: lastSynced, side: side)
-                .accessibilityHidden(true)
+            if catalogCover != nil || fallbackCover != nil {
+                LookupThumbnailFallback(primary: catalogCover, fallback: fallbackCover, side: side)
+                    .accessibilityHidden(true).entryTransition()
+            } else {
+                ArtworkView(source: item.cover.map(ArtworkReference.cover), label: "封面",
+                            loader: covers, lastSynced: lastSynced, side: side)
+                    .accessibilityHidden(true).entryTransition()
+            }
             VStack(alignment: .leading) {
                 Text(ReservePresentation.rowTitle(item)).font(.headline)
                 let details = ReservePresentation.rowDetail(item, grouped: grouped)

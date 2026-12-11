@@ -21,6 +21,10 @@ struct PendingOperationsView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     switch operation.state {
+                    case .missingRecordID:
+                        Label("已入库，服务器未返回副本编号。请在委托条目中选择已入库副本。", systemImage: "exclamationmark.circle")
+                    case .awaitingReservationMatch:
+                        Label("已入库，可在库存或找专辑确认关联。", systemImage: "questionmark.circle")
                     case .waiting:
                         Label("等待发送", systemImage: "clock")
                             .foregroundStyle(.secondary)

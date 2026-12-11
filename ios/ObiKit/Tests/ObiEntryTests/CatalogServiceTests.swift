@@ -8,16 +8,22 @@ import Testing
 
 private let physicalID = "eface000-0000-4000-8000-000000000001"
 
+@Test func detachedEntryCatalogKeepsItsTransportUntilRequestFinishes() async throws {
+    let catalog = try EntryHTTPStub { _ in .init(200, #"{"candidates":[]}"#) }.catalog
+    let lookup = try await catalog.catalogNumber("EX-101")
+    #expect(lookup.candidates.isEmpty)
+}
+
 @Test func catalogReadsCurrentClientForEachRequest() async throws {
     let first = try EntryHTTPStub { _ in .init(200, #"{"releaseInfo":{"format":"CD"}}"#) }
     let second = try EntryHTTPStub { _ in .init(200, #"{"releaseInfo":{"format":"Vinyl"}}"#) }
-    let current = Mutex<APIClient?>(nil)
-    let catalog = CatalogService(clientProvider: { current.withLock { $0 } })
+    let current = Mutex<EntryHTTPStub?>(nil)
+    let catalog = CatalogService(clientProvider: { current.withLock { $0?.api } })
 
     await #expect(throws: APIError.requiresLogin) { try await catalog.releaseDetails(id: physicalID) }
-    current.withLock { $0 = first.api }
+    current.withLock { $0 = first }
     #expect(try await catalog.releaseDetails(id: physicalID).text("format") == "CD")
-    current.withLock { $0 = second.api }
+    current.withLock { $0 = second }
     #expect(try await catalog.releaseDetails(id: physicalID).text("format") == "Vinyl")
     current.withLock { $0 = nil }
     await #expect(throws: APIError.requiresLogin) { try await catalog.barcode("4006381333931") }
@@ -39,14 +45,14 @@ func catalogTransportErrorsAreUnavailable(_ code: URLError.Code) async throws {
 }
 
 @Test func catalogRetriesLateUnauthorizedResponseOnReplacementClient() async throws {
-    let current = Mutex<APIClient?>(nil)
     let replacement = try EntryHTTPStub { _ in .init(200, #"{"releaseInfo":{"format":"CD"}}"#) }
+    let current = Mutex<EntryHTTPStub?>(nil)
     let old = try EntryHTTPStub { _ in
-        current.withLock { $0 = replacement.api }
+        current.withLock { $0 = replacement }
         return .init(401)
     }
-    current.withLock { $0 = old.api }
-    let service = CatalogService(clientProvider: { current.withLock { $0 } })
+    current.withLock { $0 = old }
+    let service = CatalogService(clientProvider: { current.withLock { $0?.api } })
     #expect(try await service.releaseDetails(id: physicalID).text("format") == "CD")
     #expect(old.requests().count == 1 && replacement.requests().count == 1)
 }

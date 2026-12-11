@@ -80,8 +80,13 @@ extension LedgerModel {
                 requiresFullPull = true
                 try await disk.requireFullPull()
             }
-            acceptNewRecordReceipt(operation, body: response.body)
-            try await updateQueue { $0.removeAll { $0.id == operation.id } }
+            let recordID = acceptNewRecordReceipt(operation, body: response.body)
+            let followUp = operation.reservationLink?.operation(for: recordID, after: operation)
+            // 原操作与回执生成的关联命令在一次原子写盘中交接。重启只会重发其中一项。
+            try await updateQueue { items in
+                guard let index = items.firstIndex(where: { $0.id == operation.id }) else { return }
+                if let followUp { items[index] = followUp } else { items.remove(at: index) }
+            }
         }
     }
 

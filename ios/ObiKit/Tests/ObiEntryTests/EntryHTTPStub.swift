@@ -85,7 +85,22 @@ private final class EntryURLProtocol: URLProtocol, @unchecked Sendable {
     override func stopLoading() { stopped.withLock { $0 = true } }
 }
 
-final class EntryHTTPStub: Sendable {
+struct EntryHTTPStub: Sendable {
+    private let server: EntryTestServer
+    var api: APIClient { server.api }
+    let catalog: CatalogService
+
+    init(timeout: Duration = .seconds(70), handler: @escaping @Sendable (EntryRequest) throws -> EntryReply) throws {
+        let server = try EntryTestServer(handler: handler)
+        self.server = server
+        // 录入模型与进行中的查询可以活得比创建它们的夹具更久。
+        catalog = CatalogService(clientProvider: { server.api }, timeout: timeout)
+    }
+
+    func requests(_ path: String? = nil) -> [EntryRequest] { server.requests(path) }
+}
+
+private final class EntryTestServer: Sendable {
     private final class Log: Sendable {
         let requests = Mutex<[EntryRequest]>([])
     }
@@ -94,9 +109,8 @@ final class EntryHTTPStub: Sendable {
     private let host = "obi-\(UUID().uuidString.lowercased()).example.test"
     private let session: URLSession
     let api: APIClient
-    let catalog: CatalogService
 
-    init(timeout: Duration = .seconds(70), handler: @escaping @Sendable (EntryRequest) throws -> EntryReply) throws {
+    init(handler: @escaping @Sendable (EntryRequest) throws -> EntryReply) throws {
         let origin = "https://" + host
         let decoded = try JSONDecoder().decode(DiscoveredServer.self, from: Data("""
             {"origin":"\(origin)","apiLevel":1,"resource":"\(origin)/api",
@@ -111,7 +125,6 @@ final class EntryHTTPStub: Sendable {
         session = URLSession(configuration: configuration)
         let provider = TokenProvider(server: decoded, store: store, session: session)
         api = APIClient(tokenProvider: provider, session: session)
-        catalog = CatalogService(client: api, timeout: timeout)
         let log = self.log
         EntryURLProtocol.stubs.withLock { stubs in
             stubs[host] = { request in

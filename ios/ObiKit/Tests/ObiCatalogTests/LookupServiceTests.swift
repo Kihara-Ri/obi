@@ -18,7 +18,7 @@ private let rawAlbum = """
     """
 
 @Test func publicCatalogUsesAuthenticatedRoutesAndNativeRequestShapes() async throws {
-    let stub = try LookupHTTPStub { request, body in
+    let service = try LookupHTTPStub.service { request, body in
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer catalog-fixture-token")
         switch request.url?.path {
         case "/api/catalog/number":
@@ -62,29 +62,29 @@ private let rawAlbum = """
             return (404, "{}")
         }
     }
-    let result = try await stub.service.search(.catalog("ART-007"), medium: .vinyl)
+    let result = try await service.search(.catalog("ART-007"), medium: .vinyl)
     #expect(result.query == .text("ART-007"))
     let album = try #require(result.text?.albums.first)
     let artist = try #require(result.text?.artists.first)
     #expect(result.text?.exact == artist)
-    let page = try await stub.service.artistWorks(artist, offset: 20)
+    let page = try await service.artistWorks(artist, offset: 20)
     #expect(page.nextOffset == nil)
     #expect(CatalogWorks.firstCategory(page.works) == .ep)
     #expect(CatalogWorks.categories(page.works) == [.album, .ep])
     #expect(CatalogWorks.sortedUnique(page.works + page.works) == page.works)
     #expect(page.works.first?.album(artist: artist).cover == "/api/artists/artwork/" + albumID)
-    let about = try await stub.service.about(album)
+    let about = try await service.about(album)
     #expect(about.rating?.value == Decimal(string: "4.5"))
-    let candidates = try await stub.service.versions(album, medium: .vinyl)
+    let candidates = try await service.versions(album, medium: .vinyl)
     let candidate = try #require(candidates.first)
-    let info = ReleaseInfo(try await stub.service.details(candidate))
+    let info = ReleaseInfo(try await service.details(candidate))
     #expect(info.barcode == "0123")
     #expect(info.format == "Vinyl")
     #expect(info.tracklist == ["1-01 Track"])
 }
 
 @Test func publicCatalogPartialFailureAndVerificationBarcodeFallback() async throws {
-    let stub = try LookupHTTPStub { request, body in
+    let service = try LookupHTTPStub.service { request, body in
         switch request.url?.path {
         case "/api/catalog/barcode":
             #expect(body?["barcode"]?.stringValue == "4988000000021")
@@ -100,7 +100,7 @@ private let rawAlbum = """
         }
     }
     let stages = Mutex<[LookupQuery]>([])
-    let result = try await stub.service.search(.barcode("4988000000021"), medium: .auto, fallback: "The Artist") { query in
+    let result = try await service.search(.barcode("4988000000021"), medium: .auto, fallback: "The Artist") { query in
         stages.withLock { $0.append(query) }
     }
     #expect(stages.withLock { $0 } == [.text("The Artist")])
@@ -114,9 +114,14 @@ private final class LookupHTTPStub: Sendable {
     typealias Reply = @Sendable (URLRequest, JSONValue?) -> (Int, String)
     private let host = "lookup-\(UUID().uuidString.lowercased()).example.test"
     private let session: URLSession
-    let service: LookupService
+    private let api: APIClient
 
-    init(_ reply: @escaping Reply) throws {
+    static func service(_ reply: @escaping Reply) throws -> LookupService {
+        let server = try LookupHTTPStub(reply)
+        return .init(entry: CatalogService(clientProvider: { server.api }))
+    }
+
+    private init(_ reply: @escaping Reply) throws {
         let base = "https://" + host
         let server = try JSONDecoder().decode(DiscoveredServer.self, from: Data("""
             {"origin":"\(base)","apiLevel":1,"resource":"\(base)/api",
@@ -130,7 +135,7 @@ private final class LookupHTTPStub: Sendable {
         config.protocolClasses = [LookupURLProtocol.self]
         session = URLSession(configuration: config)
         let provider = TokenProvider(server: server, store: tokens, session: session)
-        service = .init(entry: CatalogService(client: APIClient(tokenProvider: provider, session: session)))
+        api = APIClient(tokenProvider: provider, session: session)
         LookupURLProtocol.handlers.withLock { $0[host] = reply }
     }
 

@@ -56,7 +56,9 @@ struct InventoryView: View {
             FlowQueueStatus(ledger: model, operations: displayedQueue(trading: modules.trading))
             InventoryUndoRow(ledger: model, flow: flow)
             ShelfSummaryRows(results: results, acquisition: modules.acquisition, circulation: modules.circulation,
-                             overseas: overseas, filter: $filter)
+                             overseas: overseas, filter: $filter) {
+                PurchaseDraftsRow(model: model, covers: covers, reauthorize: reauthorize)
+            }
             if modules.trading {
                 Section { ShelfListedPicker(results: results, filter: $filter) }
                     .listSectionSeparator(.hidden, edges: .all)

@@ -169,11 +169,10 @@ struct ArtistQueueRows: View {
     var body: some View {
         let items = copy.map { page.queueEntry(for: $0).map { [$0] } ?? [] } ?? page.visibleQueue
         ForEach(items) { item in
-            switch item.state {
-            case .waiting:
+            if item.state == .waiting {
                 Label("已排队", systemImage: "clock")
                     .accessibilityHint(item.summary).entryTransition()
-            case .needsAttention(_, let message):
+            } else if case .needsAttention(_, let message) = item.state {
                 NavigationLink {
                     PendingOperationsView(model: page.ledger)
                 } label: {

@@ -12,6 +12,7 @@ struct AddRecordView: View {
     let reauthorize: (() async -> Void)?
     let reserve: ReserveEntryContext?
     let onSaved: (String) -> Void
+    private let fromCatalog: Bool
 
     @State private var model: RecordEntryModel
     @State private var initial: RecordDraft
@@ -31,7 +32,8 @@ struct AddRecordView: View {
     @State private var inputFocus: EntryInputFocus?
 
     init(ledger: LedgerModel, catalog: CatalogService, covers: CoverLoader?,
-         reauthorize: (() async -> Void)?, reserve: ReserveEntryContext? = nil, onSaved: @escaping (String) -> Void) {
+         reauthorize: (() async -> Void)?, reserve: ReserveEntryContext? = nil,
+         prefilledModel: RecordEntryModel? = nil, onSaved: @escaping (String) -> Void) {
         self.ledger = ledger
         self.catalog = catalog
         self.covers = covers
@@ -39,14 +41,15 @@ struct AddRecordView: View {
         self.onSaved = onSaved
         self.reserve = reserve
         let modules = EntryModules(Modules(ledger.snapshot.modules ?? .object([])))
-        let model = RecordEntryModel(catalog: catalog, modules: modules)
+        fromCatalog = prefilledModel != nil
+        let model = prefilledModel ?? RecordEntryModel(catalog: catalog, modules: modules)
         if let reserve { model.applyPrefill(reserve.prefill) }
         _model = State(initialValue: model)
         _initial = State(initialValue: model.draft)
     }
 
     private var edited: Bool {
-        model.draft != initial || !model.queryText.isEmpty || !model.photos.isEmpty || photoImporting
+        fromCatalog || model.draft != initial || !model.queryText.isEmpty || !model.photos.isEmpty || photoImporting
     }
 
     private var needs: [EntryNeed] {
@@ -96,7 +99,7 @@ struct AddRecordView: View {
             }
         }
         .task { await reserve?.search(model) }
-        .reserveMatchDialog($reserveMatch, confirm: confirmReserve, cancel: finishSaving)
+        .reserveMatchDialog($reserveMatch, ledger: ledger, confirm: confirmReserve, cancel: finishSaving)
         .interactiveDismissDisabled(edited || saving)
         .confirmationDialog("放弃这次录入？", isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("放弃录入", role: .destructive, action: abandon)

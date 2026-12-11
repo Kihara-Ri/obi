@@ -4,17 +4,44 @@ import ObiNetwork
 
 public extension LedgerModel {
     /// 写操作入队：先持久化，再触发一次 `refresh()`。`path` 不在可幂等写接口表里时抛错。
-    func enqueue(path: String, body: Data, summary: String) async throws {
+    func enqueue(path: String, body: Data, summary: String, operationID: UUID = UUID(),
+                 reservationLink: PendingReservationLink? = nil) async throws {
         guard disk != nil else { return }
         guard IdempotentWrites.supported.contains(path) else { throw APIError.invalidAPIPath }
+        guard reservationLink == nil || path == "/api/records" else { throw APIError.invalidAPIPath }
         guard !isSigningOut else { throw APIError.requiresLogin }
-        let entry = PendingOperation(path: path, body: body, summary: summary)
+        let entry = PendingOperation(id: operationID, path: path, body: body, summary: summary,
+                                     reservationLink: reservationLink)
         do {
             try await updateQueue { $0.append(entry) }
         } catch {
             phase = failurePhase(for: error)
             throw error
         }
+        scheduleRefresh()
+    }
+
+    func claimRecordMatch(_ id: UUID) -> Bool { presentedRecordMatches.insert(id).inserted }
+
+    func releaseRecordMatch(_ id: UUID) { presentedRecordMatches.remove(id) }
+
+    var pendingRecordMatchIDs: [UUID] {
+        pending.compactMap { op in
+            if case .awaitingReservationMatch = op.state { return op.id }
+            return nil
+        }
+    }
+
+    /// 用户确认后，将已入库的提示和下一笔关联请求在同一次队列写盘中替换。
+    func confirmRecordMatch(_ id: UUID, linkBody: Data, summary: String) async throws {
+        guard !isSigningOut else { throw APIError.requiresLogin }
+        let link = PendingReservationLink.selected(body: linkBody, summary: summary)
+        try await updateQueue { items in
+            guard let index = items.firstIndex(where: { $0.id == id }),
+                  case .awaitingReservationMatch(let recordID) = items[index].state else { return }
+            items[index] = link.operation(for: recordID, after: items[index])
+        }
+        releaseRecordMatch(id)
         scheduleRefresh()
     }
 
@@ -40,6 +67,7 @@ public extension LedgerModel {
         guard disk != nil, !isSigningOut else { return }
         do {
             try await updateQueue { $0.removeAll { $0.id == id } }
+            releaseRecordMatch(id)
         } catch {
             phase = failurePhase(for: error)
         }

@@ -2,12 +2,13 @@
 import ObiShelf
 import SwiftUI
 
-struct ShelfSummaryRows: View {
+struct ShelfSummaryRows<Drafts: View>: View {
     let results: ShelfResults
     let acquisition: Bool
     let circulation: Bool
     let overseas: Bool
     @Binding var filter: ShelfFilter
+    @ViewBuilder let drafts: () -> Drafts
 
     var body: some View {
         Section {
@@ -29,6 +30,7 @@ struct ShelfSummaryRows: View {
                 LabeledContent("专辑", value: ShelfPresentation.count(results.totals.count))
                     .contentTransition(.numericText()).entryTransition()
             }
+            drafts()
             if results.reviewCount > 0 {
                 reviewButton
             }

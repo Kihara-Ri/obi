@@ -18,53 +18,59 @@ import ObiSync
 
     static func enqueue(_ request: Request, context: ReserveEntryContext?, ledger: LedgerModel,
                         entry: RecordDraft, allowsWaiting: Bool) async throws -> ReserveMatch? {
-        let wasOffline = ledger.phase == .offline || ledger.phase == .needsLogin
-        let before = Set(ledger.pending.map(\.id) + ledger.newRecordHandoffs.map(\.preview.id))
-        try await ledger.enqueue(path: request.path, body: request.body, summary: request.summary)
-        guard LedgerModules(ledger.snapshot).trading else { return nil }
-
-        let target: ReserveTarget?
-        if case .wanted(let wanted) = context { target = wanted }
-        else {
-            if case .draft(let draft) = context, draft.wantedItemID != nil { return nil }
-            guard ReserveRules.match(in: ReserveLedger(ledger.snapshot), title: entry.title, artist: entry.artist) != nil else { return nil }
-            target = nil
-        }
-        let queued = ledger.pending.filter { !before.contains($0.id) && $0.path == request.path && $0.body == request.body }.map(\.id)
-        let confirmed = ledger.newRecordHandoffs.filter {
-            !before.contains($0.preview.id) && $0.preview.title == entry.title && $0.preview.artist == entry.artist
-                && $0.preview.status == entry.status
-        }.map(\.preview.id)
-        let ids = Set(queued + confirmed)
-        guard ids.count == 1, let id = ids.first, let key = storageKey(ledger) else { return nil }
-
-        var intents = read(key)
-        intents.append(.init(operationID: id, personID: target?.personID, itemID: target?.id, recordID: nil, deferred: false))
-        save(intents, key)
-        if target != nil {
-            watch(ledger, key: key, id: id)
+        let doc = ReserveLedger(ledger.snapshot)
+        let trading = LedgerModules(ledger.snapshot).trading
+        if case .wanted(let target) = context {
+            guard trading else { throw ReserveSubmissionError.tradingDisabled }
+            guard ReserveQueue.reserve(ledger) == nil else { throw ReserveSubmissionError.revisionPending }
+            guard let current = doc.targets.first(where: { $0.id == target.id && $0.personID == target.personID }),
+                  current.item == target.item, current.item.isUnlinked else { throw ReserveSubmissionError.selectionChanged }
+            let followUp = try ReserveAction.found(current, recordID: nil).request(revision: doc.revision)
+            try await ledger.enqueue(path: request.path, body: request.body, summary: request.summary,
+                                     reservationLink: .selected(body: followUp.body, summary: followUp.summary))
             return nil
         }
-        if allowsWaiting, !wasOffline, ledger.phase != .offline, ledger.phase != .needsLogin {
-            await ledger.refresh()
-            if let match = resume(in: ledger, matchingOperation: id) { return match }
+        let wasOffline = ledger.phase == .offline || ledger.phase == .needsLogin
+        let id = UUID()
+        var suggest = trading && ReserveRules.match(in: doc, title: entry.title, artist: entry.artist) != nil
+        if case .draft(let draft) = context, draft.wantedItemID != nil { suggest = false }
+        let inForm = suggest && allowsWaiting && !wasOffline
+        if inForm { _ = ledger.claimRecordMatch(id) }
+        do {
+            try await ledger.enqueue(path: request.path, body: request.body, summary: request.summary,
+                                     operationID: id, reservationLink: suggest ? .suggestion : nil)
+        } catch {
+            ledger.releaseRecordMatch(id)
+            throw error
         }
-        save(read(key).map { intent in
-            var updated = intent
-            if intent.operationID == id { updated.deferred = true }
-            return updated
-        }, key)
+        guard inForm else { return nil }
+        if ledger.phase != .offline, ledger.phase != .needsLogin { await ledger.refresh() }
+        if let match = resume(in: ledger, matchingOperation: id) { return match }
+        ledger.releaseRecordMatch(id)
         return nil
     }
 
     static func queued(in ledger: LedgerModel) -> [PendingOperation] {
         guard let key = storageKey(ledger) else { return [] }
         let ids = Set(read(key).filter { $0.personID != nil }.map(\.operationID))
-        return ledger.pending.filter { ids.contains($0.id) }
+        return ledger.pending.filter { ($0.reservationLink != nil && $0.reservationLink != .suggestion)
+            || $0.state == .missingRecordID || ids.contains($0.id) }
     }
 
     static func resume(in ledger: LedgerModel, matchingOperation: UUID? = nil) -> ReserveMatch? {
         guard LedgerModules(ledger.snapshot).trading, let key = storageKey(ledger) else { return nil }
+        for op in ledger.pending where matchingOperation == nil || matchingOperation == op.id {
+            guard case .awaitingReservationMatch(let recordID) = op.state, let record = record(recordID, ledger) else { continue }
+            let doc = ReserveLedger(ledger.snapshot)
+            guard let target = ReserveRules.match(in: doc, title: record.title ?? "", artist: record.artist ?? ""),
+                  ReserveRules.canAssociate(record, to: target, in: doc) else {
+                Task { await ledger.discard(op.id) }
+                continue
+            }
+            guard matchingOperation == op.id || ledger.claimRecordMatch(op.id) else { continue }
+            return ReserveMatch(target: target, recordID: recordID, operationID: op.id)
+        }
+        // 早期工作树安装的应用将未完成的关联意图保存在偏好设置中。
         let intents = read(key)
         for intent in intents {
             let recordID = receivedID(intent, ledger)
@@ -94,9 +100,17 @@ import ObiSync
     static func confirm(_ match: ReserveMatch, in ledger: LedgerModel) async throws {
         let doc = ReserveLedger(ledger.snapshot)
         guard let target = doc.targets.first(where: { $0.id == match.target.id && $0.personID == match.target.personID }),
+              target.item == match.target.item,
               let record = record(match.recordID, ledger),
               ReserveRules.canAssociate(record, to: target, in: doc) else { throw ReserveSubmissionError.selectionChanged }
-        try await ReserveQueue.enqueue(ledger, .found(target, recordID: match.recordID), revision: doc.revision)
+        if let id = match.operationID {
+            guard LedgerModules(ledger.snapshot).trading else { throw ReserveSubmissionError.tradingDisabled }
+            guard ReserveQueue.reserve(ledger) == nil else { throw ReserveSubmissionError.revisionPending }
+            let next = try ReserveAction.found(target, recordID: nil).request(revision: doc.revision)
+            try await ledger.confirmRecordMatch(id, linkBody: next.body, summary: next.summary)
+        } else {
+            try await ReserveQueue.enqueue(ledger, .found(target, recordID: match.recordID), revision: doc.revision)
+        }
     }
 
     private struct Intent: Codable {

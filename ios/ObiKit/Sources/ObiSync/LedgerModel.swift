@@ -39,6 +39,8 @@ public final class LedgerModel {
     private(set) var connection: LedgerConnection?
     @ObservationIgnored private var outboxFailure: String?
     @ObservationIgnored var appliedQueueRevision = 0
+    /// 同一时刻只由一个已呈现的页面领取某张副本的匹配提示。
+    @ObservationIgnored var presentedRecordMatches: Set<UUID> = []
     @ObservationIgnored private(set) var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var refreshAgain = false
     @ObservationIgnored private var recheckAuthorization = false

@@ -2,10 +2,11 @@
 import ObiCatalog
 import SwiftUI
 
-struct LookupArtistWorks: View {
+struct LookupArtistWorks<AlbumRows: View>: View {
     let artist: CatalogArtist
-    let context: LookupResultContext
+    let service: LookupService
     var onBack: (() -> Void)?
+    @ViewBuilder let albumRows: ([CatalogAlbum]) -> AlbumRows
 
     @State private var works: [CatalogWork] = []
     @State private var picked: CatalogCategory?
@@ -41,7 +42,7 @@ struct LookupArtistWorks: View {
             }
             let albums = works.filter { $0.category == category }.map { $0.album(artist: artist) }
             if !albums.isEmpty {
-                LookupAlbumResults(albums: albums, context: context)
+                albumRows(albums)
                     .id(category)
                     .entryTransition()
             } else if busy {
@@ -65,7 +66,7 @@ struct LookupArtistWorks: View {
         defer { if !Task.isCancelled { busy = false } }
         do {
             while let offset = nextOffset, pages < CatalogWorksPage.maxPages {
-                let page = try await context.session.service.artistWorks(artist, offset: offset)
+                let page = try await service.artistWorks(artist, offset: offset)
                 try Task.checkCancellation()
                 works = CatalogWorks.sortedUnique(works + page.works)
                 nextOffset = page.nextOffset
