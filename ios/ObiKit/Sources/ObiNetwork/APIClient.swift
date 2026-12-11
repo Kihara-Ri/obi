@@ -5,14 +5,23 @@ import Foundation
 public actor APIClient {
     private let tokenProvider: TokenProvider
     private let transport: HTTPTransport
+    private let onRequiresLogin: @Sendable (APIClient) async -> Void
 
     /// 绑定服务器会话，可注入测试传输。
-    public init(tokenProvider: TokenProvider, session: URLSession = .shared) {
+    public init(tokenProvider: TokenProvider, session: URLSession = .shared,
+                onRequiresLogin: @escaping @Sendable (APIClient) async -> Void = { _ in }) {
         self.tokenProvider = tokenProvider
         transport = HTTPTransport(session: session)
+        self.onRequiresLogin = onRequiresLogin
     }
 
-    /// GET 账本 JSON，可发送 If-None-Match，304 作为正常响应返回。
+    /// 暂停取得令牌，并等待正在进行的续期保存凭据。
+    public func suspendAuthorization() async { await tokenProvider.suspend() }
+
+    /// 账户更换未能落盘时恢复原客户端的授权。
+    public func resumeAuthorization() async { await tokenProvider.resume() }
+
+    /// GET API 原始响应（包括图片字节），可发送 If-None-Match，正常返回 304。
     public func get(
         _ path: String, query: [URLQueryItem] = [], ifNoneMatch: String? = nil
     ) async throws -> APIResponse {
@@ -50,7 +59,16 @@ public actor APIClient {
         return request
     }
 
-    private func send(_ original: URLRequest) async throws -> APIResponse {
+    private func send(_ request: URLRequest) async throws -> APIResponse {
+        do {
+            return try await sendAuthorized(request)
+        } catch APIError.requiresLogin {
+            await onRequiresLogin(self)
+            throw APIError.requiresLogin
+        }
+    }
+
+    private func sendAuthorized(_ original: URLRequest) async throws -> APIResponse {
         var request = original
         let accessToken = try await tokenProvider.accessToken()
         try Task.checkCancellation()

@@ -3,9 +3,53 @@ import Foundation
 import ObiCore
 @testable import ObiEntry
 import ObiNetwork
+import Synchronization
 import Testing
 
 private let physicalID = "eface000-0000-4000-8000-000000000001"
+
+@Test func catalogReadsCurrentClientForEachRequest() async throws {
+    let first = try EntryHTTPStub { _ in .init(200, #"{"releaseInfo":{"format":"CD"}}"#) }
+    let second = try EntryHTTPStub { _ in .init(200, #"{"releaseInfo":{"format":"Vinyl"}}"#) }
+    let current = Mutex<APIClient?>(nil)
+    let catalog = CatalogService(clientProvider: { current.withLock { $0 } })
+
+    await #expect(throws: APIError.requiresLogin) { try await catalog.releaseDetails(id: physicalID) }
+    current.withLock { $0 = first.api }
+    #expect(try await catalog.releaseDetails(id: physicalID).text("format") == "CD")
+    current.withLock { $0 = second.api }
+    #expect(try await catalog.releaseDetails(id: physicalID).text("format") == "Vinyl")
+    current.withLock { $0 = nil }
+    await #expect(throws: APIError.requiresLogin) { try await catalog.barcode("4006381333931") }
+    #expect(first.requests().count == 1 && second.requests().count == 1)
+}
+
+@Test(arguments: [URLError.Code.cannotConnectToHost, .timedOut])
+func catalogTransportErrorsAreUnavailable(_ code: URLError.Code) async throws {
+    let stub = try EntryHTTPStub { _ in throw URLError(code) }
+    let catalog = CatalogService(clientProvider: { stub.api })
+    do {
+        _ = try await catalog.catalogNumber("SAMPLE-1")
+        Issue.record("预期资料库请求通信失败")
+    } catch {
+        let outcome = Outcome.unavailable(note: code == .timedOut ? "查询超时" : "")
+        #expect(failureOf(error) == outcome)
+        #expect(error as? APIError != .requiresLogin)
+    }
+}
+
+@Test func catalogRetriesLateUnauthorizedResponseOnReplacementClient() async throws {
+    let current = Mutex<APIClient?>(nil)
+    let replacement = try EntryHTTPStub { _ in .init(200, #"{"releaseInfo":{"format":"CD"}}"#) }
+    let old = try EntryHTTPStub { _ in
+        current.withLock { $0 = replacement.api }
+        return .init(401)
+    }
+    current.withLock { $0 = old.api }
+    let service = CatalogService(clientProvider: { current.withLock { $0 } })
+    #expect(try await service.releaseDetails(id: physicalID).text("format") == "CD")
+    #expect(old.requests().count == 1 && replacement.requests().count == 1)
+}
 
 @Test func catalogUsesExactPathsFieldsAndStashFlags() async throws {
     let stub = try EntryHTTPStub { request in

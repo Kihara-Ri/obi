@@ -21,6 +21,10 @@ public final class LedgerModel {
     public internal(set) var lastSynced: Date?
     /// 所属账户；预览模型为 nil。
     public internal(set) var account: AccountInfo?
+    /// 当前连接的共享 API 客户端，账本、资料库与图片共用同一续期提供者。
+    public var apiClient: APIClient? { isSigningOut ? nil : connection?.api }
+    /// 本次会话中已收到回执的新增副本，用于在增量到达时接续原列表行。
+    public internal(set) var newRecordHandoffs: [NewRecordHandoff] = []
 
     /// 预览 / 测试用：不连服务器，只展示给定副本。`refresh` 等方法什么也不做。
     public init(preview snapshot: LedgerSnapshot, pending: [PendingOperation] = [], phase: SyncPhase = .idle) {
@@ -32,13 +36,17 @@ public final class LedgerModel {
     }
 
     @ObservationIgnored let disk: LedgerDisk?
-    @ObservationIgnored private(set) var connection: LedgerConnection?
+    private(set) var connection: LedgerConnection?
     @ObservationIgnored private var outboxFailure: String?
-    @ObservationIgnored private var appliedQueueRevision = 0
-    @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    @ObservationIgnored var appliedQueueRevision = 0
+    @ObservationIgnored private(set) var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var refreshAgain = false
+    @ObservationIgnored private var recheckAuthorization = false
+    @ObservationIgnored private var rateRefreshRequested = false
+    @ObservationIgnored private var pullingRates = false
+    @ObservationIgnored lazy var ratePreparation = LedgerRatePreparation(ledger: self)
     @ObservationIgnored private(set) var suspended = false
-    @ObservationIgnored private(set) var isSigningOut = false
+    private(set) var isSigningOut = false
     @ObservationIgnored var requiresFullPull = false
     @ObservationIgnored var validator: PullValidator?
 
@@ -52,64 +60,14 @@ public final class LedgerModel {
         self.connection = connection
         outboxFailure = local.outboxFailure
         requiresFullPull = local.requiresFullPull
+        connection.authorization.ledger = self
     }
 
     /// 按顺序发送队列中处于 `.waiting` 的项，然后拉取增量。可重复调用，同一时间只跑一轮。
     public func refresh() async {
         if refreshTask == nil { startRefresh() }
+        else if pullingRates { refreshAgain = true }
         await refreshTask?.value
-    }
-
-    /// 写操作入队：先持久化，再触发一次 `refresh()`。`path` 不在可幂等写接口表里时抛错。
-    public func enqueue(path: String, body: Data, summary: String) async throws {
-        guard disk != nil else { return }
-        guard IdempotentWrites.supported.contains(path) else { throw APIError.invalidAPIPath }
-        guard !isSigningOut else { throw APIError.requiresLogin }
-        let entry = PendingOperation(path: path, body: body, summary: summary)
-        do {
-            try await updateQueue { $0.append(entry) }
-        } catch {
-            phase = failurePhase(for: error)
-            throw error
-        }
-        scheduleRefresh()
-    }
-
-    /// 把一项 `.needsAttention` 改回 `.waiting` 并立即尝试发送（标识与正文不变）。
-    public func retry(_ id: PendingOperation.ID) async {
-        guard disk != nil, !isSigningOut else { return }
-        do {
-            try await updateQueue { items in
-                if let index = items.firstIndex(where: { $0.id == id }),
-                   case .needsAttention = items[index].state {
-                    items[index].state = .waiting
-                }
-            }
-            scheduleRefresh()
-            await refreshTask?.value
-        } catch {
-            phase = failurePhase(for: error)
-        }
-    }
-
-    /// 从队列移除一项（用户确认放弃）。
-    public func discard(_ id: PendingOperation.ID) async {
-        guard disk != nil, !isSigningOut else { return }
-        do {
-            try await updateQueue { $0.removeAll { $0.id == id } }
-        } catch {
-            phase = failurePhase(for: error)
-        }
-    }
-
-    func updateQueue(_ edit: @Sendable (inout [PendingOperation]) -> Void) async throws {
-        guard let disk else { return }
-        let update = try await disk.editQueue(edit)
-        // 两次磁盘操作的主线程续体可能逆序恢复。
-        if update.revision > appliedQueueRevision {
-            appliedQueueRevision = update.revision
-            pending = update.items
-        }
     }
 
     func scheduleRefresh() {
@@ -120,26 +78,68 @@ public final class LedgerModel {
         }
     }
 
-    private func startRefresh() {
-        guard let disk, let connection, !suspended, !isSigningOut, outboxFailure == nil else { return }
+    func refreshAfterAuthorizationFailure(from client: APIClient) {
+        guard apiClient === client, !suspended, phase != .needsLogin else { return }
+        if outboxFailure != nil {
+            // 队列损坏时不运行同步，已由共享客户端确认的授权错误仍可重新登录。
+            phase = failurePhase(for: APIError.requiresLogin)
+            return
+        }
+        // 用正常同步错误分类更新状态。若错误来自同步请求自身，由当前这一轮处理。
+        recheckAuthorization = true
+        scheduleRefresh()
+    }
+
+    func scheduleRateRefresh() {
+        guard ratePreparation.isActive, !suspended, !isSigningOut, phase != .needsLogin else { return }
+        rateRefreshRequested = true
+        if refreshTask == nil { startRefresh(ratesOnly: true) }
+    }
+
+    private func startRefresh(ratesOnly: Bool = false) {
+        guard let disk, let connection, !suspended, !isSigningOut,
+              outboxFailure == nil else { return }
+        refreshAgain = false
+        pullingRates = ratesOnly
         refreshTask = Task {
-            defer { refreshTask = nil }
+            defer {
+                refreshTask = nil
+                if rateRefreshRequested { scheduleRateRefresh() }
+            }
+            if ratesOnly {
+                rateRefreshRequested = false
+                if ratePreparation.isActive, !suspended, phase != .needsLogin {
+                    await runRateRefresh(disk: disk, connection: connection)
+                }
+                pullingRates = false
+                guard !suspended, !isSigningOut, refreshAgain || recheckAuthorization else { return }
+            }
+            var checkedAuthorization = false
             repeat {
                 refreshAgain = false
+                checkedAuthorization = checkedAuthorization || recheckAuthorization
+                recheckAuthorization = false
                 phase = .syncing
                 await runRefresh(disk: disk, connection: connection)
-            } while refreshAgain && phase == .idle && !suspended && !isSigningOut
+            } while !suspended && !isSigningOut && (
+                (refreshAgain && phase == .idle) ||
+                (recheckAuthorization && !checkedAuthorization && phase != .needsLogin)
+            )
         }
     }
 
     func suspendRefresh(closing: Bool = false) async {
         suspended = true
         isSigningOut = closing
+        rateRefreshRequested = false
+        ratePreparation.cancel(reset: true)
         await refreshTask?.value
+        await connection?.api.suspendAuthorization()
     }
 
     func resume(with connection: LedgerConnection, full: Bool = false) {
         self.connection = connection
+        connection.authorization.ledger = self
         suspended = false
         requiresFullPull = requiresFullPull || full
         phase = outboxFailure.map { .failed(message: $0) } ?? .idle
@@ -150,9 +150,19 @@ public final class LedgerModel {
         connection = nil
         snapshot = LedgerSnapshot()
         pending = []
+        newRecordHandoffs = []
         lastSynced = nil
         phase = .needsLogin
         // 已发出的磁盘操作可能还有未恢复的主线程续体。
         appliedQueueRevision = .max
+    }
+
+    /// 前后台切换时启停汇率准备与重试，账本写队列仍由原同步流程管理。
+    public func setRatePreparationActive(_ active: Bool) {
+        ratePreparation.isActive = active
+        if !active {
+            rateRefreshRequested = false
+            ratePreparation.cancel()
+        }
     }
 }

@@ -93,6 +93,7 @@ final class EntryHTTPStub: Sendable {
     private let log = Log()
     private let host = "obi-\(UUID().uuidString.lowercased()).example.test"
     private let session: URLSession
+    let api: APIClient
     let catalog: CatalogService
 
     init(timeout: Duration = .seconds(70), handler: @escaping @Sendable (EntryRequest) throws -> EntryReply) throws {
@@ -109,7 +110,8 @@ final class EntryHTTPStub: Sendable {
         configuration.protocolClasses = [EntryURLProtocol.self]
         session = URLSession(configuration: configuration)
         let provider = TokenProvider(server: decoded, store: store, session: session)
-        catalog = CatalogService(client: APIClient(tokenProvider: provider, session: session), timeout: timeout)
+        api = APIClient(tokenProvider: provider, session: session)
+        catalog = CatalogService(client: api, timeout: timeout)
         let log = self.log
         EntryURLProtocol.stubs.withLock { stubs in
             stubs[host] = { request in

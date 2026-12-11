@@ -16,9 +16,10 @@ struct PhotoStrip: View {
     let onRemove: (UUID) -> Void
     /// 将起始索引处的照片移到目标索引，索引从零开始。
     let onMove: (_ from: Int, _ to: Int) -> Void
+    /// 系统相册交接字节期间通知表单，避免照片还没交付就保存。
+    var onImporting: (Bool) -> Void = { _ in }
 
     private struct ImportResult {
-        let id = UUID()
         var images: [Data] = []
         var failedCount = 0
     }
@@ -27,7 +28,7 @@ struct PhotoStrip: View {
     @Environment(\.openURL) private var openURL
     @State private var showLibrary = false
     @State private var selection: [PhotosPickerItem] = []
-    @State private var imported: ImportResult?
+    @State private var importTask: Task<Void, Never>?
     @State private var showCamera = false
     @State private var cameraResult: PhotoCameraPicker.Result?
     @State private var showCameraDenied = false
@@ -53,13 +54,7 @@ struct PhotoStrip: View {
         .scrollIndicators(.hidden)
         .photosPicker(isPresented: $showLibrary, selection: $selection, maxSelectionCount: max(1, remaining),
                       selectionBehavior: .ordered, matching: .images, preferredItemEncoding: .current)
-        .task(id: selection) { await loadSelection(selection) }
-        .onChange(of: imported?.id) {
-            guard let imported else { return }
-            deliver(imported)
-            self.imported = nil
-            selection = []
-        }
+        .onChange(of: selection) { _, items in beginImport(items) }
         .fullScreenCover(isPresented: $showCamera, onDismiss: finishCamera) {
             PhotoCameraPicker { result in
                 cameraResult = result
@@ -166,7 +161,17 @@ struct PhotoStrip: View {
             }
         }
         guard !Task.isCancelled else { return }
-        imported = result
+        deliver(result)
+        onImporting(false)
+        selection = []
+    }
+
+    private func beginImport(_ items: [PhotosPickerItem]) {
+        importTask?.cancel()
+        guard !items.isEmpty else { importTask = nil; onImporting(false); return }
+        // 离开当前行的可见范围时仍要交付照片，保存按钮等待导入结果。
+        onImporting(true)
+        importTask = Task { await loadSelection(items) }
     }
 
     private func deliver(_ result: ImportResult) {

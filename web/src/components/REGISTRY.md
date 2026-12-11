@@ -132,3 +132,12 @@
 - `ArtistHero`（`ArtistHero/`）：艺人页头部。头像用收藏封面拼成（`ArtistAvatar`）；下面是名字和一行摘要、收藏数字（持有 / 售出中 / 曾收藏，为 0 时变灰）、音乐类型标签；别名点「别名 N」展开。右上「⋯」展开 `source` 插槽；同目录的 `ArtistSource` 是来源与资料管理面板。
 - `ArtistCatalog`（`ArtistCatalog/`）：作品目录。「全部 / 已收藏 N / 待确认 N」筛选（复用 Seg）、胶囊分类、读取与发行版核对进度、「选作品」提示条；手机是列表行，桌面是封面网格，点开的作品占满一行。同目录：`ArtistWorkItem`（一行作品，选作品模式下点行即关联）、`WorkBadge`（已收藏 / 曾收藏 / 待确认标记，形状 + 图标 + 文字区分）、`WorkDetail`（点开后的待确认确认框、我的副本及对应方式、关联其他副本）、`WorkCover`（按需加载封面的闸门）、`CopyList`（副本列表，增删时行高平滑展开 / 收起，艺人页各副本列表共用）。艺人抽屉的发行版核对循环在 `hooks/useReleaseCheck.ts`；区块收起时保留原内容用 `hooks/useLatched.ts`。
 - `ArtistResolution`：艺人候选确认，包括查找中、候选列表、同名提示、搜索名称；确认区送进抽屉底栏。另有未找到和无法连接两种状态。
+
+## iOS 原生录入
+
+| 组件 | 用途 | 非颜色的状态区分 |
+| --- | --- | --- |
+| `AddRecordView` / `RecordLookupSection` / `EntryLookupField` / `EntryCandidates` | 新增专辑、条码或编号检索、手动录入与候选选择 | 原生分段、状态图形、候选展开箭头 |
+| `EntryCopySection` / `EntryCopyField` / `EntryPackaging` / `EntryVinylFields` / `EntryEditionPicker` | 实物确认、包装与黑胶选项、版本说明 | 缺项自动展开，已选值和对勾 |
+| `EntryPurchaseSection` / `EntryAmountRow` / `EntryRemarks` / `EntryCoverPanel` / `EntryPhotoSection` | 采购、备注、封面与实物照片 | 表单标签、进度和失败提示；复用原生 `ArtworkView`、`PhotoStrip` |
+| `InventoryEntryRow` | 共享同一行身份的待同步与正式副本 | 待同步文字、需处理入口与正式副本详情入口 |

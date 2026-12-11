@@ -1,4 +1,5 @@
 // 恢复账本并协调登录、重授权、退出与进入前台后的刷新。
+import Network
 import ObiNetwork
 import ObiSync
 import SwiftUI
@@ -36,7 +37,9 @@ struct AccountRoot: View {
             didRestore = true
             if scenePhase == .active { await refresh() }
         }
+        .task { await refreshOnReconnect() }
         .onChange(of: scenePhase) { _, phase in
+            model?.setRatePreparationActive(phase != .background)
             if phase == .active { Task { await refresh() } }
         }
         .alert("账户操作失败", isPresented: Binding(
@@ -50,13 +53,28 @@ struct AccountRoot: View {
     }
 
     private func setModel(_ model: LedgerModel?) {
-        covers = model?.account.map { CoverLoader(account: $0, tokens: session.tokens) }
+        if self.model !== model { self.model?.setRatePreparationActive(false) }
+        model?.setRatePreparationActive(scenePhase != .background)
+        covers = model.map { CoverLoader(ledger: $0) }
         self.model = model
     }
 
     private func refresh() async {
         guard !signing else { return }
         await model?.refresh()
+    }
+
+    private func refreshOnReconnect() async {
+        let monitor = NWPathMonitor()
+        let (paths, updates) = AsyncStream<Bool>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        monitor.pathUpdateHandler = { updates.yield($0.status == .satisfied) }
+        monitor.start(queue: DispatchQueue(label: "obi.account.reachability"))
+        defer { monitor.cancel(); updates.finish() }
+        var disconnected = false
+        for await available in paths {
+            if available && disconnected && scenePhase == .active { await refresh() }
+            disconnected = !available
+        }
     }
 
     private func signIn(_ address: String) async {

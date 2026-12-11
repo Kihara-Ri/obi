@@ -88,7 +88,10 @@ public struct AccountSession {
             do {
                 try await disk.saveAccount(account, server: server, tokens: credentials, store: tokens)
             } catch {
-                if let existing, let previous = existing.connection { existing.resume(with: previous) }
+                if let existing, let previous = existing.connection {
+                    await previous.api.resumeAuthorization()
+                    existing.resume(with: previous)
+                }
                 throw error
             }
             if let existing {
@@ -120,6 +123,7 @@ public struct AccountSession {
             do {
                 try await disk.saveAccount(renewed, server: connection.server, tokens: credentials, store: tokens)
             } catch {
+                await connection.api.resumeAuthorization()
                 model.resume(with: connection)
                 throw error
             }

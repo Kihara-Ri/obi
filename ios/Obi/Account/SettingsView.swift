@@ -30,9 +30,6 @@ struct SettingsView: View {
             if model.account != nil {
                 Button("退出登录", role: .destructive, action: requestSignOut)
             }
-            #if DEBUG
-            NavigationLink("组件演示") { EntryComponentsDemo() }
-            #endif
         }
         .navigationTitle("设置")
         .refreshable { await model.refresh() }

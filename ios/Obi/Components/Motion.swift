@@ -5,6 +5,8 @@ import SwiftUI
 enum LedgerMotion {
     /// 短淡入淡出，仅作用于透明度或淡入淡出的转场。
     static let fade = Animation.easeOut(duration: 0.15)
+    /// 表单和列表共用的布局过渡。
+    static let layout = Animation.smooth
 }
 
 private struct LedgerAnimation<Value: Equatable>: ViewModifier {
@@ -12,7 +14,7 @@ private struct LedgerAnimation<Value: Equatable>: ViewModifier {
     let value: Value
 
     func body(content: Content) -> some View {
-        content.animation(reduceMotion ? nil : .smooth, value: value)
+        content.animation(reduceMotion ? nil : LedgerMotion.layout, value: value)
     }
 }
 
@@ -20,4 +22,17 @@ extension View {
     func ledgerAnimation(value: some Equatable) -> some View {
         modifier(LedgerAnimation(value: value))
     }
+}
+
+private struct EntryTransition: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.transition(reduceMotion ? .opacity.animation(LedgerMotion.fade) : .opacity)
+    }
+}
+
+extension View {
+    /// 录入和入库交接转场。减少动态效果时只淡入淡出。
+    func entryTransition() -> some View { modifier(EntryTransition()) }
 }

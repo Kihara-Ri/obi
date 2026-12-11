@@ -5,6 +5,8 @@ import Foundation
 public struct PendingRecordPreview: Equatable, Identifiable, Sendable {
     /// 对应的写操作标识。
     public let id: UUID
+    /// 队列写入时间，待同步和回执行沿用同一排序。
+    public let createdAt: Date
     /// 专辑名。
     public let title: String
     /// 艺人。
@@ -25,6 +27,7 @@ public struct PendingRecordPreview: Equatable, Identifiable, Sendable {
               let payload = try? JSONDecoder().decode(NewRecordBody.self, from: operation.body)
         else { return nil }
         id = operation.id
+        createdAt = operation.createdAt
         title = payload.title
         artist = payload.artist
         status = payload.status
@@ -35,11 +38,32 @@ public struct PendingRecordPreview: Equatable, Identifiable, Sendable {
     }
 }
 
+/// 服务器确认新增后的库存交接信息，保留原队列行身份直到同步到正式副本。
+public struct NewRecordHandoff: Equatable, Sendable {
+    /// 原待发记录摘要。
+    public let preview: PendingRecordPreview
+    /// 服务器在写回执中分配的副本 ID。
+    public let recordID: String
+}
+
 extension LedgerModel {
     /// 按入队顺序读取尚未完成的新增副本，跳过编辑请求和无法解析的正文。
     public var pendingNewRecords: [PendingRecordPreview] {
         pending.compactMap(PendingRecordPreview.init)
     }
+
+    func acceptNewRecordReceipt(_ operation: PendingOperation, body: Data) {
+        guard operation.path == "/api/records",
+              let receipt = try? JSONDecoder().decode(NewRecordReceipt.self, from: body),
+              receipt.ids.count == 1, let id = receipt.ids.first, !id.isEmpty,
+              let preview = PendingRecordPreview(operation) else { return }
+        newRecordHandoffs.removeAll { $0.preview.id == preview.id }
+        newRecordHandoffs.append(.init(preview: preview, recordID: id))
+    }
+}
+
+private struct NewRecordReceipt: Decodable {
+    let ids: [String]
 }
 
 private struct NewRecordBody: Decodable {

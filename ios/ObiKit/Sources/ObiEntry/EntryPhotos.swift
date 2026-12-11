@@ -22,6 +22,7 @@ extension RecordEntryModel {
         draft.packaging = remapPackagingPhotos(draft.packaging, entries: kept)
         photos.remove(at: index)
         photoJobs.removeAll { $0.0 == id }
+        failedPhotoInputs[id] = nil
     }
 
     /// 将照片移动到最终的零基索引。
@@ -36,6 +37,17 @@ extension RecordEntryModel {
 
     /// 清除照片数量提示。
     public func clearNotice() { notice = "" }
+
+    /// 重新处理失败照片，保留槽位身份和顺序。
+    public func retryFailedPhotos() {
+        for index in photos.indices {
+            let id = photos[index].id
+            guard let input = failedPhotoInputs.removeValue(forKey: id) else { continue }
+            photos[index].state = .processing
+            photoJobs.append((id, input))
+        }
+        startPhotoJobs()
+    }
 
     /// 设置包装照片角色，对应照片移除或换位时会自动更新。
     public func setPackagingPhoto(role: String, photoID: UUID?) {
@@ -60,14 +72,17 @@ extension RecordEntryModel {
                 let state: EntryPhoto.State
                 do { state = .ready(try PhotoEncoder.encode(data)) }
                 catch { state = .failed(error.localizedDescription) }
-                await self?.finishPhoto(id, state: state)
+                await self?.finishPhoto(id, state: state, input: data)
             }
         }
     }
 
-    private func finishPhoto(_ id: UUID, state: EntryPhoto.State) {
+    private func finishPhoto(_ id: UUID, state: EntryPhoto.State, input: Data) {
         activePhotoJobs -= 1
-        if let index = photos.firstIndex(where: { $0.id == id }) { photos[index].state = state }
+        if let index = photos.firstIndex(where: { $0.id == id }) {
+            if case .failed = state { failedPhotoInputs[id] = input }
+            photos[index].state = state
+        }
         startPhotoJobs()
     }
 }

@@ -69,6 +69,13 @@ public final class RecordEntryModel {
     public internal(set) var coverStatus = ""
     /// 是否还在匹配封面。
     public internal(set) var coverBusy = false
+    /// 资料库返回的已选发行版网页，供已确认摘要打开。
+    public var selectedReleaseURL: URL? {
+        guard selectedRelease?.id == identityOf(draft.releaseInfo), let selectedRelease,
+              let url = URL(string: selectedRelease.url), url.scheme == "https", url.host != nil
+        else { return nil }
+        return url
+    }
     /// 照片槽及处理状态。
     public internal(set) var photos: [EntryPhoto] = []
     /// 最近的照片数量提示。
@@ -86,7 +93,9 @@ public final class RecordEntryModel {
     @ObservationIgnored var keptIdentity = JSONValue.emptyObject
     @ObservationIgnored var searchedBarcode = ""
     @ObservationIgnored var lastQuery: (kind: QueryKind, value: String)?
+    var selectedRelease: ReleaseCandidate?
     @ObservationIgnored var photoJobs: [(UUID, Data)] = []
+    @ObservationIgnored var failedPhotoInputs: [UUID: Data] = [:]
     @ObservationIgnored var activePhotoJobs = 0
 
     /// 创建新表单，可注入离线状态、偏好存储及当前日期。

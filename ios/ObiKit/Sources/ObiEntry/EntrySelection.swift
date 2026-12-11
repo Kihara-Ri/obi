@@ -106,6 +106,7 @@ extension RecordEntryModel {
         if let group, info.text("countryOverride").isEmpty { draft.pressing = groupPressing(group) }
         else { draft.pressing = copyPressing(info) }
         draft.releaseInfo = info
+        selectedRelease = candidate
         candidates = []
         searchedBarcode = ""
         flow = flowStep(flow, .reset)

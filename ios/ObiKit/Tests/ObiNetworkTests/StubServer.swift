@@ -45,8 +45,12 @@ struct StubReply: Sendable {
     init(
         _ status: Int = 200, _ json: String = "", headers: [String: String] = [:], redirectTo: URL? = nil
     ) {
+        self.init(status, body: Data(json.utf8), headers: headers, redirectTo: redirectTo)
+    }
+
+    init(_ status: Int, body: Data, headers: [String: String], redirectTo: URL? = nil) {
         self.status = status
-        body = Data(json.utf8)
+        self.body = body
         self.headers = headers
         self.redirectTo = redirectTo
     }

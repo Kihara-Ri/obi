@@ -1,0 +1,47 @@
+// 以服务器回执配对待同步副本与正式行，过渡期间保持列表位置。
+import ObiCore
+import ObiSync
+import SwiftUI
+
+struct InventoryEntryRow: View {
+    let entry: InventoryEntryItem
+    let acquisition: Bool
+    let covers: CoverLoader?
+    let lastSynced: Date?
+    let showPending: () -> Void
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            switch entry.content {
+            case .pending(let preview):
+                if case .needsAttention = preview.state {
+                    Button(action: showPending) { pending(preview, needsAttention: true) }
+                        .buttonStyle(.plain)
+                        .entryTransition()
+                } else {
+                    pending(preview, needsAttention: false).entryTransition()
+                }
+            case .record(let record):
+                NavigationLink(value: record.id) {
+                    CopyRow(record: record.record, covers: covers, lastSynced: lastSynced,
+                            amount: acquisition ? record.record.cost?.formatted(as: .cny) ?? "—" : nil,
+                            amountLabel: "成本")
+                }
+                .entryTransition()
+            }
+        }
+        .ledgerAnimation(value: entry)
+    }
+
+    private func pending(_ preview: PendingRecordPreview, needsAttention: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(preview.title).font(.headline)
+            if let artist = preview.artist.whenFilled { Text(artist).foregroundStyle(.secondary) }
+            Label(needsAttention ? "需处理" : "待同步",
+                  systemImage: needsAttention ? "exclamationmark.circle" : "clock")
+                .font(.footnote).foregroundStyle(.secondary)
+                .contentTransition(.opacity)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
