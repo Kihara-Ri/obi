@@ -9,12 +9,15 @@ let package = Package(
     products: [
         .library(name: "ObiCore", targets: ["ObiCore"]),
         .library(name: "ObiNetwork", targets: ["ObiNetwork"]),
+        .library(name: "ObiSync", targets: ["ObiSync"]),
     ],
     targets: [
         .target(name: "ObiCore"),
         .target(name: "ObiNetwork", dependencies: ["ObiCore"]),
+        .target(name: "ObiSync", dependencies: ["ObiCore", "ObiNetwork"]),
         .testTarget(name: "ObiCoreTests", dependencies: ["ObiCore"], resources: [.copy("Fixtures")]),
         .testTarget(name: "ObiNetworkTests", dependencies: ["ObiNetwork"]),
+        .testTarget(name: "ObiSyncTests", dependencies: ["ObiSync"]),
     ],
     swiftLanguageModes: [.v6]
 )

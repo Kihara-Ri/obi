@@ -1,0 +1,89 @@
+// ObiSync 对外的值类型：写操作队列项、同步阶段、账户信息。App 界面只依赖这里和 LedgerModel。
+import Foundation
+import ObiNetwork
+
+/// 写操作队列里的一项。发出前就分配好操作标识，重发时路径、正文字节、标识都不变（D-066）。
+public struct PendingOperation: Codable, Identifiable, Equatable, Sendable {
+    /// 操作标识，同时作为请求头 `Idempotency-Key`。
+    public let id: UUID
+    /// 服务器接口路径，必须是支持操作标识的写接口（如 `/api/records`）。
+    public let path: String
+    /// 原样保存的请求体字节。
+    public let body: Data
+    /// 给人看的一句话，例如「新增 · Wish You Were Here」。
+    public let summary: String
+    /// 入队时间。
+    public let createdAt: Date
+    /// 当前处理状态。
+    public var state: PendingState
+
+    /// 创建一项新的待发送操作。
+    public init(id: UUID = UUID(), path: String, body: Data, summary: String,
+                createdAt: Date = Date(), state: PendingState = .waiting) {
+        self.id = id
+        self.path = path
+        self.body = body
+        self.summary = summary
+        self.createdAt = createdAt
+        self.state = state
+    }
+}
+
+/// 队列项的状态。
+public enum PendingState: Codable, Equatable, Sendable {
+    /// 等待发送：包括还没发、或因断网 / 超时 / 5xx 等可重试原因暂停。
+    case waiting
+    /// 服务器明确拒绝（400 校验失败、409 冲突、422 标识冲突等），需要用户查看后重试或放弃；
+    /// 后面的操作照常发送，不被它卡住。
+    case needsAttention(status: Int?, message: String)
+}
+
+/// 整体同步阶段，供界面显示状态条。
+public enum SyncPhase: Equatable, Sendable {
+    /// 空闲，本地副本是上次成功同步的结果。
+    case idle
+    /// 正在发送队列或拉取增量。
+    case syncing
+    /// 连不上服务器；本地副本可照常浏览，写操作进队列。
+    case offline
+    /// 授权失效（续期被拒或单次授权到期），需要重新登录；队列保留不丢。
+    case needsLogin
+    /// 其它失败（服务器 5xx、响应无法解析等），附给人看的说明。
+    case failed(message: String)
+}
+
+/// 已登录的服务器账户，持久化在 App 的数据目录里（令牌本身在钥匙串）。
+public struct AccountInfo: Codable, Equatable, Sendable {
+    /// 服务器 origin，例如 `https://obi.example.com`。
+    public let origin: URL
+    /// 动态注册得到的客户端标识。
+    public let clientID: String
+    /// 登录时间。
+    public let signedInAt: Date
+
+    /// 创建账户记录。
+    public init(origin: URL, clientID: String, signedInAt: Date) {
+        self.origin = origin
+        self.clientID = clientID
+        self.signedInAt = signedInAt
+    }
+}
+
+/// 登录过程中给用户看的错误。
+public enum SignInError: LocalizedError, Equatable, Sendable {
+    /// 用户在系统登录页取消。
+    case cancelled
+    /// 服务器返回拒绝（所有者点了拒绝）。
+    case denied
+    /// 其它原因，附说明。
+    case failed(String)
+
+    /// 给人看的说明。
+    public var errorDescription: String? {
+        switch self {
+        case .cancelled: "已取消登录"
+        case .denied: "服务器拒绝了这次授权"
+        case .failed(let message): message
+        }
+    }
+}
