@@ -1,4 +1,4 @@
-// 把封面下载、搜索和上传结果转为表单可用的封面或候选。
+// 封面搜索、下载与本地图片，对照 web/src/forms/record/useCoverSearch.ts。
 import Foundation
 import ObiCore
 import ObiEntry
@@ -20,11 +20,11 @@ struct CoverChoice: Identifiable, Equatable {
         thumbnail = raw["thumbnail"]?.stringValue.flatMap { URL(string: $0) }
     }
 
-    init(id: String, title: String, subtitle: String) {
+    init(id: String, title: String, subtitle: String, thumbnail: URL? = nil) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
-        thumbnail = nil
+        self.thumbnail = thumbnail
     }
 }
 
@@ -32,21 +32,24 @@ enum CoverChange {
     case chosen(String, JSONValue?, String)
     case matches([CoverChoice], String)
 
-    static func search(catalog: CatalogService, draft: RecordDraft) async throws -> Self {
+    static func search(catalog: CatalogService, draft: RecordDraft, showOwnThumbnail: Bool = false) async throws -> Self {
         guard let title = draft.title.whenFilled, let artist = draft.artist.whenFilled else {
             return .matches([], "先填专辑名和艺人")
         }
         let id = draft.releaseInfo["musicBrainzReleaseId"]?.stringValue ?? ""
+        let ownURL = showOwnThumbnail ? URL(string: "https://coverartarchive.org/release/\(id)/front-250") : nil
         let own = id.wholeMatch(of: /[0-9a-f-]{36}/) == nil ? [] : [
-            CoverChoice(id: "CAAR-" + id, title: "此版本的封面", subtitle: "Cover Art Archive"),
+            CoverChoice(id: "CAAR-" + id, title: "此版本的封面", subtitle: "Cover Art Archive", thumbnail: ownURL),
         ]
         do {
             let response = try await catalog.searchCovers(title: title, artist: artist, releaseID: id)
             let choices = (response["candidates"]?.arrayValues ?? []).compactMap(CoverChoice.init)
             let warnings = !(response["warnings"]?.arrayValues ?? []).isEmpty
             let status = choices.isEmpty ? "未找到封面" : "找到 \(choices.count) 张封面"
-            return .matches(own + choices.filter { !own.map(\.id).contains($0.id) },
-                            status + (warnings ? " · 部分来源不可用" : ""))
+            let otherChoices = choices.filter { choice in
+                !own.contains { $0.id == choice.id || ($0.thumbnail != nil && $0.thumbnail == choice.thumbnail) }
+            }
+            return .matches(own + otherChoices, status + (warnings ? " · 部分来源不可用" : ""))
         } catch {
             guard !own.isEmpty, !(error is CancellationError) else { throw error }
             return .matches(own, "此版本的封面已列出；其他来源暂时查不到")

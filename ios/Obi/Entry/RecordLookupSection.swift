@@ -1,4 +1,4 @@
-// 呈现 D-064 的发行版检索、查询状态、候选和已确认摘要。
+// 发行版检索、候选和编辑扩展，对照 web/src/forms/record/ReleaseLookupSection.tsx。
 import ObiEntry
 import SwiftUI
 
@@ -10,6 +10,7 @@ struct RecordLookupSection: View {
     let focus: FocusState<EntryAnchor?>.Binding
     let announced: AccessibilityFocusState<EntryAnchor?>.Binding
     @Binding var coverEditing: Bool
+    var reportEditError: ((String) -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var query = ""
     @State private var deliveredQuery = ""
@@ -22,8 +23,10 @@ struct RecordLookupSection: View {
     private var reference: Bool { model.phase == .entry && boundSource(model.draft.releaseInfo) != nil }
     private var showSummary: Bool {
         let draft = model.draft
-        return (model.phase == .bound || model.phase == .entry) && !checking
-            && !draft.title.isEmpty && (!draft.artist.isEmpty || draft.releaseInfo["ndlBibId"]?.stringValue?.whenFilled != nil)
+        guard model.phase == .bound || model.phase == .entry else { return false }
+        if model.originalRecord != nil { return true }
+        return !checking && !draft.title.isEmpty
+            && (!draft.artist.isEmpty || draft.releaseInfo["ndlBibId"]?.stringValue?.whenFilled != nil)
     }
 
     var body: some View {
@@ -50,7 +53,7 @@ struct RecordLookupSection: View {
             } else if checking || !status.isEmpty {
                 statusLine.entryTransition()
             }
-            if !model.isSearching && !checking && (model.phase == .unavailable || model.canEnterManual || model.canLeaveManual) {
+            if !model.isSearching && !checking && (model.phase == .unavailable || model.canEnterManual || (model.canLeaveManual && model.originalRecord == nil)) {
                 actions.entryTransition()
             }
             if model.phase == .choosing {
@@ -61,8 +64,13 @@ struct RecordLookupSection: View {
                     .accessibilityFocused(announced, equals: .cover)
                     .id(EntryAnchor.cover)
                     .entryTransition()
+                if let reportEditError, boundSource(model.draft.releaseInfo) != nil {
+                    EntryReleaseEdits(model: model, focus: focus, announced: announced,
+                                      onError: reportEditError).entryTransition()
+                }
             }
         }
+        .onAppear { if model.originalRecord != nil && deliveredQuery.isEmpty { replaceQuery(with: model.queryText) } }
         .onChange(of: query) { changeQuery(query); if query.isEmpty { inspectPhotos() } }
         .onChange(of: model.photos, initial: true) { inspectPhotos() }
         .onDisappear { photoLookup.cancel() }
@@ -145,7 +153,7 @@ struct RecordLookupSection: View {
                     }
                 }
             }
-            if model.canLeaveManual { Button("改回查询", action: model.leaveManual) }
+            if model.canLeaveManual && model.originalRecord == nil { Button("改回查询", action: model.leaveManual) }
         }
         .buttonStyle(.bordered)
     }

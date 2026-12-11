@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """生成 iOS 增量同步、录入、交易与流转契约。"""
 import argparse
+import base64
 import json
 import sys
 from datetime import datetime, timezone
@@ -14,10 +15,10 @@ from uuid import UUID
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from server import Services, state_sync, sync_feed  # noqa: E402
+from server import Services, idempotency, routes, state_sync, sync_feed  # noqa: E402
 from tools.ios_entry_fixtures import build_record_needs  # noqa: E402
 from tools.ios_trade_fixtures import build_trades  # noqa: E402
-from tools.ios_flow_fixtures import build_flow  # noqa: E402
+from tools.ios_flow_fixtures import Response, build_flow  # noqa: E402
 from tools import seed_samples  # noqa: E402
 
 GENERATOR = 'tools/ios_contract_fixtures.py'
@@ -25,6 +26,7 @@ FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiCoreTests/Fixtures/sync-sequence.json'
 ENTRY_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiEntryTests/Fixtures/record-needs.json'
 TRADE_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiTradeTests/Fixtures/transactions.json'
 FLOW_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiFlowTests/Fixtures/flow.json'
+DETAIL_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiEntryTests/Fixtures/copy-detail.json'
 FIXED_TIME = datetime(2026, 12, 11, 12, tzinfo=timezone.utc)
 FIXED_TIMESTAMP = int(FIXED_TIME.timestamp())
 
@@ -90,6 +92,51 @@ def build_sequence(data_dir):
     return {'generator': GENERATOR, 'steps': steps}
 
 
+def build_detail(data_dir):
+    """以固定库存副本经过生产写路由，冻结与 Swift 比较的精确正文。"""
+    rid = seed_samples.seed_listing_photos(data_dir, copy_key='wywh')['wywh']
+    store = seed_samples.open_store(data_dir)
+    svc = Services(store=store, rates=store.rates)
+    lookup = lambda: next(row for row in store.backup()['records'] if row['id'] == rid)
+    base = lookup()
+    info = dict(base['releaseInfo'], musicBrainzReleaseId='00000000-0000-4000-8000-000000000042')
+    store.save({'id': rid, 'revision': base['revision'], 'releaseInfo': info, 'actual': '20.00',
+                'packaging': {'structure': 'jewel', 'photos': {'front': 0, 'disc': 1}}})
+    cases = []
+
+    def post(name, path, fields, *, identify=True, expected=200):
+        record = lookup()
+        body = {'id': rid, 'revision': record['revision'], **fields} if identify else fields
+        raw = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(',', ':')).replace('/', r'\/').encode()
+        h = Response(str(UUID(int=len(cases) + 1, version=4)))
+        fn, access, locked = routes.resolve_post(path)
+        assert access is True
+        idempotency.dispatch(h, svc, path, raw, json.loads(raw), fn, locked, session_json=True)
+        assert h.status == expected, (name, h.status, h.body)
+        cases.append(dict(name=name, path=path, bodyUTF8=raw.decode(), status=h.status,
+                          before=record, after=lookup()))
+
+    metadata = '/api/records/metadata'
+    post('metadata', metadata, {'note': '示例副本备注', 'noteAlbum': '示例共享备注'})
+    token = '23' * 16
+    photo = store.photos_dir / rid / '0.png'
+    upload = Response(path='/api/photos/stage?token=' + token)
+    routes.api_stage_photo(upload, svc, photo)
+    cover_data = base64.b64encode(photo.read_bytes()).decode()
+    post('photos', metadata, {'photos': [1, {'upload': upload.body['ref']}],
+                              'packaging': {'structure': 'jewel', 'photos': {'disc': 0}, 'photoRegions': {}}})
+    post('cover', metadata, {**store.stash_cover({'cover': 'data:image/png;base64,' + cover_data}),
+                             'coverSource': {'title': '', 'artist': '', 'provider': 'upload'}})
+    post('correction', '/api/records/correction', {'title': 'Wish You Were Here (Demo)', 'catalogNumber': 'TOCP-0002'})
+    post('purchase', '/api/records', dict(price='1150', currency='JPY', date='2026-09-26', fees='10.20',
+                                         location='示例唱片行', buyPostage='180', coupon='100', actual=''))
+    post('favorite', '/api/album-favorites', {'recordId': rid, 'liked': True}, identify=False)
+    favored = store.album_favorites()
+    post('unfavorite', '/api/album-favorites', {'recordId': rid, 'liked': False}, identify=False)
+    post('stale-correction', '/api/records/correction', {'title': '过期编辑', 'revision': 1}, expected=409)
+    return {'cases': cases, 'favorites': favored, 'afterUnfavorite': store.album_favorites()['favorites']}
+
+
 def generate(builder=build_sequence, *, indent=0):
     """固定输入源，保留服务器生成的所有响应字段。"""
     ids = count(1)
@@ -120,6 +167,7 @@ def main():
         (FIXTURE, generate()),
         (TRADE_FIXTURE, generate(build_trades, indent=2)),
         (FLOW_FIXTURE, generate(build_flow)),
+        (DETAIL_FIXTURE, generate(build_detail)),
         (ENTRY_FIXTURE, (json.dumps(build_record_needs(), ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode()),
     ]
     for fixture, generated in fixtures:

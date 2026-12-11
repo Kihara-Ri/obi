@@ -1,4 +1,4 @@
-// 已确认摘要和封面更换沿用服务器候选、相册与图片地址入口。
+// 已确认摘要和封面更换，对照 web/src/forms/record/{CoverPanel,useCoverSearch}。
 import ObiCore
 import ObiEntry
 import PhotosUI
@@ -17,6 +17,7 @@ struct EntryCoverPanel: View {
     @State private var expanded = false
     @State private var candidates: [CoverChoice] = []
     @State private var status: String?
+    @State private var fault = 0
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var thumbSide = 72.0
@@ -59,6 +60,7 @@ struct EntryCoverPanel: View {
             Button("使用") { useURL() }.disabled(url.whenFilled == nil)
             Button("取消", role: .cancel) { url = "" }
         }
+        .sensoryFeedback(.error, trigger: fault)
         .ledgerAnimation(value: caption)
         .ledgerAnimation(value: busy)
         .ledgerAnimation(value: candidates)
@@ -129,12 +131,13 @@ struct EntryCoverPanel: View {
 
     private func useURL() {
         defer { url = "" }
-        guard let text = url.whenFilled, let address = URL(string: text), address.scheme == "https",
-              address.host != nil else {
+        let token = model.originalRecord != nil ? CoverImportURL.token(url) : url.whenFilled
+        guard let token, let address = URL(string: token), address.scheme?.lowercased() == "https", address.host != nil else {
             status = "封面地址不受支持：请粘贴 Bandcamp / Deezer / iTunes 的图片地址"
+            if model.originalRecord != nil { fault += 1 }
             return
         }
-        start(.download(text))
+        start(.download(token))
     }
 }
 
@@ -169,6 +172,7 @@ extension EntryCoverPanel {
         } catch {
             guard !Task.isCancelled else { return }
             status = error.localizedDescription
+            if model.originalRecord != nil { fault += 1 }
         }
     }
 
@@ -176,7 +180,7 @@ extension EntryCoverPanel {
         switch action {
         case .search:
             status = "查找中…"
-            return try await CoverChange.search(catalog: catalog, draft: draft)
+            return try await CoverChange.search(catalog: catalog, draft: draft, showOwnThumbnail: model.originalRecord != nil)
         case .download(let token):
             status = "下载中…"
             return try await CoverChange.download(catalog: catalog, token: token)
