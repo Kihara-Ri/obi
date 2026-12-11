@@ -7,7 +7,7 @@ import unittest
 from server.record_requirements import metadata_needs, purchase_needs
 from server.sync_feed import TABLES
 from tests.sync_feed_fixture import apply_changes
-from tools.ios_contract_fixtures import ENTRY_FIXTURE, FIXTURE, GENERATOR, ROOT
+from tools.ios_contract_fixtures import ENTRY_FIXTURE, FIXTURE, GENERATOR, ROOT, TRADE_FIXTURE
 
 
 class IosContractFixtureTests(unittest.TestCase):
@@ -33,6 +33,47 @@ class IosContractFixtureTests(unittest.TestCase):
                 else:
                     self.assertEqual(server, case['metadata'])
                 self.assertEqual(purchase_needs(record), case['purchase'])
+
+    def test_trade_contract_actual_routes_and_state_transitions(self):
+        fixture = json.loads(TRADE_FIXTURE.read_bytes())
+        cases = {case['name']: case for case in fixture['cases']}
+        app_cases = [case for case in cases.values() if case['source'] == 'app']
+        self.assertEqual(len(app_cases), 21)
+        for case in app_cases:
+            with self.subTest(case=case['name']):
+                self.assertEqual(case['result']['status'], 200)
+                self.assertIsInstance(case['after']['items'][0]['net'], str)
+                self.assertEqual(json.dumps(json.loads(case['request']), sort_keys=True,
+                                            ensure_ascii=False, separators=(',', ':')), case['request'])
+        self.assertEqual(cases['receive']['after']['receivedDate'], '2026-12-03')
+        self.assertEqual(set(cases['receive']['copyStatuses'].values()), {'sold'})
+        cancelled = cases['cancel']
+        self.assertEqual(cancelled['after']['status'], 'cancelled')
+        self.assertEqual(set(cancelled['copyStatuses'].values()), {'overseas'})
+        bundle = cases['bundle-prices']['after']
+        self.assertEqual([item['grossOriginal'] for item in bundle['items']], ['1100.00', '2050.00', '100.00'])
+        self.assertEqual([item['packingOriginal'] for item in bundle['items']], ['43.00'] * 3)
+        unshipped = cases['refund-unshipped']
+        self.assertTrue(unshipped['after']['unshipped'])
+        self.assertEqual(set(unshipped['copyStatuses'].values()), {'overseas'})
+        self.assertEqual([unshipped['after'][k] for k in ('fees', 'postage', 'packing')], ['0.00'] * 3)
+        self.assertEqual([cases['undo-unshipped']['after'][k] for k in ('fees', 'postage', 'packing')],
+                         ['6.60', '7.70', '0.50'])
+        self.assertEqual(set(cases['undo-unshipped']['copyStatuses'].values()), {'shipping'})
+        returned = cases['returned-with-postage']
+        self.assertEqual(set(returned['copyStatuses'].values()), {'domestic'})
+        self.assertEqual(returned['after']['returnPostage'], '4.12')
+        self.assertNotIn('returnPostage', cases['undo-returned']['after'])
+        self.assertNotIn('returnPostage', cases['clear-return-postage']['after'])
+        self.assertEqual(cases['return-postage']['after']['returnPostage'], '8.90')
+        self.assertEqual(cases['private-delivery']['after']['reservation']['deposit'], '20.00')
+        self.assertEqual(cases['agent-price-rejected']['result'], {
+            'status': 400, 'body': {'error': '闲鱼同步的订单成交价以订单为准，不能修改'}})
+        self.assertEqual(cases['agent-price-rejected']['before'], cases['agent-price-rejected']['after'])
+        self.assertEqual(cases['agent-settled-date']['after']['status'], 'shipping')
+        settled = cases['agent-buyer-received']['after']
+        self.assertEqual((settled['status'], settled['receivedDate']), ('complete', '2026-12-11'))
+        self.assertEqual(fixture['quote']['requestedDate'], '2026-12-04')
 
     def test_every_step_rebuilds_the_full_server_state(self):
         client = {table: [] for table in TABLES}
