@@ -27,18 +27,30 @@ struct RejectedEditComparison: View {
         "releaseInfo": "发行资料", "countryOverride": "地区", "barcode": "条码", "matrix": "内圈刻码"
     ]
 
-    private var differences: [Difference] {
+    var differences: [Difference] {
         guard let body = try? JSONValue(data: operation.body) else { return [] }
         return (body.objectMembers ?? []).flatMap { member -> [Difference] in
             let key = member.key
             guard !["id", "revision", "actual", "coverSource"].contains(key) else { return [] }
             let current = key == "catalogNumber" ? record.json["releaseInfo"]?[key] : record.json[key]
+            if ["price", "fees", "coupon", "buyPostage"].contains(key),
+               let original = Money(json: member.value), let synced = Money(json: current) {
+                let originalUnit = key == "fees" ? Currency.cny : body["currency"]?.stringValue.flatMap(Currency.init(rawValue:))
+                let currentUnit = key == "fees" ? Currency.cny : record.currency
+                if original.decimal == synced.decimal && originalUnit == currentUnit { return [] }
+                return [Difference(id: key, original: amount(original, originalUnit), current: amount(synced, currentUnit))]
+            }
             if key == "photos" {
                 return [Difference(id: key, original: "\(member.value.arrayValues?.count ?? 0) 张，请重新核对顺序",
                                    current: "\(record.photoCount ?? 0) 张")]
             }
             return compare(key, member.value, current)
         }
+    }
+
+    private func amount(_ money: Money, _ currency: Currency?) -> String {
+        guard let currency else { return money.original }
+        return money.original + (currency == .jpy ? " 円" : " 元")
     }
 
     private func compare(_ key: String, _ input: JSONValue?, _ current: JSONValue?) -> [Difference] {
@@ -62,7 +74,7 @@ struct RejectedEditComparison: View {
         }
     }
 
-    private struct Difference: Identifiable {
+    struct Difference: Identifiable {
         let id: String
         let original: String
         let current: String
