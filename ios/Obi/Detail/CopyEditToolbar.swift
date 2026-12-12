@@ -1,10 +1,12 @@
 // 编辑和管理入口，对照 web/src/forms/DetailDrawer.tsx 与 detail/ManagePage.tsx。
 import ObiCore
 import SwiftUI
+import ObiSync
 
 struct CopyEditRoute: Identifiable {
     let kind: CopyEditKind
     let record: Record
+    var rejected: PendingOperation?
     var id: CopyEditKind { kind }
 }
 

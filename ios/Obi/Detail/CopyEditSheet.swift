@@ -68,11 +68,8 @@ struct CopyEditSheet: View {
     }
 
     var body: some View {
-        if route.kind == .correction {
-            form.presentationDetents([.medium, .large])
-        } else {
-            form
-        }
+        if route.kind == .correction && route.rejected == nil { form.presentationDetents([.medium, .large]) }
+        else { form }
     }
 
     private var form: some View {
@@ -122,6 +119,7 @@ struct CopyEditSheet: View {
     }
 
     @ViewBuilder private var fields: some View {
+        if let rejected = route.rejected { RejectedEditComparison(operation: rejected, record: record) }
         switch route.kind {
         case .metadata:
             EntryPhotoSection(model: model, importing: $photoImporting, announced: $announced, covers: covers)
@@ -172,7 +170,12 @@ struct CopyEditSheet: View {
             do {
                 guard account == ledger.account else { throw APIError.requiresLogin }
                 let request = try makeRequest()
-                try await ledger.enqueue(path: request.path, body: request.body, summary: request.summary)
+                if let original = route.rejected {
+                    guard request.path == original.path else { throw APIError.invalidAPIPath }
+                    try await ledger.redoRecordEdit(original, body: request.body, summary: request.summary)
+                } else {
+                    try await ledger.enqueue(path: request.path, body: request.body, summary: request.summary)
+                }
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 close()
             } catch {

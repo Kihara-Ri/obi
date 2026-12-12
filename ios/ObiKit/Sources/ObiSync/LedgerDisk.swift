@@ -134,11 +134,11 @@ actor LedgerDisk {
         pending.first { $0.state == .waiting }
     }
 
-    func editQueue(_ edit: @Sendable (inout [PendingOperation]) -> Void) throws -> QueueUpdate {
+    func editQueue(_ edit: @Sendable (inout [PendingOperation]) throws -> Void) throws -> QueueUpdate {
         guard !queueClosed else { throw APIError.requiresLogin }
         if let outboxFailure { throw SyncFailure(message: outboxFailure) }
         var updated = pending
-        edit(&updated)
+        try edit(&updated)
         if updated != pending {
             try write(updated, "outbox.json")
             pending = updated

@@ -1,5 +1,6 @@
 // 将界面发起的写操作持久化，再交给账本同步按顺序发送。
 import Foundation
+import ObiCore
 import ObiNetwork
 
 public extension LedgerModel {
@@ -17,6 +18,28 @@ public extension LedgerModel {
         } catch {
             phase = failurePhase(for: error)
             throw error
+        }
+        scheduleRefresh()
+    }
+
+    /// 只替换服务器已拒绝的同一副本编辑。校验和替换在一次磁盘事务内完成。
+    func redoRecordEdit(_ original: PendingOperation, body: Data, summary: String) async throws {
+        guard disk != nil, !isSigningOut else { throw APIError.requiresLogin }
+        guard let id = original.editRecordID, let payload = try? JSONValue(data: body),
+              payload["id"]?.stringValue?.utf8.elementsEqual(id.utf8) == true, let revision = payload["revision"]?.intValue,
+              body != original.body,
+              let current = snapshot.records.first(where: { $0["id"]?.stringValue?.utf8.elementsEqual(id.utf8) == true }),
+              current["revision"]?.intValue == revision, current["status"]?.stringValue != "trash",
+              original.path != "/api/records" || snapshot.modules.map(Modules.init)?.acquisition != false else {
+            throw SyncFailure(message: "副本已变化，请重新核对")
+        }
+        let replacement = PendingOperation(path: original.path, body: body, summary: summary)
+        try await updateQueue { items in
+            guard let index = items.firstIndex(of: original) else {
+                throw SyncFailure(message: "该操作已处理，请返回待处理列表")
+            }
+            items.remove(at: index)
+            items.append(replacement)
         }
         scheduleRefresh()
     }
@@ -73,7 +96,7 @@ public extension LedgerModel {
         }
     }
 
-    internal func updateQueue(_ edit: @Sendable (inout [PendingOperation]) -> Void) async throws {
+    internal func updateQueue(_ edit: @Sendable (inout [PendingOperation]) throws -> Void) async throws {
         guard let disk else { return }
         let update = try await disk.editQueue(edit)
         // 两次磁盘操作的主线程续体可能逆序恢复。
@@ -81,5 +104,16 @@ public extension LedgerModel {
             appliedQueueRevision = update.revision
             pending = update.items
         }
+    }
+}
+
+public extension PendingOperation {
+    var editRecordID: String? {
+        guard case .needsAttention(let status, _) = state, status == 400 || status == 409,
+              reservationLink == nil,
+              ["/api/records/metadata", "/api/records/correction", "/api/records"].contains(path),
+              let json = try? JSONValue(data: body), json["revision"]?.intValue != nil,
+              path != "/api/records" || json["price"] != nil else { return nil }
+        return json["id"]?.stringValue
     }
 }

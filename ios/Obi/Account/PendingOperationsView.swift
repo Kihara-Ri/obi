@@ -5,6 +5,8 @@ import SwiftUI
 struct PendingOperationsView: View {
     let model: LedgerModel
 
+    @Environment(\.tradeContext) private var context
+    @State private var edit: CopyEditRoute?
     @State private var discardCandidate: PendingOperation?
     @State private var retrying: Set<PendingOperation.ID> = []
 
@@ -30,6 +32,15 @@ struct PendingOperationsView: View {
                             .foregroundStyle(.secondary)
                     case .needsAttention(_, let message):
                         Label(message, systemImage: "exclamationmark.triangle")
+                        if let id = operation.editRecordID,
+                           let row = model.snapshot.records.first(where: { $0["id"]?.stringValue.map(CopyLink.init) == CopyLink(id) }),
+                           row["status"]?.stringValue != "trash",
+                           operation.path != "/api/records" || LedgerModules(model.snapshot).acquisition {
+                            Button("按现值重做") { edit = CopyEditRoute(rejected: operation, row: row) }
+                                .buttonStyle(.borderless)
+                                .disabled(retrying.contains(operation.id))
+                                .entryTransition()
+                        }
                         Button("重试") {
                             Task { await retry(operation.id) }
                         }
@@ -49,6 +60,10 @@ struct PendingOperationsView: View {
             }
         }
         .navigationTitle("待处理")
+        .sheet(item: $edit) { route in
+            CopyEditSheet(route: route, ledger: model, covers: context?.covers)
+        }
+        .ledgerAnimation(value: model.snapshot.cursor)
         .refreshable { await model.refresh() }
         .ledgerAnimation(value: model.pending)
         .confirmationDialog("放弃这项操作？", isPresented: Binding(
