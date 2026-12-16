@@ -1,5 +1,6 @@
 /* Obi 委托卡片：跟随宿主明暗（hostContext.theme），宿主给了样式变量就优先用宿主的。 */
 :root {
+  --dur-slow: 280ms;
   --bg: var(--color-background-primary, #fffdf9);
   --surface: var(--color-background-secondary, #f5f1ea);
   --line: var(--color-border-primary, #e4ddd1);

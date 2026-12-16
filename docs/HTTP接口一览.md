@@ -57,6 +57,7 @@
 | POST | `/api/logout` | 登录会话 | 写会话 | 注销当前会话。 |
 | GET | `/api/clients` | 服务器版登录会话 | 读 | 列出 MCP 地址、调用方名称、权限和签发时间。 |
 | POST | `/api/clients/issue`、`/api/clients/rotate`、`/api/clients/scopes`、`/api/clients/revoke` | 服务器版登录会话 | 写凭据 | 签发、轮换、改权限或撤销。仅签发和轮换响应返回明文令牌。 |
+| POST | `/api/oauth/wanted-edit` | HTTPS 同源所有者会话 | 审批 | 读取具体字段差异，确认或拒绝本次编辑。决策需会话 CSRF，确认时复查授权和版本。 |
 | GET、POST | `/api/oauth/consent` | 服务器版登录会话 | 审批 | 读取申请、允许或拒绝。提交需同源与当前页面的校验值。 |
 | GET | `/api/oauth/grants` | 服务器版登录会话 | 读 | 查看有效的 MCP 和应用 OAuth 授权，返回资源 `resource`、权限、客户端名称及最近使用时间。 |
 | POST | `/api/oauth/grants/revoke` | 服务器版登录会话 | 写认证 | 撤销指定授权及其凭据。 |

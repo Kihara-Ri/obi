@@ -34,8 +34,8 @@ python3 tools/obi_codex.py login https://your.domain
 
 1. 用 iPhone Safari 打开链接，检查域名，按提示登录 Obi。不要转发链接，不把动态码输入聊天。申请 10 分钟失效。
 2. 比对 Mac 和手机上的两组四位核对码。客户端使用公开编号，名称不能证明身份。只同意自己刚发起且核对码一致的申请，否则点「拒绝」。
-3. 核对查委托（含客户称呼）和改委托。默认仅本次，从同意起 15 分钟，或选允许至撤销。点「核对一致，允许」。Mac 通常在下一轮轮询时就绪，手机不接收令牌，不必复制回调。
-4. 让 Codex 使用 **obi-wanted** 的 `list_wanted` 按专辑名查重。确认归属后才用 `add_wanted`，传最新 `revision`、`items` 和 `target`，再查询核对。工具可在审批前列出，每次调用才读授权。接口只申请 `reserve:read reserve:write`，其中写权限本身还允许修改寻找状态等委托操作，适配器仅开放上述两个工具。网络中断后先回读，避免重复写入。
+3. 核对查委托、查公开目录、添加委托专辑及提交修改建议。默认仅本次 15 分钟，或选允许至撤销。另行发起的修复申请只含委托读、目录读和修复。核对一致后才允许。
+4. 让 Codex 用 **obi-wanted** 查重和匹配作品，核对归属、预览、提交并回读。按下文的工具顺序操作。旧客户端直接传 items 会被拒绝。已有授权不升级，更新适配器后按需重新审批。
 
 **撤销**　在手机「设置 → 高级 → MCP 服务 → 已连接」选「Codex · Mac 委托适配器」撤销，或在 Mac 运行 `python3 tools/obi_codex.py logout https://your.domain` 撤销并清除当前本地凭据。仅删除 Codex 配置不会撤销服务器授权。重复审批会新建授权，旧连接请在设置中逐项撤销。Mac 将令牌按源保存在用户私有的 `~/.obi-codex/`（目录 0700、文件 0600，明文），用进程锁和原子替换协调轮换。勿分享、同步到仓库或作为聊天附件。拒绝或超时不会改变已有授权。
 
@@ -113,8 +113,12 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `list_open_orders` | `trading:write` | 无（仅 MCP） | 只读，售出中的闲鱼订单及还差的收货 / 到账 |
 | `draft_purchase` | `purchase:draft` | 无（仅 MCP） | 写「待确认买入」草稿，不改账本；同一商品链接可重试 |
 | `list_wanted` | `reserve:read` | 无（仅 MCP） | 只读：自己想要的和客户委托里的专辑 |
-| `choose_wanted_target` | `reserve:write` | 无（仅 MCP） | 不写入：弹出「这张算谁的」选项卡片 |
-| `add_wanted` | `reserve:write` | 无（仅 MCP） | 写，可重试：把专辑记进用户选的委托 |
+| `search_albums`、`resolve_albums`、`get_album_details` | `catalog:read` | 复用搜索、艺人作品、简介和版本 | 只读 |
+| `list_wanted_targets` | `reserve:read reserve:add` | 仅 MCP | 查归属与偏好 |
+| `choose_wanted_target`、`prepare_wanted` | `reserve:read catalog:read reserve:add` | 仅 MCP | 卡片、预览 |
+| `add_wanted` | `reserve:read catalog:read reserve:add` | 仅 MCP | 原子提交计划 |
+| `edit_wanted` | `reserve:read reserve:edit` | 手机确认 | 提议修改 |
+| `repair_wanted_metadata` | `reserve:read reserve:repair` | 补目录另需 `catalog:read` | 预览或提交 |
 | `show_find` | `reserve:write` | 无（仅 MCP） | 不写入：弹出「确认找到的货」卡片 |
 | `update_wanted_status` | `reserve:write` | 无（仅 MCP） | 写，可重试：标记已找到 / 撤回待找 |
 | `withdraw_wanted` | `reserve:write` | 无（仅卡片调用） | 写：撤销卡片上刚加的专辑 |
@@ -131,7 +135,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
   | `insufficient_scope` | 手工令牌缺这项权限（另带 `scope`） | 否 |
   | `conflict` | 状态已变（如回执不一致、订单未登记），重新读取核对后再提交 | 是 |
   | `stale_revision` | 更正用的版本过期，另带副本现状 `current` | 是 |
-  | `needs_choice` | 委托没指定加给谁，另带可选项（`matches`、`people`），交给用户选 | 否 |
+  | `needs_choice` | 委托没指定加给谁，调用 `list_wanted_targets` 后交给用户选 | 否 |
   | `internal` | Obi 内部出错，稍后原样重试 | 是 |
 
   OAuth 权限不足仍走 HTTP 403 的 scope 提示。
@@ -161,17 +165,27 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 
 ### 帮我找专辑（委托）
 
-对 ChatGPT 或 Claude 说「帮我找这张」，Agent 先用 `list_wanted` 看委托里是谁要的；没记过、你也没说是谁要的，就调用 `choose_wanted_target`，对话里弹出一张选项卡片：
+照片上的侧标、JAN、品番、地区、标价和品相只用于识别。作品对应 MusicBrainz release group 或 Discogs master。发行版需另行核对，商品是卖家的报价，实物是入库后有独立 ID 的副本。添加只选作品。要求与备注默认空，逐张定金未定。找货仍用 `show_find`，带委托 ID 的买入草稿另需查委托权限。
 
-- **委托里已经在找**：同名专辑已在谁的委托里，点一下表示「就是这条」，不重复添加。
-- **加进去**：「我自己想要」、每位客户（最近有委托的在前，点了加到他最近一次委托；没有委托的开一次新委托）、「新客户」（输入称呼）。点完即写入，卡片上可「撤销」。
+1. 用 `list_wanted({"status":"open"})` 查重，`list_wanted_targets({})` 取当前 revision、自己、客户与各次委托。归属必须由用户指定。目标为 `{"kind":"mine"}`、`{"kind":"order","personId":"…","orderId":"…"}`、`{"kind":"new_order","personId":"…"}` 或 `{"kind":"new_customer","name":"样本客户"}`。已存在同名称呼时按 ID 核对。
+2. 一次给 `resolve_albums` 1–20 张，例如 `{"items":[{"artist":"Pink Floyd","title":"Wish You Were Here"}]}`。同艺人合并查作品，按原顺序返回。艺人与完整标题只统一宽度、大小写和空格。唯一严格匹配为 `matched`，直接使用该行 candidate。多解、模糊或偏好要求选择时为 `ambiguous`，展示 candidates 中的艺人、标题、年份、来源，让用户点选。`not_found` 改用 `search_albums({"text":"Wish You Were Here"})` 或请用户补信息。`unavailable` 稍后重试，不创建纯文字委托。目录缓存允许在源失败时返回先前结果，唯一性仅限检索范围。
+3. `get_album_details({"candidate":"候选引用","medium":"auto"})` 一起读简介和版本。不要自行填写目录 ID 或链接。缺图不影响作品身份，MusicBrainz 保留 CAA 回退地址，实际图片仍可能不存在。图片失败后重新打开可重试。缺字段用下方修复流程，不替换已有封面。
+4. 支持卡片的客户端可调用 `choose_wanted_target({"candidate":"候选引用"})`。用户选择后卡片走相同的预览和提交。无卡片时列出编号并等待用户选择。示例 `prepare_wanted({"target":{"kind":"mine"},"revision":7,"candidates":["候选引用"]})`。核对 adding、existing 与归属，再 `add_wanted({"plan":"预览返回值"})`。任何其他字段均拒绝。已有委托按该次查重，新开委托检查该客户未交付条目。返回 added、existing 和 revision，再 list_wanted 核对 ID、归属、目录字段和两栏原文。
+5. 引用绑定当前授权和实例，最长 10 分钟。网络响应丢失时先读回，版本未再改变才用同一 plan 重试。过期、重启、淘汰或 `stale_revision` 后重新读取核对，禁止自动替换 revision。只有同时具备改委托权限的连接可用回执 undo 做 `withdraw_wanted({"plan":"回执中的 undo"})`，后续有改动即失效。
 
-找到货时 Agent 调用 `show_find`，卡片列出标价、店铺、品相、编号和链接，按钮是「记一笔待确认买入」（连接有 `purchase:draft` 时；草稿带 `wantedItemId`，在 Obi 核对入账时那条委托自动标记已找到）、「只标记已找到」和「不是这张」。每次点选后卡片会把结果告诉 Agent，不用再打字。
+**附加文字** 仅在用户明确说出要记的要求或备注时用 `edit_wanted`。传 revision、expected（见下）和 changes，例如 `{"requirement":"用户明确指定的原文"}`。只改列出的两栏之一或两栏。转交 confirmationUrl 给本人，手机打开自己的 HTTPS 源登录，查看客户、委托、作品和逐字段旧值、新值，决定确认或拒绝。链接本身不能批准，`explicit=true` 无效。未确认不报告已写入。确认后回读，拒绝、过期、授权撤销、版本过期均不写。
 
-- 卡片是 [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) 视图（`resources/read` 取 `ui://obi/wanted-card.html`，`text/html;profile=mcp-app`），不加载任何外部资源，客户名只在你的对话里显示。不支持卡片的客户端拿到同样的数据，Agent 会把选项编号列给你，回一个数字即可。
-- `add_wanted` 的 `target` 必须来自你的选择：`mine`、`order`（`personId` + `orderId`）、`new_order`（`personId`）、`new_customer`（`name`）。缺了返回 `needs_choice`。同一处已有同名在找的专辑时原样返回，可重试；`revision` 过期返回 `stale_revision`（带 `current.revision`）。
-- 经 Agent 加入的条目在委托页说明行末尾写「经 ChatGPT」；「撤销」只能删经 Agent 加入、还在待找的条目，随之空出来的新委托 / 新客户一起删。定金、交付、删客户只能在 Obi 里操作。
-- 权限：`reserve:read`（查委托，含客户称呼）、`reserve:write`（改委托）。网页授权时「找唱片」一组包含这两项及采购评估、记待确认买入。需要开启「二手交易」模块。回滚到旧版本时这两项权限自动失效。
+### 历史委托修复
+
+日常适配器没有修复权限。未来要修复时先做完整备份，单独使用 `python3 tools/obi_codex.py login https://your.domain --repair`，配套 stdio 命令为 `python3 tools/obi_codex.py serve https://your.domain --repair`。修复模式与普通模式分文件保存凭据。收工用同源 `logout` 加 `--repair` 撤销。升级前已批准的令牌只保留原权限，不会换成新版权限。
+
+1. 从独立的原始误填记录整理私有清单，另用 list_wanted 全量核对。禁止把最新文字直接当成误填证据。清单放仓库外并限制读取。以下只有占位值，待核对的 8 条须逐条列出，不能按客户批量猜测。expected 的 personId 取 owner.personId，自己两级均填 me，可额外带旧 albumId、source、year、cover（缺失用 null）。
+2. 默认命令 `python3 tools/repair_wanted.py https://your.domain /path/to/private.json` 仅打印差异。lookup 为 false 时完全跳过目录。为 true 时唯一可靠命中才补缺，其他结果提示跳过，显式 clear 仍可独立预览。要自行选择候选，可直接调用 repair_wanted_metadata，将每行 lookup 换成 candidate 引用。清理仅限 Agent 条目，若审计发现人工保存或手机确认过则拒绝清理，应另行核对。补缺不会覆盖已有资料。
+3. 核对差异后才在相同命令末尾加 `--apply`，工具重新预览，交互终端输入 APPLY 后只传 plan 提交，并重新查验。直接调用工具也需先预览，随后仅传 plan。计划只修改指定 ID 的差异，一条冲突整批不写。操作记录可核对调用方、条目与归属、前后值和清单版本。若审计历史缺失，仍必须由人核对原始清单。
+
+```json
+{"revision":7,"items":[{"expected":{"id":"条目编号","personId":"客户编号","orderId":"委托编号","artist":"样本艺人","title":"样本作品","requirement":"原误填要求","note":"原误填备注"},"clear":["requirement","note"],"lookup":false}]}
+```
 
 ## 场景模板（prompts）
 
@@ -184,7 +198,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `purchase_scouting` 采购时挑出值得买的 | `insight:read` | `source`：网站或页面；`budget`（可选）。有 `purchase:draft` 时，选中的几张可记成待确认买入 |
 | `domestic_stocktake` 国内盘点 | `inventory:read` | `focus`（可选）：如「没上架的」「缺照片的」 |
 | `batch_correction` 批量校对标题和版号 | `record:correct` | `targets`：清单、搜索词或规则 |
-| `find_album` 帮我找这张 | `reserve:read` + `reserve:write` | `album`：艺人和专辑名，可带版本要求 |
+| `find_album` 帮我找这张 | `reserve:read reserve:add catalog:read reserve:write` | `album` 艺人和专辑名 |
 
 模板要求 Agent 发布前给你确认文案和价格、只登记核实过的事实、不替你下单；盘点只读，批量校对先给你改动表、确认后再提交。
 
@@ -199,4 +213,4 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 
 `python3 tools/run_tests.py test_mcp test_client_api test_mcp_oauth` 用固定样本和回环 HTTP 验证授权、续期、撤销、权限隔离、兼容令牌与库存分页。
 
-跨设备回归用 `python3 tools/run_tests.py test_oauth_device`。已安装 Codex 时可另跑 `python3 tests/codex_device_smoke.py`，它使用临时 HOME、临时 Codex 配置和固定样本，实际启动 app-server 调用两个工具。手机审批和 HTTPS 传输在测试内模拟，不连接真实实例。
+跨设备回归用 `python3 tools/run_tests.py test_oauth_device`。已安装 Codex 时可另跑 `python3 tests/codex_device_smoke.py`，它使用临时 HOME、临时 Codex 配置和固定样本，实际启动 app-server 调用目录、计划与委托工具。手机审批和 HTTPS 传输在测试内模拟，不连接真实实例。

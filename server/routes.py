@@ -715,6 +715,7 @@ POST = {
     oauth.REGISTER: (oauth.register, False, False),
     '/oauth/device/start': (device.start, False, False),
     '/oauth/device/poll': (device.poll, False, False),
+    '/api/oauth/wanted-edit': (device.edit, False, True),
     '/api/oauth/device': (device.consent, False, False),
     oauth.TOKEN: (oauth.token, False, False),
     oauth.REVOKE: (oauth.revoke_token, False, False),
@@ -765,7 +766,7 @@ POST = {
 }
 
 FORM_POST = {oauth.TOKEN, oauth.REVOKE, '/oauth/device/start', '/oauth/device/poll'}
-POST_LIMITS = {path: 16 * 1024 for path in (*FORM_POST, oauth.REGISTER, '/api/oauth/device', '/api/oauth/consent')}
+POST_LIMITS = {path: 16 * 1024 for path in (*FORM_POST, oauth.REGISTER, '/api/oauth/wanted-edit', '/api/oauth/device', '/api/oauth/consent')}
 
 # 上传整个文件的写接口（请求体不是 JSON）：路径 → (处理函数, 请求体上限字节)。处理函数拿到的是落盘后的临时文件路径。
 # 服务器与本机模式都按这里分发（server/http.py、server/local_entry.py），都需登录并持写锁。

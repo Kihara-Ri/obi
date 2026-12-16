@@ -79,6 +79,24 @@ def _album(raw):
              'year': _text(raw.get('year'), '年份', 10), 'cover': cover}
     return {k: v for k, v in album.items() if v}
 
+def picked_album(raw):
+    """Validate new selections without rewriting legacy rows on read or edit."""
+    from covers import artwork_url
+    album = _album(raw)
+    if not album: return {}
+    gid = album.get('albumId', '')
+    if album.get('source') == 'musicbrainz' and re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', gid):
+        caa = f'https://coverartarchive.org/release-group/{gid}/front-250'
+        album.setdefault('cover', caa)
+        if 'coverartarchive.org' in album['cover'] and album['cover'] != caa:
+            raise ValidationError('专辑封面与编号不一致')
+    elif album.get('source') != 'discogs' or not re.fullmatch(r'discogs-m[1-9][0-9]{0,9}', gid):
+        raise ValidationError('专辑编号与来源不一致')
+    if album.get('cover'): artwork_url(album['cover'])
+    if album.get('year') and not re.fullmatch('[0-9]{4}', album['year']):
+        raise ValidationError('专辑年份不正确')
+    return album
+
 
 def clean_item(raw, *, fresh=False):
     if not isinstance(raw, dict): raise ValidationError('预定条目格式不正确')

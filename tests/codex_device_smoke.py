@@ -27,6 +27,7 @@ class Sample(DeviceFixture, unittest.TestCase):
         with patch('http.client.HTTPSConnection', self.connection), patch('time.sleep', approve):
             with redirect_stdout(io.StringIO()) as output:
                 self.mac.login()
+            self.sample_catalog()
             obi_codex.serve(self.mac)
 
 
@@ -71,7 +72,10 @@ def check(folder):
         album = {k: RECORDS[0][1][k] for k in ('artist', 'title')}
         before = call(4, 'list_wanted', q=album['title'])
         assert not before['items']
-        added = call(5, 'add_wanted', target={'kind': 'mine'}, revision=before['revision'], items=[album])
+        candidate = call(7, 'resolve_albums', items=[album])['results'][0]['candidate']
+        plan = call(8, 'prepare_wanted', target={'kind': 'mine'}, revision=before['revision'], candidates=[candidate])
+        added = call(5, 'add_wanted', plan=plan['plan'])
+        assert added['added'][0]['source'] == 'musicbrainz'
         assert call(6, 'list_wanted', q=album['title'])['items'] == added['added']
         print('Codex list → add → read back OK')
     finally:

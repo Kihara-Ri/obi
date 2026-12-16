@@ -27,4 +27,9 @@ OUTPUT = out({'drafts': {'type': 'array', 'items': out({'id': STR, 'artist': STR
 
 
 def draft_purchase(h, svc, args):
+    from .mcp_errors import ToolError, error
+    items = args.get('items')
+    if isinstance(items, list) and any(isinstance(i, dict) and i.get('wantedItemId') for i in items):
+        if 'reserve:read' not in h.mcp_caller[1]:
+            raise ToolError(error('insufficient_scope', '关联委托需要查委托权限', scope='reserve:read'))
     return purchase_drafts.add(svc.store, args.get('items'), getattr(h, 'mcp_actor', None))

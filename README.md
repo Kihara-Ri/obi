@@ -118,7 +118,7 @@ flowchart LR
 
 上架资料包和交易同步需要开启「二手交易」。文案、发布与订单监听由外部系统完成，Obi 只记账。
 
-Mac 上的 Codex 可用[手机审批适配器](docs/MCP接入.md#codex-在-mac审批在-iphone)，在 iPhone Safari 确认委托读写权限。
+Mac 上的 Codex 可用[手机审批适配器](docs/MCP接入.md#codex-在-mac审批在-iphone)，在 iPhone Safari 确认目录与委托权限。Agent 和手工选专辑共用目录与保存校验。照片只供识别，要求和备注需单独确认。旧适配器请更新后重新审批，历史修复另行授权。
 
 接入步骤见 [MCP 接入](docs/MCP接入.md) 和 [对外令牌](docs/对外令牌.md)；按场景串起的调用顺序见 [接口场景指南](docs/接口场景指南.md)，介绍站的[「接口」页](https://kihara-ri.github.io/obi/api/)是它的流程轴版本。
 

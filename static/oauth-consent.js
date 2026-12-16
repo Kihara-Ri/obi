@@ -3,9 +3,10 @@
 window.addEventListener('hashchange', () => location.reload());
 const hash = new URLSearchParams(location.hash.slice(1));
 const device = hash.has('device');
-const kind = device ? 'device' : 'request';
+const editing = hash.has('edit');
+const kind = editing ? 'edit' : device ? 'device' : 'request';
 const id = hash.get(kind) || '';
-const endpoint = device ? '/api/oauth/device' : '/api/oauth/consent';
+const endpoint = editing ? '/api/oauth/wanted-edit' : device ? '/api/oauth/device' : '/api/oauth/consent';
 const el = name => document.getElementById('consent-' + name);
 const form = el('form');
 
@@ -33,7 +34,7 @@ function message(text) {
 
 async function load() {
   if (!/^[A-Za-z0-9_-]{43}$/.test(id)) throw new Error('授权申请已失效，请回客户端重新连接。');
-  const response = device ? await fetch(endpoint, {method: 'POST',
+  const response = editing || device ? await fetch(endpoint, {method: 'POST',
     headers: {'Content-Type': 'application/json'}, body: JSON.stringify({request: id})})
     : await fetch(endpoint + '?request=' + id);
   if (response.status === 401) {
@@ -42,7 +43,22 @@ async function load() {
   }
   const detail = await response.json();
   if (!response.ok) throw new Error(detail.error_description || '授权申请无法读取。');
-  if (device) {
+  if (editing) {
+    const d = detail.diff;
+    el('title').textContent = '确认修改委托';
+    el('request').querySelector('h2').textContent = '本次修改';
+    form.querySelector('fieldset').hidden = true;
+    form.querySelector('[type=submit]').textContent = '确认修改';
+    el('callback').hidden = el('redirect').parentElement.hidden = true;
+    el('id').parentElement.previousElementSibling.textContent = '归属与条目编号';
+    el('purpose').parentElement.previousElementSibling.textContent = '专辑';
+    detail.clientId = [d.name, d.orderCreatedAt, d.orderId, d.id].filter(Boolean).join(' · ');
+    detail.purpose = d.artist + ' · ' + d.title;
+    detail.scopes = Object.entries(d.after).map(([key, value]) => ({
+      label: key === 'requirement' ? '版本要求' : '备注',
+      effect: JSON.stringify(d.before[key]) + ' → ' + JSON.stringify(value)
+    }));
+  } else if (device) {
     el('device').hidden = false;
     el('code').textContent = detail.userCode;
     el('until').textContent = '申请截止 ' + new Date(detail.expiresAt * 1000).toLocaleString();
@@ -89,6 +105,10 @@ async function load() {
         body: JSON.stringify({request: id, csrf: detail.csrf, decision})});
       const saved = await result.json();
       if (!result.ok) throw new Error(saved.error_description || '授权未完成，请从客户端重新发起。');
+      if (editing) {
+        history.replaceState(null, '', location.pathname);
+        return message(decision === 'deny' ? '已拒绝修改。' : '已保存修改。');
+      }
       if (!device) return location.replace(saved.redirect);
       history.replaceState(null, '', location.pathname);
       message(decision === 'deny' ? '已拒绝。可以关闭此页。' : '已允许。Mac 会自动领取授权，可以关闭此页。');

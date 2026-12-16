@@ -15,7 +15,11 @@ export const scopes = [
   { name: 'insight:read', can: '采购评估', needs: '' },
   { name: 'purchase:draft', can: '记待确认买入（不改账本）', needs: '收藏成本' },
   { name: 'reserve:read', can: '查委托（含客户称呼）', needs: '二手交易' },
-  { name: 'reserve:write', can: '在你点选的委托里加专辑、标记找到', needs: '二手交易' },
+  { name: 'catalog:read', can: '查公开专辑、艺人作品和版本', needs: '' },
+  { name: 'reserve:add', can: '预览和添加作品', needs: '二手交易' },
+  { name: 'reserve:edit', can: '提议修改，需本人确认', needs: '二手交易' },
+  { name: 'reserve:repair', can: '按旧值清理误填与补缺', needs: '二手交易' },
+  { name: 'reserve:write', can: '标记找到、撤回待找或撤销本次新增', needs: '二手交易' },
 ];
 
 export const issue = 'docker compose exec app python3 -m server.client_admin \\\n  add 上架Agent --scope listing:read --scope trading:write';
@@ -51,12 +55,14 @@ export const toolGroups: ToolGroup[] = [
           { k: 'items', v: '1–20 张：artist、title、price（必填，按 currency 计，JPY · CNY）、buyPostage、date、location、url、catalogNumber、barcode、condition、note', need: true },
           { k: 'items[].wantedItemId', v: '为委托里哪条找的：入账时那条自动标记已找到' },
         ], ret: 'drafts[] · pending（待确认总数）' },
-      { name: 'choose_wanted_target', title: '让你选这张算谁的', scope: 'reserve:write', http: '无（仅 MCP）',
-        does: '对话里弹出选项卡片：委托里已有的同名条目、自己想要、各位客户、新客户。点一下即写入，可撤销；不支持卡片的客户端改成编号选项。',
-        args: [
-          { k: 'artist / title', v: '艺人、专辑名', need: true },
-          { k: 'requirement', v: '版本要求，如「日版带侧标」' },
-        ], ret: 'matches[] · people[] · revision' },
+      { name: 'resolve_albums', title: '匹配目录作品', scope: 'catalog:read', http: '仅 MCP',
+        does: '同艺人合并查询。歧义由你选择，图片信息只供识别。', args: [{ k: 'items', v: '艺人与标题', need: true }], ret: 'results[]' },
+      { name: 'choose_wanted_target', title: '让你选这张算谁的', scope: 'reserve:read catalog:read reserve:add', http: '仅 MCP',
+        does: '选择自己、客户某次委托或新委托。卡片先预览再提交。', args: [{ k: 'candidate', v: '目录候选引用', need: true }], ret: 'matches[] · people[] · revision' },
+      { name: 'prepare_wanted', title: '预览新增', scope: 'reserve:read catalog:read reserve:add', http: '仅 MCP',
+        does: '核对清单版本与归属，返回短期计划。', args: [{ k: 'candidates / target / revision', v: '已选作品、归属与版本', need: true }], ret: 'plan · adding · existing' },
+      { name: 'add_wanted', title: '添加委托专辑', scope: 'reserve:read catalog:read reserve:add', http: '仅 MCP', write: true,
+        does: '要求和备注留空，定金未定。', args: [{ k: 'plan', v: '预览返回的计划', need: true }], ret: 'added · existing · revision' },
       { name: 'show_find', title: '让你确认找到的货', scope: 'reserve:write', http: '无（仅 MCP）',
         does: '卡片列出标价、店铺、品相和链接，你点「记一笔待确认买入」或「只标记已找到」。',
         args: [

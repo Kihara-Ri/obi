@@ -3,7 +3,7 @@
 (() => {
   const root = document.getElementById('root');
   const pending = new Map();
-  let seq = 0, data = null, input = {};
+  let seq = 0, data = null;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const send = msg => window.parent.postMessage({jsonrpc: '2.0', ...msg}, '*');
   const request = (method, params) => new Promise((resolve, reject) => {
@@ -18,7 +18,6 @@
       const p = pending.get(m.id); pending.delete(m.id);
       return m.error ? p.reject(new Error(m.error.message || '请求失败')) : p.resolve(m.result);
     }
-    if (m.method === 'ui/notifications/tool-input') input = m.params?.arguments || {};
     if (m.method === 'ui/notifications/tool-result') show(m.params?.structuredContent);
     if (m.method === 'ui/notifications/tool-cancelled') paint('<p class="muted">已取消。</p>');
     if (m.method === 'ui/notifications/host-context-changed') theme(m.params);
@@ -38,27 +37,32 @@
     if (res?.isError) { const err = new Error(body.message || '操作失败'); err.body = body; throw err; }
     return body;
   }
-  // 版本冲突时用最新 revision 重试一次：用户的点选是明确的，工具本身对重复写入是幂等的
-  async function write(name, args) {
-    try { return await call(name, {...args, revision: data.revision}); }
-    catch (e) {
-      if (e.body?.code !== 'stale_revision') throw e;
-      data.revision = e.body.current.revision;
-      return call(name, {...args, revision: data.revision});
-    }
-  }
+  const write = (name, args) => call(name, {...args, revision: data.revision});
   const tell = text => {
     request('ui/update-model-context', {content: [{type: 'text', text}]}).catch(() => {});
     request('ui/message', {role: 'user', content: {type: 'text', text}}).catch(() => {});
   };
 
-  function paint(html) { root.innerHTML = `<div class="view">${html}</div>`; }
+  function resize(update) {
+    const from = root.getBoundingClientRect().height;
+    root.getAnimations().forEach(a => a.cancel());
+    update();
+    const to = root.getBoundingClientRect().height;
+    if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const style = getComputedStyle(root);
+    root.animate([from, to].map(h => ({height: h + 'px', overflow: 'clip'})),
+      {duration: parseFloat(style.getPropertyValue('--dur-slow')), easing: style.getPropertyValue('--ease').trim()});
+  }
+  function paint(html) { resize(() => { root.innerHTML = `<div class="view">${html}</div>`; }); }
   function fail(e) {
     root.querySelector('.busy')?.classList.remove('busy');
-    root.querySelector('.error')?.remove();
-    root.firstElementChild.insertAdjacentHTML('beforeend', `<p class="error">${esc(e.message)}</p>`);
+    resize(() => {
+      root.querySelector('.error')?.remove();
+      root.firstElementChild.insertAdjacentHTML('beforeend', `<p class="error">${esc(e.message)}</p>`);
+    });
   }
   async function act(run) {
+    if (root.firstElementChild.classList.contains('busy')) return;
     root.firstElementChild.classList.add('busy');
     try { await run(); } catch (e) { fail(e); }
   }
@@ -80,12 +84,11 @@
     const matches = d.matches.map((m, i) => `<button class="opt" data-match="${i}"><span class="avatar">${initial(m.owner.name)}</span>
       <span class="main"><span class="name">${esc(owner(m.owner))}</span><span class="sub">${esc(m.requirement || '没写版本要求')}</span></span>
       <span class="chip ${m.status === 'found' ? 'found' : ''}">${m.status === 'found' ? '已找到' : '在找'}</span></button>`).join('');
-    const people = d.people.map((p, i) => {
-      const o = p.orders[0];
-      const sub = o ? `加到 ${o.createdAt.slice(5, 10).replace('-', '/')} 的委托 · ${o.wanted} 张在找` : '开一次新委托';
-      return `<button class="opt" data-person="${i}"><span class="avatar">${initial(p.name)}</span>
+    const people = d.people.flatMap((p, i) => [...p.orders, null].map((o, j) => {
+      const sub = o ? `加到 ${esc(o.createdAt.slice(0, 16))} 的委托 · ${o.wanted} 张在找` : '开一次新委托';
+      return `<button class="opt" data-person="${i}" data-order="${j}"><span class="avatar">${initial(p.name)}</span>
         <span class="main"><span class="name">${esc(p.name)}</span><span class="sub">${esc(sub)}</span></span><span class="go">选择</span></button>`;
-    }).join('');
+    })).join('');
     paint(`${head('这张算谁的？', a)}
       ${matches ? `<p class="section">委托里已经在找</p><div class="list">${matches}</div>` : ''}
       <p class="section">加进去</p>
@@ -96,12 +99,14 @@
           <span class="sub">输入称呼，开一次新委托</span></span></button></div>
       <div class="more"><div><div class="row"><input maxlength="40" placeholder="客户称呼，如：小林" aria-label="客户称呼">
         <button class="btn primary" data-create>加入</button></div></div></div>`);
-    const items = [{artist: a.artist, title: a.title, requirement: a.requirement, note: a.note}];
-    const add = (t, label) => act(async () => { const r = await write('add_wanted', {target: t, items}); added(r, true, label); });
+    const add = (target, label) => act(async () => {
+      const {plan} = await write('prepare_wanted', {target, candidates: [d.candidate]});
+      added(await call('add_wanted', {plan}), true, label);
+    });
     root.querySelector('[data-mine]').onclick = () => add({kind: 'mine'}, '我自己想要');
     root.querySelectorAll('[data-person]').forEach(b => b.onclick = () => {
-      const p = d.people[b.dataset.person], o = p.orders[0];
-      add(o ? {kind: 'order', personId: p.personId, orderId: o.orderId} : {kind: 'new_order', personId: p.personId}, `${p.name}的委托`);
+      const p = d.people[b.dataset.person], o = p.orders[b.dataset.order];
+      return add(o ? {kind: 'order', personId: p.personId, orderId: o.orderId} : {kind: 'new_order', personId: p.personId}, `${p.name}的委托`);
     });
     root.querySelectorAll('[data-match]').forEach(b => b.onclick = () => {
       const m = d.matches[b.dataset.match];
@@ -121,11 +126,11 @@
     const n = r.added.length, names = [...r.added, ...r.existing].map(i => `《${i.title}》`).join('');
     paint(`<div class="done"><span class="tick">✓</span><div><p class="album">${n ? '已加入' : '已经在里面了'} · ${esc(where)}</p>
       <p class="need">${esc(names)}${r.created?.person ? ' · 新建了客户' : ''}</p></div></div>
-      ${n ? '<div class="actions"><button class="btn link" data-undo>撤销</button></div>' : ''}`);
+      ${r.undo ? '<div class="actions"><button class="btn link" data-undo>撤销</button></div>' : ''}`);
     if (chosen) tell(`选好了：${names}${n ? '已加入' : '原本就在'}${where}。`);
     const undo = root.querySelector('[data-undo]');
     if (undo) undo.onclick = () => act(async () => {
-      const w = await write('withdraw_wanted', {itemIds: r.added.map(i => i.id), created: r.created});
+      const w = await call('withdraw_wanted', {plan: r.undo});
       data.revision = w.revision;
       paint('<p class="album">已撤销</p><p class="need">刚加的专辑已从委托里删掉。</p>');
       tell(`撤销了：${names}没有加入${where}。`);

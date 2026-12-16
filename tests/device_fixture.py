@@ -74,6 +74,13 @@ class DeviceFixture:
         buf = response.read()
         return response.status, json.loads(buf) if buf else {}, response.headers
 
+    def sample_catalog(self):
+        from unittest.mock import Mock
+        from tools.seed_samples import wanted_group
+        self.svc.covers = None
+        self.svc.releases.discogs = None
+        self.svc.releases._mb_json = Mock(return_value={'release-groups': [wanted_group()]})
+
     def connection(self, host, timeout):
         # Only replace TLS and TCP. Exercise the Mac's HTTP encoding and response parsing.
         self.assertEqual(host, 'example.test')

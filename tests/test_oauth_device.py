@@ -112,9 +112,15 @@ class DeviceTests(DeviceFixture, unittest.TestCase):
             album = {k: record[k] for k in ('artist', 'title')}
             before = call('list_wanted', q=album['title'])
             self.assertFalse(before['items'])
-            args = dict(items=[album], target={'kind': 'mine'}, revision=before['revision'])
+            self.sample_catalog()
+            self.assertEqual(call('add_wanted', items=[album], revision=0)['code'], 'invalid_argument')
+            choice = call('resolve_albums', items=[album])['results'][0]
+            self.assertEqual(choice['status'], 'matched')
+            args = dict(candidates=[choice['candidate']], target={'kind': 'mine'}, revision=before['revision'])
+            args = dict(plan=call('prepare_wanted', **args)['plan'])
             created = call('add_wanted', **args)['added'][0]
-            self.assertEqual(call('add_wanted', **args)['existing'][0]['id'], created['id'])
+            self.assertEqual(created['source'], 'musicbrainz')
+            self.assertEqual(call('add_wanted', **args)['added'][0]['id'], created['id'])
             old = self.mac.load()['refresh_token']
             self.now += 901
             self.assertEqual(call('list_wanted', q=album['title'])['items'], [created])

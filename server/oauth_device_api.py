@@ -31,9 +31,30 @@ def consent(h, svc, root, body):
         device.review(svc.oauth, root, handle, cookie, choice)
         return h.send({'decision': choice}, headers=NO_REFERRER)
     cookie, csrf = _session(h, svc, handle)
-    expires = device.review(svc.oauth, root, handle, cookie)
+    expires, scope = device.review(svc.oauth, root, handle, cookie)
     h.send(dict(clientId=device.client_id(root), name=device.NAME, purpose='查询和修改委托',
                 userCode=device.check_code(handle), expiresAt=expires, csrf=csrf,
                 onceSeconds=ACCESS_TTL, renewable=True,
                 scopes=[dict(id=s, label=protocol.SCOPE_INFO[s][0], effect=protocol.SCOPE_INFO[s][1],
-                             write=s in protocol.WRITE_SCOPES) for s in device.SCOPE.split()]), headers=NO_REFERRER)
+                             write=s in protocol.WRITE_SCOPES) for s in scope.split()]), headers=NO_REFERRER)
+
+
+@_endpoint
+def edit(h, svc, root, body):
+    from domain import ValidationError
+    from .wanted_edits import review
+    _public(svc, root)
+    _same_origin(h, root)
+    handle = body.get('request')
+    cookie, csrf = _session(h, svc, handle)
+    if 'decision' in body:
+        _decision(h, svc, root, body)
+    with svc.oauth.database() as db:
+        owner = svc.auth.oauth_owner(db, cookie)
+    if not owner:
+        raise OAuthError('access_denied', '请先登录 Obi', 401)
+    try:
+        data = review(svc, owner, handle, body.get('decision'))
+    except ValidationError as exc:
+        raise OAuthError('invalid_request', str(exc)) from None
+    h.send(dict(data, csrf=csrf), headers=NO_REFERRER)

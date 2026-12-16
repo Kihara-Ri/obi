@@ -27,18 +27,22 @@ SCOPE_INFO = {
     'trading:write': ('交易入账', '可登记上架、付款、确认收货和到账，改变账本；可列出还没到账的闲鱼订单。'),
     DRAFT_SCOPE: ('记待确认买入', '把决定买的唱片写成「待确认买入」草稿，由你在 Obi 里核对后入账或丢弃；不直接改账本。'),
     RESERVE_READ: ('查委托', '读「我自己想要的」和客户委托里的专辑、状态和客户称呼，不含定金与交付。'),
-    RESERVE_WRITE: ('改委托', '在你点选的委托里加专辑、标记已找到或撤回待找；弹出选项卡片让你选。定金、交付和删除客户仍在 Obi 里操作。'),
+    'catalog:read': ('查公开目录', '向外部音乐资料库查询专辑、艺人作品、详情和版本。'),
+    'reserve:add': ('添加委托专辑', '按已核对的目录和归属添加，不改状态、定金、版本要求或备注。'),
+    'reserve:edit': ('提交委托修改建议', '仅在你另行登录并确认后修改版本要求或备注。'),
+    'reserve:repair': ('修复委托资料', '按旧值清空 Agent 误填的版本要求或备注、补缺失目录字段。可直接写入。'),
+    RESERVE_WRITE: ('改委托', '标记已找到、撤回待找或撤销本连接刚加的专辑。定金、交付和删除客户仍在 Obi 里操作。'),
     CORRECTION_SCOPE: ('更正副本标题和版号', '可查副本当前的专辑名、唱片编号和版本，并修改指定副本的这两项。发行版匹配、照片、库存和交易保持原样。'),
 }
 MCP_SCOPES = (CONNECT_SCOPE, *SCOPES)
-WRITE_SCOPES = (APP_SCOPE, 'trading:write', CORRECTION_SCOPE, DRAFT_SCOPE, RESERVE_WRITE)
+WRITE_SCOPES = (APP_SCOPE, 'trading:write', CORRECTION_SCOPE, DRAFT_SCOPE, RESERVE_WRITE, 'reserve:add', 'reserve:edit', 'reserve:repair')
 # 按场景打包（审批页、签发表单）：底下仍是细分权限，场景只是常用组合
 BUNDLES = (
     ('inventory', '盘点', ('inventory:read', 'collection:list')),
     ('purchasing', '采购', ('insight:read', 'collection:read', DRAFT_SCOPE)),
     ('selling', '上架卖货', ('listing:read', 'trading:write')),
     ('correcting', '校对资料', (CORRECTION_SCOPE,)),
-    ('finding', '找唱片', (RESERVE_READ, RESERVE_WRITE, 'insight:read', DRAFT_SCOPE)),
+    ('finding', '找唱片', (RESERVE_READ, RESERVE_WRITE, 'insight:read', DRAFT_SCOPE, 'catalog:read', 'reserve:add')),
 )
 
 

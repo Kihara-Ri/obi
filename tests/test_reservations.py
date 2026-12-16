@@ -75,8 +75,8 @@ class ReservationTests(unittest.TestCase):
         self.assertEqual((item['status'], 'lastRecordId' in item), ('wanted', False))
 
     def test_picked_albums_and_add_items(self):
-        hit = {'title': 'Loveless', 'artist': 'My Bloody Valentine', 'albumId': 'f' * 36, 'source': 'musicbrainz',
-               'year': '1991', 'cover': 'https://coverartarchive.org/release-group/x/front-250'}
+        hit = {'title': 'Loveless', 'artist': 'My Bloody Valentine', 'albumId': 'ffffffff-ffff-ffff-ffff-ffffffffffff', 'source': 'musicbrainz',
+               'year': '1991', 'cover': 'https://coverartarchive.org/release-group/ffffffff-ffff-ffff-ffff-ffffffffffff/front-250'}
         self.act('new_order', customer={'name': '小林'}, order={}, items=[hit])
         pid = self.doc()['people'][0]['id']; o = self.doc()['people'][0]['orders'][0]
         self.assertEqual({k: o['items'][0][k] for k in hit}, hit)
@@ -86,13 +86,13 @@ class ReservationTests(unittest.TestCase):
         self.assertNotIn('cover', items[1])
         # 编辑只改文字，专辑 id 与封面保留
         self.act('save_item', personId=pid, orderId=o['id'], item={'id': items[0]['id'], 'title': 'Loveless', 'artist': 'MBV', 'requirement': '日版'})
-        self.assertEqual((self.doc()['people'][0]['orders'][0]['items'][0]['albumId'], self.doc()['people'][0]['orders'][0]['items'][0]['requirement']), ('f' * 36, '日版'))
+        self.assertEqual((self.doc()['people'][0]['orders'][0]['items'][0]['albumId'], self.doc()['people'][0]['orders'][0]['items'][0]['requirement']), ('ffffffff-ffff-ffff-ffff-ffffffffffff', '日版'))
         for bad in ({**hit, 'source': 'x'}, {**hit, 'cover': 'http://a/b.jpg'}):
             with self.assertRaises(ValidationError): self.act('add_items', personId=pid, orderId=o['id'], items=[bad])
         with self.assertRaises(ValidationError): self.act('add_items', personId=pid, orderId=o['id'], items=[])
 
     def test_my_wanted_list(self):
-        hit = {'title': 'Loveless', 'artist': 'My Bloody Valentine', 'albumId': 'f' * 36, 'source': 'musicbrainz'}
+        hit = {'title': 'Loveless', 'artist': 'My Bloody Valentine', 'albumId': 'ffffffff-ffff-ffff-ffff-ffffffffffff', 'source': 'musicbrainz'}
         self.act('add_items', personId='me', orderId='me', items=[hit, {'title': 'Ys', 'artist': 'Joanna Newsom'}])
         mine = self.doc()['mine']
         self.assertEqual(([i['title'] for i in mine], self.doc()['people']), (['Loveless', 'Ys'], []))

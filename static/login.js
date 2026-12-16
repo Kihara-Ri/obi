@@ -146,7 +146,7 @@ async function verifyCode() {
       body: JSON.stringify({ code: submitted }),
     });
     if (response.ok) {
-      const consent = /^#oauth-(request|device)=([A-Za-z0-9_-]{43})$/.exec(location.hash);
+      const consent = /^#oauth-(request|device|edit)=([A-Za-z0-9_-]{43})$/.exec(location.hash);
       location.replace(consent ? '/oauth/consent#' + consent[1] + '=' + consent[2] : '/' + location.hash);
       return;
     }

@@ -22,11 +22,13 @@ def post(root, path, data, bearer=None):
     headers = {'Content-Type': mime}
     if bearer:
         headers['Authorization'] = 'Bearer ' + bearer
-    conn = http.client.HTTPSConnection(urlsplit(root).netloc, timeout=15)
+    conn = http.client.HTTPSConnection(urlsplit(root).netloc, timeout=90 if bearer else 15)
     try:
         conn.request('POST', path, json.dumps(data) if bearer else urlencode(data), headers)
         response = conn.getresponse()
         raw = response.read()
+        if response.status == 403:
+            raise Failure('该连接缺少所需权限，请核对版本和手机授权。')
         if response.status not in (200, 400, 429):
             raise Failure('请求失败，请检查 HTTPS 地址、Obi 版本与授权状态。')
         result = json.loads(raw) if raw else {}
@@ -38,15 +40,17 @@ def post(root, path, data, bearer=None):
 
 
 class Client:
-    def __init__(self, root):
+    def __init__(self, root, repair=False):
         self.root = root.removesuffix('/')
         if not re.fullmatch(r'https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?', self.root):
             raise Failure('请输入 Obi 的 HTTPS 源地址。')
         key = hashlib.sha256(self.root.encode()).hexdigest()
         self.folder = Path.home() / '.obi-codex'
-        self.file = self.folder / key
+        self.file = self.folder / (('repair-' if repair else '') + key)
         self.params = dict(resource=self.root + '/mcp', client_id='obi-codex-' + key[:20])
-        self.scope = 'reserve:read reserve:write'
+        self.repair = repair
+        self.scope = ('reserve:read catalog:read reserve:repair' if repair else
+                      'reserve:read catalog:read reserve:add reserve:edit')
 
     @contextmanager
     def locked(self):
@@ -58,8 +62,10 @@ class Client:
             fcntl.flock(lock, fcntl.LOCK_EX)
             yield
 
-    def save(self, data):
-        if data.get('scope') != self.scope or not data.get('access_token') or data.get('token_type') != 'Bearer':
+    def save(self, data, *, renewing=False):
+        allowed = [self.scope]
+        if renewing and not self.repair: allowed.append('reserve:read reserve:write')
+        if data.get('scope') not in allowed or not data.get('access_token') or data.get('token_type') != 'Bearer':
             raise Failure('未取得委托授权，请重新登录。')
         data['until'] = time.time() + data['expires_in']
         with tempfile.NamedTemporaryFile(dir=self.folder, mode='w', delete=False) as f:
@@ -119,7 +125,7 @@ class Client:
                     raise Failure('本次授权已到期，请重新审批。')
                 data = post(self.root, '/oauth/token', dict(self.params, grant_type='refresh_token',
                                                            refresh_token=data['refresh_token']))
-                self.save(data)
+                self.save(data, renewing=True)
             return data['access_token']
 
     def logout(self):

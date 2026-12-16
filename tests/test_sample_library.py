@@ -53,6 +53,11 @@ class SampleLibraryTests(unittest.TestCase):
     def shipment(self, status='transit'):
         return next(s for s in self.state()['shipments'] if s['status'] == status)
 
+    def test_wanted_catalogue_groups(self):
+        for index, (_, record) in enumerate(self.seed.RECORDS[:8]):
+            group = self.seed.wanted_group(index)
+            self.assertEqual((group['title'], group['artist-credit'][0]['name']), (record['title'], record['artist']))
+
     def test_roster_statuses_and_modules(self):
         st = self.state()
         counts = {}

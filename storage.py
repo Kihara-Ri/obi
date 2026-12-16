@@ -688,7 +688,16 @@ class Store:
         name = next((held[i] for i in ids if i in held), None)
         if name is not None: raise ValidationError(f'这张专辑是「{name}」的预定，不能上架')
 
-    def change_reservations(self, data):
+    def wanted_text_reviewed(self, item_id):
+        """Do not let historical cleanup erase a later manual edit, even with a fresh revision."""
+        with closing(self.connect()) as db:
+            for row in db.execute("SELECT data FROM audit WHERE action IN ('修改预定条目','手机确认修改委托')"):
+                req = json.loads(row[0]).get('request', {})
+                if req.get('item', {}).get('id') == item_id or any(d['id'] == item_id for d in req.get('changes', [])):
+                    return True
+        return False
+
+    def change_reservations(self, data, *, planned=None):
         """预定单 CRUD 与「找到了」关联；全清单版本避免两台设备静默覆盖（同展示组）。"""
         if not isinstance(data, dict): raise ValidationError('预定请求格式不正确')
         expected = data.get('expectedRevision')
@@ -699,7 +708,16 @@ class Store:
             doc = self._reservations(db)
             if doc['revision'] != expected: raise ConflictError('预定单已在其他设备修改，请刷新后重试')
             before = json.loads(dumps(doc))
-            label, record_id = reservation_ops.apply(doc, data, new_id=uid, created_at=now())
+            def apply(request):
+                return reservation_ops.apply(doc, request, new_id=uid, created_at=now())
+            if planned is None:
+                label, record_id = apply(data)
+            else:
+                # Internal only. No JSON action exposes a patch or an undo capability.
+                label, data = planned(doc, apply)
+                if not label: return {'ok': True, **doc}
+                doc = reservations.clean(doc)
+                record_id = None
             if record_id is not None:
                 record = self.get(db, 'records', record_id)
                 if record['status'] not in ('overseas', 'domestic', 'transit'):
@@ -707,6 +725,8 @@ class Store:
                 if record.get('listed') and data.get('personId') != reservations.ME:   # 自己想要的不挡上架
                     raise ValidationError('这张专辑已上架，请先下架再记为预定')
             self._put_reservations(db, doc)
+            if self._reservations(db) != doc:
+                raise ConflictError('委托回读不一致')
             self.audit(db, label, {'request': data, 'beforeRevision': before['revision'],
                                    'afterRevision': doc['revision']})
         return {'ok': True, **doc}
