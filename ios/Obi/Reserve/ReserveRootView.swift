@@ -9,8 +9,10 @@ struct ReserveRootView: View {
     let model: LedgerModel
     let covers: CoverLoader?
     var reauthorize: (() async -> Void)? = nil
+    let back: () -> Void
 
     @AppStorage("album-reserve-tab") private var tab = ReserveTab.mine
+    @State private var exportPerson: ReservePerson?
     @State private var route: ReserveSheetRoute?
     @State private var deletion: ReserveTarget?
     @State private var showsPending = false
@@ -32,17 +34,6 @@ struct ReserveRootView: View {
     var body: some View {
         if trading {
             List {
-                Section {
-                    Picker("找专辑", selection: $tab) {
-                        Text(ReserveTab.mine.label(count: doc.wanted.count)).tag(ReserveTab.mine)
-                        Text(ReserveTab.orders.label(count: doc.wantedCount + doc.foundCount)).tag(ReserveTab.orders)
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets())
-                    .contentTransition(.opacity)
-                }
                 ForEach(reserveOperations) { operation in
                     ReserveQueueRow(operation: operation) { showsPending = true }.entryTransition()
                 }
@@ -51,18 +42,29 @@ struct ReserveRootView: View {
                 }
                 if tab == .mine { wanted.entryTransition() }
                 else {
-                    ReserveCustomerList(doc: doc, records: records, model: model, covers: covers,
+                    ReserveCustomerList(exportPerson: $exportPerson, doc: doc, records: records, model: model, covers: covers,
                                         waiting: waiting, open: open, toggle: toggle, delete: { deletion = $0 },
                                         showPending: { showsPending = true })
                         .entryTransition()
                 }
             }
             .navigationTitle("找专辑")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button(tab.action) { open(tab == .mine ? .addMine : .newOrder(nil)) }
-                        .disabled(waiting).contentTransition(.opacity)
-                }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                ZStack {
+                    HeaderSwitch(value: $tab, choices: [.mine, .orders]) { choice in
+                        choice.label(count: choice == .mine ? doc.wanted.count : doc.wantedCount + doc.foundCount)
+                    }
+                    HStack {
+                        Button(action: back) {
+                            HStack(spacing: 4) { Image(systemName: "chevron.left"); Text("更多") }.frame(height: 44)
+                        }
+                        Spacer()
+                        Button(tab.action) { open(tab == .mine ? .addMine : .newOrder(nil)) }
+                            .disabled(waiting).contentTransition(.opacity)
+                            .padding(.horizontal, 14).frame(height: 40).obiFloating()
+                    }
+                }.buttonStyle(.plain).font(.subheadline).padding(.horizontal, 16).frame(height: 64)
+                    .foregroundStyle(ObiInk.text).background(ObiInk.page)
             }
             .refreshable { await model.refresh() }
             .ledgerAnimation(value: doc)
@@ -71,6 +73,9 @@ struct ReserveRootView: View {
             .ledgerAnimation(value: model.pending)
             .sensoryFeedback(trigger: feedback) { _, new in new?.error == nil ? .success : .error }
             .sheet(item: $route, onDismiss: openDeferredEntry, content: sheet)
+            .sheet(item: $exportPerson) { person in
+                StockExport(model: model, covers: covers, customerID: person.id)
+            }
             .sheet(isPresented: $showsPending) {
                 NavigationStack { PendingOperationsView(model: model) }
             }
@@ -93,13 +98,8 @@ struct ReserveRootView: View {
     private var wanted: some View {
         Section {
             if doc.mine.isEmpty {
-                ContentUnavailableView {
-                    Label("还没有想要的专辑", systemImage: "music.note.list")
-                } actions: {
-                    Button("添加专辑") { open(.addMine) }.buttonStyle(.borderedProminent).disabled(waiting)
-                }
-                .listRowBackground(Color.clear)
-                .entryTransition()
+                ReserveEmpty(orders: false, waiting: waiting) { open(.addMine) }
+                    .listRowBackground(Color.clear).entryTransition()
             } else {
                 if doc.wanted.isEmpty { Text("想要的都已入手。").foregroundStyle(.secondary).entryTransition() }
                 wantedRows(doc.wanted)

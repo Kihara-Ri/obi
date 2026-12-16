@@ -88,13 +88,13 @@ public enum ShelfSort: String, Sendable {
 
 public struct ShelfSortPreferences: Equatable, Sendable {
     public var base: ShelfSort = .recentPurchase
-    private var listed: ShelfSort?
+    private var listed: ShelfSort = .recentListing
 
     public init() {}
 
     public subscript(listedScope: Bool) -> ShelfSort {
-        // 「已上架」还没有独立选择时沿用当前排序，单切筛选不会把买入时间线变成上架顺序。
-        get { listedScope ? listed ?? base : base }
+        // App.tsx DEFAULT_SHELF_SORT：已上架独立以最近上架起步。
+        get { listedScope ? listed : base }
         set {
             if listedScope { listed = newValue } else { base = newValue }
         }

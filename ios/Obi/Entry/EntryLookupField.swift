@@ -39,8 +39,11 @@ struct EntryLookupField: View {
                     }
                     .buttonStyle(.borderless)
                 }
+                .padding(.horizontal, 11).frame(minHeight: 40)
+                .background(DrawerPalette.surface, in: .rect(cornerRadius: 10))
                 Button("查询", action: submit)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(DrawerButton(primary: true))
+                    .frame(width: typeSize.isAccessibilitySize ? nil : 64)
                     .disabled(checking)
             }
         }

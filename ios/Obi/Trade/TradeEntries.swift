@@ -89,7 +89,7 @@ struct RecordTradeSection: View {
     }
 }
 
-private struct SaleEntryButton: View {
+struct SaleEntryButton: View {
     let ids: [String]
     let fromBulkBar: Bool
     let context: TradeContext

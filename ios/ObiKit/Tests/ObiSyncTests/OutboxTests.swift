@@ -152,3 +152,37 @@ import Testing
     let paths = Set(block.1.matches(of: /['"](\/api\/[^'"]+)['"]/).map { String($0.1) })
     #expect(paths == IdempotentWrites.supported)
 }
+
+// 已有快照但钥匙串无凭据时，编辑仍需落盘，重新授权前不能发往服务器。
+@MainActor @Test func metadataEditWhileSignedOutSurvivesRelaunch() async throws {
+    let dir = TestDirectory()
+    defer { dir.cleanUp() }
+    let initial = try #require(sampleChanges().first)
+    let server = StubServer { request in
+        if request.url.path == syncPath { return try reply(for: initial) }
+        return nil
+    }
+    let original = try await dir.restore(server)
+    await original.refresh()
+    let row = try #require(original.snapshot.records.first)
+    let id = try #require(row["id"]?.stringValue)
+    let revision = try #require(row["revision"]?.intValue)
+    let path = "/api/records/metadata"
+    let body = try JSONSerialization.data(withJSONObject: [
+        "id": id, "revision": revision, "note": "真机66",
+    ] as [String: Any])
+
+    let model = try #require(dir.session(server).restore())
+    await model.refresh()
+    #expect(model.phase == .needsLogin)
+    try await model.enqueue(path: path, body: body, summary: "编辑专辑")
+    await model.refresh()
+    let saved = try dir.read([PendingOperation].self, "outbox.json")
+    #expect(saved.map(\.body) == [body])
+    #expect(saved.first?.state == .waiting)
+    #expect(model.pending == saved)
+    let reopened = try #require(dir.session(server).restore())
+    #expect(reopened.pending == saved)
+    #expect(reopened.snapshot == original.snapshot)
+    #expect(server.requests(to: path).isEmpty)
+}

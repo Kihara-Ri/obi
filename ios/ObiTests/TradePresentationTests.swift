@@ -73,3 +73,33 @@ import Testing
             == "折合 ¥45.00 · 2026-12-11 报价 · 100 円 = ¥4.50")
     #expect(TradePresentation.originalAmount(yen: Money("100"), cny: nil) == "100 円（—）")
 }
+
+@Test func orderArtworkFollowsAcknowledgedTransitionsOnly() {
+    #expect(OrderFlight.destination(from: .shipping, to: .sold, page: .trade) == .more)
+    #expect(OrderFlight.destination(from: .shipping, to: .overseas, page: .trade) == .stock)
+    #expect(OrderFlight.destination(from: .shipping, to: .domestic, page: .trade) == .stock)
+    #expect(OrderFlight.destination(from: .domestic, to: .shipping, page: .more) == .trade)
+    #expect(OrderFlight.destination(from: .transit, to: .domestic, page: .transit) == .stock)
+    #expect(OrderFlight.destination(from: .transit, to: .overseas, page: .transit) == .stock)
+    #expect(OrderFlight.destination(from: .shipping, to: .shipping, page: .trade) == nil)
+    #expect(OrderFlight.destination(from: .shipping, to: .sold, page: .transit) == nil)
+    #expect(OrderFlight.destination(from: .domestic, to: .transit, page: .transit) == nil)
+}
+
+@MainActor @Test func tradeBrandAliasesLoadWebMarks() {
+    for name in ["Amazon", "楽天", "雅虎", "メルカリ", "BOOKOFF", "闲鱼", "paypay", "Disk Union",
+                 "駿河屋", "Meditations", "レコファン", "タワレコ", "淘宝", "丸善"] {
+        #expect(OrderChannel.icon(name) != nil)
+    }
+    #expect(OrderChannel.icon(TradeRules.privateChannel) == nil)
+    #expect(OrderChannel.icon("示例二手平台") == nil)
+}
+
+@Test func csvNameKeepsServerDateWithoutAcceptingPaths() {
+    #expect(CSVFilename.parse("attachment; filename=\"sales-20261213.csv\"", sales: true) == "sales-20261213.csv")
+    #expect(CSVFilename.parse("attachment; FILENAME=albums-20261213.csv", sales: false) == "albums-20261213.csv")
+    for name in ["../sales-20261213.csv", "albums-20261213.csv", "sales-20261213.csv.html", "sales-123.csv"] {
+        #expect(CSVFilename.parse("attachment; filename=\"\(name)\"", sales: true) == "sales.csv")
+    }
+    #expect(CSVFilename.parse(nil, sales: false) == "albums.csv")
+}

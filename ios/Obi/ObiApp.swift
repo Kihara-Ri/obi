@@ -5,9 +5,18 @@ import SwiftUI
 
 @main
 struct ObiApp: App {
+    @UIApplicationDelegateAdaptor(ObiDelegate.self) private var appDelegate
     private let session: AccountSession?
+    private let sampleDirectory: URL?
 
     init() {
+        let directory = URL.applicationSupportDirectory.appending(path: "Obi", directoryHint: .isDirectory)
+        #if DEBUG
+        let sample = FileManager.default.fileExists(atPath: directory.appending(path: "local-sample").path)
+        #else
+        let sample = false
+        #endif
+        sampleDirectory = sample ? directory : nil
         let bundle = Bundle.main
         guard let scheme = bundle.bundleIdentifier,
               let urlTypes = bundle.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]],
@@ -18,17 +27,21 @@ struct ObiApp: App {
         }
 
         session = AccountSession(
-            directory: URL.applicationSupportDirectory.appending(path: "Obi", directoryHint: .isDirectory),
+            directory: sample ? URL.applicationSupportDirectory.appending(path: "ObiOnline") : directory,
             tokens: KeychainTokenStore(service: scheme + ".OAuth"),
             callbackScheme: scheme,
             clientName: "Obi"
         )
+        if let session { BackgroundUploads.register(session) }
     }
 
     var body: some Scene {
         WindowGroup {
             if let session {
-                AccountRoot(session: session)
+                AccountRoot(session: session, sampleDirectory: sampleDirectory)
+                    .onOpenURL { url in
+                        if let action = QuickAction.parse(url) { QuickRequests.shared.pending = action }
+                    }
             } else {
                 ContentUnavailableView("应用授权配置缺失", systemImage: "exclamationmark.triangle")
             }

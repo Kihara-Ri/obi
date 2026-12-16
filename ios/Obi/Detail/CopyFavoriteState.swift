@@ -4,12 +4,16 @@ import ObiCore
 
 struct CopyFavoriteState: Codable, Equatable {
     var favorites: [String: Bool]
+    var collectedAt: [String: String]?
     var albumIDs: [String: String]
 
     init?(_ json: JSONValue) {
         guard let favorites = json["favorites"]?.objectMembers else { return nil }
         self.favorites = Dictionary(favorites.compactMap { member in
             member.value.boolValue.map { (member.key, $0) }
+        }, uniquingKeysWith: { _, value in value })
+        collectedAt = Dictionary((json["collectedAt"]?.objectMembers ?? []).compactMap { member in
+            member.value.stringValue.map { (member.key, $0) }
         }, uniquingKeysWith: { _, value in value })
         albumIDs = Dictionary((json["recordAlbumIds"]?.objectMembers ?? []).compactMap { member in
             member.value.stringValue.map { (member.key, $0) }

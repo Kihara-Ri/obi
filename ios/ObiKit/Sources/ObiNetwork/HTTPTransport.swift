@@ -4,14 +4,18 @@ import Foundation
 struct HTTPTransport: Sendable {
     let session: URLSession
 
-    func send(_ request: URLRequest) async throws -> APIResponse {
+    func send(_ request: URLRequest, file: URL? = nil) async throws -> APIResponse {
         var request = request
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.httpShouldHandleCookies = false
         let data: Data
         let rawResponse: URLResponse
         do {
-            (data, rawResponse) = try await session.data(for: request, delegate: RejectRedirects())
+            if let file {
+                (data, rawResponse) = try await session.upload(for: request, fromFile: file, delegate: RejectRedirects())
+            } else {
+                (data, rawResponse) = try await session.data(for: request, delegate: RejectRedirects())
+            }
         } catch let error as URLError {
             switch error.code {
             case .cancelled: throw CancellationError()

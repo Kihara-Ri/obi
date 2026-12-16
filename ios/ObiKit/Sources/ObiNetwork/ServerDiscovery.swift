@@ -9,7 +9,7 @@ public struct DiscoveredServer: Codable, Equatable, Sendable {
     public let apiLevel: Int
     /// OAuth 应用资源地址。
     public let resource: URL
-    /// 浏览器审批入口。
+    /// 授权申请入口。
     public let authorizationEndpoint: URL
     /// 授权码兑换和令牌续期入口。
     public let tokenEndpoint: URL
@@ -54,11 +54,15 @@ public struct ServerDiscovery: Sendable {
         )
     }
 
-    /// 去掉根路径的尾斜杠。HTTP 仅接受 localhost 和 127.0.0.1。
+    /// 裸域名默认使用 HTTPS，去掉根路径的尾斜杠。HTTP 仅接受 localhost 和 127.0.0.1。
     public static func normalize(_ address: String) throws -> URL {
         let input = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard var parts = URLComponents(string: input),
+        let bare = !input.contains("://")
+        let addressText = bare ? "https://" + input : input
+        guard var parts = URLComponents(string: addressText),
               let scheme = parts.scheme?.lowercased(), let host = parts.host?.lowercased(),
+              !bare || (host.contains(".") && !host.hasPrefix(".") && !host.contains("..")),
+              !input.dropLast(input.hasSuffix("/") ? 1 : 0).hasSuffix(":"),
               !host.isEmpty, parts.percentEncodedHost?.contains("%") == false,
               parts.user == nil, parts.password == nil,
               parts.query == nil, parts.fragment == nil,

@@ -2,43 +2,47 @@
 import ObiShelf
 import SwiftUI
 
-struct ShelfSummaryRows<Drafts: View>: View {
+struct ShelfSummaryRows: View {
     let results: ShelfResults
     let acquisition: Bool
     let circulation: Bool
     let overseas: Bool
     @Binding var filter: ShelfFilter
-    @ViewBuilder let drafts: () -> Drafts
 
     var body: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 6) {
             if acquisition {
-                LabeledContent(ShelfPresentation.costTitle(circulation: circulation, count: results.totals.count)) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(ShelfPresentation.costTitle(circulation: circulation, count: results.totals.count))
+                        .webSize(WebMetric.caption).foregroundStyle(ObiInk.muted)
                     costText(results.totals.formattedCost)
-                        .font(.title2.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .webSize(WebMetric.total, WebWeight.total).monospacedDigit()
+                        .foregroundStyle(ObiInk.text)
                         .accessibilityLabel(results.totals.knownCost == nil ? "成本待补" : results.totals.formattedCost)
                 }
                 .contentTransition(.opacity)
                 .entryTransition()
                 if results.totals.missingCostCount > 0 {
                     Text(ShelfPresentation.costMissing(results.totals.missingCostCount))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .obiType(.metadata).foregroundStyle(ObiInk.faint)
                         .contentTransition(.opacity).entryTransition()
                 }
             } else {
-                LabeledContent("专辑", value: ShelfPresentation.count(results.totals.count))
+                Text("专辑").obiType(.caption).foregroundStyle(ObiInk.muted)
+                Text(ShelfPresentation.count(results.totals.count)).webSize(WebMetric.total, WebWeight.total)
                     .contentTransition(.numericText()).entryTransition()
             }
-            drafts()
             if results.reviewCount > 0 {
-                reviewButton
+                Divider().padding(.horizontal, -8).padding(.top, 16)
+                reviewButton.buttonStyle(.plain).padding(.horizontal, -8)
             }
             if circulation && overseas {
-                Label("勾选多张可打包为一趟运输", systemImage: "airplane")
-                    .font(.footnote).foregroundStyle(.secondary).entryTransition()
+                Text("✈ 勾选多张可打包为一趟运输").padding(.top, 12)
+                    .obiType(.caption).foregroundStyle(ObiInk.faint).entryTransition()
             }
         }
+        .font(.footnote).foregroundStyle(ObiInk.text).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, WebMetric.summaryX + 1).padding(.vertical, WebMetric.summaryY + 1).obiPanel(WebMetric.summaryRadius)
         .ledgerAnimation(value: results.totals)
         .ledgerAnimation(value: results.reviewCount)
         .ledgerAnimation(value: results.filter)
@@ -53,21 +57,24 @@ struct ShelfSummaryRows<Drafts: View>: View {
             filter = active ? .all : .review
         } label: {
             HStack {
-                Text(ShelfPresentation.reviewCount(results.reviewCount))
+                Circle().fill(ObiInk.warning).frame(width: 7, height: 7)
+                Text("\(Text(String(results.reviewCount)).bold()) 张未核对版本")
                     .contentTransition(.numericText())
                 Spacer(minLength: 8)
                 ZStack(alignment: .trailing) {
-                    Text(ShelfPresentation.reviewAction(active: false))
+                    Text(ShelfPresentation.reviewAction(active: false) + " ›")
                         .opacity(active ? 0 : 1)
                         .accessibilityHidden(active)
                     Text(ShelfPresentation.reviewAction(active: true))
                         .opacity(active ? 1 : 0)
                         .accessibilityHidden(!active)
                 }
-                .font(.footnote)
+                .obiType(.filter, .semibold).foregroundStyle(ObiInk.link)
                 .fixedSize(horizontal: true, vertical: false)
                 .animation(LedgerMotion.fade, value: active)
-            }
+            }.padding(.horizontal, 8).frame(minHeight: 29)
+                .background(active ? ObiInk.track : .clear, in: RoundedRectangle(cornerRadius: 9))
+                .contentShape(Rectangle())
         }
         .accessibilityAddTraits(active ? .isSelected : [])
         .entryTransition()
@@ -82,9 +89,9 @@ struct ShelfGroupHeader: View {
         if let title = section.title {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(title).font(.headline).foregroundStyle(.primary)
+                    Text(title).font(.footnote.bold()).foregroundStyle(ObiInk.text)
                     Text(ShelfPresentation.count(section.totals.count))
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(ObiInk.faint)
                         .fixedSize(horizontal: true, vertical: false)
                         .contentTransition(.numericText())
                 }
@@ -115,19 +122,29 @@ private func costText(_ text: String) -> some View {
 struct ShelfEmptyRows: View {
     let state: ShelfEmptyPresentation
     let icon: String
+    var canAdd = true
     let clear: () -> Void
 
     var body: some View {
-        ContentUnavailableView {
-            Label(state.title, systemImage: icon)
-                .contentTransition(.opacity)
-        } actions: {
+        VStack(spacing: 13) {
+            Image(systemName: icon).font(.title2).foregroundStyle(ObiInk.faint).accessibilityHidden(true)
+            Text(state.title).obiType(.input, .semibold).foregroundStyle(ObiInk.text)
             if let title = state.resetTitle {
-                Button(title, action: clear).entryTransition()
+                if title == "清除搜索" { Text("试试其他关键词。") }
+                if title == "看全部介质" { Text("换到另一边库存，或看全部介质。") }
+                switch state.title {
+                case "库存是空的": Text("记录一次买入，封面会自动从公开音乐资料库抓取。")
+                case "海外库存是空的": Text("录入在海外买入的专辑，或把国内库存调回海外。")
+                case "从第一张专辑开始": Text("只需填写专辑名和艺人，其他资料可以慢慢补。")
+                default: EmptyView()
+                }
+                if title != "＋ 添加专辑" || canAdd {
+                    Button(title, action: clear).buttonStyle(ObiActionStyle(primary: title == "＋ 添加专辑"))
+                }
             }
         }
-        .entryTransition()
-        .ledgerAnimation(value: state)
-        .ledgerAnimation(value: icon)
+        .obiType(.control).foregroundStyle(ObiInk.muted)
+        .frame(maxWidth: .infinity).padding(.vertical, 68)
+        .entryTransition().ledgerAnimation(value: state).ledgerAnimation(value: icon)
     }
 }

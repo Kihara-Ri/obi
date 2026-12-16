@@ -84,7 +84,7 @@ struct NeedChipsBar: View {
                                 .font(.caption)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .background(.quaternary, in: Capsule())
+                                .background(DrawerPalette.accent.opacity(0.22), in: Capsule())
                                 .frame(minHeight: 44)
                                 .contentShape(.rect)
                         }

@@ -7,40 +7,52 @@ import SwiftUI
 struct TransitView: View {
     let model: LedgerModel
     let covers: CoverLoader?
+    let openOverseas: () -> Void
+    @Namespace private var parcels
+    @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
         let read = ShipmentReadModel(snapshot: model.snapshot)
         let inTransit = read.inTransit
         let arrived = read.recentlyArrived
         let queue = FlowQueuePresentation.operations(model.pending, paths: ["/api/shipments"])
-        List {
-            FlowQueueStatus(ledger: model, operations: queue)
-            TransitSummaryRow(summary: read.summary)
-            if inTransit.isEmpty && arrived.isEmpty {
-                ContentUnavailableView("没有在途包裹", systemImage: "airplane",
-                                       description: Text("在海外库存勾选多张专辑，打包为一趟运输。"))
-                    .entryTransition()
-            }
-            ForEach(inTransit, id: \.id) { shipment in
-                ShipmentCardView(shipment: shipment, ledger: model, covers: covers)
-                    .entryTransition()
-            }
-            if !inTransit.isEmpty || !arrived.isEmpty {
-                Section("最近签收 · 可回滚") {
-                    if arrived.isEmpty { Text("暂无已签收包裹。").entryTransition() }
-                    ForEach(arrived, id: \.id) { shipment in
-                        ShipmentCardView(shipment: shipment, ledger: model, covers: covers)
-                            .entryTransition()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                FlowQueueStatus(ledger: model, operations: queue)
+                TransitSummaryRow(summary: read.summary)
+                    .padding(.horizontal, 19).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).obiPanel(14)
+                    .padding(.bottom, 4)
+                if inTransit.isEmpty && arrived.isEmpty {
+                    OrderEmpty(symbol: "✈", title: "没有在途包裹", message: "在海外库存勾选多张专辑，打包为一趟运输。",
+                               button: "去海外库存", action: openOverseas).entryTransition()
+                } else {
+                    cards(inTransit)
+                    HStack(spacing: 8) {
+                        Text("最近签收 · 可回滚").obiType(.caption, .semibold).foregroundStyle(ObiInk.muted)
+                        ObiInk.line.frame(height: 1)
+                    }.frame(minHeight: 19).padding(.top, 8).entryTransition()
+                    if arrived.isEmpty {
+                        Text("暂无已签收包裹。").font(.caption).foregroundStyle(ObiInk.muted).entryTransition()
                     }
+                    cards(arrived)
                 }
-            }
+            }.padding(.horizontal, 16).padding(.bottom, 104)
         }
-        .navigationTitle("海外在途")
-        .copyDetails(model: model, covers: covers)
+        .obiTitle("海外在途")
         .refreshable { await model.refresh() }
         .ledgerAnimation(value: inTransit)
         .ledgerAnimation(value: arrived)
         .ledgerAnimation(value: queue)
+    }
+
+    private func cards(_ shipments: [Shipment]) -> some View {
+        ForEach(shipments, id: \.id) { shipment in
+            if let id = shipment.id {
+                ShipmentCardView(shipment: shipment, ledger: model, covers: covers)
+                    .matchedGeometryEffect(id: id, in: parcels, properties: reduced ? [] : .position)
+                    .entryTransition()
+            }
+        }
     }
 }
 
@@ -48,11 +60,13 @@ private struct TransitSummaryRow: View {
     let summary: TransitSummary
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Text("\(summary.shipmentCount) 个在途包裹 · \(summary.copyCount) 张专辑")
-            Text("\(summary.feeLabel)合计 \(summary.total.map { formatAmount($0) } ?? "待补")")
-                .font(.headline)
+        TagLines(gap: 18) {
+            Text("\(Text(String(summary.shipmentCount)).bold().foregroundColor(ObiInk.text)) 个在途包裹")
+            Text("\(Text(String(summary.copyCount)).bold().foregroundColor(ObiInk.text)) 张专辑")
+            let total = summary.total.map { formatAmount($0) } ?? "待补"
+            Text("\(summary.feeLabel)合计 \(Text(total).bold().foregroundColor(ObiInk.text))")
         }
+        .obiType(.control).foregroundStyle(ObiInk.muted).frame(minHeight: 20)
         .fixedSize(horizontal: false, vertical: true)
         .contentTransition(.numericText())
         .ledgerAnimation(value: summary)

@@ -1,4 +1,6 @@
 // 库存工具条与汇总的展示文案，对照 web/src/pages/{ShelfPage,ShelfSummary,ShelfListedSeg,ShelfResults}.tsx。
+import Foundation
+import ObiCore
 import ObiShelf
 
 enum ShelfDisplay: String, Sendable {
@@ -57,24 +59,32 @@ enum ShelfPresentation {
     }
 
     static func inventoryEmpty(
-        scopeIsEmpty: Bool, overseas: Bool, circulation: Bool, medium: ShelfMedium,
-        searching: Bool, results: ShelfResults
+        overseas: Bool, circulation: Bool, medium: ShelfMedium, searching: Bool
     ) -> ShelfEmptyPresentation {
-        if scopeIsEmpty {
-            let title = !circulation ? "从第一张专辑开始" : overseas ? "海外库存是空的" : "库存是空的"
-            return ShelfEmptyPresentation(title: title, resetTitle: nil)
-        }
-        let title: String
-        if searching && results.listedCount + results.unlistedCount == 0 {
-            title = "没有找到匹配的专辑"
+        if searching { return .init(title: "没有找到匹配的专辑", resetTitle: "清除搜索") }
+        if medium != .all { return .init(title: "这里没有\(medium.label)", resetTitle: "看全部介质") }
+        let title = !circulation ? "从第一张专辑开始" : overseas ? "海外库存是空的" : "库存是空的"
+        return .init(title: title, resetTitle: "＋ 添加专辑")
+    }
+}
+
+// 库存列表、横向卡片共用的买入实付，对照 Cards.tsx、Cover.tsx。
+struct ShelfPayment: Equatable {
+    let paid: String
+    let converted: String?
+
+    init(_ record: Record) {
+        guard let price = record.price else { paid = "—"; converted = nil; return }
+        let amount = price.decimal + (record.buyPostage?.decimal ?? 0) - (record.coupon?.decimal ?? 0)
+        let currency = record.currency ?? .cny
+        let formatted = formatAmount(amount, currency: currency)
+        paid = currency == .jpy ? formatted : String(formatted.dropFirst()) + " 元"
+        if currency == .jpy, let rate = Money(json: record.json["rate"])?.decimal, rate > 0 {
+            let style = Decimal.FormatStyle(locale: Locale(identifier: "zh_CN"))
+                .precision(.fractionLength(0...1)).rounded(rule: .toNearestOrAwayFromZero)
+            converted = "≈ ¥" + (amount * rate / 100).formatted(style)
         } else {
-            switch results.filter {
-            case .listed: title = "没有已上架的专辑"
-            case .unlisted: title = "没有未上架的专辑"
-            case .review: title = "没有未核对版本"
-            case .all: title = medium == .all ? "没有找到匹配的专辑" : "这里没有\(medium.label)"
-            }
+            converted = nil
         }
-        return ShelfEmptyPresentation(title: title, resetTitle: "显示全部")
     }
 }

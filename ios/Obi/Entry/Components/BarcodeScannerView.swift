@@ -8,6 +8,7 @@ import VisionKit
 struct BarcodeScannerView: View {
     /// 扫码窗口已经收到结果时暂停交付，保留摄像头高亮。
     var acceptsScans = true
+    var providesFeedback = true
     /// 提交带前导零的纯数字字符串。
     let onScan: (String) -> Void
     /// 由宿主决定如何提供手动输入。
@@ -120,7 +121,7 @@ struct BarcodeScannerView: View {
 
     private func deliver(_ payload: String?) {
         guard acceptsScans, let code = gate.accept(payload, at: started.duration(to: .now)) else { return }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        if providesFeedback { UINotificationFeedbackGenerator().notificationOccurred(.success) }
         onScan(code)
     }
 

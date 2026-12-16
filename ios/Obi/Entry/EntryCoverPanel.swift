@@ -20,7 +20,7 @@ struct EntryCoverPanel: View {
     @State private var fault = 0
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .body) private var thumbSide = 72.0
+    @ScaledMetric(relativeTo: .body) private var thumbSide = 76.0
 
     private var busy: Bool { model.coverBusy || editing }
     private var caption: String { status ?? (model.coverStatus.whenFilled ?? "还没有封面") }
@@ -49,6 +49,8 @@ struct EntryCoverPanel: View {
                 candidateRows.entryTransition()
             }
         }
+        .padding(14)
+        .background(DrawerPalette.surface, in: .rect(cornerRadius: 16))
         .photosPicker(isPresented: $library, selection: $selectedPhoto, matching: .images, preferredItemEncoding: .current)
         .onChange(of: selectedPhoto) { if let image = selectedPhoto { start(.upload(image)); selectedPhoto = nil } }
         .alert("从网址", isPresented: $urlOpen) {

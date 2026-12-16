@@ -32,6 +32,7 @@ struct CopyPhotoGallery: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .sensoryFeedback(.selection, trigger: index)
             .background { Color.black.ignoresSafeArea() }
             .navigationTitle("\(index + 1) / \(originals.count)")
             .navigationBarTitleDisplayMode(.inline)

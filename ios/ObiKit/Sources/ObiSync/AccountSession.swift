@@ -58,7 +58,7 @@ public struct AccountSession {
         return result.withLock { $0 }.map(open)
     }
 
-    /// 用户输入服务器地址后登录：发现、注册（同一服务器复用已注册的 client_id）、弹出系统登录页、
+    /// 用户输入服务器地址后登录：发现、注册（同一服务器复用已注册的 client_id）、完成设备授权、
     /// 换令牌、保存账户，返回已打开并开始首次整份同步的账本。错误为 `SignInError` 或 `APIError`。
     public func signIn(address: String, web: any WebAuthenticating) async throws -> LedgerModel {
         guard !state.busy else { throw SignInError.failed("正在处理账户操作") }

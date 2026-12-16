@@ -4,6 +4,7 @@ import ObiCore
 import ObiShelf
 
 struct LedgerModules: Equatable {
+    let showcase, galleryHome: Bool
     let acquisition: Bool
     let trading: Bool
     let circulation: Bool
@@ -11,6 +12,8 @@ struct LedgerModules: Equatable {
     init(_ snapshot: LedgerSnapshot) {
         let modules = snapshot.modules.map(Modules.init)
         // 未配置的旧账本保留所有原有模块，与 web/src/core/modules.ts 的默认值一致。
+        showcase = modules?.showcase == true
+        galleryHome = showcase && modules?.startPage == "gallery"
         acquisition = modules?.acquisition ?? true
         trading = modules?.trading ?? true
         circulation = modules?.circulation ?? true
@@ -47,4 +50,8 @@ extension String {
         let content = trimmingCharacters(in: .whitespacesAndNewlines)
         return content.isEmpty ? nil : content
     }
+}
+
+extension Record {
+    var collected: Bool { status == .domestic || status == .overseas || status == .transit }
 }

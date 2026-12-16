@@ -1,5 +1,5 @@
-// 用 Swift Charts 展示网页账本中可从离线副本精确汇总的分段及月份。
-import Charts
+// 对照网页账本的统计卡、按月收支图和明细表。
+import ObiFlow
 import ObiCore
 import ObiSync
 import SwiftUI
@@ -10,54 +10,29 @@ struct StatisticsView: View {
     var body: some View {
         let snapshot = model.snapshot
         let modules = LedgerModules(snapshot)
-        let stock = LedgerStatistics.stock(records: snapshot.records, circulation: modules.circulation)
-        let months = LedgerStatistics.months(records: snapshot.records.map(Record.init), sales: snapshot.sales.map(Sale.init))
+        let records = snapshot.records.map(Record.init)
+        let months = LedgerStatistics.months(records: records, sales: snapshot.sales.map(Sale.init))
         List {
-            stocking(stock)
+            if modules.trading {
+                LedgerHero(months: months, acquisition: modules.acquisition, sales: snapshot.sales.map(Sale.init))
+                    .shelfInset(12).entryTransition()
+            }
+            LedgerStock(records: records.filter(\.collected), modules: modules,
+                        shipments: ShipmentReadModel(snapshot: snapshot)).shelfInset(12)
             if modules.acquisition || modules.trading {
-                Section("每月收支") {
-                    if months.isEmpty {
-                        ContentUnavailableView("还没有买入或售出记录", systemImage: "chart.bar")
-                    } else {
-                        LedgerMoneyCharts(months: months, modules: modules)
-                    }
+                if months.isEmpty {
+                    Text("还没有买入或售出记录。").obiType(.control).foregroundStyle(ObiInk.muted).shelfInset()
+                } else {
+                    Text("每月收支").obiType(.row, .bold).foregroundStyle(ObiInk.text)
+                        .padding(.top, 12).shelfInset(12)
+                    LedgerMoneyCharts(months: months, modules: modules).shelfInset(24)
                 }
             }
         }
-        .navigationTitle("统计")
+        .listStyle(.plain).navigationTitle("账本")
         .refreshable { await model.refresh() }
-        .ledgerAnimation(value: stock)
+        .ledgerAnimation(value: records)
         .ledgerAnimation(value: months)
         .ledgerAnimation(value: modules)
-    }
-
-    private func stocking(_ stock: [StockCount]) -> some View {
-        let total = stock.reduce(0) { $0 + $1.count }
-        return Section("库存") {
-            LabeledContent("合计", value: "\(total) 张")
-                .contentTransition(.numericText())
-            if total > 0 {
-                Chart(stock) { bucket in
-                    BarMark(x: .value("张数", bucket.count), y: .value("分段", bucket.id))
-                        .foregroundStyle(.primary)
-                        .accessibilityLabel(bucket.id)
-                        .accessibilityValue("\(bucket.count) 张")
-                }
-                .chartYScale(domain: stock.map(\.id))
-                .chartYAxis {
-                    AxisMarks(preset: .aligned, position: .leading, values: stock.map(\.id)) { value in
-                        AxisValueLabel {
-                            if let name = value.as(String.self) { Text(name) }
-                        }
-                    }
-                }
-                .frame(minHeight: CGFloat(stock.count) * 44)
-                .accessibilityLabel("库存张数")
-            }
-            ForEach(stock) { bucket in
-                LabeledContent(bucket.id, value: "\(bucket.count) 张")
-                    .contentTransition(.numericText())
-            }
-        }
     }
 }

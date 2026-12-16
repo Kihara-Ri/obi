@@ -57,26 +57,26 @@ import Testing
     #expect(ShelfPresentation.hasActiveFilters(medium: .all, filter: .review))
 }
 
-@Test func shelfEmptyPresentationDistinguishesInventoryFromFilters() throws {
-    let listed = try testRecord(#"{"id":"listed","status":"domestic","title":"Wish You Were Here","listed":true,"releaseInfo":{"manualRelease":"1"}}"#)
-    let unlisted = try testRecord(#"{"id":"unlisted","status":"domestic","title":"Meddle"}"#)
-    func empty(_ results: ShelfResults, emptyScope: Bool = false, query: String = "",
-               medium: ShelfMedium = .all) -> ShelfEmptyPresentation {
-        ShelfPresentation.inventoryEmpty(scopeIsEmpty: emptyScope, overseas: false, circulation: true,
-                                         medium: medium, searching: !query.isEmpty, results: results)
+@Test func shelfEmptyPresentationMatchesSearchMediumAndLocationPriority() {
+    func empty(_ medium: ShelfMedium, searching: Bool = false, overseas: Bool = false,
+               circulation: Bool = true) -> ShelfEmptyPresentation {
+        ShelfPresentation.inventoryEmpty(overseas: overseas, circulation: circulation, medium: medium, searching: searching)
     }
-    #expect(empty(ShelfResults([], query: "Meddle"), emptyScope: true, query: "Meddle")
-        == ShelfEmptyPresentation(title: "库存是空的", resetTitle: nil))
-    #expect(empty(ShelfResults([unlisted], filter: .listed))
-        == ShelfEmptyPresentation(title: "没有已上架的专辑", resetTitle: "显示全部"))
-    #expect(empty(ShelfResults([listed], filter: .unlisted))
-        == ShelfEmptyPresentation(title: "没有未上架的专辑", resetTitle: "显示全部"))
-    #expect(empty(ShelfResults([listed], filter: .review))
-        == ShelfEmptyPresentation(title: "没有未核对版本", resetTitle: "显示全部"))
-    #expect(empty(ShelfResults([unlisted], query: "Meddle", filter: .listed), query: "Meddle").title
-        == "没有已上架的专辑")
-    #expect(empty(ShelfResults([unlisted], query: "no match", filter: .listed), query: "no match")
-        == ShelfEmptyPresentation(title: "没有找到匹配的专辑", resetTitle: "显示全部"))
-    #expect(empty(ShelfResults([unlisted], medium: .vinyl), medium: .vinyl)
-        == ShelfEmptyPresentation(title: "这里没有黑胶", resetTitle: "显示全部"))
+    #expect(empty(.vinyl, searching: true) == ShelfEmptyPresentation(title: "没有找到匹配的专辑", resetTitle: "清除搜索"))
+    #expect(empty(.vinyl) == ShelfEmptyPresentation(title: "这里没有黑胶", resetTitle: "看全部介质"))
+    #expect(empty(.all) == ShelfEmptyPresentation(title: "库存是空的", resetTitle: "＋ 添加专辑"))
+    #expect(empty(.all, overseas: true).title == "海外库存是空的")
+    #expect(empty(.all, circulation: false).title == "从第一张专辑开始")
+}
+
+@Test func shelfMotionMatchesOnlySameVisibleCopyAcrossModes() {
+    func item(_ id: String, _ mode: ShelfDisplay, _ y: CGFloat) -> ShelfFrame {
+        ShelfFrame(id: id, cover: id, display: mode, frame: CGRect(x: 10, y: y, width: 76, height: 76))
+    }
+    let screen = CGRect(x: 0, y: 0, width: 402, height: 778)
+    let old = [item("a", .list, 100), item("b", .list, 200), item("c", .list, 1200)]
+    let next = [item("b", .cards, 200), item("a", .cards, 200), item("c", .cards, 200)]
+    #expect(ShelfMove.pair(old, next, viewport: screen).map(\.id) == ["b", "a"])
+    #expect(ShelfMove.pair(next, old, viewport: screen).map(\.id) == ["a", "b"])
+    #expect(ShelfMove.pair(old, old, viewport: screen).isEmpty)
 }

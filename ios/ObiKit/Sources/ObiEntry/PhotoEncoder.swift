@@ -51,9 +51,9 @@ public enum PhotoEncoder {
 }
 
 /// 表单里的一个实物照片槽。
-public struct EntryPhoto: Equatable, Identifiable, Sendable {
+public struct EntryPhoto: Codable, Equatable, Identifiable, Sendable {
     /// 压缩状态。
-    public enum State: Equatable, Sendable {
+    public enum State: Codable, Equatable, Sendable {
         /// 占位等待压缩。
         case processing
         /// 已保存在服务器上的照片索引。

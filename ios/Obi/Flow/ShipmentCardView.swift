@@ -6,6 +6,7 @@ import SwiftUI
 
 struct ShipmentCardView: View {
     let shipment: Shipment
+    private let detail: Bool
     let ledger: LedgerModel
     let covers: CoverLoader?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -16,6 +17,7 @@ struct ShipmentCardView: View {
 
     init(shipment: Shipment, ledger: LedgerModel, covers: CoverLoader?, expanded: Bool = false) {
         self.shipment = shipment
+        detail = expanded
         self.ledger = ledger
         self.covers = covers
         _stack = State(initialValue: ShipmentStackState(expanded: expanded))
@@ -31,8 +33,8 @@ struct ShipmentCardView: View {
             let rollback = FlowQueuePresentation.operations(operations, paths: ["/api/shipment-action"],
                                                             action: "undo_arrive")
             let rejection = FlowQueuePresentation.rejection(rollback)
-            VStack(alignment: .leading, spacing: 12) {
-                ShipmentFacts(info: info, status: info.status(days: read.daysInTransit(shipment)))
+            VStack(alignment: .leading, spacing: 8) {
+                ShipmentFacts(info: info, status: info.status(days: read.daysInTransit(shipment)), copies: copies)
                 actions(read.cardActions(for: shipment), waiting: operations.contains { $0.state == .waiting })
                 if let rejection, shipment.status == "arrived" {
                     Button("还不能回滚签收", systemImage: "exclamationmark.triangle") {
@@ -45,25 +47,20 @@ struct ShipmentCardView: View {
                 if !copies.isEmpty {
                     ShipmentStackButton(stack: stack, copies: copies, covers: covers,
                                         lastSynced: ledger.lastSynced) {
-                        withAnimation(reduceMotion ? nil : LedgerMotion.layout) { stack.toggle() }
+                        withAnimation(reduceMotion ? nil : LedgerMotion.swipe) { stack.toggle() }
                     }
-                        .entryTransition()
+                    ShipmentContents(copies: copies, info: info, covers: covers,
+                                     lastSynced: ledger.lastSynced, expanded: stack.expanded)
                 }
             }
+            .font(.footnote)
+            .padding(.horizontal, 15).padding(.vertical, 13)
+            .frame(maxWidth: .infinity, alignment: .leading).obiPanel(14)
+            .opacity(shipment.status == "arrived" && !detail ? 0.82 : 1)
+            .shelfInset(14)
             .modifier(ShipmentCardPresentation(sheet: $sheet, cancelling: $cancelling, submission: submission,
                                                 shipment: shipment, read: read, ledger: ledger, covers: covers, id: id))
             .entryTransition()
-            if stack.expanded {
-                ForEach(copies, id: \.record.id) { copy in
-                    if let recordID = copy.record.id {
-                        NavigationLink(value: CopyLink(recordID)) {
-                            CopyRow(record: copy.record, covers: covers, lastSynced: ledger.lastSynced,
-                                    amount: info.share(copy), amountLabel: info.shareTitle)
-                        }
-                        .entryTransition()
-                    }
-                }
-            }
             FlowQueueStatus(ledger: ledger, operations: operations)
                 .ledgerAnimation(value: operations)
         }
@@ -72,7 +69,7 @@ struct ShipmentCardView: View {
     @ViewBuilder private func actions(_ actions: [ShipmentReadModel.CardAction], waiting: Bool) -> some View {
         if !actions.isEmpty {
             ViewThatFits(in: .horizontal) {
-                HStack { actionControls(actions, waiting: waiting) }
+                HStack(spacing: 7) { actionControls(actions, waiting: waiting) }
                 VStack(alignment: .leading) { actionControls(actions, waiting: waiting) }
             }
             .entryTransition()
@@ -81,19 +78,22 @@ struct ShipmentCardView: View {
     }
 
     @ViewBuilder private func actionControls(_ actions: [ShipmentReadModel.CardAction], waiting: Bool) -> some View {
-        if let first = actions.first {
-            Button(first.label) { open(first) }
-                .buttonStyle(.borderedProminent)
-                .disabled(waiting || submission.busy)
-        }
-        if actions.count > 1 {
-            Menu("更多") {
-                ForEach(actions.dropFirst(), id: \.self) { action in
-                    Button(action.label, role: action == .cancel ? .destructive : nil) { open(action) }
-                        .accessibilityLabel(action == .labels ? "打印标签" : action.label)
-                        .disabled(waiting && action != .labels)
-                }
+        ForEach(actions, id: \.self) { action in
+            Button { open(action) } label: {
+                Text(action.label).obiType(.control, action == .arrive ? .semibold : .medium).fixedSize()
+                    .frame(maxWidth: .infinity, minHeight: 42)
+                    .foregroundStyle(action == .arrive ? ObiInk.black : action == .cancel ? ObiInk.muted : ObiInk.text)
+                    .background(action == .arrive ? ObiInk.yellow : action == .cancel ? Color.clear : ObiInk.track,
+                                in: RoundedRectangle(cornerRadius: 10))
+                    .overlay {
+                        if action == .edit || action == .labels {
+                            RoundedRectangle(cornerRadius: 10).strokeBorder(ObiInk.line)
+                        }
+                    }
             }
+                .buttonStyle(.plain)
+                .accessibilityLabel(action == .labels ? "打印标签" : action.label)
+                .disabled((waiting || submission.busy) && action != .labels)
         }
     }
 

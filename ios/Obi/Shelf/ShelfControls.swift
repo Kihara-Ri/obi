@@ -7,39 +7,21 @@ struct ShelfControls: View {
     let hasVinyl: Bool
     @Binding var medium: ShelfMedium
     @Binding var sort: ShelfSort
-    var filter: Binding<ShelfFilter>?
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
-        let current = filter?.wrappedValue ?? .all
-        let listedScope = current == .listed
-        let activeSort = sort.effective(acquisition: acquisition, listed: listedScope)
-        let filtered = ShelfPresentation.hasActiveFilters(medium: hasVinyl ? medium : .all, filter: current)
-        let icon = filtered ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"
         Menu {
-            if let filter {
-                Toggle("只看未核对", isOn: Binding(
-                    get: { filter.wrappedValue == .review },
-                    set: { filter.wrappedValue = $0 ? .review : .all }
-                ))
-            }
             if hasVinyl {
                 Picker("介质", selection: $medium) {
                     ForEach(ShelfMedium.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
             }
-            Picker("排序方式", selection: Binding(get: { activeSort }, set: { sort = $0 })) {
-                ForEach(ShelfSort.options(acquisition: acquisition, listed: listedScope), id: \.self) {
+            Picker("排序方式", selection: $sort) {
+                ForEach(ShelfSort.options(acquisition: acquisition, listed: false), id: \.self) {
                     Text($0.label).tag($0)
                 }
             }
         } label: {
-            Label("筛选和排序", systemImage: icon)
-                .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
-        }
-        .accessibilityValue(filtered ? "筛选中" : "")
-        .ledgerAnimation(value: icon)
+            Label("筛选和排序", systemImage: medium == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+        }.buttonStyle(.plain)
     }
 }
 
@@ -48,39 +30,56 @@ struct ShelfListedPicker: View {
     @Binding var filter: ShelfFilter
 
     var body: some View {
-        Picker("上架筛选", selection: Binding(
+        ObiSegments(values: ShelfFilter.listingOptions, selection: Binding(
             get: { ShelfPresentation.listingSelection(results.filter) },
-            set: { if ShelfPresentation.canChoose($0, results: results) { filter = $0 } }
-        )) {
-            ForEach(ShelfFilter.listingOptions, id: \.self) { option in
-                let enabled = ShelfPresentation.canChoose(option, results: results)
-                Text(ShelfPresentation.listingLabel(option, results: results))
-                    .foregroundStyle(enabled ? .primary : .tertiary)
-                    .tag(option)
-                    .accessibilityLabel(ShelfPresentation.listingLabel(option, results: results, spoken: true))
-                    .disabled(!enabled)
-            }
+            set: { filter = $0 }
+        ), enabled: { ShelfPresentation.canChoose($0, results: results) }) { option in
+            HStack(spacing: 6) {
+                Text(option.label)
+                if let count = ShelfPresentation.listingCount(option, results: results) {
+                    Text(String(count)).webSize(WebMetric.segmentText, .semibold).monospacedDigit().contentTransition(.numericText())
+                }
+            }.accessibilityElement(children: .ignore)
+                .accessibilityLabel(ShelfPresentation.listingLabel(option, results: results, spoken: true))
         }
-        .pickerStyle(.segmented)
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden, edges: .all)
         .contentTransition(.opacity)
         .animation(LedgerMotion.fade, value: results.listedCount)
         .animation(LedgerMotion.fade, value: results.unlistedCount)
     }
 }
 
-struct ShelfDisplayButton: View {
-    @Binding var display: ShelfDisplay
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
+struct ShelfLookupRow: View {
+    let term: String
     var body: some View {
-        Button {
-            display = display.other
-        } label: {
-            Label(display.other.label, systemImage: display.other.icon)
-                .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+        NavigationLink(value: LookupRoute.search(term)) {
+            HStack {
+                Text("在资料库查「\(Text(term).bold().foregroundColor(ObiInk.text))」").lineLimit(1)
+                    .foregroundStyle(ObiInk.muted).contentTransition(.opacity)
+                Spacer()
+                Text("›").bold().foregroundStyle(ObiInk.link)
+            }.obiType(.album).padding(.horizontal, 14).frame(minHeight: 44)
+                .background(ObiInk.panel, in: RoundedRectangle(cornerRadius: 14))
+                .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(ObiInk.strongLine, style: StrokeStyle(dash: [3])) }
+        }.buttonStyle(.plain).navigationLinkIndicatorVisibility(.hidden)
+    }
+}
+
+struct ShelfSearchField: View {
+    @FocusState private var focused: Bool
+    let prompt: String
+    @Binding var query: String
+    var body: some View {
+        HStack(spacing: 13) {
+            Image(systemName: "magnifyingglass").obiType(.caption).accessibilityHidden(true).foregroundStyle(ObiInk.muted)
+            TextField(prompt, text: $query, prompt: Text(prompt).foregroundColor(ObiInk.faint))
+                .focused($focused).obiType(.input).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.search)
+            if !query.isEmpty {
+                Button { query = "" } label: { Image(systemName: "xmark") }
+                    .accessibilityLabel("清除搜索").buttonStyle(.plain).entryTransition()
+            }
         }
-        .ledgerAnimation(value: display)
+        .padding(.horizontal, 12).frame(minHeight: 45).obiPanel()
+        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(focused ? ObiInk.link : .clear) }
+        .ledgerAnimation(value: focused).ledgerAnimation(value: query.isEmpty)
     }
 }

@@ -6,6 +6,7 @@ import ObiTrade
 import SwiftUI
 
 struct ReserveCustomerList: View {
+    @Binding var exportPerson: ReservePerson?
     let doc: ReserveLedger
     let records: [Record]
     let model: LedgerModel
@@ -19,13 +20,8 @@ struct ReserveCustomerList: View {
     var body: some View {
         if doc.people.isEmpty {
             Section {
-                ContentUnavailableView {
-                    Label("还没有委托", systemImage: "person.2")
-                } actions: {
-                    Button("新委托") { open(.newOrder(nil)) }.buttonStyle(.borderedProminent).disabled(waiting)
-                }
-                .listRowBackground(Color.clear)
-                .entryTransition()
+                ReserveEmpty(orders: true, waiting: waiting) { open(.newOrder(nil)) }
+                    .listRowBackground(Color.clear).entryTransition()
             }
         } else {
             Section {
@@ -41,6 +37,9 @@ struct ReserveCustomerList: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("编辑客户")
+                    if !person.openOrders.isEmpty {
+                        Button("导出委托清单", systemImage: "square.and.arrow.up") { exportPerson = person }
+                    }
                     ForEach(person.openOrders) { order in orderRows(person, order) }
                     if !person.completedOrders.isEmpty {
                         ReserveHistory(title: "已完成 \(person.completedOrders.count) 次委托") {

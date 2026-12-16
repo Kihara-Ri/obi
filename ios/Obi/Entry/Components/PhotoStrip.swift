@@ -19,12 +19,16 @@ struct PhotoStrip: View {
     /// 系统相册交接字节期间通知表单，避免照片还没交付就保存。
     var onImporting: (Bool) -> Void = { _ in }
 
+    let preview: (UUID) -> Void
+
     private struct ImportResult {
         var images: [Data] = []
         var failedCount = 0
     }
 
-    @ScaledMetric(relativeTo: .caption) private var tileSize = 88.0
+    @ScaledMetric(relativeTo: .caption) private var tileSize = 68.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
     @State private var showLibrary = false
     @State private var selection: [PhotosPickerItem] = []
@@ -38,20 +42,45 @@ struct PhotoStrip: View {
     private var ids: [UUID] { photos.map(\.id) }
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(Array(photos.enumerated()), id: \.element.id) { index, photo in
-                    cell(photo, position: index + 1)
-                        .transition(.opacity)
+        HStack(spacing: 8) {
+            ScrollViewReader { proxy in
+                Group {
+                    if photos.isEmpty {
+                        Text("拍下侧标、背面、碟面，可多选")
+                            .font(.footnote).foregroundStyle(.secondary)
+                            .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: tileSize, alignment: .leading)
+                            .overlay { PhotoOutline() }.entryTransition()
+                    } else {
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 8) {
+                                ForEach(Array(photos.enumerated()), id: \.element.id) { index, photo in
+                                    cell(photo, position: index + 1).id(photo.id).entryTransition()
+                                }
+                            }
+                        }
+                        .frame(height: tileSize)
+                        .scrollIndicators(.hidden)
+                        .entryTransition()
+                    }
                 }
-                if remaining > 0 {
-                    addMenu.transition(.opacity)
+                .onChange(of: ids) { old, new in
+                    guard new.count > old.count, let last = new.last else { return }
+                    withAnimation(reduceMotion ? nil : LedgerMotion.layout) { proxy.scrollTo(last, anchor: .trailing) }
                 }
             }
-            .ledgerAnimation(value: ids)
-            .ledgerAnimation(value: remaining > 0)
+            Menu {
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    Button("拍照", systemImage: "camera") { Task { await openCamera() } }
+                }
+                Button("从相册选择", systemImage: "photo.on.rectangle") { showLibrary = true }
+            } label: {
+                PhotoAddTile(side: tileSize, empty: photos.isEmpty)
+            }
+            .buttonStyle(.plain).accessibilityLabel("添加照片")
+            .disabled(remaining == 0 || !selection.isEmpty)
         }
-        .scrollIndicators(.hidden)
+        .ledgerAnimation(value: ids)
+        .ledgerAnimation(value: typeSize)
         .photosPicker(isPresented: $showLibrary, selection: $selection, maxSelectionCount: max(1, remaining),
                       selectionBehavior: .ordered, matching: .images, preferredItemEncoding: .current)
         .onChange(of: selection) { _, items in beginImport(items) }
@@ -78,12 +107,18 @@ struct PhotoStrip: View {
     }
 
     private func cell(_ photo: PhotoTile, position: Int) -> some View {
-        Menu {
-            photoActions(for: photo.id)
-        } label: {
+        Button { preview(photo.id) } label: {
             PhotoTileView(tile: photo, size: tileSize)
         }
         .buttonStyle(.plain)
+        .contextMenu { photoActions(for: photo.id) }
+        .overlay(alignment: .topTrailing) {
+            Button { onRemove(photo.id) } label: {
+                Image(systemName: "xmark").font(.caption2.bold()).foregroundStyle(.white)
+                    .frame(width: 20, height: 20).background(.black.opacity(0.88), in: Circle())
+                    .padding(3).contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityLabel("移除这张照片")
+        }
         .accessibilityLabel("第 \(position) 张实物照片")
         .accessibilityValue(photo.state.accessibilityValue)
         .accessibilityActions { photoActions(for: photo.id) }
@@ -97,29 +132,6 @@ struct PhotoStrip: View {
             }
         }
         Button("删除", systemImage: "trash", role: .destructive) { onRemove(id) }
-    }
-
-    private var addMenu: some View {
-        Menu {
-            if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                Button("拍照", systemImage: "camera") { Task { await openCamera() } }
-            }
-            Button("从相册选择", systemImage: "photo.on.rectangle") { showLibrary = true }
-        } label: {
-            ZStack {
-                if selection.isEmpty {
-                    Label("添加", systemImage: "plus").font(.caption)
-                } else {
-                    ProgressView()
-                }
-            }
-            .animation(LedgerMotion.fade, value: selection.isEmpty)
-            .frame(width: tileSize, height: tileSize)
-            .background(.quaternary, in: .rect(cornerRadius: 12))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(selection.isEmpty ? "添加照片" : "读取照片中")
-        .disabled(!selection.isEmpty)
     }
 
     private func openCamera() async {

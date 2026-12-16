@@ -64,3 +64,40 @@ import Testing
     #expect(RefundCopy.hint(mode: nil, circulation: true).hasPrefix("先选场景"))
     #expect(RefundCopy.hint(mode: .returned, circulation: false).contains("我的收藏"))
 }
+
+@Test func saleEntryRequiresInventoryAndTrading() throws {
+    for status in ["domestic", "overseas", "transit", "shipping", "sold", "trash"] {
+        let record = try testRecord(#"{"id":"copy","status":"\#(status)"}"#)
+        #expect(StockSale.eligible(record, trading: true) == ["domestic", "overseas"].contains(status))
+        #expect(!StockSale.eligible(record, trading: false))
+    }
+}
+
+@Test func bulkDockOnlySellsVisibleSelection() throws {
+    let first = try testRecord(#"{"id":"one","status":"domestic"}"#)
+    let second = try testRecord(#"{"id":"two","status":"domestic","listed":true}"#)
+    var selection = InventorySelection()
+    selection.begin()
+    selection.toggle(second)
+    selection.toggle(first)
+    func plan(_ rows: [Record]) -> InventoryActionPlan {
+        InventoryActionPlan(InventoryBulkAction.available(selection: selection, results: rows,
+                                                          shelf: .domestic, snapshot: LedgerSnapshot()))
+    }
+    #expect(plan([first, second]).saleIDs == ["two", "one"])
+    #expect(plan([first]).saleIDs == ["one"])
+    #expect(plan([second]).inline.map(\.kind) == [.unlist])
+    #expect(plan([]).saleIDs == [])
+}
+
+@Test func stockSwipeUsesHalfWidthThresholdAndElasticEdges() {
+    for width: CGFloat in [76, 152] {
+        let distance = StockSwipeDistance(width: width)
+        #expect(!distance.settlesOpen(open: false, translation: -width / 2))
+        #expect(distance.settlesOpen(open: false, translation: -width / 2 - 1))
+        #expect(!distance.settlesOpen(open: true, translation: width / 2 + 1))
+        #expect(distance.settlesOpen(open: true, translation: width / 2 - 1))
+        #expect(distance.offset(open: true, translation: -30) == -width - 10)
+        #expect(distance.offset(open: false, translation: 30) == 10)
+    }
+}

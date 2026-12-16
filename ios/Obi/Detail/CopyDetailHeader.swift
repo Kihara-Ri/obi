@@ -11,13 +11,13 @@ struct CopyDetailHeader: View {
     @Namespace private var coverGeometry
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .body) private var compactSide = 96.0
+    @ScaledMetric(relativeTo: .body) private var compactSide = 88.0
     @State private var expanded = false
     @State private var rowWidth: CGFloat = 0
 
     var body: some View {
         let stacked = expanded || typeSize.isAccessibilitySize
-        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .top))
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         layout {
             if record.cover != nil {
                 Button { expanded.toggle() } label: { cover }
@@ -28,15 +28,18 @@ struct CopyDetailHeader: View {
             }
             VStack(alignment: .leading) {
                 let title = CopyDetailPresentation.title(record)
-                Text(title ?? "未命名专辑").font(.title2.bold())
+                Text(title ?? "未命名专辑").font(.headline.bold())
                     .contentTransition(.opacity)
                     .modifier(CopyTextMenu(value: title))
                 if let artist = record.artist?.whenFilled {
-                    ArtistNameLink(name: artist).entryTransition()
+                    ArtistNameLink(name: artist).font(.subheadline.bold()).entryTransition()
                 }
-                if let id = record.id, record.status != .trash {
-                    CopyFavoriteButton(recordID: id, model: model).entryTransition()
+                if !subtitle.isEmpty {
+                    Text(subtitle).font(.footnote).foregroundStyle(.secondary).entryTransition()
                 }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            if let id = record.id, record.status != .trash {
+                CopyFavoriteButton(recordID: id, model: model).entryTransition()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -44,6 +47,14 @@ struct CopyDetailHeader: View {
         .ledgerAnimation(value: expanded)
         .ledgerAnimation(value: stacked)
         .onChange(of: record.cover) { _, value in if value == nil { expanded = false } }
+    }
+
+    private var subtitle: String {
+        let metadata = CopyMetadata(record)
+        let date = metadata.isDigitalReference ? nil : metadata.info?.releaseDate
+        let year = String((date?.whenFilled ?? record.json["releaseYear"]?.stringValue ?? "").prefix(4))
+        return [metadata.region, year.count == 4 && year.allSatisfy(\.isNumber) ? year : nil,
+                metadata.info?.unofficial == "1" ? "非官方" : nil].compactMap { $0 }.joined(separator: " · ")
     }
 
     @ViewBuilder private var cover: some View {

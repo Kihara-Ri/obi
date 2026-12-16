@@ -50,21 +50,17 @@ struct LookupPendingRows: View {
                 Section {
                     ForEach(pending) { entry in
                         Button { start(entry.record) } label: {
-                            HStack {
-                                LookupCopySummary(record: entry.record, covers: covers, session: session)
-                                Spacer(minLength: 8)
-                                Image(systemName: "chevron.right")
-                                    .font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                                    .accessibilityHidden(true)
-                            }
-                            .contentShape(Rectangle())
+                            LookupCopySummary(record: entry.record, covers: covers, session: session)
+                                .padding(.horizontal, 12).padding(.vertical, 10)
+                                .obiPanel(14, fill: ObiInk.track).contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.plain).shelfInset()
                         .disabled(session.submitting)
                         .entryTransition()
                     }
                 } header: {
                     Text("未核对版本 · \(pending.count) 张").contentTransition(.numericText())
+                        .font(.caption.bold()).foregroundStyle(ObiInk.faint)
                 }
                 .entryTransition()
             }
@@ -82,15 +78,15 @@ struct LookupCopySummary: View {
         let circulation = LedgerModules(session.ledger.snapshot).circulation
         HStack {
             ArtworkView(source: record.cover.map(ArtworkReference.cover), label: "封面", loader: covers,
-                        lastSynced: session.ledger.lastSynced, side: 44)
+                        lastSynced: session.ledger.lastSynced, side: 44, radius: 0)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(displayReleaseTitle(record.title ?? ""))
-                    .font(.headline).foregroundStyle(.primary)
-                Text(record.artist ?? "").foregroundStyle(.secondary)
-                Text(LookupOwnership.status(record.status, circulation: circulation))
-                    .font(.caption).foregroundStyle(.tertiary)
-            }
+                    .font(.footnote.weight(.heavy)).foregroundStyle(ObiInk.text).lineLimit(1)
+                Text(record.artist ?? "").font(.caption.bold()).foregroundStyle(ObiInk.muted).lineLimit(1)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            Text(LookupOwnership.status(record.status, circulation: circulation))
+                .obiBadge(record.status == .domestic ? ObiInk.green : ObiInk.blue).fixedSize()
         }
         .contentTransition(.opacity)
         .accessibilityElement(children: .combine)

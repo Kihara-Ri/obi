@@ -161,3 +161,22 @@ private func makeAPI(_ stub: StubServer) async throws -> APIClient {
     let provider = TokenProvider(server: server, store: store, session: stub.session, clock: { testTime })
     return APIClient(tokenProvider: provider, session: stub.session)
 }
+
+@Test func restoreUsesOnlyLocalFilesAndCorrectContentType() async throws {
+    let stub = StubServer { request in request.url.path.hasPrefix("/api/restore") ? StubReply(200, "{}") : nil }
+    let api = try await makeAPI(stub)
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try Data("{}".utf8).write(to: file)
+    defer { try? FileManager.default.removeItem(at: file) }
+    for archive in [false, true] {
+        _ = try await api.restoreBackup(file: file, archive: archive)
+        let path = archive ? "/api/restore-archive" : "/api/restore"
+        let request = try #require(stub.requests(to: path).first)
+        #expect(request.method == "POST")
+        #expect(request.header("Content-Type") == (archive ? "application/zip" : "application/json"))
+        #expect(request.header("Authorization") == "Bearer " + oldAccessToken)
+    }
+    await #expect(throws: APIError.self) {
+        try await api.restoreBackup(file: URL(string: "https://example.test/")!, archive: true)
+    }
+}

@@ -32,7 +32,7 @@ import Testing
     ]
     var sorts = ShelfSortPreferences()
     sorts[false] = .artist
-    #expect(sorts[true] == .artist)
+    #expect(sorts[true] == .recentListing)
     sorts[true] = .oldestListing
     #expect(sorts[false] == .artist)
     let title = try #require(base.title)
@@ -53,6 +53,8 @@ import Testing
     ]
     var sorts = ShelfSortPreferences()
     let all = ShelfResults(records, sort: sorts[false])
+    #expect(ShelfResults(records, filter: .listed, sort: sorts[true]).sections.map(\.id) == [.flat])
+    sorts[true] = .recentPurchase
     let listed = ShelfResults(records, filter: .listed, sort: sorts[true])
     let unlisted = ShelfResults(records, filter: .unlisted, sort: sorts[false])
     #expect(all.sections.map(\.id) == [.month("2026-10"), .month("2026-09")])

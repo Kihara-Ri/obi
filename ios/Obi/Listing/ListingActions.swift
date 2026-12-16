@@ -48,19 +48,19 @@ struct ListingActionButton: View {
     let record: Record
     let ledger: LedgerModel
     let actions: ListingActions
-    var swipe = false
+    var swipeFlow: InventoryFlowActions?
 
     var body: some View {
         if let id = record.id {
             let waiting = ListingPresentation.operations(ledger.pending, id: id)
-            Button(ListingPresentation.label(action),
+            Button(swipeFlow == nil ? ListingPresentation.label(action) : (action == .list ? "上架" : "下架"),
                    systemImage: action == .list ? "tag" : "tag.slash") {
+                swipeFlow?.openSwipe = nil
                 actions.run(action, id: id, ledger: ledger)
             }
             .accessibilityLabel(ListingPresentation.accessibilityLabel(
                 action, title: record.title?.whenFilled ?? "未命名专辑"))
             .disabled(ListingPresentation.blocksAction(waiting, busy: actions.submission.busy))
-            .tint(swipe ? (action == .list ? .blue : .orange) : nil)
         }
     }
 }

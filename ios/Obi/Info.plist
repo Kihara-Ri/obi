@@ -2,6 +2,37 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>ObiInbox</key>
+    <string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER).Share</string>
+    <key>NSFaceIDUsageDescription</key>
+    <string>验证身份后打开本机账本和分享收件箱。</string>
+    <key>UIApplicationShortcutItems</key>
+    <array>
+        <dict>
+            <key>UIApplicationShortcutItemType</key><string>scan</string>
+            <key>UIApplicationShortcutItemTitle</key><string>唱片店查重</string>
+            <key>UIApplicationShortcutItemIconSymbolName</key><string>barcode.viewfinder</string>
+        </dict>
+        <dict>
+            <key>UIApplicationShortcutItemType</key><string>add</string>
+            <key>UIApplicationShortcutItemTitle</key><string>添加专辑</string>
+            <key>UIApplicationShortcutItemIconSymbolName</key><string>plus.circle</string>
+        </dict>
+        <dict>
+            <key>UIApplicationShortcutItemType</key><string>lookup</string>
+            <key>UIApplicationShortcutItemTitle</key><string>查询发行版</string>
+            <key>UIApplicationShortcutItemIconSymbolName</key><string>magnifyingglass</string>
+        </dict>
+        <dict>
+            <key>UIApplicationShortcutItemType</key><string>inbox</string>
+            <key>UIApplicationShortcutItemTitle</key><string>分享收件箱</string>
+            <key>UIApplicationShortcutItemIconSymbolName</key><string>tray</string>
+        </dict>
+    </array>
+	<key>UIBackgroundModes</key>
+	<array><string>processing</string></array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array><string>$(PRODUCT_BUNDLE_IDENTIFIER).outbox</string></array>
 	<key>NSCameraUsageDescription</key>
 	<string>扫描条码和拍摄唱片实物照片</string>
 	<key>CFBundleDevelopmentRegion</key>

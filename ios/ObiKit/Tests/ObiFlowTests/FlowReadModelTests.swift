@@ -121,3 +121,27 @@ import Testing
     #expect(updated.results(query: "260926b08").isEmpty)
     #expect(updated.record(id: natsukusa)?.status == .trash)
 }
+
+@Test func shipmentHeaderAmountsSplitOriginalAndConvertedLines() throws {
+    let fixture = try FlowFixture.load()
+    let model = ShipmentReadModel(snapshot: try FlowFixture.snapshot(try #require(fixture["initial"])))
+    let shipment = try #require(model.inTransit.first)
+    let info = ShipmentPresentation(shipment)
+    let freight = info.freightLines
+    #expect(info.freight == freight.converted.map { "\(freight.main)（\($0)）" } ?? freight.main)
+    if shipment.currency == .jpy {
+        #expect(freight.main.hasSuffix(" 円"))
+        #expect(freight.converted?.hasPrefix("≈¥") == true)
+    }
+    #expect((info.packingLines == nil) == !info.hasPacking)
+
+    // 样本三张原币分摊 749.67 / 749.67 / 749.66，人民币 35.39 / 35.38 / 35.38：取多数档并标为约数。
+    let copies = model.copies(in: shipment)
+    let share = try #require(info.perCopy(copies))
+    #expect(share.approximate)
+    #expect(share.lines.main == "750 円")
+    #expect(share.lines.converted == "≈¥35.38")
+    let single = try #require(info.perCopy(Array(copies.prefix(1))))
+    #expect(!single.approximate)
+    #expect(info.perCopy([]) == nil)
+}

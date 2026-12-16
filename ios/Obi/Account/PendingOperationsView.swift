@@ -28,9 +28,9 @@ struct PendingOperationsView: View {
                     case .awaitingReservationMatch:
                         Label("已入库，可在库存或找专辑确认关联。", systemImage: "questionmark.circle")
                     case .waiting:
-                        Label("等待发送", systemImage: "clock")
+                        Label(model.sendingID == operation.id ? "正在上传" : model.isLocalSample ? "已存本机" : "等待发送", systemImage: model.isLocalSample ? "iphone" : "clock")
                             .foregroundStyle(.secondary)
-                    case .needsAttention(_, let message):
+                    case .needsAttention(let status, let message):
                         Label(message, systemImage: "exclamationmark.triangle")
                         if let id = operation.editRecordID,
                            let row = model.snapshot.records.first(where: { $0["id"]?.stringValue.map(CopyLink.init) == CopyLink(id) }),
@@ -41,11 +41,13 @@ struct PendingOperationsView: View {
                                 .disabled(retrying.contains(operation.id))
                                 .entryTransition()
                         }
-                        Button("重试") {
-                            Task { await retry(operation.id) }
+                        if status == 409 && operation.editRecordID != nil {
+                            Button("刷新现值") { Task { await model.refresh() } }
+                                .buttonStyle(.borderless).disabled(model.phase == .syncing)
+                        } else {
+                            Button("重试") { Task { await retry(operation.id) } }
+                                .buttonStyle(.borderless).disabled(retrying.contains(operation.id))
                         }
-                        .buttonStyle(.borderless)
-                        .disabled(retrying.contains(operation.id))
                     }
                 }
                 .contentTransition(.opacity)
@@ -60,12 +62,11 @@ struct PendingOperationsView: View {
             }
         }
         .navigationTitle("待处理")
-        .sheet(item: $edit) { route in
-            CopyEditSheet(route: route, ledger: model, covers: context?.covers)
-        }
+        .copyEditor($edit, ledger: model, covers: context?.covers)
         .ledgerAnimation(value: model.snapshot.cursor)
         .refreshable { await model.refresh() }
         .ledgerAnimation(value: model.pending)
+        .ledgerAnimation(value: model.sendingID)
         .confirmationDialog("放弃这项操作？", isPresented: Binding(
             get: { discardCandidate != nil },
             set: { if !$0 { discardCandidate = nil } }
@@ -73,7 +74,8 @@ struct PendingOperationsView: View {
             Button("放弃", role: .destructive) { Task { await model.discard(operation.id) } }
             Button("取消", role: .cancel) {}
         } message: { operation in
-            Text(operation.summary)
+            Text(operation.state == .waiting && operation.undoUntil == nil && !model.isLocalSample
+                 ? "仅移除本机记录。服务器可能已收到请求，请先刷新核对。" : operation.summary)
         }
     }
 

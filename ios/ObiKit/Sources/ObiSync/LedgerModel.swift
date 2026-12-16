@@ -16,6 +16,7 @@ public final class LedgerModel {
     /// 当前同步阶段。
     public internal(set) var phase: SyncPhase
     /// 写操作队列，按入队顺序。
+    public internal(set) var sendingID: UUID?
     public internal(set) var pending: [PendingOperation]
     /// 上次成功拉取增量的时间。
     public internal(set) var lastSynced: Date?
@@ -52,17 +53,29 @@ public final class LedgerModel {
     @ObservationIgnored var requiresFullPull = false
     @ObservationIgnored var validator: PullValidator?
 
-    init(_ local: StoredLedger, disk: LedgerDisk, connection: LedgerConnection) {
-        account = local.account
+    /// 离线验收副本有独立的磁盘队列，不创建服务器连接。
+    public var isLocalSample: Bool { disk != nil && connection == nil && !isSigningOut }
+
+    #if DEBUG
+    /// 仅供调试包从已准备好的样本目录打开。不会使用钥匙串或网络。
+    public static func openLocalSample(directory: URL) async throws -> LedgerModel? {
+        let disk = LedgerDisk(directory: directory)
+        guard let local = try await disk.open() else { return nil }
+        return LedgerModel(local, disk: disk, connection: nil)
+    }
+    #endif
+
+    init(_ local: StoredLedger, disk: LedgerDisk, connection: LedgerConnection?) {
+        account = connection == nil ? nil : local.account
         snapshot = local.snapshot
         lastSynced = local.lastSynced
         pending = local.pending
-        phase = local.outboxFailure.map { .failed(message: $0) } ?? .idle
+        phase = local.outboxFailure.map { .failed(message: $0) } ?? (connection == nil ? .offline : .idle)
         self.disk = disk
         self.connection = connection
         outboxFailure = local.outboxFailure
         requiresFullPull = local.requiresFullPull
-        connection.authorization.ledger = self
+        connection?.authorization.ledger = self
     }
 
     /// 按顺序发送队列中处于 `.waiting` 的项，然后拉取增量。可重复调用，同一时间只跑一轮。

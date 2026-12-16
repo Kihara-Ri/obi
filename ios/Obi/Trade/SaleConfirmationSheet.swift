@@ -8,11 +8,13 @@ struct SaleConfirmationSheet: View {
     let ledger: LedgerModel
     let card: SaleCardModel
     @State private var form: SaleConfirmationModel
+    private let onQueued: () -> Void
     private let initialDate: String
     private let initialRefund: String
     private let initialPostage: String
 
-    init(ledger: LedgerModel, card: SaleCardModel, action: SaleAction) {
+    init(ledger: LedgerModel, card: SaleCardModel, action: SaleAction, onQueued: @escaping () -> Void = {}) {
+        self.onQueued = onQueued
         self.ledger = ledger
         self.card = card
         let model = SaleConfirmationModel(action: action, sale: card.sale, title: TradePresentation.saleTitle(card))
@@ -28,7 +30,7 @@ struct SaleConfirmationSheet: View {
         TradeForm(ledger: ledger, title: form.action.title, submitTitle: form.confirmationTitle,
                   role: form.action == .cancel ? .destructive : nil,
                   canSubmit: form.canConfirm, edited: edited,
-                  issue: form.issues.first, request: request) {
+                  issue: form.issues.first, request: request, onQueued: onQueued) {
             if form.action == .receive {
                 receiveSummary(acquisition: modules.acquisition)
                 Section {

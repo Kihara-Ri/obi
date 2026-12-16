@@ -3,7 +3,7 @@ import Foundation
 import ObiCore
 
 /// 本次录入使用的模块开关。
-public struct EntryModules: Equatable, Sendable {
+public struct EntryModules: Codable, Equatable, Sendable {
     /// 启用购入记录。
     public let acquisition: Bool
     /// 启用跨境流通。
@@ -22,7 +22,7 @@ public struct EntryModules: Equatable, Sendable {
 }
 
 /// 与网页 RecordValues 对齐的新增副本草稿。
-public struct RecordDraft: Equatable, Sendable {
+public struct RecordDraft: Codable, Equatable, Sendable {
     /// 专辑名。
     public var title = ""
     /// 艺人。

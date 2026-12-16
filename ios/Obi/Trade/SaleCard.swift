@@ -9,6 +9,7 @@ struct SaleCard: View {
     let queueEntry: TradeQueuePresentation.Entry?
     let context: TradeContext
     @State private var sheet: ActionSheet?
+    @State private var moreOpen = false
 
     private struct ActionSheet: Identifiable {
         let action: SaleAction
@@ -17,7 +18,7 @@ struct SaleCard: View {
 
     var body: some View {
         let actions = TradePresentation.visibleActions(card, hasPendingWrite: queueEntry != nil)
-        Section {
+        VStack(alignment: .leading, spacing: 10) {
             heading
             ForEach(card.details.indices, id: \.self) { index in
                 detailRow(card.details[index])
@@ -27,9 +28,17 @@ struct SaleCard: View {
                     .entryTransition()
             } else {
                 amounts.entryTransition()
-                if !actions.isEmpty { buttons(actions).entryTransition() }
+                if !actions.isEmpty {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 7) { buttons(actions) }
+                        VStack { buttons(actions) }
+                    }.frame(maxWidth: .infinity, alignment: .trailing).entryTransition()
+                }
             }
         }
+        .obiType(.control).buttonStyle(.plain).padding(.horizontal, 15).padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading).obiPanel(14)
+        .shelfInset(14)
         .sheet(item: $sheet) { sheet in
             if sheet.action == .editCosts {
                 SaleCostsSheet(ledger: context.ledger, card: card)
@@ -37,55 +46,71 @@ struct SaleCard: View {
                 SaleConfirmationSheet(ledger: context.ledger, card: card, action: sheet.action)
             }
         }
+        .sheet(isPresented: $moreOpen) {
+            SaleMore(card: card, ledger: context.ledger, actions: actions)
+        }
+        .onChange(of: queueEntry) { _, next in if next != nil { moreOpen = false } }
         .ledgerAnimation(value: card)
         .ledgerAnimation(value: queueEntry)
     }
 
     private var heading: some View {
-        VStack(alignment: .leading) {
-            if let badge = card.badge {
-                Label(badge, systemImage: card.isOverdue ? "clock.badge.exclamationmark" : "clock")
-                    .font(.subheadline.weight(.semibold)).contentTransition(.opacity)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            if let hint = card.overdueHint {
-                Text(hint).font(.footnote).foregroundStyle(.secondary).entryTransition()
-            }
-            if let channel = card.channelLabel { Text(channel).contentTransition(.opacity) }
-            if let agent = card.agent {
-                Label(TradePresentation.agentLabel(agent), systemImage: "arrow.trianglehead.clockwise")
-                    .font(.subheadline).contentTransition(.opacity).entryTransition()
-            }
-            ForEach(card.info.indices, id: \.self) { index in
-                Text(card.info[index]).foregroundStyle(.secondary).contentTransition(.opacity)
-            }
-            if let note = card.countAndNote {
-                Text(note).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
-            }
-        }
-    }
-
-    private func detailRow(_ detail: SaleDetail) -> some View {
-        VStack(alignment: .leading) {
-            TradeAlbumName(record: detail.record, showsCost: card.showsProfit && queueEntry == nil,
-                           copyLink: detail.record.flatMap { _ in detail.recordID.map(CopyLink.init) })
-            if queueEntry == nil {
-                VStack(alignment: .leading) {
-                    TradeValue(card.netLabel, TradePresentation.amount(detail.item.net?.decimal))
-                    if card.showsProfit {
-                        TradeValue(card.profitLabel, detail.item.profit?.formatted(as: .cny) ?? "待补")
-                            .entryTransition()
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                if let badge = card.badge {
+                    let returned = card.sale.status == "returned" || card.sale.status == "refunded"
+                    Text(badge).obiBadge(card.isOverdue ? ObiInk.warning : returned ? ObiInk.blue : ObiInk.muted)
+                        .fixedSize()
+                        .accessibilityAddTraits(.isHeader).accessibilityHint(card.overdueHint ?? "")
+                }
+                TagLines(gap: 5) {
+                    if let channel = card.sale.channel?.whenFilled { OrderChannel(name: channel) }
+                    ForEach(card.info.indices, id: \.self) { index in
+                        Text((index > 0 ? "· " : "") + card.info[index]).fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .entryTransition()
             }
+            if let agent = card.agent {
+                Label(TradePresentation.agentLabel(agent), systemImage: "arrow.trianglehead.clockwise")
+                    .entryTransition()
+            }
+            if let note = card.countAndNote { Text(note).frame(minHeight: 19).entryTransition() }
+        }
+        .font(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
+    }
+
+    @ViewBuilder private func detailRow(_ detail: SaleDetail) -> some View {
+        if let record = detail.record {
+            OrderAlbum(record: record, covers: context.covers, lastSynced: context.ledger.lastSynced,
+                       iconOnly: card.waitDays != nil, flightPage: card.waitDays == nil ? .more : .trade) {
+                if queueEntry == nil {
+                    Text(TradePresentation.amount(detail.item.net?.decimal))
+                        .obiType(.body, .bold).foregroundStyle(ObiInk.text)
+                        .accessibilityLabel(card.netLabel + TradePresentation.amount(detail.item.net?.decimal))
+                    if card.showsProfit {
+                        Text(record.cost.map { "成本 \($0.formatted(as: .cny))" } ?? "成本待补")
+                        let profit = detail.item.profit
+                        Text(profit.map { card.profitLabel + " " + $0.formatted(as: .cny) } ?? "利润待补")
+                            .foregroundStyle(profit.map { $0.decimal < 0 ? ObiInk.red : ObiInk.green } ?? ObiInk.muted)
+                    }
+                }
+            }
+        } else {
+            TradeAlbumName(record: nil)
         }
     }
 
     private var amounts: some View {
         VStack(alignment: .leading) {
-            ForEach(card.charges, id: \.label) { charge in
-                TradeValue(charge.label, TradePresentation.originalAmount(yen: charge.yen, cny: charge.cny))
+            if !card.charges.isEmpty {
+                Divider()
+                TagLines(gap: 5) {
+                    ForEach(card.charges.indices, id: \.self) { index in
+                        let charge = card.charges[index]
+                        Text((index == 0 ? "" : "− ") + charge.label + " " +
+                             TradePresentation.originalAmount(yen: charge.yen, cny: charge.cny))
+                    }
+                }.obiType(.caption).foregroundStyle(ObiInk.muted).frame(minHeight: 18)
             }
             if let deposit = card.sale.deposit, deposit.decimal != 0 {
                 TradeValue("已收定金", deposit.formatted(as: .cny)).entryTransition()
@@ -94,10 +119,10 @@ struct SaleCard: View {
                 }
             }
             if card.details.count > 1 {
-                TradeValue("\(card.netLabel)合计", TradePresentation.amount(card.net)).entryTransition()
+                TradeValue("\(card.netLabel)合计", TradePresentation.amount(card.net)).bold().entryTransition()
                 if card.showsProfit {
                     let profit = TradePresentation.bundleProfit(card)
-                    TradeValue(profit.title, profit.value).entryTransition()
+                    TradeValue(profit.title, profit.value).bold().entryTransition()
                     if card.hasUnknownProfits && card.knownShippingProfit != nil {
                         Text("部分成本待补").foregroundStyle(.secondary).entryTransition()
                     }
@@ -109,21 +134,16 @@ struct SaleCard: View {
     @ViewBuilder private func buttons(_ actions: [SaleAction]) -> some View {
         let more = actions.filter { $0 == .refund || $0 == .cancel }
         if !more.isEmpty {
-            Menu {
-                ForEach(more, id: \.self) { action in
-                    Button(action.title, role: action == .cancel ? .destructive : nil) {
-                        sheet = ActionSheet(action: action)
-                    }
-                }
-            } label: {
-                Label("更多操作", systemImage: "ellipsis.circle")
+            Button { moreOpen = true } label: {
+                Label("更多操作", systemImage: "ellipsis").labelStyle(.iconOnly)
+                    .frame(width: 42, height: 42).obiPanel(10, fill: ObiInk.track)
             }
         }
         ForEach(actions.filter { !more.contains($0) }, id: \.self) { action in
             Button(TradePresentation.actionTitle(action, card: card)) {
                 sheet = ActionSheet(action: action)
             }
-            .fontWeight(action == .receive ? .semibold : .regular)
+            .buttonStyle(ObiActionStyle(primary: action == .receive, quiet: action == .undoRefund))
         }
     }
 }

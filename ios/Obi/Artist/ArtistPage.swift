@@ -17,11 +17,12 @@ extension View {
 
 struct ArtistNameLink: View {
     let name: String
+    var ink: Color = .secondary
 
     var body: some View {
         NavigationLink(value: ArtistRoute(name: name)) {
             Text(name)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ink)
                 .contentTransition(.opacity)
         }
         .buttonStyle(.borderless)

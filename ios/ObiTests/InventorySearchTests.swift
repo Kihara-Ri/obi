@@ -37,3 +37,16 @@ private func ids(_ query: String, in records: [Record]) -> [String] {
 func testRecord(_ source: String) throws -> Record {
     Record(try JSONValue(data: Data(source.utf8)))
 }
+
+@Test func shelfPaymentMatchesPriceCell() throws {
+    let record = try testRecord(#"{"currency":"JPY","price":"1700","buyPostage":"200","coupon":"100","rate":"4.72","cost":"999"}"#)
+    let payment = ShelfPayment(record)
+    #expect(payment.paid == "1,800 円")
+    #expect(payment.converted == "≈ ¥85")
+    let missing = ShelfPayment(try testRecord(#"{"price":"","rate":"4.72","currency":"JPY"}"#))
+    #expect(missing.paid == "—")
+    #expect(missing.converted == nil)
+    let yuan = ShelfPayment(try testRecord(#"{"price":"10.1","coupon":"0.01","currency":"CNY"}"#))
+    #expect(yuan.paid == "10.09 元")
+    #expect(yuan.converted == nil)
+}

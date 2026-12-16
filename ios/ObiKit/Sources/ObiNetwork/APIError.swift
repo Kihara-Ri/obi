@@ -65,7 +65,7 @@ public enum APIError: LocalizedError, Equatable, Sendable {
     /// 用于向用户解释错误，优先保留服务器文案。
     public var errorDescription: String? {
         switch self {
-        case .invalidServerAddress: "请输入 HTTPS 服务器根地址"
+        case .invalidServerAddress: "请输入服务器域名或 HTTPS 根地址"
         case .invalidMetadata: "服务器的应用授权配置无效"
         case .unsupportedAPILevel: "服务器版本过旧"
         case .invalidAPIPath: "账本接口路径无效"

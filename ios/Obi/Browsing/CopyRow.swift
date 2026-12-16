@@ -20,6 +20,7 @@ struct CopyRow: View {
             ArtworkView(source: record.cover.map(ArtworkReference.cover), label: "封面",
                         loader: covers, lastSynced: lastSynced, side: thumbSide)
                 .accessibilityHidden(true)
+                .overlay(alignment: .bottomLeading) { ShelfPhotoFlag(count: record.photoCount, compact: true) }
             VStack(alignment: .leading, spacing: 4) {
                 Text(record.title?.whenFilled ?? "未命名专辑")
                     .font(.headline)

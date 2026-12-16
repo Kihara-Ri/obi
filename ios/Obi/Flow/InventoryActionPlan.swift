@@ -4,13 +4,14 @@ import ObiFlow
 struct InventoryActionPlan {
     let inline: [InventoryBulkAction]
     let more: [InventoryBulkAction]
-    let hasTradeSlot: Bool
+    let saleIDs: [String]?
+    var hasTradeSlot: Bool { saleIDs != nil }
 
     init(_ actions: [InventoryBulkAction]) {
-        hasTradeSlot = actions.contains { $0.kind == .sell }
+        saleIDs = actions.first { $0.kind == .sell }?.ids
         let flow = actions.filter { $0.kind != .sell }
         let visible = actions.count > 3 ? 2 : actions.count
-        let count = visible - (hasTradeSlot ? 1 : 0)
+        let count = visible - (saleIDs == nil ? 0 : 1)
         inline = Array(flow.prefix(count))
         more = Array(flow.dropFirst(count))
     }

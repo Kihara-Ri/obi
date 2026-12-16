@@ -6,15 +6,16 @@ import ObiNetwork
 public extension LedgerModel {
     /// 写操作入队：先持久化，再触发一次 `refresh()`。`path` 不在可幂等写接口表里时抛错。
     func enqueue(path: String, body: Data, summary: String, operationID: UUID = UUID(),
-                 reservationLink: PendingReservationLink? = nil) async throws {
+                 reservationLink: PendingReservationLink? = nil, allowUndo: Bool = false) async throws {
         guard disk != nil else { return }
         guard IdempotentWrites.supported.contains(path) else { throw APIError.invalidAPIPath }
         guard reservationLink == nil || path == "/api/records" else { throw APIError.invalidAPIPath }
         guard !isSigningOut else { throw APIError.requiresLogin }
-        let entry = PendingOperation(id: operationID, path: path, body: body, summary: summary,
+        var entry = PendingOperation(id: operationID, path: path, body: body, summary: summary,
                                      reservationLink: reservationLink)
         do {
-            try await updateQueue { $0.append(entry) }
+            if allowUndo { entry.undoUntil = Date().addingTimeInterval(8) }
+            try await updateQueue { [entry] in $0.append(entry) }
         } catch {
             phase = failurePhase(for: error)
             throw error
@@ -89,6 +90,7 @@ public extension LedgerModel {
     func discard(_ id: PendingOperation.ID) async {
         guard disk != nil, !isSigningOut else { return }
         do {
+            guard sendingID != id else { throw SyncFailure(message: "正在发送，请稍后核对结果") }
             try await updateQueue { $0.removeAll { $0.id == id } }
             releaseRecordMatch(id)
         } catch {

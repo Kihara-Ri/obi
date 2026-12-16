@@ -11,16 +11,24 @@ struct InventoryView: View {
     let covers: CoverLoader?
     let reauthorize: () async -> Void
     let showPending: () -> Void
-
     @AppStorage("shelfDisplay") private var display = ShelfDisplay.list
     @AppStorage("shelfMedium") private var medium = ShelfMedium.all
-    @State private var shelf: ShelfGroup = .domestic
+    @AppStorage("shelfOverseas") private var abroad = false
+    @Environment(\.ledgerLayer) private var layer
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var menu: ShelfMenu?
+    private var shelf: ShelfGroup {
+        get { abroad ? .overseas : .domestic }
+        nonmutating set { abroad = newValue == .overseas }
+    }
+    @State private var gallery = false
+    @State private var exporting = false
     @State private var query = ""
     @State private var filter = ShelfFilter.all
     @State private var sorts = ShelfSortPreferences()
     @State private var entry: EntrySheet?
-    @State private var selection = InventorySelection()
-    @State private var flow = InventoryFlowActions()
+    @Bindable var flow: InventoryFlowActions
+    @AppStorage("saleChannel") private var lastChannel = "闲鱼"
     @State private var listing = ListingActions()
 
     private struct EntrySheet: Identifiable {
@@ -38,52 +46,53 @@ struct InventoryView: View {
         let activeMedium: ShelfMedium = hasVinyl ? medium : .all
         let results = ShelfResults(records, query: query, medium: activeMedium, filter: filter,
                                    sort: sorts[listedScope], acquisition: modules.acquisition, trading: modules.trading)
+        let order = Binding(get: { sorts[listedScope] }, set: { sorts[listedScope] = $0 })
         let visible = results.records
-        let selectable = InventorySelection.selectableIDs(in: visible)
-        let chosen = selection.visibleIDs(in: visible)
+        let selection = flow.selection
         let actions = InventoryBulkAction.available(selection: selection, results: visible,
             shelf: overseas ? .overseas : .domestic, snapshot: model.snapshot)
         let available = ListingAvailability(records: visible, snapshot: model.snapshot)
         let rows = entryRows(for: visible)
-        @Bindable var flow = flow
         @Bindable var listing = listing
         List {
-            if modules.circulation {
-                Section { locationPicker(groups).listRowSeparator(.hidden, edges: .all) }
-                    .listSectionSeparator(.hidden, edges: .all)
-                    .entryTransition()
-            }
             FlowQueueStatus(ledger: model, operations: displayedQueue(trading: modules.trading))
             InventoryUndoRow(ledger: model, flow: flow)
+            if modules.circulation {
+                locationPicker(groups).shelfInset(14).entryTransition()
+            }
             ShelfSummaryRows(results: results, acquisition: modules.acquisition, circulation: modules.circulation,
-                             overseas: overseas, filter: $filter) {
-                PurchaseDraftsRow(model: model, covers: covers, reauthorize: reauthorize)
-            }
+                             overseas: overseas, filter: $filter).shelfInset(12)
+            PurchaseDraftsRow(model: model, covers: covers, reauthorize: reauthorize).shelfInset(12)
+            ShelfSearchField(prompt: ShelfPresentation.searchPrompt(acquisition: modules.acquisition), query: $query).shelfInset()
             if modules.trading {
-                Section { ShelfListedPicker(results: results, filter: $filter) }
-                    .listSectionSeparator(.hidden, edges: .all)
-                    .entryTransition()
+                ShelfListedPicker(results: results, filter: $filter).shelfInset().entryTransition()
             }
+            let flat = results.sections.first?.id == .flat
+            ShelfToolbar(acquisition: modules.acquisition, listed: listedScope, hasVinyl: hasVinyl,
+                         menu: $menu, sort: order, medium: $medium, display: $display).shelfInset(query.whenFilled == nil && !flat ? 8 : 18)
+            if let term = query.whenFilled { ShelfLookupRow(term: term).shelfInset(14).entryTransition() }
             if rows.isEmpty || (visible.isEmpty && !records.isEmpty) {
                 let empty = ShelfPresentation.inventoryEmpty(
-                    scopeIsEmpty: records.isEmpty, overseas: overseas, circulation: modules.circulation,
-                    medium: activeMedium, searching: query.whenFilled != nil, results: results)
-                ShelfEmptyRows(state: empty, icon: query.whenFilled != nil && !records.isEmpty
-                               ? "magnifyingglass" : "opticaldisc", clear: clearFilters)
+                    overseas: overseas, circulation: modules.circulation,
+                    medium: activeMedium, searching: query.whenFilled != nil)
+                ShelfEmptyRows(state: empty, icon: "square.split.2x1", canAdd: model.apiClient != nil) {
+                    if query.whenFilled != nil { query = "" }
+                    else if activeMedium != .all { medium = .all }
+                    else if model.apiClient != nil { entry = EntrySheet(catalog: entryCatalog(ledger: model)) }
+                }.shelfInset()
             }
-            InventoryResultRows(sections: results.sections, rows: rows, display: display, model: model,
+            InventoryResultRows(overseas: overseas, sections: results.sections, rows: rows, display: display, model: model,
                                 covers: covers, modules: modules, listing: listing, available: available,
-                                showPending: showPending, selection: $selection)
+                                showPending: showPending, flow: flow, selection: $flow.selection)
         }
-        .listSectionSpacing(.compact)
-        .navigationTitle(modules.circulation ? "库存" : "我的收藏")
-        .searchable(text: $query, prompt: ShelfPresentation.searchPrompt(acquisition: modules.acquisition))
-        .copyDetails(model: model, covers: covers)
+        .listStyle(.plain).scrollContentBackground(.hidden).background(ObiInk.page)
+        .environment(\.defaultMinListRowHeight, 0).scrollDismissesKeyboard(.interactively)
+        .toolbar(.hidden, for: .navigationBar)
         .refreshable { await model.refresh() }
         .onChange(of: modules.circulation) { _, enabled in
             if !enabled {
                 shelf = .domestic
-                selection.exit()
+                flow.selection.exit()
                 if flow.sheet?.requiresCirculation == true { flow.sheet = nil }
             }
         }
@@ -91,47 +100,56 @@ struct InventoryView: View {
             if !enabled {
                 filter = filter.effective(trading: false)
                 listing.form = nil
+                flow.sale = nil
                 if case .listing = flow.sheet { flow.sheet = nil }
             }
         }
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                if selection.isSelecting {
-                    Button("取消") { selection.exit() }
-                } else if !records.isEmpty {
-                    Button("选择") { selection.begin() }
-                }
-            }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if selection.isSelecting {
-                    Button(selection.allSelected(in: visible) ? "全不选" : "全选") {
-                        selection.toggleAll(in: visible)
-                    }
-                    .disabled(selectable.isEmpty)
-                } else {
-                    ShelfControls(acquisition: modules.acquisition, hasVinyl: hasVinyl, medium: $medium,
-                                  sort: Binding(get: { sorts[listedScope] }, set: { sorts[listedScope] = $0 }),
-                                  filter: Binding(get: { results.filter }, set: { filter = $0 }))
-                    ShelfDisplayButton(display: $display)
-                    if model.apiClient != nil {
-                        Button {
-                            entry = EntrySheet(catalog: entryCatalog(ledger: model))
-                        } label: { Label("添加", systemImage: "plus").labelStyle(.iconOnly) }
-                    }
-                }
+        .modifier(ShelfFlip(display: display, covers: covers, synced: model.lastSynced))
+        .modifier(ShelfOptionsLayer(acquisition: modules.acquisition, listed: listedScope, menu: $menu, sort: order, medium: $medium))
+        .onChange(of: shelf) { flow.selection.exit(); flow.openSwipe = nil; menu = nil }
+        .onChange(of: layer.active) { _, active in
+            menu = nil
+            if active { resetPage() }
+        }
+        .onChange(of: gallery) { resetPage() }
+        .onChange(of: results.reviewCount, initial: true) { _, count in
+            if count == 0 && filter == .review { filter = .all }
+        }
+        .ledgerPageMotion()
+        .simultaneousGesture(TapGesture().onEnded { flow.openSwipe = nil }, isEnabled: flow.openSwipe != nil)
+        .onScrollPhaseChange { _, phase in if phase == .interacting { flow.openSwipe = nil } }
+        .onDisappear { flow.openSwipe = nil }
+        .onChange(of: flow.destination, initial: true) { _, target in
+            guard let target else { return }
+            flow.destination = nil; gallery = false
+            resetPage()
+            shelf = modules.circulation ? target : .domestic
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            ShelfHeader(modules: modules, gallery: $gallery, selection: $flow.selection, visible: visible,
+                        canAdd: model.apiClient != nil, export: { exporting = true },
+                        add: { entry = EntrySheet(catalog: entryCatalog(ledger: model)) })
+        }
+        .sheet(isPresented: $exporting) { StockExport(model: model, covers: covers) }
+        .accessibilityHidden(gallery).allowsHitTesting(!gallery)
+        .overlay {
+            if gallery {
+                CoverWall(model: model, covers: covers, gallery: $gallery, standalone: false).transition(.opacity)
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            if selection.isSelecting {
-                InventoryBulkBar(ids: chosen, actions: actions, run: { action in
-                    Task { await flow.run(action, ledger: model) { selection.exit() } }
-                }, extra: { ids in BundleSaleButton(recordIDs: chosen.filter(ids.contains)) { selection.exit() } })
-                .disabled(flow.submission.busy)
-                .entryTransition()
-            }
+        .ledgerAnimation(value: gallery)
+        .onChange(of: modules) { _, next in
+            if !next.showcase || next.galleryHome { gallery = false }
+        }
+        .onChange(of: selection.isSelecting ? actions : nil, initial: true) { _, next in
+            flow.openSwipe = nil
+            flow.bulkActions = next
+        }
+        .sheet(item: $flow.sale) { sale in
+            SaleSheet(records: sale.records, ledger: model, lastChannel: lastChannel, fromBulkBar: false)
         }
         .sheet(item: $flow.sheet) { sheet in
-            sheet.content(ledger: model) { selection.exit() }
+            sheet.content(ledger: model) { flow.selection.exit() }
         }
         .sheet(item: $listing.form) { $0.content(ledger: model) }
         .flowFeedback(flow.submission)
@@ -144,51 +162,34 @@ struct InventoryView: View {
         }
         .ledgerAnimation(value: selection)
         .ledgerAnimation(value: shelf)
-        .ledgerAnimation(value: display)
+        .animation(reduced ? nil : .easeOut(duration: 0.24), value: display)
         .ledgerAnimation(value: results.filter)
         .ledgerAnimation(value: model.pending)
         .ledgerAnimation(value: model.snapshot.audit)
+        .ledgerAnimation(value: sorts)
+        .ledgerAnimation(value: query)
         .ledgerAnimation(value: rows)
         .ledgerAnimation(value: results.sections)
         .ledgerAnimation(value: modules)
     }
 
-    private func clearFilters() {
+    private func resetPage() {
         query = ""
-        medium = .all
+        sorts = ShelfSortPreferences()
+        menu = nil
+        flow.selection.exit()
         filter = .all
     }
 
     private func locationPicker(_ groups: RecordGroups) -> some View {
         let domestic = groups.count(in: .domestic)
         let overseas = groups.count(in: .overseas)
-        return Picker("库存地区", selection: $shelf) {
-            Text(ShelfPresentation.location("国内", count: domestic)).tag(ShelfGroup.domestic)
-            Text(ShelfPresentation.location("海外", count: overseas)).tag(ShelfGroup.overseas)
+        return ObiSegments(values: [.domestic, .overseas], selection: Binding(get: { shelf }, set: { shelf = $0 }), location: true) { location in
+            Text(location == .domestic ? "国内  \(domestic)" : "海外  \(overseas)")
         }
-        .pickerStyle(.segmented)
-        .listRowBackground(Color.clear)
         .contentTransition(.opacity)
         .ledgerAnimation(value: domestic)
         .ledgerAnimation(value: overseas)
     }
 
-    private func entryRows(for visible: [Record]) -> [InventoryEntryItem] {
-        let handoffs = model.newRecordHandoffs
-        let syncedIDs: Set<CopyLink> = handoffs.isEmpty ? [] : Set(model.snapshot.records.compactMap {
-            $0["id"]?.stringValue.map(CopyLink.init)
-        })
-        let receipts = Dictionary(uniqueKeysWithValues: handoffs.map { ($0.preview.id, CopyLink($0.recordID)) })
-        return InventoryEntryItem.rows(results: visible.compactMap(ShelfEntry.init),
-                                       pending: model.pendingNewRecords + handoffs.map(\.preview),
-                                       receipts: receipts, syncedIDs: syncedIDs)
-    }
-
-    private func displayedQueue(trading: Bool) -> [PendingOperation] {
-        let queue = FlowQueuePresentation.operations(
-            model.pending, paths: ["/api/bulk", "/api/shipments", "/api/shipment-update", "/api/listing/details"])
-        guard !trading else { return queue }
-        let listing = Set(ListingPresentation.operations(queue).map(\.id))
-        return queue.filter { !listing.contains($0.id) }
-    }
 }

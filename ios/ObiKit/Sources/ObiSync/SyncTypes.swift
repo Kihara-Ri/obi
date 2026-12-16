@@ -16,6 +16,8 @@ public struct PendingOperation: Codable, Identifiable, Equatable, Sendable {
     public let createdAt: Date
     /// 当前处理状态。
     public var state: PendingState
+    /// 该时间之前绝不发送。旧队列和已开始投递的请求没有此标记。
+    public internal(set) var undoUntil: Date?
     /// 用户从委托条目发起入库时，由同一份待发文件持久化关联请求。
     public let reservationLink: PendingReservationLink?
 
@@ -86,7 +88,7 @@ public struct AccountInfo: Codable, Equatable, Sendable {
 
 /// 登录过程中给用户看的错误。
 public enum SignInError: LocalizedError, Equatable, Sendable {
-    /// 用户在系统登录页取消。
+    /// 用户在登录页取消。
     case cancelled
     /// 服务器返回拒绝（所有者点了拒绝）。
     case denied

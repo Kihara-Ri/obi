@@ -1,0 +1,24 @@
+# 手机网页与 SwiftUI 组件对应表
+
+由 generate.mjs 从 components.json 生成。路径分别相对 web/src 和 ios/Obi。
+
+网页 | SwiftUI | 复用方式与回归重点
+---|---|---
+[styles/tokens.css](../../web/src/styles/tokens.css) | [Components/WebDesign.swift](../Obi/Components/WebDesign.swift) | 双主题、圆角、阴影及动效参数生成。系统主题和手动切换
+[styles/layout.css](../../web/src/styles/layout.css) | [Components/ObiChrome.swift](../Obi/Components/ObiChrome.swift) | 玻璃、边框和分段。检查浅色与深色
+[components/PageHead.tsx](../../web/src/components/PageHead.tsx) | [Shelf/ShelfHeader.swift](../Obi/Shelf/ShelfHeader.swift) | 前导按钮、标题、导出和新增。窄屏和大字避让
+[components/ui/Seg/Seg.tsx](../../web/src/components/ui/Seg/Seg.tsx) | [Components/HeaderSwitch.swift](../Obi/Components/HeaderSwitch.swift) | 库存和展示切换。保留触感反馈
+[components/ui/Seg/Seg.css](../../web/src/components/ui/Seg/Seg.css) | [Components/ObiChrome.swift](../Obi/Components/ObiChrome.swift) | 地区、上架、布局滑块。反向和减少动态效果
+[components/icons.tsx](../../web/src/components/icons.tsx) | [Assets.xcassets](../Obi/Assets.xcassets) | 列表与卡片 SVG 自动生成模板图标
+[App.tsx](../../web/src/App.tsx) | [LedgerTabs.swift](../Obi/LedgerTabs.swift) | 保留原生导航栈、手势和键盘安全区
+[components/AppNav.tsx](../../web/src/components/AppNav.tsx) | [Components/MobileDock.swift](../Obi/Components/MobileDock.swift) | 标签列宽与徽标切换。检查长数字
+[pages/ShelfPage.tsx](../../web/src/pages/ShelfPage.tsx) | [Browsing/InventoryView.swift](../Obi/Browsing/InventoryView.swift) | 地区、搜索和排序重置范围
+[pages/ShelfListedSeg.tsx](../../web/src/pages/ShelfListedSeg.tsx) | [Shelf/ShelfControls.swift](../Obi/Shelf/ShelfControls.swift) | 上架计数和禁用状态。原生输入法与焦点
+[pages/ShelfSummary.tsx](../../web/src/pages/ShelfSummary.tsx) | [Shelf/ShelfSummaryRows.swift](../Obi/Shelf/ShelfSummaryRows.swift) | 成本缺失、待核对开关和海外提示
+[components/ui/Dropdown/Dropdown.tsx](../../web/src/components/ui/Dropdown/Dropdown.tsx) | [Shelf/ShelfToolbar.swift](../Obi/Shelf/ShelfToolbar.swift) | 排序锚点与上下展开
+[pages/ShelfResults.tsx](../../web/src/pages/ShelfResults.tsx) | [Browsing/InventoryRows.swift](../Obi/Browsing/InventoryRows.swift) | 空态、分组及滚动恢复
+[components/Cards.tsx](../../web/src/components/Cards.tsx) | [Shelf/ShelfCardGrid.swift](../Obi/Shelf/ShelfCardGrid.swift) | 列表与卡片。标题、艺人、照片数量和上架标识
+[components/Cards.css](../../web/src/components/Cards.css) | [Shelf/ShelfLabels.swift](../Obi/Shelf/ShelfLabels.swift) | 地区、包装与版本标签换行
+[pages/useShelfFlip.ts](../../web/src/pages/useShelfFlip.ts) | [Shelf/ShelfFlip.swift](../Obi/Shelf/ShelfFlip.swift) | 切换封面位置和反向。保留原生封面缓存
+[pages/BulkBar.tsx](../../web/src/pages/BulkBar.tsx) | [Flow/InventoryBulkBar.swift](../Obi/Flow/InventoryBulkBar.swift) | 多选和退出，批量操作
+[forms/ExportListForm.tsx](../../web/src/forms/ExportListForm.tsx) | [Shelf/StockExport.swift](../Obi/Shelf/StockExport.swift) | 导出范围。保留原生分享面板

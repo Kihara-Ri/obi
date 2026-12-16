@@ -34,7 +34,9 @@ func rejectsLegacyAPI(level: Int?) async throws {
 @Test(arguments: [
     "http://obi.example.test", "https://obi.example.test/root", "https://obi.example.test/%2F",
     "https://obi.example.test?query", "https://obi.example.test/#", "https://person@obi.example.test",
-    "https://obi.example.test:0", "http://127.0.0.1.example.test", "obi.example.test",
+    "https://obi.example.test:0", "http://127.0.0.1.example.test",
+    "obi.example.test/path", "obi.example.test?query", "user@obi.example.test", "obi.example.test:65536",
+    "obi.example.test:", "obi.example.test#frag", "//obi.example.test", "ftp://obi.example.test", "",
 ])
 func rejectsNonOriginInput(address: String) async {
     let stub = StubServer()
@@ -42,6 +44,16 @@ func rejectsNonOriginInput(address: String) async {
         try await ServerDiscovery(session: stub.session).discover(address)
     }
     #expect(stub.requests().isEmpty)
+}
+
+@Test func discoversBareDomainOverHTTPS() async throws {
+    let stub = StubServer()
+    let domain = String(stub.origin.dropFirst("https://".count))
+    let server = try await ServerDiscovery(session: stub.session).discover(" " + domain.uppercased() + "/ ")
+    #expect(server.origin.absoluteString == stub.origin)
+    #expect(stub.requests().count == 3)
+    #expect(stub.requests().allSatisfy { $0.url.scheme == "https" })
+    #expect(try ServerDiscovery.normalize("obi.example.test:8443").absoluteString == "https://obi.example.test:8443")
 }
 
 @Test func normalizesRootAndAllowsLoopbackHTTP() throws {

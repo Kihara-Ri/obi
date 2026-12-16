@@ -12,6 +12,8 @@ struct LedgerMonth: Equatable, Identifiable {
     var sold = 0
     var unknownCost = 0
     var returned = 0
+    var loss: Decimal = 0
+    var knownNet: Decimal = 0
 
     var hasRealizedSales: Bool { sold > 0 || returned > 0 }
 }
@@ -58,6 +60,9 @@ enum LedgerStatistics {
                     month.sold += 1
                     if let net = item.net { month.net += net.decimal }
                     if item.profit == nil { month.unknownCost += 1 }
+                    else if let net = item.net { month.knownNet += net.decimal }
+                } else if let loss = item.profit {
+                    month.loss += loss.decimal
                 }
                 if let profit = item.profit { month.profit += profit.decimal }
             }

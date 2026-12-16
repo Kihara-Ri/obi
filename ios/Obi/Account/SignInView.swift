@@ -1,55 +1,91 @@
-// 使用系统表单收集服务器根地址，授权网页由账户入口打开。
+// 账本地址、动态码和设备授权都在同一原生表单中完成。
+import ObiNetwork
 import SwiftUI
 
 struct SignInView: View {
     let isSigning: Bool
-    let signIn: (String) async -> Void
+    let signIn: (String, String, Bool) async -> Void
+    var account: URL?
+    var cancel: (() -> Void)?
 
     @State private var address = ""
+    @State private var code = ""
+    @State private var remember = true
+    @FocusState private var enteringCode: Bool
+    private var target: String { account?.absoluteString ?? address.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("服务器地址") {
-                    TextField("服务器地址", text: $address, prompt: Text("https://obi.example.com"))
-                        .keyboardType(.URL)
-                        .textContentType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .submitLabel(.go)
-                        .disabled(isSigning)
+                    if let account {
+                        Text(account.absoluteString)
+                    } else {
+                        TextField("服务器地址", text: $address, prompt: Text("obi.example.com"))
+                            .keyboardType(.URL)
+                            .textContentType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .submitLabel(.next)
+                            .onSubmit { enteringCode = true }
+                            .onChange(of: address) { code = "" }
+                    }
+                }
+                Section {
+                    SecureField("6 位动态码", text: $code)
+                        .keyboardType(.numberPad)
+                        .textContentType(.oneTimeCode)
+                        .focused($enteringCode)
+                        .onChange(of: code) {
+                            code = String(code.filter { $0.isASCII && $0.isNumber }.prefix(6))
+                        }
                         .onSubmit(submit)
+                } header: {
+                    Text("身份验证")
+                } footer: {
+                    Text("请输入验证器中这个账本的动态码。")
+                }
+                Section {
+                    Toggle("允许至撤销", isOn: $remember)
+                } header: {
+                    Text("设备授权")
+                } footer: {
+                    Text(remember ? "允许这台 iPhone 查看和修改全部账本数据，直至撤销授权。" :
+                            "仅本次允许这台 iPhone 查看和修改全部账本数据。")
+                        .contentTransition(.opacity)
                 }
                 Button(action: submit) {
                     HStack {
-                        ZStack {
-                            Image(systemName: "person.badge.key")
-                                .opacity(isSigning ? 0 : 1)
-                            if isSigning {
-                                ProgressView()
-                                    .controlSize(.small)
-                                    .transition(.opacity)
-                            }
-                        }
-                        .accessibilityHidden(true)
-                        Text(isSigning ? "正在登录" : "登录")
-                            .contentTransition(.opacity)
+                        if isSigning { ProgressView().controlSize(.small).entryTransition() }
+                        Text(isSigning ? "正在登录…" : "登录并授权").contentTransition(.opacity)
                     }
                 }
+                .buttonStyle(DrawerButton(primary: true))
                 .disabled(!canSubmit)
-                .ledgerAnimation(value: isSigning)
+                .listRowInsets(EdgeInsets())
             }
-            .navigationTitle("Obi")
+            .disabled(isSigning)
+            .scrollDismissesKeyboard(.interactively)
+            .ledgerAnimation(value: isSigning)
+            .ledgerAnimation(value: remember)
+            .navigationTitle(account != nil ? "重新登录" : "登录账本")
+            .toolbar {
+                if let cancel {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("取消", action: cancel).disabled(isSigning)
+                    }
+                }
+            }
         }
     }
 
-    private var canSubmit: Bool {
-        !isSigning && !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
+    private var canSubmit: Bool { !isSigning && !target.isEmpty && code.count == 6 }
 
     private func submit() {
         guard canSubmit else { return }
-        let submitted = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        Task { await signIn(submitted) }
+        let submitted = (target, code, remember)
+        code = ""
+        enteringCode = false
+        Task { await signIn(submitted.0, submitted.1, submitted.2) }
     }
 }

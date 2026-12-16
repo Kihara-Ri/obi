@@ -1,17 +1,17 @@
-// 组装一次 OAuth 浏览器授权，验证回调并兑换令牌。
+// 组装一次 OAuth 授权，验证回调并兑换令牌。
 import Foundation
 
-/// 由 App 层在主线程提供系统浏览器审批。
+/// 由 App 层在主线程提供账本授权确认。
 public protocol WebAuthenticating: Sendable {
-    /// 打开审批 URL，等待指定私有 scheme 的回调。
+    /// 处理授权 URL，等待指定私有 scheme 的回调。
     @MainActor func authenticate(url: URL, callbackScheme: String) async throws -> URL
 }
 
 /// 一次授权尝试的 state、PKCE 和回调验证。同一个授权码只交换一次。
 public struct AuthorizationSession: Sendable {
-    /// 交给系统浏览器的审批 URL。
+    /// 本次授权的审批 URL。
     public let authorizationURL: URL
-    /// 交给系统浏览器的私有回调 scheme。
+    /// 本次授权的私有回调 scheme。
     public let callbackScheme: String
 
     private let server: DiscoveredServer

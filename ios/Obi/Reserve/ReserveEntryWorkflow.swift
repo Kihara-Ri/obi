@@ -38,7 +38,8 @@ import ObiSync
         if inForm { _ = ledger.claimRecordMatch(id) }
         do {
             try await ledger.enqueue(path: request.path, body: request.body, summary: request.summary,
-                                     operationID: id, reservationLink: suggest ? .suggestion : nil)
+                                     operationID: id, reservationLink: suggest ? .suggestion : nil,
+                                     allowUndo: context == nil && !suggest)
         } catch {
             ledger.releaseRecordMatch(id)
             throw error

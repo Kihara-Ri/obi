@@ -43,6 +43,16 @@ public actor APIClient {
         return try await send(request)
     }
 
+    /// 仅在线确认后上传本地备份副本。文件由调用方持有至请求结束，不进入离线重试队列。
+    public func restoreBackup(file: URL, archive: Bool) async throws -> APIResponse {
+        guard file.isFileURL else { throw APIError.invalidAPIPath }
+        var request = try makeRequest(archive ? "/api/restore-archive" : "/api/restore", query: [])
+        request.httpMethod = "POST"
+        request.timeoutInterval = 600
+        request.setValue(archive ? "application/zip" : "application/json", forHTTPHeaderField: "Content-Type")
+        return try await send(request, file: file)
+    }
+
     private func makeRequest(_ path: String, query: [URLQueryItem]) throws -> URLRequest {
         guard path.hasPrefix("/api/"), let parsed = URLComponents(string: path),
               parsed.query == nil, parsed.fragment == nil,
@@ -59,26 +69,26 @@ public actor APIClient {
         return request
     }
 
-    private func send(_ request: URLRequest) async throws -> APIResponse {
+    private func send(_ request: URLRequest, file: URL? = nil) async throws -> APIResponse {
         do {
-            return try await sendAuthorized(request)
+            return try await sendAuthorized(request, file: file)
         } catch APIError.requiresLogin {
             await onRequiresLogin(self)
             throw APIError.requiresLogin
         }
     }
 
-    private func sendAuthorized(_ original: URLRequest) async throws -> APIResponse {
+    private func sendAuthorized(_ original: URLRequest, file: URL?) async throws -> APIResponse {
         var request = original
         let accessToken = try await tokenProvider.accessToken()
         try Task.checkCancellation()
         request.setValue("Bearer " + accessToken, forHTTPHeaderField: "Authorization")
-        var response = try await transport.send(request)
+        var response = try await transport.send(request, file: file)
         if response.statusCode == 401, Self.invalidToken(response) {
             let renewed = try await tokenProvider.accessToken(rejectedToken: accessToken)
             try Task.checkCancellation()
             request.setValue("Bearer " + renewed, forHTTPHeaderField: "Authorization")
-            response = try await transport.send(request)
+            response = try await transport.send(request, file: file)
         }
 
         if (200..<300).contains(response.statusCode) || (request.httpMethod == "GET" && response.statusCode == 304) {

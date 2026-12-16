@@ -9,7 +9,7 @@ struct CopyDetailPhotos: View {
     let covers: CoverLoader?
     let trading: Bool
 
-    @ScaledMetric(relativeTo: .body) private var side = 72.0
+    @ScaledMetric(relativeTo: .body) private var side = 64.0
     @State private var gallery: Gallery?
     @State private var sharing: ShareSelection?
 
@@ -25,11 +25,12 @@ struct CopyDetailPhotos: View {
     }
 
     var body: some View {
-        if let id = record.id, let count = record.photoCount, count > 0 {
+        let count = max(0, record.photoCount ?? 0)
+        if let id = record.id, count > 0 {
             let originals = (0..<count).map {
                 ArtworkReference.photo(recordID: id, index: $0, revision: record.photoRevision ?? 0)
             }
-            Section("实物照片") {
+            HStack(spacing: 8) {
                 ScrollView(.horizontal) {
                     LazyHStack {
                         ForEach(originals.indices, id: \.self) { index in
@@ -50,10 +51,12 @@ struct CopyDetailPhotos: View {
                         }
                     }
                 }
+                .scrollIndicators(.hidden)
                 if CopyDetailPresentation.allowsPhotoBatch(record, trading: trading) {
-                    Button("保存全部实物照片", systemImage: "square.and.arrow.up") {
+                    Button("保存全部实物照片", systemImage: "arrow.down.to.line") {
                         sharing = ShareSelection(originals: originals)
                     }
+                    .labelStyle(.iconOnly).buttonStyle(.bordered).tint(.secondary)
                     .entryTransition()
                 }
             }

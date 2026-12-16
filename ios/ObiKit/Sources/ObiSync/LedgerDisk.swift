@@ -25,11 +25,11 @@ actor LedgerDisk {
         let revision: Int
     }
 
-    private let directory: URL
+    let directory: URL
     private var pending: [PendingOperation] = []
     private var revision = 0
     private var outboxFailure: String?
-    private var queueClosed = false
+    private(set) var queueClosed = false
     private var unreadableOutbox = false
 
     init(directory: URL) {
@@ -123,7 +123,7 @@ actor LedgerDisk {
             unreadableOutbox = false
         }
         try QuarantinedOutbox.retainAfterSignOut(in: directory)
-        for name in ["outbox.json", "snapshot.json", "full-sync.json", "account.json", "server.json"] {
+        for name in ["entry-drafts", "outbox.json", "snapshot.json", "full-sync.json", "account.json", "server.json"] {
             try remove(name)
         }
         pending = []

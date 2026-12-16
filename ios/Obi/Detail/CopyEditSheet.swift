@@ -5,24 +5,25 @@ import ObiNetwork
 import ObiSync
 import SwiftUI
 
-struct CopyEditSheet: View {
+struct CopyEditView: View {
     let route: CopyEditRoute
     let ledger: LedgerModel
     let covers: CoverLoader?
     let catalog: CatalogService
     let account: AccountInfo?
 
-    @Environment(\.dismiss) private var dismiss
-    @FocusState private var focus: EntryAnchor?
-    @AccessibilityFocusState private var announced: EntryAnchor?
-    @State private var model: RecordEntryModel
-    @State private var title: String
-    @State private var catalogNumber: String
-    @State private var coverEditing = false
-    @State private var photoImporting = false
-    @State private var saving = false
-    @State private var confirmDiscard = false
-    @State private var error: String?
+    @Environment(\.dismiss) var dismiss
+    @FocusState var focus: EntryAnchor?
+    @AccessibilityFocusState var announced: EntryAnchor?
+    @State var model: RecordEntryModel
+    @State var title: String
+    @State var catalogNumber: String
+    @State var coverEditing = false
+    @State var photoImporting = false
+    @State var recovery = EntryRecovery()
+    @State var saving = false
+    @State var confirmDiscard = false
+    @State var error: String?
 
     init(route: CopyEditRoute, ledger: LedgerModel, covers: CoverLoader?) {
         self.route = route
@@ -36,9 +37,8 @@ struct CopyEditSheet: View {
         _title = State(initialValue: route.record.title ?? "")
         _catalogNumber = State(initialValue: route.record.releaseInfo?.catalogNumber ?? "")
     }
-
-    private var record: Record { route.record }
-    private var needs: [EntryNeed] {
+    var record: Record { route.record }
+    var needs: [EntryNeed] {
         switch route.kind {
         case .metadata, .cover:
             var required = model.metadataEditNeeds
@@ -49,64 +49,74 @@ struct CopyEditSheet: View {
         case .correction: return []
         }
     }
-
-    private var edited: Bool {
+    var edited: Bool {
         switch route.kind {
         case .metadata, .cover: RecordChanges.metadataDirty(record: record, draft: model.draft, photos: model.photos)
         case .correction: RecordChanges.correctionDirty(record: record, title: title, catalogNumber: catalogNumber)
         case .purchase: RecordChanges.purchaseDirty(record: record, draft: model.draft)
         }
     }
-
-    private var busy: Bool {
+    var busy: Bool {
         saving || coverEditing || photoImporting || model.busy || model.isSearching
             || model.coverBusy || model.photos.contains { $0.state == .processing }
     }
-
-    private var dirty: Bool {
+    var dirty: Bool {
         edited || coverEditing || photoImporting || model.photos.contains { $0.state == .processing } || model.isSearching
     }
 
-    var body: some View {
-        if route.kind == .correction && route.rejected == nil { form.presentationDetents([.medium, .large]) }
-        else { form }
+    var checkpoint: EntryCheckpoint { EntryCheckpoint(model, title: title, number: catalogNumber) }
+    var draftKey: String {
+        "edit/\(route.kind.id)/\(route.rejected?.id.uuidString ?? "-")/\(record.id ?? "")"
     }
 
-    private var form: some View {
-        NavigationStack {
-            ScrollViewReader { proxy in
-                Form { fields }
-                    .safeAreaInset(edge: .bottom) {
+    var body: some View {
+        ScrollViewReader { proxy in
+            List { fields }.id(recovery.generation)
+                .listStyle(.plain)
+                .environment(\.defaultMinListRowHeight, 36)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    VStack(spacing: 0) {
+                        Divider()
                         NeedChipsBar(items: needs.map { NeedChip(key: $0.key, label: $0.label) }) { key in
                             if let need = EntryNeed(rawValue: key) { reveal(need, proxy: proxy) }
                         }
                         .padding(.horizontal)
-                        .background(.bar)
-                        .ledgerAnimation(value: needs)
-                    }
-                    .disabled(saving)
-                    .scrollDismissesKeyboard(.interactively)
-                    .navigationTitle(route.kind.rawValue)
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("取消") { if dirty { confirmDiscard = true } else { close() } }
-                                .disabled(saving)
-                        }
-                        ToolbarItem(placement: .confirmationAction) {
+                        DrawerBar {
+                            Button("取消", action: cancel)
                             Button(saving ? "正在保存…" : route.kind.saveLabel) {
                                 if let need = needs.first, route.kind != .cover { reveal(need, proxy: proxy) }
                                 else { submit() }
                             }
+                            .buttonStyle(DrawerButton(primary: true))
                             .contentTransition(.opacity)
                             .disabled(!CopyEditKind.canSave(edited: edited, busy: busy))
                             .ledgerAnimation(value: saving)
                         }
-                    }
+                    }.background(.background).ledgerAnimation(value: needs)
+                }
+                .disabled(saving)
+                .scrollDismissesKeyboard(.interactively)
+        }
+        .modifier(EntryRecoveryModifier(recovery: recovery, ledger: ledger, key: draftKey,
+                                        model: model, value: checkpoint, dirty: dirty, saving: saving) { saved in
+            title = saved.title
+            catalogNumber = saved.number
+        })
+        .navigationTitle(route.kind.rawValue)
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(dirty || saving)
+        .toolbar(.hidden, for: .tabBar)
+        .toolbar {
+            if dirty || saving {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("返回", systemImage: "chevron.backward", action: cancel).disabled(saving)
+                }
             }
         }
-        .interactiveDismissDisabled(dirty || saving)
         .confirmationDialog(CopyEditKind.discardPrompt, isPresented: $confirmDiscard, titleVisibility: .visible) {
+            Button("保存草稿并退出") {
+                recovery.finish(checkpoint) { model.cancelSearch(); dismiss() }
+            }.disabled(busy)
             Button("放弃修改", role: .destructive, action: close)
             Button("取消", role: .cancel) {}
         }
@@ -118,8 +128,11 @@ struct CopyEditSheet: View {
         }
     }
 
-    @ViewBuilder private var fields: some View {
-        if let rejected = route.rejected { RejectedEditComparison(operation: rejected, record: record) }
+    @ViewBuilder var fields: some View {
+        if let rejected = route.rejected {
+            RejectedEditComparison(operation: rejected, record: record)
+            RejectedPhotos(operation: rejected, model: model)
+        }
         switch route.kind {
         case .metadata:
             EntryPhotoSection(model: model, importing: $photoImporting, announced: $announced, covers: covers)
@@ -149,7 +162,7 @@ struct CopyEditSheet: View {
         }
     }
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     private func reveal(_ need: EntryNeed, proxy: ScrollViewProxy) {
         let anchor = EntryAnchor(need)
@@ -161,39 +174,4 @@ struct CopyEditSheet: View {
         }
     }
 
-    private func submit() {
-        guard CopyEditKind.canSave(edited: edited, busy: busy) else { return }
-        focus = nil
-        saving = true
-        Task {
-            defer { saving = false }
-            do {
-                guard account == ledger.account else { throw APIError.requiresLogin }
-                let request = try makeRequest()
-                if let original = route.rejected {
-                    guard request.path == original.path else { throw APIError.invalidAPIPath }
-                    try await ledger.redoRecordEdit(original, body: request.body, summary: request.summary)
-                } else {
-                    try await ledger.enqueue(path: request.path, body: request.body, summary: request.summary)
-                }
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
-                close()
-            } catch {
-                self.error = error.localizedDescription
-            }
-        }
-    }
-
-    private func makeRequest() throws -> RecordChange {
-        switch route.kind {
-        case .metadata, .cover: try RecordChanges.metadata(record: record, draft: model.draft, photos: model.photos)
-        case .correction: try RecordChanges.correction(record: record, title: title, catalogNumber: catalogNumber)
-        case .purchase: try RecordChanges.purchase(record: record, draft: model.draft)
-        }
-    }
-
-    private func close() {
-        model.cancelSearch()
-        dismiss()
-    }
 }

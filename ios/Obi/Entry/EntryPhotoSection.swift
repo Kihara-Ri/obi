@@ -11,6 +11,7 @@ struct EntryPhotoSection: View {
 
     var covers: CoverLoader? = nil
 
+    @State private var preview: PhotoTile?
     @State private var thumbnails: [UUID: UIImage] = [:]
     @State private var unreadable: Set<UUID> = []
 
@@ -20,22 +21,29 @@ struct EntryPhotoSection: View {
     }
 
     var body: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("实物照片").font(.subheadline.bold()).accessibilityFocused(announced, equals: .photos)
+                Spacer()
+                Text(status).font(.caption).monospacedDigit().foregroundStyle(.secondary).contentTransition(.opacity)
+            }
+            .ledgerAnimation(value: status)
             PhotoStrip(photos: model.photos.map(tile), onAdd: model.addPhotos, onRemove: model.removePhoto,
-                       onMove: move, onImporting: { importing = $0 })
-                .id(EntryAnchor.photos)
+                       onMove: move, onImporting: { importing = $0 }, preview: { id in
+                if let photo = model.photos.first(where: { $0.id == id }), thumbnails[id] != nil {
+                    preview = tile(photo)
+                }
+            })
             if failures != 0 {
                 Button("重试上传 \(failures) 张", action: model.retryFailedPhotos)
                     .buttonStyle(.borderless)
                     .entryTransition()
             }
-        } header: {
-            HStack {
-                Text("实物照片").accessibilityFocused(announced, equals: .photos)
-                Spacer()
-                Text(status).contentTransition(.opacity)
-            }
-            .ledgerAnimation(value: status)
+        }
+        .id(EntryAnchor.photos)
+        .fullScreenCover(item: $preview) { tile in
+            EntryPhotoPreview(tile: tile, photo: model.photos.first { $0.id == tile.id },
+                              record: model.originalRecord, covers: covers)
         }
         .ledgerAnimation(value: failures)
         .task(id: ThumbnailRequest(photos: model.photos, client: covers?.clientID)) { await loadThumbnails() }

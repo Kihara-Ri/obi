@@ -21,6 +21,8 @@ import Testing
     #expect(chartCents(october.profit) == 1210)
     #expect(october.sold == 2)
     #expect(october.unknownCost == 1)
+    #expect(chartCents(october.knownNet) == 4210)
+    #expect(chartCents(november.loss) == -421)
     #expect(chartCents(november.net) == 330)
     #expect(chartCents(november.profit) == -430)
     #expect(november.returned == 1)
@@ -63,4 +65,16 @@ import Testing
 
 private func sale(_ source: String) throws -> Sale {
     Sale(try JSONValue(data: Data(source.utf8)))
+}
+
+@MainActor @Test func phoneLedgerUsesWebScalesAndSigns() {
+    #expect(ObiType.body.rawValue == 14)
+    #expect(ObiType.album.rawValue == 13.5)
+    #expect(ObiType.amount.rawValue == 22)
+    #expect(ObiType.tag.rawValue == 10.5)
+    #expect(LedgerMoneyCharts.short(Decimal(string: "-19.50")!) == "−19")
+    #expect(LedgerMoneyCharts.short(Decimal(string: "160.75")!) == "+161")
+    #expect(LedgerMoneyCharts.short(12345) == "+1.2万")
+    #expect(signedAmount(-19.5) == "−¥19.50")
+    #expect(signedAmount(0) == "¥0.00")
 }

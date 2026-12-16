@@ -6,6 +6,10 @@ import SwiftUI
 
 struct AccountRoot: View {
     let session: AccountSession
+    let sampleDirectory: URL?
+    @State private var uploads = BackgroundUploads()
+    @State private var sample: LedgerModel?
+    @State private var showingLogin = false
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: LedgerModel?
@@ -13,14 +17,21 @@ struct AccountRoot: View {
     @State private var didRestore = false
     @State private var signing = false
     @State private var message: String?
-    @State private var browser = SystemWebAuthentication()
 
     var body: some View {
         ZStack {
             if let model {
                 LedgerTabs(model: model, covers: covers, reauthorize: reauthorize, signOut: signOut)
-                    .disabled(signing)
+                    .modifier(ShortcutPresenter(ledger: model, covers: covers, reauthorize: reauthorize,
+                                                available: !showingLogin && !signing))
+                    .id(ObjectIdentifier(model))
+                    .disabled(signing || showingLogin)
+                    .accessibilityHidden(showingLogin)
                     .transition(.opacity)
+                if showingLogin {
+                    SignInView(isSigning: signing, signIn: signIn, account: model.isLocalSample ? nil : model.account?.origin,
+                               cancel: { showingLogin = false }).transition(.opacity)
+                }
             } else if didRestore {
                 SignInView(isSigning: signing, signIn: signIn)
                     .transition(.opacity)
@@ -29,11 +40,17 @@ struct AccountRoot: View {
                     .transition(.opacity)
             }
         }
-        .ledgerAnimation(value: model != nil)
+        .ledgerAnimation(value: model.map(ObjectIdentifier.init))
         .ledgerAnimation(value: didRestore)
         .task {
             guard !didRestore else { return }
-            setModel(session.restore())
+            #if DEBUG
+            if let sampleDirectory {
+                do { sample = try await LedgerModel.openLocalSample(directory: sampleDirectory) }
+                catch { present(error) }
+            }
+            #endif
+            setModel(session.restore() ?? sample)
             didRestore = true
             if scenePhase == .active { await refresh() }
         }
@@ -41,7 +58,14 @@ struct AccountRoot: View {
         .onChange(of: scenePhase) { _, phase in
             model?.setRatePreparationActive(phase != .background)
             if phase == .active { Task { await refresh() } }
+            if phase == .background, let model { uploads.continueUpload(model) }
         }
+        .onChange(of: model?.hasUploads) {
+            guard let model else { return }
+            BackgroundUploads.reconcile(model)
+            if scenePhase == .background && model.hasUploads { uploads.continueUpload(model) }
+        }
+        .ledgerAnimation(value: showingLogin)
         .alert("账户操作失败", isPresented: Binding(
             get: { message != nil },
             set: { if !$0 { message = nil } }
@@ -55,7 +79,7 @@ struct AccountRoot: View {
     private func setModel(_ model: LedgerModel?) {
         if self.model !== model { self.model?.setRatePreparationActive(false) }
         model?.setRatePreparationActive(scenePhase != .background)
-        covers = model.map { CoverLoader(ledger: $0) }
+        covers = model.flatMap { $0.isLocalSample ? nil : CoverLoader(ledger: $0) }
         self.model = model
     }
 
@@ -77,27 +101,35 @@ struct AccountRoot: View {
         }
     }
 
-    private func signIn(_ address: String) async {
+    private func signIn(_ address: String, code: String, remember: Bool) async {
         guard !signing else { return }
         signing = true
         defer { signing = false }
         do {
-            setModel(try await session.signIn(address: address, web: browser))
+            #if os(iOS) && !targetEnvironment(simulator)
+            let host = try ServerDiscovery.normalize(address).host?.lowercased() ?? ""
+            if ["localhost", "localhost.", "::1", "[::1]", "127.0.0.1"].contains(host) {
+                throw SignInError.failed("请填写 iPhone 能访问的服务器 HTTPS 地址。localhost 指向这台 iPhone。")
+            }
+            #endif
+            let auth = NativeAuthorization(origin: try ServerDiscovery.normalize(address), code: code, remember: remember)
+            if let model, model.account != nil, !model.isLocalSample {
+                try await session.reauthorize(model, web: auth)
+                showingLogin = false
+                await model.refresh()
+            } else {
+                let online = try await session.signIn(address: address, web: auth)
+                showingLogin = false
+                setModel(online)
+            }
         } catch {
             present(error)
         }
     }
 
     private func reauthorize() async {
-        guard !signing, let model else { return }
-        signing = true
-        defer { signing = false }
-        do {
-            try await session.reauthorize(model, web: browser)
-            await model.refresh()
-        } catch {
-            present(error)
-        }
+        guard !signing, model != nil else { return }
+        showingLogin = true
     }
 
     private func signOut() async {
@@ -105,11 +137,11 @@ struct AccountRoot: View {
         signing = true
         defer { signing = false }
         await session.signOut(model)
-        setModel(nil)
+        setModel(session.restore() ?? sample)
     }
 
     private func present(_ error: any Error) {
-        guard !(error is CancellationError) else { return }
+        guard !(error is CancellationError), (error as? SignInError) != .cancelled else { return }
         message = (error as? SignInError)?.errorDescription
             ?? (error as? APIError)?.errorDescription
             ?? error.localizedDescription

@@ -6,6 +6,11 @@ import SwiftUI
 
 @MainActor @Observable
 final class InventoryFlowActions {
+    var selection = InventorySelection()
+    var bulkActions: [InventoryBulkAction]?
+    var destination: ShelfGroup?
+    var openSwipe: String?
+    var sale: StockSale?
     var sheet: InventoryFlowSheet?
     var receipt: InventoryMoveReceipt?
     let submission = FlowSubmission()

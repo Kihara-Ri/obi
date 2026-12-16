@@ -22,11 +22,11 @@ struct InventoryEntryRow: View {
                     pending(preview, needsAttention: false).entryTransition()
                 }
             case .record(let record):
-                NavigationLink(value: record.id) {
-                    CopyRow(record: record.record, covers: covers, lastSynced: lastSynced,
-                            amount: acquisition ? record.record.cost?.formatted(as: .cny) ?? "—" : nil,
-                            amountLabel: "成本")
+                ShelfLink(copy: record.id, artist: record.record.artist) {
+                    ShelfAlbumRow(record: record.record, covers: covers, lastSynced: lastSynced,
+                                  acquisition: acquisition)
                 }
+                .navigationLinkIndicatorVisibility(.hidden)
                 .entryTransition()
             }
         }

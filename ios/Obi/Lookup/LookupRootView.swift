@@ -4,9 +4,9 @@ import ObiCore
 import ObiEntry
 import ObiSync
 import SwiftUI
-
 enum LookupRoute: Hashable {
     case verify(recordID: String)
+    case search(String)
 }
 
 struct LookupRootView: View {
@@ -17,13 +17,17 @@ struct LookupRootView: View {
     @State private var session: LookupSession
     @State private var input = ""
     @State private var scanning = false
+    @State private var store = false
+    @State private var handedOff = false
     @State private var focusAfterScanner = false
     @FocusState private var searchFocused
     @AppStorage("lookup-recent") private var recentData = Data()
     @AppStorage("lookup-medium") private var preferredMedium = LookupMedium.auto
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(model: LedgerModel, covers: CoverLoader?, route: LookupRoute? = nil) {
+    init(model: LedgerModel, covers: CoverLoader?, route: LookupRoute? = nil, openStore: Bool = false, initialInput: String = "") {
+        _store = State(initialValue: openStore)
+        _input = State(initialValue: initialInput)
         self.model = model
         self.covers = covers
         self.route = route
@@ -59,26 +63,18 @@ struct LookupRootView: View {
                     .entryTransition()
             }
         }
-        .navigationTitle("查询")
-        .searchable(text: Binding(get: { input }, set: editedInput),
-                    placement: .navigationBarDrawer(displayMode: .always), prompt: LookupPresentation.prompt)
-        .searchFocused($searchFocused)
-        .searchScopes(Binding(get: { preferredMedium }, set: changeMedium), activation: .onSearchPresentation) {
-            ForEach(LookupMedium.allCases, id: \.self) { medium in
-                Text(medium.label).tag(medium).disabled(session.searching != nil)
-            }
+        .listStyle(.plain).navigationTitle("查询")
+        .safeAreaInset(edge: .top, spacing: 0) {
+            LookupControls(input: Binding(get: { input }, set: editedInput),
+                           medium: Binding(get: { preferredMedium }, set: changeMedium),
+                           focused: $searchFocused, busy: session.searching != nil || session.submitting,
+                           scan: { scanning = true }, submit: { search(input) },
+                           openStore: { searchFocused = false; store = true })
         }
-        .searchSuggestions {
-            if session.result == nil && session.searching == nil && session.searchError == nil { recentRows }
-        }
-        .onSubmit(of: .search) {
-            guard session.searching == nil && !session.submitting else { return }
-            search(input)
-        }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("扫描条码", systemImage: "barcode.viewfinder") { scanning = true }
-                    .disabled(session.submitting)
+        .sheet(isPresented: $store) {
+            StoreScanner(model: model, covers: covers) { code in
+                store = false
+                search(code)
             }
         }
         .sheet(isPresented: $scanning, onDismiss: {
@@ -119,6 +115,11 @@ struct LookupRootView: View {
         }
         .onDisappear { session.cancelSearch() }
         .task(id: route) {
+            if case .search(let term) = route, !handedOff {
+                handedOff = true
+                search(term)
+                return
+            }
             guard case .verify(let id) = route, session.target == nil,
                   let record = session.records.first(where: { $0.id == id }),
                   LookupOwnership.needsVerification(record) else { return }

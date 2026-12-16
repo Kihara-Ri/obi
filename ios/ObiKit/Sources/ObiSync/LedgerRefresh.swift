@@ -63,6 +63,20 @@ extension LedgerModel {
     private func sendPending(disk: LedgerDisk, api: APIClient) async throws {
         while !suspended, let operation = await disk.firstWaiting() {
             guard !suspended else { return }
+            if let deadline = operation.undoUntil {
+                // 不持有磁盘锁，撤销或退出后及时结束等待。到期后原子领取，再重新读队首。
+                if deadline > Date() {
+                    try await Task.sleep(for: .milliseconds(200))
+                } else {
+                    try await updateQueue { items in
+                        if let i = items.firstIndex(of: operation) { items[i].undoUntil = nil }
+                    }
+                }
+                continue
+            }
+            guard pending.contains(where: { $0.id == operation.id && $0.state == .waiting }) else { continue }
+            sendingID = operation.id
+            defer { sendingID = nil }
             let response: APIResponse
             do {
                 response = try await api.post(operation.path, body: operation.body,

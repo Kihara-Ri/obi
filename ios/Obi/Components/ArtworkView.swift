@@ -7,6 +7,8 @@ struct ArtworkView: View {
     let loader: CoverLoader?
     let lastSynced: Date?
     let side: CGFloat
+    var radius: CGFloat = 8
+    var fillSquare = false
 
     @State private var loaded: Loaded?
 
@@ -22,14 +24,14 @@ struct ArtworkView: View {
     }
 
     var body: some View {
-        let image = loaded?.source == source ? loaded?.image : nil
-        RoundedRectangle(cornerRadius: 8)
+        let image = loaded?.source == source ? loaded?.image : (fillSquare ? source.flatMap { loader?.cachedImage(for: $0) } : nil)
+        RoundedRectangle(cornerRadius: radius)
             .fill(.quaternary)
             .overlay {
                 if let image {
                     Image(uiImage: image)
                         .resizable()
-                        .scaledToFit()
+                        .aspectRatio(contentMode: fillSquare ? .fill : .fit)
                         .transition(.opacity)
                 } else {
                     Image(systemName: "opticaldisc")
@@ -38,7 +40,7 @@ struct ArtworkView: View {
                 }
             }
             .frame(width: side, height: side)
-            .clipShape(.rect(cornerRadius: 8))
+            .clipShape(.rect(cornerRadius: radius))
             .accessibilityLabel(image == nil ? "\(label)，暂无图片" : label)
             .ledgerAnimation(value: image != nil)
             .task(id: Request(source: source, lastSynced: lastSynced, clientID: loader?.clientID)) {

@@ -14,22 +14,23 @@ struct AddRecordView: View {
     let onSaved: (String) -> Void
     private let fromCatalog: Bool
 
-    @State private var model: RecordEntryModel
-    @State private var initial: RecordDraft
-    @State private var reserveMatch: ReserveMatch?
+    @State var model: RecordEntryModel
+    @State var recovery = EntryRecovery()
+    @State var initial: RecordDraft
+    @State var reserveMatch: ReserveMatch?
 
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @FocusState private var focus: EntryAnchor?
-    @AccessibilityFocusState private var announced: EntryAnchor?
-    @State private var saving = false
-    @State private var coverEditing = false
-    @State private var photoImporting = false
-    @State private var confirmDiscard = false
-    @State private var queueError: String?
-    @State private var preparationError: String?
-    @State private var focusRequest: UUID?
-    @State private var inputFocus: EntryInputFocus?
+    @Environment(\.dismiss) var dismiss
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @FocusState var focus: EntryAnchor?
+    @AccessibilityFocusState var announced: EntryAnchor?
+    @State var saving = false
+    @State var coverEditing = false
+    @State var photoImporting = false
+    @State var confirmDiscard = false
+    @State var queueError: String?
+    @State var preparationError: String?
+    @State var focusRequest: UUID?
+    @State var inputFocus: EntryInputFocus?
 
     init(ledger: LedgerModel, catalog: CatalogService, covers: CoverLoader?,
          reauthorize: (() async -> Void)?, reserve: ReserveEntryContext? = nil,
@@ -48,11 +49,11 @@ struct AddRecordView: View {
         _initial = State(initialValue: model.draft)
     }
 
-    private var edited: Bool {
+    var edited: Bool {
         fromCatalog || model.draft != initial || !model.queryText.isEmpty || !model.photos.isEmpty || photoImporting
     }
 
-    private var needs: [EntryNeed] {
+    var needs: [EntryNeed] {
         var needs = model.needs
         if photoImporting && !needs.contains(.photos) { needs.append(.photos) }
         guard coverEditing, !needs.contains(.cover) else { return needs }
@@ -60,6 +61,14 @@ struct AddRecordView: View {
             return Array(needs[..<photos]) + [.cover, .photos]
         }
         return needs + [.cover]
+    }
+
+    var draftKey: String {
+        switch reserve {
+        case .wanted(let target): "wanted/\(target.personID)/\(target.id)"
+        case .draft(let draft): "purchase/\(draft.id)"
+        case nil: fromCatalog ? "catalog/" + identityOf(initial.releaseInfo) : "add"
+        }
     }
 
     var body: some View {
@@ -81,6 +90,7 @@ struct AddRecordView: View {
                     }
                     EntryRemarks(model: model, focus: $focus)
                 }
+                .id(recovery.generation)
                 .environment(\.entryInputFocus, inputFocus)
                 .disabled(saving)
                 .scrollDismissesKeyboard(.interactively)
@@ -98,10 +108,17 @@ struct AddRecordView: View {
                 }
             }
         }
-        .task { await reserve?.search(model) }
+        .modifier(EntryRecoveryModifier(recovery: recovery, ledger: ledger, key: draftKey,
+                                        model: model, value: EntryCheckpoint(model), dirty: edited, saving: saving))
+        .task(id: recovery.ready && recovery.saved == nil) {
+            if recovery.ready && recovery.saved == nil && recovery.generation == 0 && !recovery.closed { await reserve?.search(model) }
+        }
         .reserveMatchDialog($reserveMatch, ledger: ledger, confirm: confirmReserve, cancel: finishSaving)
         .interactiveDismissDisabled(edited || saving)
         .confirmationDialog("放弃这次录入？", isPresented: $confirmDiscard, titleVisibility: .visible) {
+            Button("保存草稿并退出") {
+                recovery.finish(EntryCheckpoint(model)) { model.cancelSearch(); dismiss() }
+            }.disabled(photoImporting || model.photos.contains { $0.state == .processing })
             Button("放弃录入", role: .destructive, action: abandon)
             Button("继续录入", role: .cancel) {}
         }
@@ -151,50 +168,4 @@ struct AddRecordView: View {
         .ledgerAnimation(value: ledger.phase == .needsLogin)
     }
 
-    private func go(to need: EntryNeed, proxy: ScrollViewProxy) {
-        let anchor = EntryAnchor(need)
-        let request = UUID()
-        focusRequest = request
-        inputFocus = nil
-        if focus != anchor { focus = nil }
-        withAnimation(reduceMotion ? nil : LedgerMotion.layout, completionCriteria: .removed) {
-            proxy.scrollTo(anchor, anchor: .center)
-        } completion: {
-            guard focusRequest == request else { return }
-            announced = anchor
-            guard anchor.acceptsInputFocus, need != .reading else { return }
-            if anchor.receivesInputRequest {
-                inputFocus = EntryInputFocus(id: request, anchor: anchor)
-            } else {
-                focus = anchor
-            }
-        }
-    }
-
-    private func submit() {
-        guard !saving else { return }
-        focus = nil
-        let request: (path: String, body: Data, summary: String)
-        do { request = try ReserveEntryWorkflow.request(model, context: reserve, ledger: ledger) }
-        catch { preparationError = error.localizedDescription; return }
-        saving = true
-        Task {
-            do {
-                reserveMatch = try await ReserveEntryWorkflow.enqueue(request, context: reserve, ledger: ledger,
-                                                                      entry: model.draft, allowsWaiting: !model.isOffline)
-                if reserveMatch == nil { finishSaving() }
-            } catch {
-                queueError = error.localizedDescription
-                saving = false
-            }
-        }
-    }
-
-    private func finishSaving() { onSaved(model.draft.status); dismiss() }
-
-    private func confirmReserve(_ match: ReserveMatch) {
-        ReserveEntryWorkflow.finish(match, in: ledger, saved: finishSaving) { preparationError = $0 }
-    }
-
-    private func abandon() { model.cancelSearch(); dismiss() }
 }
