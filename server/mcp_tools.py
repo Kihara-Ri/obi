@@ -14,6 +14,7 @@ from .insight_api import api_insight_evaluate, api_insight_profile
 from .listing_agent import api_agent_package, package_preview
 from .mcp_errors import ToolError, error
 from .mcp_files import link
+from .mcp_prompts import LISTING_STYLE
 from .mcp_paging import paged
 from . import mcp_purchase as purchase, mcp_wanted
 from .mcp_schemas import (ALBUMS, BY, CANDIDATE, COPIES, CORRECTED, CURSOR, DAY, EVALUATION, HALF_LIFE, INVENTORY,
@@ -138,7 +139,8 @@ TOOLS = [
     tool('get_listing_package', '取上架资料', 'listing:read',
          '返回副本的发行资料、实物资料、照片顺序和 revision（登记上架回执要用），以及 10 分钟内有效的 ZIP 下载链接'
          '（materials.json + 按顺序编号的原图，不需令牌）。不含成本、渠道和私人备注；品相只以照片和确认过的实物信息为准。'
-         '可直接复用 salesCopy，needsReview 为真时须重新核对。副本或照片变更后，请重新取资料。调顺序时同时给 order 和当前 photoRevision；photos=false 只要资料。',
+         '可复用符合标准的 salesCopy，needsReview 为真时须重新核对。副本或照片变更后，请重新取资料。调顺序时同时给 order 和当前 photoRevision；photos=false 只要资料。'
+         '发行地区优先看 countryOverride。' + LISTING_STYLE,
          obj({'id': {'type': 'string', 'pattern': '^[0-9a-f]{32}$'}, 'photos': {'type': 'boolean', 'default': True},
               'order': {'type': 'array', 'items': {'type': 'integer', 'minimum': 0}},
               'photoRevision': {'type': 'integer', 'minimum': 0}}, ['id']), PACKAGE, listing_package, READ),

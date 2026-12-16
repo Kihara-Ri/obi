@@ -16,6 +16,19 @@ class LibraryTests(McpCase):
         self.t = self.token('library', *LIBRARY.split())
         self.rid = self.ids['lift-fists']
 
+    def test_listing_style_reaches_drafting_and_saving(self):
+        from server.mcp_prompts import LISTING_STYLE
+        token = self.token('listing', 'listing:read', 'copy:write', 'trading:write')
+        tools = self.rpc(token, 'tools/list')['result']['tools']
+        descriptions = {t['name']: t['description'] for t in tools}
+        prompt = self.rpc(token, 'prompts/get', {'name': 'xianyu_listing', 'arguments': {'record': self.rid}})
+        for entry in (self.rpc(token, 'initialize')['result']['instructions'],
+                      descriptions['get_listing_package'], descriptions['save_listing_copy'],
+                      prompt['result']['messages'][0]['content']['text']):
+            self.assertIn(LISTING_STYLE, entry)
+        for rule in ('个人卖家', '收藏价值', '原发行无侧标', '首压', '不逐图描述', '定价建议另列'):
+            self.assertIn(rule, LISTING_STYLE)
+
     def ok(self, name, **args):
         result, data = self.call(self.t, name, args)
         self.assertFalse(result['isError'], (name,data))

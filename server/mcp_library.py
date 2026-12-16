@@ -3,6 +3,7 @@ from . import mcp_editions as editions, mcp_ledger_reads as reads
 from .mcp_schemas import READ, WRITE, DAY, obj, out
 from .mcp_workflows import COPY_WRITES, handler
 from .mcp_choices import UI
+from .mcp_prompts import LISTING_STYLE
 from .record_requirements import OBI_CHOICES
 
 S, I, B = {'type':'string'}, {'type':'integer'}, {'type':'boolean'}
@@ -63,7 +64,7 @@ def tools(tool):
               obj(dict(id=S,revision=I,changes=ALBUM),['id','revision','changes'])),
         write('save_listing_copy','保存副本上架文案','copy:write',
               '发行地区优先读取 countryOverride。先取 get_listing_package，核实版本和实物后保存公开标题与正文，不含私人信息、成本、未证实品相。'
-              '不会发布或标记上架。回读 salesCopy，needsReview 为真须重新核对。',
+              '不会发布或标记上架。保存后逐件回读 salesCopy 核对标题和正文，needsReview 为真须重新核对。' + LISTING_STYLE,
               obj(dict(id=S,revision=I,title=dict(S,maxLength=120),body=dict(S,maxLength=5000)),['id','revision','title','body'])),
         write('record_purchases','批量买入入账','purchase:write',
               '按票逐张录入，先查重。album 需标题艺人、实体介质 format、地区、包装、侧标和 candidate 或手动类型。location 是购买渠道，status 是库存所在地。'

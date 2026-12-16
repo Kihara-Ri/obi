@@ -21,6 +21,7 @@ class WebClient(OAuthFixture, unittest.TestCase):
         token = self.exchange(parse_qs(urlsplit(result['redirect']).query)['code'][0])[1]['access_token']
         desc = self.mcp(token, 'initialize')[1]['result']
         self.assertIn('原生选项框', desc['instructions'])
+        self.assertIn('个人卖家', desc['instructions'])
         tools = {t['name']:t for t in self.mcp(token)[1]['result']['tools']}
         self.assertEqual(set(tools), set(mcp_tools.BY_NAME))
         schema = tools['correct_record_metadata']['inputSchema']
