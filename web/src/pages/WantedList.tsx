@@ -7,7 +7,7 @@ import {ME, itemLabel, mineOwner, reservationsOf, viaLabel, type ReserveItem} fr
 import {Collapse} from '../components/ui/Collapse/Collapse';
 import {openItemForm} from '../forms/ReservationForms';
 import {openAddAlbumsForm} from '../forms/ReservationOrderForm';
-import {ReserveCover} from '../forms/ReserveAlbumSearch';
+import {ReserveArtRow} from '../forms/ReserveArtRow';
 import {ArtistGroups} from '../forms/ReserveGroups';
 import {FoundToggle, StateMark} from '../forms/ReserveStatus';
 import {markFound, unmarkFound} from '../forms/ReserveFound';
@@ -25,9 +25,8 @@ export function WantedList() {
     <button type="button" className="primary" onClick={add}>添加专辑</button>
   </div>;
   const mineTarget = (item: ReserveItem) => ({personId: ME, itemId: item.id, name: '我', label: itemLabel(item), title: item.title, artist: item.artist});
-  const row = (item: ReserveItem, grouped: boolean) => <li key={item.id} className={`reserve-item is-${item.status}`} data-id={item.id}>
+  const row = (item: ReserveItem, grouped: boolean) => <ReserveArtRow kind="list" key={item.id} item={item} rec={item.recordId ? app.rec(item.recordId) : undefined}>
     <button type="button" className="reserve-item-main" onClick={() => openItemForm(app, person, order, item)}>
-      <ReserveCover item={item} fly={`item:${item.id}`}/>
       <span className="reserve-item-text">
         <strong>{item.title || item.artist}</strong>
         <small>{[item.title && !grouped ? item.artist : '', item.year, item.requirement, item.note, viaLabel(item)].filter(Boolean).join(' · ')}</small>
@@ -36,7 +35,7 @@ export function WantedList() {
     {item.status === 'wanted' || (item.status === 'found' && !item.recordId)
       ? <FoundToggle on={item.status === 'found'} found="已入手" onToggle={on => on ? markFound(app, mineTarget(item)) : unmarkFound(app, mineTarget(item))}/>
       : <StateMark status={item.status} found="已入手"/>}
-  </li>;
+  </ReserveArtRow>;
   return <article className="reserve-card reserve-mine">
     {wanted.length ? <ul className="reserve-items"><ArtistGroups items={wanted} row={row}/></ul>
       : <p className="reserve-hint">想要的都已入手。</p>}

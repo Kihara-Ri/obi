@@ -5,42 +5,10 @@ import SwiftUI
 
 @MainActor
 final class ArtistArtworkLoader {
-    private let cache = NSCache<NSString, UIImage>()
-    private let transport = ArtistArtworkTransport()
-    private var missing: Set<String> = []
-    private weak var client: APIClient?
-
-    init() { cache.totalCostLimit = 24 * 1024 * 1024 }
-
-    func retryMissing() { missing.removeAll() }
-
-    func image(path: String, client: APIClient) async throws -> UIImage? {
-        if self.client !== client {
-            cache.removeAllObjects()
-            missing.removeAll()
-            self.client = client
-        }
-        if let cached = cache.object(forKey: path as NSString) { return cached }
-        guard !missing.contains(path) else { return nil }
-        do {
-            guard let decoded = try await transport.thumbnail(path: path, client: client),
-                  self.client === client else { return nil }
-            try Task.checkCancellation()
-            let image = UIImage(cgImage: decoded)
-            cache.setObject(image, forKey: path as NSString, cost: decoded.bytesPerRow * decoded.height)
-            return image
-        } catch APIError.httpError(let response) where response.statusCode == 404 {
-            if self.client === client { missing.insert(path) }
-            return nil
-        }
-    }
-}
-
-private actor ArtistArtworkTransport {
     private var active = 0
     private var waiters: [CheckedContinuation<Void, Never>] = []
 
-    func thumbnail(path: String, client: APIClient) async throws -> CGImage? {
+    func image(path: String, covers: CoverLoader) async throws -> UIImage? {
         if active < 2 { active += 1 }
         else { await withCheckedContinuation { waiters.append($0) } }
         defer {
@@ -48,15 +16,7 @@ private actor ArtistArtworkTransport {
             else { waiters.removeFirst().resume() }
         }
         try Task.checkCancellation()
-        let response = try await client.get(path)
-        try Task.checkCancellation()
-        guard response.header("Content-Type")?.hasPrefix("image/") == true,
-              let source = CGImageSourceCreateWithData(response.body as CFData, nil) else { return nil }
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 480,
-        ] as CFDictionary)
+        return try await covers.artwork(path)
     }
 }
 
@@ -94,8 +54,8 @@ struct ArtistArtworkView: View {
             .task(id: key) {
                 if let localPath, let image = try? await page.covers?.image(for: .cover(localPath)), !Task.isCancelled {
                     loaded = Loaded(key: key, image: image)
-                } else if let remotePath, let client = page.ledger.apiClient,
-                          let image = try? await page.artwork.image(path: remotePath, client: client), !Task.isCancelled {
+                } else if let remotePath, let covers = page.covers,
+                          let image = try? await page.artwork.image(path: remotePath, covers: covers), !Task.isCancelled {
                     loaded = Loaded(key: key, image: image)
                 } else if !Task.isCancelled {
                     loaded = nil

@@ -21,6 +21,13 @@
 [components/Cards.css](../../web/src/components/Cards.css) | [Shelf/ShelfLabels.swift](../Obi/Shelf/ShelfLabels.swift) | 地区、包装与版本标签换行
 [pages/useShelfFlip.ts](../../web/src/pages/useShelfFlip.ts) | [Shelf/ShelfFlip.swift](../Obi/Shelf/ShelfFlip.swift) | 切换封面位置和反向。保留原生封面缓存
 [pages/BulkBar.tsx](../../web/src/pages/BulkBar.tsx) | [Flow/InventoryBulkBar.swift](../Obi/Flow/InventoryBulkBar.swift) | 多选和退出，批量操作
+[components/Cover.tsx](../../web/src/components/Cover.tsx) | [Components/ArtworkView.swift](../Obi/Components/ArtworkView.swift) | 库存与找专辑共用缩略图、占位和已读图片
+[components/ReleaseCandidateCard/useArtExpand.ts](../../web/src/components/ReleaseCandidateCard/useArtExpand.ts) | [Detail/CopyDetailHeader.swift](../Obi/Detail/CopyDetailHeader.swift) | 库存详情和找专辑共用封面原地开合。横排信息移到图下，再点复原
+[forms/ReserveArtRow.tsx](../../web/src/forms/ReserveArtRow.tsx) | [Reserve/ReserveItemRow.swift](../Obi/Reserve/ReserveItemRow.swift) | 委托与想要列表。放大封面、点文字编辑、行尾勾选互不触发
+[forms/ReserveItemHead.tsx](../../web/src/forms/ReserveItemHead.tsx) | [Reserve/ReserveItemForm.swift](../Obi/Reserve/ReserveItemForm.swift) | 编辑页有无关联副本均原地展开，优先用副本封面
+[forms/ReserveAlbums.tsx](../../web/src/forms/ReserveAlbums.tsx) | [Reserve/ReserveCatalogSearch.swift](../Obi/Reserve/ReserveCatalogSearch.swift) | 已选作品原地开合，移除与定金跟随行高移动
+[forms/ReserveDeposit.tsx](../../web/src/forms/ReserveDeposit.tsx) | [Reserve/ReserveOrderForm.swift](../Obi/Reserve/ReserveOrderForm.swift) | 每张定金的封面原地开合，输入值保留
+[components/ui/Lightbox.tsx](../../web/src/components/ui/Lightbox.tsx) | [Reserve/ReserveCatalogResults.swift](../Obi/Reserve/ReserveCatalogResults.swift) | 搜索结果保留全屏翻页，浏览封面不切换选中状态
 [forms/ExportListForm.tsx](../../web/src/forms/ExportListForm.tsx) | [Shelf/StockExport.swift](../Obi/Shelf/StockExport.swift) | 导出范围。保留原生分享面板
 [pages/TransitPage.tsx](../../web/src/pages/TransitPage.tsx) | [Browsing/TransitView.swift](../Obi/Browsing/TransitView.swift) | 在途汇总、包裹列表和最近签收
 [forms/ExchangeInput.tsx](../../web/src/forms/ExchangeInput.tsx) | [Trade/ExchangeButton.swift](../Obi/Trade/ExchangeButton.swift) | AmountInput 与 ExchangeAmount 共用行内円、元分段和折算提示

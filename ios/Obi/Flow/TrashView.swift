@@ -9,15 +9,10 @@ struct TrashView: View {
     let ledger: LedgerModel
 
     @AppStorage("shelfMedium") private var medium = ShelfMedium.all
-    @State private var covers: CoverLoader
+    @Environment(\.coverLoader) private var covers
     @State private var query = ""
     @State private var sort = ShelfSort.recentPurchase
     @State private var submission = FlowSubmission()
-
-    init(ledger: LedgerModel) {
-        self.ledger = ledger
-        _covers = State(initialValue: CoverLoader(ledger: ledger))
-    }
 
     var body: some View {
         let modules = LedgerModules(ledger.snapshot)

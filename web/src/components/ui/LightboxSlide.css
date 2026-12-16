@@ -2,3 +2,5 @@
 .lb-slide img.lb-pending{opacity:0}
 .lb-wait{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--lb-line);background:var(--lb-glass);color:var(--lb-ink);font-size:14px;pointer-events:none}
 .lb-wait .spin-ico{border-color:var(--lb-line-strong);border-top-color:var(--lb-ink)}
+/* 缩略图与大图按同一宽度落位，手机上也能把小尺寸的封面看清。 */
+.lb-slide.lb-cover img{width:min(92vw,84dvh);height:auto}

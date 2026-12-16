@@ -5,7 +5,8 @@ import {useEffect, useRef, useState, type ReactNode} from 'react';
 import type {PickedAlbum} from '../core/reservations';
 import {Collapse} from '../components/ui/Collapse/Collapse';
 import {Field} from './fields';
-import {ReserveAlbumSearch, ReserveCover, pickKey} from './ReserveAlbumSearch';
+import {ReserveArtRow} from './ReserveArtRow';
+import {ReserveAlbumSearch, pickKey} from './ReserveAlbumSearch';
 import {DepositBadges, DepositInput} from './ReserveDeposit';
 import {CloseIco, PenIco} from '../components/icons';
 import {ArtistGroups} from './ReserveGroups';
@@ -41,12 +42,11 @@ export function AlbumsField({value, onChange, withDeposit = false}: {value: Albu
   return <div className="reserve-albums">
     <h3 className="section-title form-group-title">要找的专辑{count ? <DepositBadges values={deposits} count={count}/> : null}</h3>
     {value.picked.length ? <ul className="reserve-picked"><ArtistGroups items={value.picked} row={(a, grouped) => <Grow key={pickKey(a)} leaving={leaving.has(pickKey(a))} as="li">
-      <div className="reserve-picked-row">
-        <ReserveCover item={a}/>
+      <ReserveArtRow kind="picked" item={a}>
         <span className="reserve-item-text"><strong>{a.title}</strong><small>{[grouped ? '' : a.artist, a.year].filter(Boolean).join(' · ')}</small></span>
         {withDeposit ? <DepositInput value={a.deposit ?? ''} onValue={v => setDeposit(pickKey(a), v)} label={`《${a.title}》`}/> : null}
         <button type="button" className="reserve-remove" aria-label={`移除《${a.title}》`} onClick={() => toggle(a)}>{CloseIco}</button>
-      </div>
+      </ReserveArtRow>
     </Grow>}/></ul> : null}
     <ReserveAlbumSearch picked={value.picked} onToggle={toggle}/>
     {value.manual.map((r, i) => <Grow key={r.key} leaving={leaving.has(`m${r.key}`)}>

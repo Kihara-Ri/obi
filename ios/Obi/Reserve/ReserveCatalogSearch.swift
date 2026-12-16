@@ -88,22 +88,26 @@ struct ReserveSelectedAlbums: View {
     @Binding var selection: ReserveCatalogSelection
     let model: LedgerModel
     let withDeposit: Bool
+    @Environment(\.coverLoader) private var covers
 
     var body: some View {
         ReserveGroupedRows(items: selection.picks) { pick, grouped in
-            HStack {
-                LookupAlbumArtwork(album: pick.album, model: model)
-                VStack(alignment: .leading) {
-                    Text(pick.album.title).font(.headline)
-                    let subtitle = [grouped ? "" : pick.artist, pick.album.year].filter { !$0.isEmpty }
-                    if !subtitle.isEmpty { Text(subtitle.joined(separator: " · ")).foregroundStyle(.secondary) }
+            let sources = [pick.album.cover, pick.album.caaURL?.absoluteString].compactMap { $0 }.filter { !$0.isEmpty }
+            ExpandableArtwork(source: nil, loader: covers, lastSynced: model.lastSynced,
+                              catalogSources: sources, title: pick.album.title, side: 44) {
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text(pick.album.title).font(.headline)
+                        let subtitle = [grouped ? "" : pick.artist, pick.album.year].filter { !$0.isEmpty }
+                        if !subtitle.isEmpty { Text(subtitle.joined(separator: " · ")).foregroundStyle(.secondary) }
+                    }
+                    Spacer()
+                    Button(role: .destructive) { selection.toggle(pick.album) } label: {
+                        Image(systemName: "xmark.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("移除《\(pick.album.title)》")
                 }
-                Spacer()
-                Button(role: .destructive) { selection.toggle(pick.album) } label: {
-                    Image(systemName: "xmark.circle")
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel("移除《\(pick.album.title)》")
             }
             .entryTransition()
             if withDeposit {

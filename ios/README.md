@@ -41,6 +41,8 @@ SwiftUI 原生应用，只支持 iOS 26、只做 iPhone（D-066）。服务器�
 
 ## 构建与测试
 
+封面由当前账户的 CoverLoader 统一读取，原始字节缓存在应用 Caches 目录，退出时清除。实物照片不写入此缓存。外部目录图需要配套的 `/api/covers/artwork` 接口。委托和想要支持点封面原地展开，信息移到下方。再点收起，点击标题进入条目。
+
 使用 Xcode 26 或更高版本打开 `ios/Obi.xcodeproj`，选择共享 scheme `Obi`。从仓库根目录可以编译模拟器应用和测试包。
 
 ```bash

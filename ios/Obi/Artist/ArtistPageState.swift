@@ -91,8 +91,10 @@ final class ArtistPageState {
     }
 
     func refresh() {
-        artwork.retryMissing()
-        refreshRequest += 1
+        Task {
+            await covers?.disk.retryMissing()
+            refreshRequest += 1
+        }
     }
 
     func pick(for copy: ArtistCopy) {

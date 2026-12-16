@@ -100,6 +100,8 @@ def add(h, svc, args):
 
         doc = svc.store.change_reservations({'expectedRevision': plan['revision']}, planned=change)
         rows = {i['id']: wanted.view(o, order, i) for o, order, i in wanted.entries(doc)}
+        from .cover_store import warm
+        warm(svc, [rows[i] for i in ids])
         first = rows[(ids + existing)[0]]
         created = dict(person=bool(ids) and kind == 'new_customer', order=bool(ids) and kind.startswith('new_'))
         row['receipt'] = dict(view='added', added=[rows[i] for i in ids], existing=[rows[i] for i in existing],

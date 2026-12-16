@@ -17,24 +17,25 @@ struct ReserveItemRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack {
-            Button(action: open) {
-                ReserveAlbumHeading(item: target.item, grouped: grouped, covers: covers, lastSynced: lastSynced)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            if target.item.isUnlinked {
-                Button(action: toggle) {
-                    Image(systemName: target.item.canMarkFound ? "circle" : "checkmark.circle.fill")
-                        .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+        ExpandableArtwork(source: record?.cover.map(ArtworkReference.cover), loader: covers, lastSynced: lastSynced,
+                          catalogSources: target.item.coverSources, title: record?.title ?? ReservePresentation.rowTitle(target.item),
+                          side: 52, found: target.item.status == .found, subdued: target.item.isLocked) {
+            HStack(spacing: 10) {
+                Button(action: open) { ReserveAlbumHeading(item: target.item, grouped: grouped) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("打开专辑")
+                if target.item.isUnlinked {
+                    Button(action: toggle) {
+                        Image(systemName: target.item.canMarkFound ? "circle" : "checkmark.circle.fill")
+                            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(target.item.canMarkFound ? "找到了" : "\(target.foundLabel)，点一下退回待找")
+                    .disabled(waiting)
+                } else {
+                    Image(systemName: target.item.isLocked ? "shippingbox" : record?.status == .transit ? "airplane" : "checkmark")
+                        .accessibilityLabel(ReservePresentation.status(target, record: record))
                 }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(target.item.canMarkFound ? "找到了" : "\(target.foundLabel)，点一下退回待找")
-                .disabled(waiting)
-            } else {
-                Image(systemName: target.item.isLocked ? "shippingbox" : record?.status == .transit ? "airplane" : "checkmark")
-                    .accessibilityLabel(ReservePresentation.status(target, record: record))
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -58,43 +59,30 @@ struct ReserveItemRow: View {
 struct ReserveAlbumHeading: View {
     let item: ReserveItem
     let grouped: Bool
-    let covers: CoverLoader?
-    let lastSynced: Date?
-    @ScaledMetric(relativeTo: .body) private var side = 48
-
-    private var catalogCover: URL? {
-        guard let cover = item.cover, let url = URL(string: cover),
-              url.scheme == "https", url.host != nil else { return nil }
-        return url
-    }
-
-    private var fallbackCover: URL? {
-        guard item.source == "musicbrainz", let id = item.albumID, UUID(uuidString: id) != nil else { return nil }
-        return URL(string: "https://coverartarchive.org/release-group/\(id)/front-250")
-    }
 
     var body: some View {
-        HStack(alignment: .top) {
-            if catalogCover != nil || fallbackCover != nil {
-                LookupThumbnailFallback(primary: catalogCover, fallback: fallbackCover, side: side)
-                    .accessibilityHidden(true).entryTransition()
-            } else {
-                ArtworkView(source: item.cover.map(ArtworkReference.cover), label: "封面",
-                            loader: covers, lastSynced: lastSynced, side: side)
-                    .accessibilityHidden(true).entryTransition()
+        VStack(alignment: .leading, spacing: 2) {
+            Text(ReservePresentation.rowTitle(item)).webSize(WebMetric.album, WebWeight.title)
+            let details = ReservePresentation.rowDetail(item, grouped: grouped)
+            if !details.isEmpty {
+                Text(details).webSize(WebMetric.artist).foregroundStyle(ObiInk.muted).entryTransition()
             }
-            VStack(alignment: .leading) {
-                Text(ReservePresentation.rowTitle(item)).font(.headline)
-                let details = ReservePresentation.rowDetail(item, grouped: grouped)
-                if !details.isEmpty { Text(details).font(.subheadline).foregroundStyle(.secondary).entryTransition() }
-                if item.status == .found && item.recordID == nil {
-                    Text("待入库").font(.caption).foregroundStyle(.secondary).entryTransition()
-                }
+            if item.status == .found && item.recordID == nil {
+                Text("待入库").font(.caption).foregroundStyle(.secondary).entryTransition()
             }
-            .fixedSize(horizontal: false, vertical: true)
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .contentTransition(.opacity)
-        .ledgerAnimation(value: item)
+    }
+}
+
+extension ReserveItem {
+    var coverSources: [String] {
+        let first = artworkSource
+        let fallback = caaSource
+        return [first, fallback == first ? nil : fallback].compactMap { $0 }
     }
 }

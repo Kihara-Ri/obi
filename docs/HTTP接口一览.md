@@ -91,6 +91,7 @@
 | GET | `/api/photo/{记录id}/{序号}`、`/api/photos/archive` | 读 | 读单张实物照片，或按副本、照片顺序与版本下载原图 ZIP。 |
 | POST | `/api/photos/stage` | 写暂存文件 | 暂存上传的照片，供副本保存时采用。 |
 | GET | `/api/cover/{内容哈希}.{扩展名}` | 读 | 按内容哈希读取已保存的封面图。 |
+| GET | `/api/covers/artwork?url=…` | 读和缓存 | 当前登录账户读取受支持的 HTTPS 目录封面。只接受封面来源和图片路径，逐跳校验，返回 JPEG、PNG 或 WebP。无图 404，暂不可用 503。 |
 | POST | `/api/covers/search`、`/api/covers/fallback` | 读和缓存 | 搜索封面或按版本和专辑查找备用封面。`fallback` 可带 `medium`，借同专辑封面时优先同介质版本。 |
 | POST | `/api/covers/download` | 读，可缓存封面 | 下载已选封面，`stash: true` 时保存封面文件。 |
 | POST | `/api/catalog/barcode`、`/api/catalog/barcode/verify`、`/api/catalog/number` | 读和缓存 | 精确查找条码或唱片编号，核对选择的发行版是否对应条码。查找可带 `medium`（`auto` 跨介质，或 `cd` / `vinyl` / `other`，缺省 `cd`），见 D-053。 |

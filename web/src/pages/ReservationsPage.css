@@ -19,8 +19,8 @@
 .reserve-bar i.found{opacity:.4}
 .reserve-note{margin:6px 0 0;font-size:12.5px;color:var(--muted);white-space:pre-wrap}
 .reserve-items{list-style:none;margin:8px 0 0;padding:0}
-.reserve-item{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--border);background:var(--surface)}
-.reserve-item-main{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:8px 0;border:0;background:none;text-align:left;min-height:0}
+.reserve-item{display:flex;padding:10px 0;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--border);background:var(--surface)}
+.reserve-item-main{flex:1;min-width:0;display:flex;align-self:stretch;align-items:center;justify-content:flex-start;gap:10px;padding:0;border:0;background:none;text-align:left;min-height:0}
 .reserve-item-text{min-width:0;display:flex;flex-direction:column;gap:1px}
 .reserve-item-text strong{font-size:14px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .reserve-item-text small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -53,11 +53,16 @@
 .reserve-history+.collapse .reserve-order:first-child{border-top:0;margin-top:2px}
 .reserve-history+.collapse .reserve-order{opacity:.85}
 /* 要找的专辑（ReserveAlbums / ReserveAlbumSearch）：封面、已选、搜索结果、手动填写；增删走 Collapse 的高度过渡 */
-.reserve-cover{flex:none;width:40px;height:40px;border-radius:6px;overflow:hidden;background:var(--surface-3);display:grid;place-items:center;
+.reserve-cover{flex:none;width:44px;height:44px;min-height:0;border-radius:8px;overflow:hidden;background:var(--surface-2);display:grid;place-items:center;
   transition:box-shadow var(--dur) var(--ease-soft),opacity var(--dur) var(--ease-soft)}
-@keyframes reserve-art-in{from{opacity:0}to{opacity:1}}
-.reserve-cover img,.reserve-cover i{animation:reserve-art-in var(--dur) var(--ease-out)}
-.reserve-cover img{width:100%;height:100%;object-fit:cover;display:block}
+/* 委托与想要在手机上使用紧凑缩略图，展开尺寸由整行宽度决定。图片显现只由全站 image-reveal 播放一次。 */
+.reserve-item>.reserve-cover{width:64px;height:64px}
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
+  .reserve-item>.reserve-cover{width:52px;height:52px}
+}
+.reserve-cover .cover-fallback{display:flex;animation:reserve-fade var(--dur) var(--ease-out)}
+.reserve-cover:not(.reserve-head-fill) .cover-fallback{font-size:1.25rem}
+.reserve-cover img{user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 .reserve-cover i{font-style:normal;font-size:15px;font-weight:600;color:var(--faint)}
 .reserve-albums{margin-top:18px}
 .reserve-picked{list-style:none;margin:0 0 6px;padding:0}
@@ -65,12 +70,22 @@
 .reserve-picked-row .reserve-item-text{flex:1}
 /* 条目表单（ReserveItemHead + 行式分组）：头部一张专辑只出现一次，状态 / 版本 / 成本做成小标签 */
 .reserve-item-head{display:flex;align-items:center;gap:14px;padding:2px 0 4px}
-.reserve-head-cover{position:relative;flex:none;width:72px;height:72px;border-radius:8px;overflow:hidden;background:var(--surface-3)}
-.reserve-head-cover .cover,.reserve-head-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.reserve-head-cover{position:relative;flex:none;width:88px;height:88px;border-radius:8px;overflow:hidden;background:var(--surface-3)}
 /* 已找到的绿圈画在封面内侧：画在框外的阴影在封面飞入（先隐藏再显示）后，iOS Safari 常常只重画一部分 */
 .reserve-item-head.is-found .reserve-head-cover::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2.5px var(--green);pointer-events:none}
 .reserve-head-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.reserve-head-fill{width:100%;height:100%;border-radius:0}
+.reserve-head-fill{display:block;width:100%;height:100%;border-radius:inherit;cursor:zoom-in}
+.reserve-art-row{display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:max-content;align-content:start;overflow-anchor:none}
+.reserve-art-info{display:flex;align-self:stretch;align-items:center;min-width:0;gap:10px}
+.reserve-art-row.is-big{grid-template-columns:minmax(0,1fr)}
+.reserve-art-row.is-big>:is(.reserve-cover,.reserve-head-cover){width:min(100%,420px);height:auto;aspect-ratio:1;justify-self:center}
+.reserve-art-row.is-big .reserve-head-fill{cursor:zoom-out}
+.reserve-art-row.is-big .reserve-item-text :is(strong,small){white-space:normal;overflow-wrap:anywhere}
+.reserve-art-row.is-big .reserve-art-info{min-height:44px}
+.reserve-art-row .reserve-head-fill>.cover{display:block;width:100%;height:100%;object-fit:cover}
+.reserve-art-row .reserve-head-fill>.cover-fallback{display:flex}
+.reserve-art-row .reserve-cover{position:relative}
+.reserve-art-row.is-big .reserve-cover img{object-fit:contain}
 /* 专辑名 / 艺人后面的复制钮跟着文字走，不占整行；钮比字高，用负边距不撑开行距 */
 .reserve-head-line{display:flex;align-items:center;gap:2px;min-width:0}
 .reserve-head-line .copy-btn{width:28px;height:28px;margin:-6px 0}
@@ -98,7 +113,7 @@
   color:var(--muted);background:var(--surface-2);transition:background-color var(--dur) var(--ease-soft),color var(--dur) var(--ease-soft),transform var(--dur) var(--ease-out)}
 .reserve-check:active{transform:scale(.9)}
 .reserve-check svg{width:16px;height:16px}
-.cover-zoom img{cursor:zoom-in}
+.cover-zoom{cursor:zoom-in}
 button.reserve-hit{width:100%;justify-content:flex-start;min-height:0;border:0;border-top:1px solid var(--border);border-radius:0;background:none;
   color:inherit;text-align:left;font:inherit}
 button.reserve-hit .reserve-item-text{flex:1}

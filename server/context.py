@@ -40,6 +40,7 @@ class Services:
     shops: Optional[Any] = None       # 新购买渠道商家图标自动发现
     plugins: Optional[Any] = None     # Optional installed Album Engine lifecycle
     catalog_art: Optional[Any] = None # Core exact-edition artwork, independent of engine
+    cover_store: Optional[Any] = None  # 可重建的外部专辑图片缓存
     state_cache: Any = field(default_factory=StateCache)  # 上一份 /api/state，按库与汇率指纹复用
     agent_clients: Optional[Any] = None  # agent_clients.ClientRegistry —— 按调用方与权限授权，热加载（D-050）
     auth_setup: Optional[Any] = None  # auth_setup.AuthSetup —— 新公网实例首次绑定

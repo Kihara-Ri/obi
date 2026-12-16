@@ -63,21 +63,6 @@ struct EntryThumbnail: View {
     let side: CGFloat
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 8)
-            .fill(.quaternary)
-            .overlay {
-                if let url, url.scheme == "https" {
-                    AsyncImage(url: url, transaction: Transaction(animation: LedgerMotion.fade)) { phase in
-                        if let image = phase.image {
-                            image.resizable().scaledToFit().transition(.opacity)
-                        } else { placeholder }
-                    }
-                } else { placeholder }
-            }
-            .frame(width: side, height: side)
-            .clipShape(.rect(cornerRadius: 8))
-            .accessibilityHidden(true)
+        CachedArtwork(source: url?.absoluteString ?? "", fallback: nil, side: side)
     }
-
-    private var placeholder: some View { Image(systemName: "opticaldisc").foregroundStyle(.secondary) }
 }

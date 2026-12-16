@@ -30,6 +30,7 @@ from server.version import version
 from server.release_catalog import ReleaseCatalog
 from server.engine_plugins import PluginManager
 from server.catalog_art import ArtClient
+from server.cover_store import CoverStore
 from server.shop_brands import ShopBrandService
 from server.starter_albums import seed_starter
 from storage import Store
@@ -57,7 +58,7 @@ def build(data_dir, public_origin=None):
                     store=store, shops=ShopBrandService(store), plugins=plugins, catalog_art=ArtClient(),
                     agent_clients=ClientRegistry(data),
                     auth=auth, oauth=OAuthStore(auth),
-                    covers=covers, releases=releases, twins=plugins.facade,
+                    cover_store=CoverStore(data, covers.read), covers=covers, releases=releases, twins=plugins.facade,
                     artists=ArtistService(store, mb, covers, write_lock=WRITE_LOCK),
                     rates=rates,
                     public_origin=public_origin)

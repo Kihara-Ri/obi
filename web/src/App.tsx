@@ -134,7 +134,7 @@ export default function App() {
   const toggleRotLog = useRotationSettle();
   const {mainRef, veil, setVeil} = usePageTransition(page, showcaseTab, state?.records, modules);
 
-  const {offline, installEvt, setInstallEvt} = usePwa();
+  const {offline, installEvt, setInstallEvt} = usePwa(state);
 
   if (!state || !modules || !firstShown) {
     if (fatal) {

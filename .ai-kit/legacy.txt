@@ -18,7 +18,6 @@ web/src/components/Tracklist.tsx
 web/src/components/TwinAccessoriesEditor.tsx
 web/src/components/TwinControls.tsx
 web/src/components/ui/Drawer.tsx
-web/src/components/ui/Lightbox.tsx
 web/src/components/useGalleryMotion.ts
 web/src/core/artists.ts
 web/src/core/gallery-motion.ts

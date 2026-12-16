@@ -22,7 +22,7 @@ PUBLIC = frozenset({
     '/login', '/login.js', '/login.css', '/theme.js', '/assets/index.css', '/favicon.svg', '/favicon.ico', '/favicon.png',
     '/setup', '/assets/auth-setup.js',
     '/oauth/consent', '/oauth-consent.js', '/oauth-consent.css',
-    '/manifest.webmanifest', '/sw.js', '/offline.html', '/offline.css',
+    '/manifest.webmanifest', '/sw.js', '/cover-worker.js', '/cover-disk.js', '/offline.html', '/offline.css',
     '/icon-192.png', '/icon-512.png', '/icon-192-maskable.png', '/icon-512-maskable.png',
 })
 

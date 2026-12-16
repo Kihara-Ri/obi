@@ -3,8 +3,11 @@
 // 「其他结果」回到候选艺人与专辑结果；否则先列艺人（点进去看作品）、再列专辑。两种视图之间走 TabPanel 的方向滑入。
 // 还没搜时显示「艺人 › 专辑 › 到手扫码」图标引导（SearchGuide，有结果后 Collapse 收起），不写长说明。
 // 每张结果是 ReserveHit：点封面放大、点文字看详情、点右侧圆钮选中 / 取消。只确认是哪张专辑，不选版本；版本等买到实物后扫条码定。ReserveCover 也给预定卡片的条目用。
-import {useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {TabPanel} from '../components/ui/TabPanel/TabPanel';
+import {Cover} from '../components/Cover';
+import {hasCover} from '../core/cover-cache';
+import type {AlbumRecord} from '../types';
 import {api} from '../core/api';
 import {isPlainEnter} from '../core/ime';
 import {openArtistFirst, type PickedAlbum, type ReserveItem} from '../core/reservations';
@@ -23,41 +26,43 @@ interface Result {text: string; hits: Hit[]; note: string; artists: FoundArtist[
 
 export const pickKey = (a: Pick<PickedAlbum, 'source' | 'albumId'>) => `${a.source}:${a.albumId}`;
 
-/** 已读到的封面：留住一个 Image 引用，浏览器内存缓存就保留着解码好的图；同一地址再出现时（卡片 → 条目表单、
- *  搜索结果 → 已选）不走懒加载、不再等 CAA 的跳转，直接显示。失败地址短暂跳过，重新打开或恢复联网时可再试。 */
-const loaded = new Map<string, HTMLImageElement>();
+// 失效地址暂时跳过，重新打开时允许再试。成功图片与库存共用 core/cover-cache。
 const failed = new Map<string, number>();
-const available = (url: string) => (failed.get(url) ?? 0) <= Date.now();
-const LOADED_MAX = 400;
-function remember(src: string) {
-  failed.delete(src);
-  if (loaded.has(src)) return;
-  const img = new Image(); img.src = src;
-  loaded.set(src, img);
-  if (loaded.size > LOADED_MAX) loaded.delete(loaded.keys().next().value!);
-}
 
-/** 条目封面：存下的地址失败时，MusicBrainz 的退回 CAA 专辑封面，再不行显示占位。
- *  给了 full（含空串）就可点开灯箱（.cover-zoom）：大图用 full，退回 CAA 时用 CAA 的 500 图 */
-export function ReserveCover({item, className = 'reserve-cover', full, fly}: {item: Pick<ReserveItem, 'cover' | 'albumId' | 'source' | 'title'>; className?: string; full?: string;
-  /** 点开条目表单时封面从这里飞进去（core/cover-fly 的 key） */ fly?: string}) {
+/** 可放大的封面单独占一个按钮；没有图时保留同尺寸的库存占位。 */
+export function ReserveCover({item, rec, full, inline}: {
+  item: Pick<ReserveItem, 'cover' | 'albumId' | 'source' | 'title' | 'artist'>;
+  rec?: AlbumRecord; full?: string; inline?: {big: boolean; toggle: () => void};
+}) {
   const caa = item.source === 'musicbrainz' && item.albumId ? `https://coverartarchive.org/release-group/${item.albumId}/front-250` : '';
   const [failedSrc, setFailedSrc] = useState('');
-  const src = [item.cover, caa].find(u => u && u !== failedSrc && available(u)) ?? '';
-  const zoom = full !== undefined && !!src;
-  return <span className={`${className}${zoom ? ' cover-zoom' : ''}`} aria-hidden={zoom ? undefined : true} data-fly={fly}>
-    {src ? <img key={src} src={src} alt={zoom ? `《${item.title}》封面，点开放大` : ''} loading={loaded.has(src) ? 'eager' : 'lazy'}
-                data-full={zoom ? (src === caa ? caa.replace('front-250', 'front-500') : full || src) : undefined}
-                onLoad={() => remember(src)}
-                onError={() => {
-                  failed.set(src, Date.now() + 60000);
-                  if (failed.size > LOADED_MAX) failed.delete(failed.keys().next().value!);
-                  setFailedSrc(src);
-                }}/>
-      : <i>{(item.title || '♪').slice(0, 1)}</i>}
-  </span>;
+  const src = [rec?.cover, item.cover, caa].find(u => u && u !== failedSrc && (failed.get(u) ?? 0) <= Date.now()) ?? '';
+  const title = rec?.title || item.title || item.artist;
+  const r = {title, artist: rec?.artist || item.artist, cover: src};
+  const large = src === caa ? caa.replace('front-250', 'front-500') : full || src;
+  const [decoded, setDecoded] = useState('');
+  useEffect(() => {
+    if (!inline?.big || !src || src === large || decoded === large) return;
+    let active = true;
+    const image = new Image();
+    image.src = large;
+    image.decode().then(() => { if (active) setDecoded(large); }, () => {});
+    return () => { active = false; };
+  }, [inline?.big, src, large, decoded]);
+  const className = inline ? 'reserve-head-fill' : 'reserve-cover';
+  // 弱网下用户可能先点开、随后所有图源才报错，保留收起入口直到回到小图。
+  if (!src && !inline?.big) return <span className={className} aria-hidden="true"><Cover r={r}/></span>;
+  const shown = decoded === large ? large : src;
+  return <button type="button" className={`album-cover-button ${className}${inline ? '' : ' cover-zoom'}`}
+    aria-label={inline ? `${inline.big ? '收起' : '放大'}《${title}》封面` : `查看《${title}》封面`}
+    aria-expanded={inline?.big} onClick={inline?.toggle} aria-haspopup={inline ? undefined : 'dialog'}>
+    <Cover key={src} r={{...r, cover: shown}} full={large} eager={!!inline?.big || hasCover(src)} onFail={() => {
+      failed.set(src, Date.now() + 60000);
+      if (failed.size > 400) failed.delete(failed.keys().next().value!);
+      setFailedSrc(src);
+    }}/>
+  </button>;
 }
-
 
 export function ReserveAlbumSearch({picked, onToggle}: {picked: PickedAlbum[]; onToggle: (a: PickedAlbum) => void}) {
   const [text, setText] = useState('');

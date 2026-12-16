@@ -9,7 +9,6 @@ struct CopyRow: View {
     let amount: String?
     let amountLabel: String
 
-    @Environment(\.showsShelfListingStatus) private var showsListingStatus
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var thumbSide = 48
 
@@ -21,36 +20,47 @@ struct CopyRow: View {
                         loader: covers, lastSynced: lastSynced, side: thumbSide)
                 .accessibilityHidden(true)
                 .overlay(alignment: .bottomLeading) { ShelfPhotoFlag(count: record.photoCount, compact: true) }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(record.title?.whenFilled ?? "未命名专辑")
-                    .font(.headline)
-                if let artist = record.artist?.whenFilled {
-                    Text(artist)
-                        .foregroundStyle(.secondary)
-                }
-                let identifiers = [record.label?.whenFilled, CopyMetadata(record).catalogNumber].compactMap { $0 }
-                if !identifiers.isEmpty {
-                    Text(identifiers.joined(separator: " · "))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                if showsListingStatus && record.listed == true {
-                    ShelfListingBadge().entryTransition()
-                }
-                if let amount {
-                    Text(amount)
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .accessibilityLabel("\(amountLabel) \(amount == "—" ? "待补" : amount)")
-                        .contentTransition(.numericText())
-                }
-            }
+            CopyRowInfo(record: record, amount: amount, amountLabel: amountLabel)
         }
         .accessibilityElement(children: .combine)
         .contentTransition(.opacity)
         .ledgerAnimation(value: record)
         .ledgerAnimation(value: amount)
         .ledgerAnimation(value: typeSize)
+    }
+}
+
+struct CopyRowInfo: View {
+    let record: Record
+    let amount: String?
+    let amountLabel: String
+    @Environment(\.showsShelfListingStatus) private var showsListingStatus
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(record.title?.whenFilled ?? "未命名专辑")
+                .font(.headline)
+            if let artist = record.artist?.whenFilled {
+                Text(artist)
+                    .foregroundStyle(.secondary)
+            }
+            let identifiers = [record.label?.whenFilled, CopyMetadata(record).catalogNumber].compactMap { $0 }
+            if !identifiers.isEmpty {
+                Text(identifiers.joined(separator: " · "))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            if showsListingStatus && record.listed == true {
+                ShelfListingBadge().entryTransition()
+            }
+            if let amount {
+                Text(amount)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("\(amountLabel) \(amount == "—" ? "待补" : amount)")
+                    .contentTransition(.numericText())
+            }
+        }
         .ledgerAnimation(value: showsListingStatus)
     }
 }

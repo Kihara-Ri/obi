@@ -77,7 +77,8 @@
 | `ReserveAlbums` | `AlbumsField`：已选专辑列表（`withDeposit` 时每张带定金框）+ 专辑搜索 + 虚线「手动填写」钮（笔图标），移除用 × 圆钮，标题旁 `DepositBadges` 徽标，增删走 `Collapse`（挂载下一帧展开、移除先收起再卸载） | `ReservationOrderForm` 两个表单 |
 | `ReserveArtistWorks` | 按艺人挑作品：艺人头（`ArtistAvatar`，前 4 张专辑封面）、分类胶囊（默认专辑）、作品列表（默认 `ReserveHit`；给 `list` 时由调用方渲染该分类的作品），逐页读 `/api/catalog/artist-works`，限流自动重试 | `ReserveAlbumSearch`、`LookupText` |
 | `LookupText` | 查询页的文字搜索（`searchText`：专辑 + 艺人一起查，只有两边都失败才算失败；艺人名完全一致按 `openArtistFirst` 直接进 `ReserveArtistWorks`，作品用 `AlbumResults` 展开：先是 `ReserveAlbumDetail` 专辑简介，再「看版本、以此入库」；`TabPanel` 切换「其他结果」，部分失败给「重试」） | `LookupPage` |
-| `ReserveAlbumSearch` | 预定的专辑搜索（`/api/catalog/search` + `/api/catalog/artists`，艺人名完全一致直接进 `ReserveArtistWorks`，只到专辑不选版本；还没搜时是「艺人 › 专辑 › 到手扫码」图标引导，有结果后 `Collapse` 收起）与 `ReserveCover`（封面，失败退回 CAA 专辑封面，再退回首字占位；给 `full` 时可点开灯箱） | `ReserveAlbums`；`ReserveCover` 也给预定卡片、条目表单用 |
+| `ReserveArtRow` | 委托与想要的专辑行，复用库存 `useArtExpand` 在原位展开封面，文字与操作移到下方，再点还原 | 委托、想要、条目编辑、已选专辑、每张定金 |
+| `ReserveAlbumSearch` | 预定的专辑搜索（`/api/catalog/search` + `/api/catalog/artists`，艺人名完全一致直接进 `ReserveArtistWorks`，只到专辑不选版本；还没搜时是「艺人 › 专辑 › 到手扫码」图标引导，有结果后 `Collapse` 收起）与 `ReserveCover`（共用库存 `Cover` 和封面按钮。关联副本优先，条目图和 CAA 依次回退。无图用首字占位，搜索结果点开灯箱，条目由 ReserveArtRow 就地展开。文字编辑、右侧勾选各自独立） | `ReserveAlbums`；`ReserveCover` 也给预定卡片、条目表单用 |
 | `ReserveHit` | 找专辑结果的一行：封面点开灯箱（`.cover-zoom`，列表带 `.cover-zoom-group`）、中间文字展开 `ReserveAlbumDetail`（`Collapse`）、右侧圆钮选中 / 取消 | `ReserveAlbumSearch`、`ReserveArtistWorks` |
 | `ReserveAlbumDetail` | 一张专辑的就地详情：事实行、评分与风格标签（`core/genres` 译中文）、维基百科简介（四行可展开）、代表版本曲目（`Tracklist`）、来源链接（不显示版本），曲目出错可重试；样式在同名 `.css` | `ReserveHit` |
 | `RecordCorrectionForm` | 管理页「更正标题和版号」：只更正选中的副本 | 复用 `Drawer`、`FocusField`、`FormMessage`；以打开时的副本版本保存 |
@@ -85,9 +86,9 @@
 | `PhotoDownload` | 专辑详情「实物照片」下载图标。手机把原图交给系统分享面板，桌面经普通照片接口下载 ZIP | `id` `count` `revision` `artist` `title`。手机预取照片（经 core/photo-blobs，与详情页缩略图 StripPhoto 共用一份下载），分享在点击时同步调用。加载中禁用，图标有 aria-label |
 | `Chevron` | 全站唯一箭头（down / right，open 旋转） | 同一 SVG、14px、同一过渡；禁止再用 › ▾ ▸ 字符或另画箭头；折叠用 `Collapse` |
 | `ui/Drawer` | 抽屉 / 手机底部 sheet：遮罩、焦点圈、Esc、下拉收起、脏表单确认 | 存量文件（见 `.ai-kit/legacy.txt`），动到时拆分 |
-| `ui/Lightbox` | 照片灯箱 | 同上 |
-| `ui/lightboxSource` | 灯箱的打开来源：点在 `.photo-thumb img` / `.photo-strip a` / `.cover-zoom img` 上时给出同组图片列表（封面按 `.cover-zoom-group` 分组，`data-full` 为大图） | `Lightbox` 的全局点击 |
-| `ui/LightboxSlide` | 灯箱里的一张照片：整张读完才显示（读取中转圈），出错或 12 秒未读完换地址重读一次 | `src` `index` `offset`；重读地址见 `ui/photoSave.ts` 的 `retrySrc` |
+| `ui/Lightbox` | 照片与封面灯箱，`useLightboxRail` 负责跟手翻页与归位 | 只关最上层，封面按钮可键盘打开 |
+| `ui/lightboxSource` | 灯箱的打开来源：点在 `.photo-thumb img` / `.photo-strip a` / `.cover-zoom` 上时给出同组图片列表（封面按 `.cover-zoom-group` 分组，`data-full` 为大图） | `Lightbox` 的全局点击 |
+| `ui/LightboxSlide` | 灯箱里的封面先用缩略图，再原位换成解码好的大图，失败保留缩略图。实物照片整张读完才显示（读取中转圈），出错或 12 秒未读完换地址重读一次 | `src` `index` `offset`；重读地址见 `ui/photoSave.ts` 的 `retrySrc` |
 | `ui/LightboxBar` | 灯箱顶栏：左「关闭」、中「第几张 / 共几张」、右「保存」（手机走系统分享面板，电脑下载）；固定深色玻璃，不随主题 | `src` `index` `count` `onClose`；保存逻辑与预取在 `ui/photoSave.ts` |
 | `ui/PhotoLongPress` | 实物照片长按保存面板：关掉系统长按菜单，按住约半秒弹出「保存到相册 / 取消」，缩略图与灯箱大图通用；App 里挂一次 | 无 props（全局监听 `.photo-strip a img` `.photo-thumb img` `.lb-slide img`）；长按后吞掉松手的 click |
 | `NavIcon` | 手机底栏的统一线条图标（展示 / 库存 / 在途 / 售出中 / 更多），24 栅格、currentColor | `name` | 未知名称回退为「更多」点点 | — |

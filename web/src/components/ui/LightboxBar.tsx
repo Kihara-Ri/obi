@@ -6,7 +6,7 @@ import {CheckIco, CloseIco, DownloadIco, SpinIco} from '../icons';
 import {savePhoto, touchDevice, usePhotoFile} from './photoSave';
 import './PhotoSave.css';
 
-export function LightboxBar({src, index, count, onClose}: {src: string; index: number; count: number; onClose: () => void}) {
+export function LightboxBar({src, index, count, onClose}: {src: string | null; index: number; count: number; onClose: () => void}) {
   const app = useApp();
   const {file, failed} = usePhotoFile(src);
   const [phase, setPhase] = useState<'idle' | 'saving' | 'done'>('idle');
@@ -24,10 +24,10 @@ export function LightboxBar({src, index, count, onClose}: {src: string; index: n
     <div className="lb-bar">
       <button type="button" className="lb-btn" aria-label="关闭" onClick={onClose}>{CloseIco}</button>
       {count > 1 ? <span className="lb-count" aria-live="polite">{index + 1} / {count}</span> : <span/>}
-      <button type="button" className="lb-btn" aria-label={label} title={label} disabled={!file || failed}
+      {src && <button type="button" className="lb-btn" aria-label={label} title={label} disabled={!file || failed}
               aria-busy={!file || phase === 'saving'} onClick={save}>
         {!file && !failed || phase === 'saving' ? SpinIco : phase === 'done' ? CheckIco : DownloadIco}
-      </button>
+      </button>}
     </div>
   );
 }

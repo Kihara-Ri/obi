@@ -70,6 +70,8 @@ fail() {
   echo "  服务日志：${server_log}    单独重跑：tools/browser_acceptance.sh" >&2
   exit 1
 }
+step "封面缓存跨重启与预取验收"
+node web/tests/browser/cover-disk-acceptance.mjs || fail "封面持久化验收"
 step "库存跨搜索多选验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/shelf-selection-acceptance.mjs || fail "库存跨搜索多选验收"
 step "上架记录与照片下载验收"
@@ -84,6 +86,8 @@ step "库存与委托清单导出验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/export-list-acceptance.mjs || fail "库存与委托清单导出验收"
 step "委托与交易页封面飞入、检索词复制验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/cover-fly-acceptance.mjs || fail "委托与交易页封面飞入、检索词复制验收"
+step "委托与想要封面放大和高清图回退验收"
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/reserve-cover-acceptance.mjs || fail "委托与想要封面放大和高清图回退验收"
 step "委托点圆圈记为找到、之后扫码入库验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/reserve-found-acceptance.mjs || fail "委托点圆圈记为找到、之后扫码入库验收"
 step "查询页按艺人搜索验收"

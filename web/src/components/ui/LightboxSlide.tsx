@@ -10,24 +10,38 @@ import './LightboxSlide.css';
 
 const STALL_MS = 12000;
 
-export function LightboxSlide({src, index, offset}: {src: string; index: number; offset: number}) {
+// 封面和实物照片共用同一个灯箱。封面保持同一 img 和布局，捏合中换图不重置手势。
+export function LightboxSlide({src, index, offset, cover}: {
+  src: string; index: number; offset: number; cover?: HTMLImageElement;
+}) {
+  const preview = cover?.currentSrc || cover?.src;
+  const [decoded, setDecoded] = useState('');
+  useEffect(() => {
+    if (!preview || new URL(src, location.href).href === preview) return;
+    let alive = true;
+    const full = new Image();
+    full.src = src;
+    full.decode().then(() => { if (alive) setDecoded(src); }, () => {}); // 大图失败保留原封面
+    return () => { alive = false; };
+  }, [src, preview]);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const shown = retrySrc(src, attempt);
+  const shown = preview ? decoded || preview : retrySrc(src, attempt);
   useEffect(() => {
     if (state !== 'loading' || attempt) return;
     const timer = window.setTimeout(() => setAttempt(1), STALL_MS);
     return () => window.clearTimeout(timer);
   }, [state, attempt]);
-  const retry = () => { if (attempt) setState('failed'); else setAttempt(1); };
+  const retry = () => { if (preview || attempt) setState('failed'); else setAttempt(1); };
   return (
-    <div className="lb-slide" style={{transform: `translateX(${offset * 100}%)`}}>
-      <img key={shown} src={shown} data-src={src} alt={`实物照片 ${index + 1}`} draggable={false}
+    <div className={cover ? 'lb-slide lb-cover' : 'lb-slide'} data-index={index} style={{transform: `translateX(${offset * 100}%)`}}>
+      <img key={cover ? 'cover' : shown} src={shown} data-src={src} alt={cover?.alt || `实物照片 ${index + 1}`} draggable={false}
+           data-no-reveal={cover ? '' : undefined}
            className={state === 'ready' ? undefined : 'lb-pending'}
            ref={el => { if (el?.complete && el.naturalWidth && state !== 'ready') setState('ready'); }}
-           onLoad={() => setState('ready')} onError={retry}/>
-      {state === 'loading' ? <span className="lb-wait" role="status" aria-label="照片读取中">{SpinIco}</span> : null}
-      {state === 'failed' ? <span className="lb-wait" role="alert">照片读取失败</span> : null}
+           onLoad={() => setState('ready')} onError={decoded ? () => setDecoded('') : retry}/>
+      {state === 'loading' ? <span className="lb-wait" role="status" aria-label={cover ? '封面读取中' : '照片读取中'}>{SpinIco}</span> : null}
+      {state === 'failed' ? <span className="lb-wait" role="alert">{cover ? '封面读取失败' : '照片读取失败'}</span> : null}
     </div>
   );
 }

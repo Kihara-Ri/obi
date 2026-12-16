@@ -21,7 +21,7 @@ export function PhotoLongPress() {
     const down = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' || !e.isPrimary) return cancel();
       const img = (e.target as Element).closest?.(TARGET) as HTMLImageElement | null;
-      if (!img) return;
+      if (!img || (img.closest('.lb-cover') && new URL(img.src).origin !== location.origin)) return;
       start = {x: e.clientX, y: e.clientY};
       timer = window.setTimeout(() => {
         start = null;

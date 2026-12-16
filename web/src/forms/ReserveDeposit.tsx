@@ -5,7 +5,8 @@ import type {ReserveItem} from '../core/reservations';
 import {yuan} from '../core/format';
 import {CheckIco} from '../components/icons';
 import {AmountInput} from './fields';
-import {ReserveCover} from './ReserveAlbumSearch';
+import {useApp} from '../state/AppContext';
+import {ReserveArtRow} from './ReserveArtRow';
 import {ArtistGroups} from './ReserveGroups';
 
 export function DepositInput({value, onValue, label, locked = false}: {
@@ -35,19 +36,19 @@ export function OrderDeposits({items, values, onChange, legacy}: {
   items: ReserveItem[]; values: Record<string, string>; onChange: (id: string, v: string) => void; legacy: number;
 }) {
   // 交付过而没有逐张定金的（旧版整次定金时代的）不算「未定」，也不再给输入框
+  const app = useApp();
   const val = (i: ReserveItem) => values[i.id] ?? '';
   const counted = items.filter(i => i.status !== 'delivered' || val(i)).map(val);
   return <div className="reserve-deposits">
     <h3 className="section-title form-group-title">每张定金<DepositBadges values={counted} extra={legacy}/></h3>
     <ul className="reserve-picked"><ArtistGroups items={items} row={(i, grouped) => {
       const done = i.status === 'delivered';
-      return <li key={i.id} className="reserve-picked-row">
-        <ReserveCover item={i}/>
+      return <ReserveArtRow kind="deposit" key={i.id} item={i} rec={i.recordId ? app.rec(i.recordId) : undefined}>
         <span className="reserve-item-text"><strong>{i.title || i.artist}</strong>
           {done ? <small className="reserve-done">{CheckIco}已交付 · 已抵扣</small>
             : <small>{[i.title && !grouped ? i.artist : '', i.year].filter(Boolean).join(' · ')}</small>}</span>
         {done && !val(i) ? null : <DepositInput value={val(i)} onValue={v => onChange(i.id, v)} label={`《${i.title || i.artist}》`} locked={done}/>}
-      </li>;
+      </ReserveArtRow>;
     }}/></ul>
   </div>;
 }

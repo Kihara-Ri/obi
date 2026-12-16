@@ -2,7 +2,22 @@
 import {useEffect, useState} from 'react';
 import {isLocalSite} from '../core/backend';
 
-export function usePwa() {
+import type {AppState} from '../types';
+import {pinCovers} from '../core/cover-cache';
+
+export function usePwa(state: AppState | null) {
+  useEffect(() => {
+    if (!state || !navigator.serviceWorker) return;
+    const sync = () => pinCovers(state);
+    const timer = window.setTimeout(sync, 600);
+    navigator.serviceWorker.addEventListener('controllerchange', sync);
+    window.addEventListener('online', sync);
+    return () => {
+      window.clearTimeout(timer);
+      navigator.serviceWorker.removeEventListener('controllerchange', sync);
+      window.removeEventListener('online', sync);
+    };
+  }, [state]);
   const [offline, setOffline] = useState(!navigator.onLine && !isLocalSite());
   const [installEvt, setInstallEvt] = useState<Event | null>(null);
   useEffect(() => {

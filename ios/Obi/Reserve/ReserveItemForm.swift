@@ -45,13 +45,16 @@ struct ReserveItemForm: View {
                      closeTitle: target.item.isLocked ? "关闭" : "取消",
                      submit: { try await submit(.saveItem(target, value)) }) {
             Section {
-                if let record {
-                    CopyRow(record: record, covers: covers, lastSynced: model.lastSynced,
-                            amount: LedgerModules(model.snapshot).acquisition ? record.cost?.formatted(as: .cny) : nil,
-                            amountLabel: "成本").entryTransition()
-                } else {
-                    ReserveAlbumHeading(item: target.item, grouped: false, covers: covers, lastSynced: model.lastSynced)
-                        .entryTransition()
+                ExpandableArtwork(source: record?.cover.map(ArtworkReference.cover), loader: covers,
+                                  lastSynced: model.lastSynced, catalogSources: target.item.coverSources,
+                                  title: record?.title ?? ReservePresentation.rowTitle(target.item),
+                                  found: target.item.status == .found, photoCount: record?.photoCount) {
+                    if let record {
+                        CopyRowInfo(record: record, amount: LedgerModules(model.snapshot).acquisition
+                                    ? record.cost?.formatted(as: .cny) : nil, amountLabel: "成本").entryTransition()
+                    } else {
+                        ReserveAlbumHeading(item: target.item, grouped: false).entryTransition()
+                    }
                 }
                 Label(ReservePresentation.status(target, record: record), systemImage: statusImage)
                     .contentTransition(.opacity)

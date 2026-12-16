@@ -2,6 +2,7 @@
 // 两件事：① /api/* 不出网，经 BroadcastChannel 交给页面里的 Pyodide 引擎（engine-worker.js）；
 // ② 把应用壳与 Pyodide 运行环境整体预缓存，之后断网也能打开。
 // 预缓存清单 /local/precache.json 由 web/scripts/build-local.mjs 生成，其 version 变化即触发更新。
+importScripts('/cover-worker.js');
 const PREFIX = 'obi-local-';
 
 self.addEventListener('install', (e) => {
@@ -23,6 +24,7 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
+  if (artwork(e)) return;
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) { e.respondWith(relay(e.request)); return; }
   if (e.request.method !== 'GET') return;

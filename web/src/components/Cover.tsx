@@ -5,14 +5,17 @@ import {fmt, fmtJPY, jpyCost, rmb} from '../core/format';
 import {rememberCoverAspect} from '../core/cover-aspect';
 import {paidOf} from '../core/purchase';
 
-export function Cover({r}: {r: AlbumRecord}) {
+export function Cover({r, full, eager, onFail}: {
+  r: Pick<AlbumRecord, 'cover' | 'title' | 'artist'>;
+  full?: string; eager?: boolean; onFail?: () => void;
+}) {
   // 封面淡入：载入前透明，露出底色；已在缓存中的图片在挂载时直接标记为就绪，避免闪一下。
   const [ready, setReady] = useState(false);
   if (r.cover) return <img className={ready ? 'cover is-ready' : 'cover'} src={r.cover} alt={`${r.title}封面`}
-    loading="lazy" decoding="async"
+    loading={eager ? 'eager' : 'lazy'} decoding="async" data-full={full}
     ref={el => { if (el?.complete && el.naturalWidth > 0) setReady(true); }}
     onLoad={e => { rememberCoverAspect(r.cover, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight); setReady(true); }}
-    onError={() => setReady(true)}/>;
+    onError={onFail ?? (() => setReady(true))}/>;
   const h = [...r.artist].reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
   return (
     <div className={`cover cover-fallback hue-${h}`} role="img" aria-label={`${r.title}，暂无封面`}>

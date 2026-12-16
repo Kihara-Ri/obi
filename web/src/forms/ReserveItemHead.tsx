@@ -8,11 +8,10 @@ import type {ReserveItem} from '../core/reservations';
 import type {AlbumRecord} from '../types';
 import {labelTags} from '../types';
 import {yuan} from '../core/format';
-import {Cover} from '../components/Cover';
 import {CopyButton} from '../components/CopyButton';
 import {useCoverFly} from '../components/useCoverFly';
 import {BarcodeIco, CheckIco, SearchIco} from '../components/icons';
-import {ReserveCover} from './ReserveAlbumSearch';
+import {ReserveArtRow} from './ReserveArtRow';
 import {ReserveCopyQuery} from './ReserveCopyQuery';
 
 export function ReserveItemHead({item, rec, mine, showCost}: {
@@ -26,10 +25,7 @@ export function ReserveItemHead({item, rec, mine, showCost}: {
   const query = [rec?.artist ?? item.artist, rec?.title ?? item.title, 'CD'].filter(Boolean).join(' ');
   const cover = useRef<HTMLSpanElement>(null);
   useCoverFly(`item:${item.id}`, cover);
-  return <><div className={`reserve-item-head is-${item.status}`}>
-    <span className="reserve-head-cover" ref={cover}>
-      {rec ? <Cover r={rec}/> : <ReserveCover item={item} className="reserve-cover reserve-head-fill"/>}
-    </span>
+  return <><ReserveArtRow kind="editor" item={item} rec={rec} coverRef={cover}>
     <span className="reserve-head-text">
       <span className="reserve-head-line"><strong>{title}</strong>{title ? <CopyButton text={title} label="复制专辑名"/> : null}</span>
       {artist || year ? <span className="reserve-head-line"><small>{artist}{artist && year ? ' · ' : ''}{year}</small>
@@ -43,6 +39,6 @@ export function ReserveItemHead({item, rec, mine, showCost}: {
           ? <b className="reserve-badge is-unset" aria-label="版本等买到后扫条码确定">{BarcodeIco}到手扫码</b> : null}
       </span>
     </span>
-  </div>
+  </ReserveArtRow>
   {title ? <ReserveCopyQuery text={query}/> : null}</>;
 }

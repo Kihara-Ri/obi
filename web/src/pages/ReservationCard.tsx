@@ -8,7 +8,7 @@ import {yuan} from '../core/format';
 import {Collapse} from '../components/ui/Collapse/Collapse';
 import {openItemForm, openPersonForm} from '../forms/ReservationForms';
 import {openAddAlbumsForm, openOrderForm} from '../forms/ReservationOrderForm';
-import {ReserveCover} from '../forms/ReserveAlbumSearch';
+import {ReserveArtRow} from '../forms/ReserveArtRow';
 import {ArtistGroups} from '../forms/ReserveGroups';
 import {FoundToggle, StateMark} from '../forms/ReserveStatus';
 import {markFound, unmarkFound} from '../forms/ReserveFound';
@@ -86,9 +86,8 @@ function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: 
   const rec = item.recordId ? app.rec(item.recordId) : undefined;
   const transit = item.status === 'found' && rec?.status === 'transit';
   const target = {personId: person.id, itemId: item.id, name: person.name, label: itemLabel(item), title: item.title, artist: item.artist};
-  return <li className={`reserve-item is-${item.status}`} data-id={item.id}>
+  return <ReserveArtRow kind="list" item={item} rec={rec}>
     <button type="button" className="reserve-item-main" onClick={() => openItemForm(app, person, order, item)}>
-      <ReserveCover item={item} fly={`item:${item.id}`}/>
       <span className="reserve-item-text">
         <strong>{item.title || item.artist}</strong>
         <small>{[item.deposit !== undefined ? `定金 ${yuan(Number(item.deposit))}` : '', item.title && !grouped ? item.artist : '', item.year,
@@ -99,5 +98,5 @@ function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: 
     {item.status === 'wanted' || (item.status === 'found' && !item.recordId)
       ? <FoundToggle on={item.status === 'found'} found="已找到" onToggle={on => on ? markFound(app, target) : unmarkFound(app, target)}/>
       : <StateMark status={item.status} transit={transit} found="已找到"/>}
-  </li>;
+  </ReserveArtRow>;
 }

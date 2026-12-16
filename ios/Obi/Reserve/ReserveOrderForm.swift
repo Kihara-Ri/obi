@@ -1,4 +1,5 @@
 // 新委托、改委托和多张添加共用原生表单，对照 web/src/forms/{ReservationOrderForm,ReserveAlbums,ReserveDeposit}.tsx。
+import ObiCore
 import ObiReserve
 import ObiSync
 import SwiftUI
@@ -25,6 +26,7 @@ struct ReserveOrderForm: View {
     let revision: Int
     let mode: ReserveOrderMode
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.coverLoader) private var covers
     @State private var orderInput: ReserveOrderInput
     @State private var customerName = ""
     @State private var customerID: String?
@@ -81,7 +83,12 @@ struct ReserveOrderForm: View {
                 metadata
                 Section("每张定金") {
                     ReserveGroupedRows(items: order.items) { item, grouped in
-                        Text(grouped ? ReservePresentation.rowTitle(item) : item.label)
+                        let record = item.recordID.flatMap { id in model.snapshot.records.lazy.map(Record.init).first { $0.id == id } }
+                        ExpandableArtwork(source: record?.cover.map(ArtworkReference.cover), loader: covers,
+                                          lastSynced: model.lastSynced, catalogSources: item.coverSources,
+                                          title: ReservePresentation.rowTitle(item), side: 44) {
+                            Text(grouped ? ReservePresentation.rowTitle(item) : item.label)
+                        }
                         if item.isLocked {
                             Label("已交付 · 已抵扣", systemImage: "checkmark")
                             if let deposit = item.deposit { TradeValue("定金", deposit.formatted(as: .cny)) }

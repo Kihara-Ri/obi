@@ -23,7 +23,7 @@ struct CustomerList {
             } else {
                 var fields = [JSONMember("title", .string(item.title)), JSONMember("artist", .string(item.artist)),
                               JSONMember("reserveItem", .string(item.id))]
-                if let cover = item.cover?.whenFilled { fields.append(JSONMember("cover", .string(cover))) }
+                if let cover = item.artworkSource { fields.append(JSONMember("cover", .string(cover))) }
                 let row = Record(.object(fields))
                 requirements[item.id] = item.requirement
                 deposits[item.id] = item.deposit?.decimal

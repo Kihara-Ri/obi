@@ -24,6 +24,8 @@ struct AccountRoot: View {
                 LedgerTabs(model: model, covers: covers, reauthorize: reauthorize, signOut: signOut)
                     .modifier(ShortcutPresenter(ledger: model, covers: covers, reauthorize: reauthorize,
                                                 available: !showingLogin && !signing))
+                    .environment(\.coverLoader, covers)
+                    .task(id: model.snapshot.cursor) { await covers?.warm() }
                     .id(ObjectIdentifier(model))
                     .disabled(signing || showingLogin)
                     .accessibilityHidden(showingLogin)
@@ -137,6 +139,7 @@ struct AccountRoot: View {
         signing = true
         defer { signing = false }
         await session.signOut(model)
+        await covers?.clear()
         setModel(session.restore() ?? sample)
     }
 

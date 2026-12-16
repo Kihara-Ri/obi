@@ -16,7 +16,7 @@ from domain import ValidationError, clean_medium, clean_start_page
 from photo_uploads import MAX_BYTES, stage
 from security import LoginThrottled, TotpRequired
 from storage import SCHEMA, metadata_update
-from . import archive, export_csv
+from . import archive, export_csv, cover_store
 from .artists import SourceUnavailableError
 from .auth_setup import SetupRejected
 from .catalog_numbers import catalog_number_key, catalog_number_keys, catalog_number_text
@@ -393,7 +393,11 @@ def api_modules(h, svc, body):
     start_page = clean_start_page(body['startPage']) if 'startPage' in body else None
     h.send(svc.store.set_modules(body.get('enabled'), start_page))
 def api_showcase_groups(h, svc, body): h.send(svc.store.change_showcase_groups(body))
-def api_reservations(h, svc, body): h.send(svc.store.change_reservations(body))
+def api_reservations(h, svc, body):
+    doc = svc.store.change_reservations(body)
+    if body.get('action') in ('add_items', 'new_order'):
+        cover_store.warm(svc, body.get('items', []))
+    h.send(doc)
 
 
 def api_release(h, svc):
@@ -657,6 +661,7 @@ GET = {
     '/api/rate': api_rate,
     '/api/shop-brands': api_shop_brands,
     '/api/backup': api_backup,
+    '/api/covers/artwork': cover_store.api_artwork,
     '/api/artists/profile': api_artists_profile,
     '/api/artists/catalog': api_artists_catalog,
     '/api/export': api_export,
