@@ -14,7 +14,7 @@ from .insight_api import api_insight_evaluate, api_insight_profile
 from .listing_agent import api_agent_package, package_preview
 from .mcp_errors import ToolError, error
 from .mcp_files import link
-from .mcp_prompts import LISTING_STYLE
+from .mcp_prompts import LISTING_STYLE, XIANYU_BROWSER
 from .mcp_paging import paged
 from . import mcp_purchase as purchase, mcp_wanted
 from .mcp_schemas import (ALBUMS, BY, CANDIDATE, COPIES, CORRECTED, CURSOR, DAY, EVALUATION, HALF_LIFE, INVENTORY,
@@ -140,13 +140,13 @@ TOOLS = [
          '返回副本的发行资料、实物资料、照片顺序和 revision（登记上架回执要用），以及 10 分钟内有效的 ZIP 下载链接'
          '（materials.json + 按顺序编号的原图，不需令牌）。不含成本、渠道和私人备注；品相只以照片和确认过的实物信息为准。'
          '可复用符合标准的 salesCopy，needsReview 为真时须重新核对。副本或照片变更后，请重新取资料。调顺序时同时给 order 和当前 photoRevision；photos=false 只要资料。'
-         '发行地区优先看 countryOverride。' + LISTING_STYLE,
+         '发行地区优先看 countryOverride。用户要求实际发布闲鱼时，先查阅 record_listing_receipt 的浏览器发布流程。' + LISTING_STYLE,
          obj({'id': {'type': 'string', 'pattern': '^[0-9a-f]{32}$'}, 'photos': {'type': 'boolean', 'default': True},
               'order': {'type': 'array', 'items': {'type': 'integer', 'minimum': 0}},
               'photoRevision': {'type': 'integer', 'minimum': 0}}, ['id']), PACKAGE, listing_package, READ),
     tool('record_listing_receipt', '登记上架回执', 'trading:write',
          '闲鱼商品发布后、回读确认在线，再登记：副本标记为已上架并保存商品链接。revision 用 get_listing_package '
-         '返回的最新值。运费 mode 为 free、fixed（带 amount）、actual 或 pickup。可原样重试，返回同一结果。',
+         '返回的最新值。运费 mode 为 free、fixed（带 amount）、actual 或 pickup。可原样重试，返回同一结果。' + XIANYU_BROWSER,
          obj({'id': {'type': 'string', 'pattern': '^[0-9a-f]{32}$'}, 'revision': {'type': 'integer'},
               'itemId': {'type': 'string', 'description': '闲鱼商品号'}, 'status': {'type': 'string', 'enum': ['online']},
               'price': MONEY, 'shipping': obj({'mode': {'type': 'string', 'enum': ['free', 'fixed', 'actual', 'pickup']},

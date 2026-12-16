@@ -1,6 +1,6 @@
 # MCP 接入：让 Agent 直接调用 Obi
 
-> 对应代码：`server/mcp_tools.py`、`server/mcp_prompts.py`、`server/mcp_server.py` · 最后核对：2026-12-16
+> 对应代码：`server/mcp_tools.py`、`server/mcp_prompts.py`、`server/mcp_server.py` · 最后核对：2026-12-17
 
 > 决策见 D-051、D-058、D-059。OAuth 入口在 `server/oauth_api.py`，工具表在 `server/mcp_tools.py`。
 
@@ -262,7 +262,7 @@ MCP 会话说明、闲鱼模板、取资料和保存文案两个工具共用同�
 
 | 模板 | 需要的权限 | 参数 |
 | --- | --- | --- |
-| `xianyu_listing` 闲鱼上架到入账 | `listing:read` + `trading:write` | `record`：要卖的唱片 |
+| `xianyu_listing` 闲鱼上架到入账 | `listing:read` + `trading:write` | `record`：单件或批量副本及价格、运费。具备浏览器能力的客户端经明确授权后逐件查重、发布，核实在线再登记。仅准备时不发布。 |
 | `check_before_buying` 买前查重复 | `collection:read` | `record`：一张或多张唱片 |
 | `purchase_scouting` 采购时挑出值得买的 | `insight:read` | `source`：网站或页面；`budget`（可选）。有 `purchase:draft` 时，选中的几张可记成待确认买入 |
 | `domestic_stocktake` 国内盘点 | `inventory:read` | `focus`（可选）：如「没上架的」「缺照片的」 |

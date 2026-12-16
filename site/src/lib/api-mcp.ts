@@ -162,7 +162,7 @@ export const toolGroups: ToolGroup[] = [
 ];
 
 export const prompts: Prompt[] = [
-  { name: 'xianyu_listing', title: '闲鱼上架到入账', scopes: 'listing:read + trading:write', args: 'record：要卖的唱片' },
+  { name: 'xianyu_listing', title: '闲鱼上架到入账', scopes: 'listing:read + trading:write', args: 'record：单件或批量副本、价格和运费。授权浏览器发布后逐件核实并登记' },
   { name: 'check_before_buying', title: '买前查重复', scopes: 'collection:read', args: 'record：一张或多张' },
   { name: 'purchase_scouting', title: '采购时挑出值得买的', scopes: 'insight:read', args: 'source：网站或页面 · budget（可选）' },
   { name: 'domestic_stocktake', title: '国内盘点', scopes: 'inventory:read', args: 'focus（可选）：没上架的、缺照片的…' },

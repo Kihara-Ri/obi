@@ -29,6 +29,17 @@ class LibraryTests(McpCase):
         for rule in ('个人卖家', '收藏价值', '原发行无侧标', '首压', '不逐图描述', '定价建议另列'):
             self.assertIn(rule, LISTING_STYLE)
 
+    def test_browser_listing_requires_authorization_and_online_verification(self):
+        from server.mcp_prompts import XIANYU_BROWSER
+        token = self.token('browser', 'listing:read', 'trading:write')
+        tools = self.rpc(token, 'tools/list')['result']['tools']
+        receipt = next(t for t in tools if t['name'] == 'record_listing_receipt')
+        prompt = self.rpc(token, 'prompts/get', {'name': 'xianyu_listing', 'arguments': {'record': self.rid}})
+        self.assertIn(XIANYU_BROWSER, prompt['result']['messages'][0]['content']['text'])
+        self.assertIn(XIANYU_BROWSER, receipt['description'])
+        for rule in ('明确授权发布', '禁止盲目重发', '商品页核实在线后', '已删除', 'update_listing_status', '不标在线', '不再发布'):
+            self.assertIn(rule, XIANYU_BROWSER)
+
     def ok(self, name, **args):
         result, data = self.call(self.t, name, args)
         self.assertFalse(result['isError'], (name,data))
