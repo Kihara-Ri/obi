@@ -97,7 +97,7 @@ try {
     headers: {Authorization: `Bearer ${tokens.access_token}`}, data: {jsonrpc: '2.0', id: 1, method: 'tools/list'},
   });
   assert.deepEqual((await (await list()).json()).result.tools.map(tool => tool.name),
-    ['list_domestic_inventory', 'find_copies', 'correct_record_metadata']);
+    ['list_domestic_inventory', 'find_copies', 'correct_record_metadata', 'show_choices']);
 
   const denyState = await start('inventory:read record:correct trading:write');
   await page.getByText('交易入账', {exact: true}).waitFor(); // Existing owner session, new permission decision.
@@ -122,6 +122,10 @@ try {
   const add = section.getByRole('button', {name: '+ 签发手工令牌'});
   await heightTransition(page, '.mcp-adding', true, () => add.click());
   await section.getByRole('button', {name: '签发令牌'}).waitFor();
+  for (const label of ['核对实物版本', '保存上架文案', '账本分析', '买入入账', '管理包裹', '管理销售', '客户与定金']) {
+    assert.ok(await section.getByRole('switch', {name: label, exact: true}).isVisible());
+  }
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await heightTransition(page, '.mcp-adding', false, () => section.getByRole('button', {name: '取消'}).click());
   await connection.getByRole('button', {name: '撤销授权'}).click();
   await heightTransition(page, '.mcp-conn-wrap', false, () => connection.getByRole('button', {name: '确认撤销'}).click());

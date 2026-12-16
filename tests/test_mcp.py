@@ -58,7 +58,7 @@ class McpTests(McpCase):
         status, reply = request('tools/list')  # Current clients can call directly without discovery.
         self.assertEqual(status, 200)
         self.assertEqual(reply['result']['resultType'], 'complete')
-        self.assertEqual([t['name'] for t in reply['result']['tools']], ['get_purchase_profile', 'evaluate_candidates'])
+        self.assertEqual([t['name'] for t in reply['result']['tools']], ['get_purchase_profile', 'evaluate_candidates', 'show_choices'])
         discovery = request('server/discover')[1]['result']
         self.assertEqual(discovery['supportedVersions'][:2], [current, '2025-11-25'])
         self.assertEqual(discovery['_meta'][prefix + 'serverInfo']['name'], 'obi')
@@ -72,16 +72,16 @@ class McpTests(McpCase):
         status, reply = request('server/discover', version='2099-01-01')
         self.assertEqual((status, reply['error']['code']), (400, -32022))
         self.assertIn(current, reply['error']['data']['supported'])
-        status, reply = request('resources/list')               # 对话卡片只列给有 reserve:write 的连接
-        self.assertEqual((status, reply['result']['resources']), (200, []))
+        status, reply = request('resources/list')
+        self.assertEqual((status, len(reply['result']['resources'])), (200, 1))
         status, reply = request('resources/subscribe')
         self.assertEqual((status, reply['error']['code']), (404, -32601))
 
     def test_tools_and_prompts_follow_scopes(self):
         buyer, full = self.token('采购Agent', 'insight:read'), self.token('全部', *ALL)
         names = lambda token: [t['name'] for t in self.rpc(token, 'tools/list')['result']['tools']]
-        self.assertEqual(names(buyer), ['get_purchase_profile', 'evaluate_candidates'])
-        self.assertEqual(len(names(full)), 10)
+        self.assertEqual(names(buyer), ['get_purchase_profile', 'evaluate_candidates', 'show_choices'])
+        self.assertEqual(len(names(full)), 11)
         tools = {t['name']: t for t in self.rpc(full, 'tools/list')['result']['tools']}
         self.assertTrue(tools['find_purchases']['annotations']['readOnlyHint'])
         self.assertTrue(tools['record_paid_order']['annotations']['idempotentHint'])
@@ -107,7 +107,7 @@ class McpTests(McpCase):
     def test_read_tools_match_http(self):
         catalogue = self.token('目录', 'collection:list')
         tools = self.rpc(catalogue, 'tools/list')['result']['tools']
-        self.assertEqual([t['name'] for t in tools], ['list_cd_albums'])
+        self.assertEqual([t['name'] for t in tools], ['list_cd_albums', 'show_choices'])
         _, snapshot = self.call(catalogue, 'list_cd_albums', {})
         whole = json.loads(self.http('GET', '/api/collection/cd-albums', token=catalogue)[1])
         self.assertEqual((snapshot['albums'], snapshot['total'], snapshot['nextCursor'], snapshot['totalCopies']),

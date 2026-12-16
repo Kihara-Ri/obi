@@ -6,7 +6,7 @@ import hmac
 import re
 from urllib.parse import parse_qs, unquote_plus, urlencode, urlsplit, urlunsplit
 
-from .client_scope_storage import SCOPES
+from .client_scope_storage import SCOPES, LIBRARY_SCOPES
 from .oauth_store import OAuthError, digest
 
 CONNECT_SCOPE = 'mcp:connect'
@@ -17,6 +17,7 @@ AUTH_METHODS = ('none', 'client_secret_basic', 'client_secret_post')
 GRANT_TYPES = ('authorization_code', 'refresh_token')
 APP_SCOPE = 'app:ledger'
 SCOPE_INFO = {
+    **LIBRARY_SCOPES,
     APP_SCOPE: ('完整使用账本', '这台设备上的 Obi 应用可以像网页登录一样查看和修改全部账本数据。'),
     CONNECT_SCOPE: ('建立 MCP 连接', '连接 Obi。仅有此权限时，不读取账本或执行工具。'),
     'collection:read': ('查已购唱片', '查有买入依据的唱片及副本状态，不含金额和照片。'),
@@ -35,7 +36,8 @@ SCOPE_INFO = {
     CORRECTION_SCOPE: ('更正副本标题和版号', '可查副本当前的专辑名、唱片编号和版本，并修改指定副本的这两项。发行版匹配、照片、库存和交易保持原样。'),
 }
 MCP_SCOPES = (CONNECT_SCOPE, *SCOPES)
-WRITE_SCOPES = (APP_SCOPE, 'trading:write', CORRECTION_SCOPE, DRAFT_SCOPE, RESERVE_WRITE, 'reserve:add', 'reserve:edit', 'reserve:repair')
+WRITE_SCOPES = (APP_SCOPE, 'trading:write', CORRECTION_SCOPE, DRAFT_SCOPE, RESERVE_WRITE, 'reserve:add', 'reserve:edit', 'reserve:repair',
+                *(scope for scope in LIBRARY_SCOPES if scope.endswith(':write')))
 # 按场景打包（审批页、签发表单）：底下仍是细分权限，场景只是常用组合
 BUNDLES = (
     ('inventory', '盘点', ('inventory:read', 'collection:list')),
@@ -51,6 +53,15 @@ CONNECT_GROUPS = {
     'inventory': ('库存管理', ('inventory:read', 'collection:list')),
     'analysis': ('采购分析', ('insight:read', 'collection:read')),
     'trading': ('交易管理', ('listing:read', 'trading:write')),
+    'edition': ('实物核版', ('catalog:read', 'edition:write')),
+    'copy': ('上架文案', ('listing:read', 'copy:write')),
+    'ledger': ('账本分析', ('ledger:read',)),
+    'buy': ('买入入账', ('purchase:draft', 'purchase:write', 'catalog:read')),
+    'shipment': ('包裹管理', ('ledger:read', 'shipment:write')),
+    'sales': ('销售管理', ('ledger:read', 'sale:write')),
+    'customer': ('客户与定金', ('reserve:read', 'reserve:write', 'customer:write')),
+    'correct': ('副本校正', ('record:correct',)),
+    'repair': ('历史委托修复', (RESERVE_READ, 'catalog:read', 'reserve:repair')),
 }
 
 

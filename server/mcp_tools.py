@@ -6,7 +6,7 @@
 from urllib.parse import urlencode
 
 from domain import ConflictError
-from . import agent_reads, listing_state
+from . import agent_reads, listing_state, mcp_library, mcp_choices
 from .collection_api import api_purchased_copies
 from .cd_catalog import api_cd_catalog
 from .domestic_inventory import PATH as INVENTORY_PATH, SCOPE as INVENTORY_SCOPE, api_domestic_inventory
@@ -121,8 +121,7 @@ TOOLS = [
          '先用 find_copies 取 id 与 revision。版本已变时返回 code=stale_revision 和副本现状（current），核对后用新 revision 重试。',
          obj({'id': {'type': 'string', 'minLength': 1}, 'revision': {'type': 'integer', 'minimum': 1},
               'title': {'type': 'string', 'minLength': 1, 'maxLength': 500},
-              'catalogNumber': {'type': 'string', 'maxLength': 5000}}, ['id', 'revision'])
-         | {'anyOf': [{'required': ['title']}, {'required': ['catalogNumber']}]}, CORRECTED,
+              'catalogNumber': {'type': 'string', 'maxLength': 5000}}, ['id', 'revision']), CORRECTED,
          correct_record_metadata, {**WRITE, 'idempotentHint': False}, lock=True),
     tool('find_purchases', '查已购唱片', 'collection:read',
          '买之前查是否已经有：按艺人/专辑名、唱片编号或条码查有买入依据的副本。status 为 held（在库）或 '
@@ -139,7 +138,7 @@ TOOLS = [
     tool('get_listing_package', '取上架资料', 'listing:read',
          '返回副本的发行资料、实物资料、照片顺序和 revision（登记上架回执要用），以及 10 分钟内有效的 ZIP 下载链接'
          '（materials.json + 按顺序编号的原图，不需令牌）。不含成本、渠道和私人备注；品相只以照片和确认过的实物信息为准。'
-         '副本或照片变更后，请重新取资料。调顺序时同时给 order 和当前 photoRevision；photos=false 只要资料。',
+         '可直接复用 salesCopy，needsReview 为真时须重新核对。副本或照片变更后，请重新取资料。调顺序时同时给 order 和当前 photoRevision；photos=false 只要资料。',
          obj({'id': {'type': 'string', 'pattern': '^[0-9a-f]{32}$'}, 'photos': {'type': 'boolean', 'default': True},
               'order': {'type': 'array', 'items': {'type': 'integer', 'minimum': 0}},
               'photoRevision': {'type': 'integer', 'minimum': 0}}, ['id']), PACKAGE, listing_package, READ),
@@ -180,6 +179,8 @@ TOOLS = [
     tool('draft_purchase', '记一笔待确认买入', purchase.SCOPE, purchase.DESCRIPTION, purchase.INPUT, purchase.OUTPUT,
          purchase.draft_purchase, {**WRITE, 'idempotentHint': True}, lock=True),
     *mcp_wanted.tools(tool),
+    *mcp_library.tools(tool),
+    mcp_choices.register(tool),
 ]
 BY_NAME = {t['name']: t for t in TOOLS}
 
@@ -188,5 +189,9 @@ def visible(scopes):
     return [t for t in TOOLS if not mcp_wanted.flow.missing(t, scopes)]
 
 
-def describe(t):
-    return {k: t[k] for k in ('name', 'title', 'description', 'inputSchema', 'outputSchema', 'annotations', '_meta') if k in t}
+def describe(t, *, native=False):
+    result = {k: t[k] for k in ('name', 'title', 'description', 'inputSchema', 'outputSchema', 'annotations', '_meta') if k in t}
+    if native and '_meta' in result:
+        from .mcp_apps import native_tool
+        return native_tool(result)
+    return result

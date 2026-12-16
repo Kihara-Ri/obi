@@ -9,16 +9,17 @@ from pathlib import Path
 
 from .mcp_protocol import RpcError
 
-CARD = 'ui://obi/wanted-card.html'
+CARD = 'ui://obi/choices-v2.html'
 MIME = 'text/html;profile=mcp-app'
 HERE = Path(__file__).with_name('mcp_ui')
-RESOURCE = {'uri': CARD, 'name': 'obi-wanted-card', 'title': '委托选项卡片',
-            'description': '选这张专辑算谁的、确认找到的货：点选即写入委托或记待确认买入', 'mimeType': MIME}
+RESOURCE = {'uri': CARD, 'name': 'obi-wanted-card', 'title': 'Obi 选项卡片',
+            'description': '找盘时点选作品和客户，到货后核对实物和账本', 'mimeType': MIME}
 
 
 @lru_cache(maxsize=1)
 def card_html():
     page = (HERE / 'card.html').read_text(encoding='utf-8')
+    page = page.replace('/*CHOICES*/', (HERE / 'choices.js').read_text(encoding='utf-8'))
     return (page.replace('/*CARD_CSS*/', (HERE / 'card.css').read_text(encoding='utf-8'))
                 .replace('/*CARD_JS*/', (HERE / 'card.js').read_text(encoding='utf-8')))
 
@@ -28,7 +29,22 @@ def list_resources():
 
 
 def read_resource(params):
-    if params.get('uri') != CARD:
+    if params.get('uri') not in (CARD, 'ui://obi/wanted-card.html'):
         raise RpcError(-32002, f"未知资源：{params.get('uri')}")
-    return {'contents': [{'uri': CARD, 'mimeType': MIME, 'text': card_html(),
+    return {'contents': [{'uri': params['uri'], 'mimeType': MIME, 'text': card_html(),
                           '_meta': {'ui': {'prefersBorder': True}}}]}
+
+
+def native_tool(tool):
+    """ChatGPT 网页版用原生选项框。仅调整展示，不把卡片私有操作暴露给模型。"""
+    ui = tool['_meta'].get('ui', {})
+    if ui.get('visibility') == ['app']:
+        return tool
+    from .mcp_choices import NATIVE
+    tool.pop('_meta')
+    tool['description'] = {
+        'choose_wanted_target': '返回真实客户和委托，用原生单选框提供归属和暂不写入选项。未点选不写入。',
+        'show_find': '返回货源核对资料，使用原生选项框让用户确认找到的货。',
+        'show_choices': '整理候选数据后，按原顺序显示原生选项框。工具结果不是用户的选择。',
+    }.get(tool['name'], tool['description'].replace('展示确认卡片', '用原生选项框确认')) + NATIVE
+    return tool

@@ -40,17 +40,22 @@ def post(root, path, data, bearer=None):
 
 
 class Client:
-    def __init__(self, root, repair=False):
+    def __init__(self, root, repair=False, library=False):
         self.root = root.removesuffix('/')
         if not re.fullmatch(r'https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?', self.root):
             raise Failure('请输入 Obi 的 HTTPS 源地址。')
         key = hashlib.sha256(self.root.encode()).hexdigest()
         self.folder = Path.home() / '.obi-codex'
-        self.file = self.folder / (('repair-' if repair else '') + key)
+        self.library = library
+        self.file = self.folder / (('library-' if library else '') + ('repair-' if repair else '') + key)
         self.params = dict(resource=self.root + '/mcp', client_id='obi-codex-' + key[:20])
         self.repair = repair
         self.scope = ('reserve:read catalog:read reserve:repair' if repair else
                       'reserve:read catalog:read reserve:add reserve:edit')
+
+        if library:
+            from server.oauth_device import LIBRARY
+            self.scope = LIBRARY
 
     @contextmanager
     def locked(self):
@@ -64,9 +69,9 @@ class Client:
 
     def save(self, data, *, renewing=False):
         allowed = [self.scope]
-        if renewing and not self.repair: allowed.append('reserve:read reserve:write')
+        if renewing and not self.repair and not self.library: allowed.append('reserve:read reserve:write')
         if data.get('scope') not in allowed or not data.get('access_token') or data.get('token_type') != 'Bearer':
-            raise Failure('未取得委托授权，请重新登录。')
+            raise Failure('未取得所需授权，请重新登录。')
         data['until'] = time.time() + data['expires_in']
         with tempfile.NamedTemporaryFile(dir=self.folder, mode='w', delete=False) as f:
             try:
@@ -102,7 +107,7 @@ class Client:
             if not error:
                 with self.locked():
                     self.save(result)
-                print('Obi 委托授权已就绪。')
+                print('Obi 账本授权已就绪。' if self.library else 'Obi 委托授权已就绪。')
                 return
             if error == 'slow_down':
                 delay += 5

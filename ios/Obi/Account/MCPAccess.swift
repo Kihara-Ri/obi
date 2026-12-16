@@ -30,6 +30,13 @@ struct MCPAccess: Decodable, Equatable {
     }
 
     static let labels = [
+        "edition:write": "核对实物版本",
+        "copy:write": "保存上架文案",
+        "ledger:read": "账本分析",
+        "purchase:write": "买入入账",
+        "shipment:write": "管理包裹",
+        "sale:write": "管理销售",
+        "customer:write": "客户与定金",
         "app:ledger": "完整使用账本", "insight:read": "采购评估", "collection:read": "查已购",
         "collection:list": "全库 CD 目录", "inventory:read": "国内实物库存", "listing:read": "上架资料",
         "trading:write": "交易入账", "record:correct": "更正副本标题和版号", "purchase:draft": "记待确认买入",
@@ -39,7 +46,8 @@ struct MCPAccess: Decodable, Equatable {
     ]
     static let order = ["insight:read", "collection:read", "collection:list", "inventory:read", "listing:read",
                         "trading:write", "record:correct", "purchase:draft", "reserve:read", "reserve:write",
-                        "catalog:read", "reserve:add", "reserve:edit", "reserve:repair"]
+                        "catalog:read", "reserve:add", "reserve:edit", "reserve:repair",
+                        "edition:write", "copy:write", "ledger:read", "purchase:write", "shipment:write", "sale:write", "customer:write"]
     var allowed: [String] { Self.order.filter { scopes?.contains($0) == true } }
     func connections() -> [Connection] {
         (clients ?? []).sorted { ($0.lastUsed ?? $0.created) > ($1.lastUsed ?? $1.created) }

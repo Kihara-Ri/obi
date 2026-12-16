@@ -10,11 +10,14 @@ QUERY = obj({'artist': S, 'title': S}, ['artist', 'title'])
 EXPECTED = obj({**{k: S for k in edits.BASE}, **{k: {'type': ['string', 'null']} for k in edits.META}}, edits.BASE)
 REPAIR = obj({'expected': EXPECTED, 'candidate': S, 'clear': {'type': 'array', 'items': {'enum': list(edits.TEXT)}}},
              ['expected'])
-INSTRUCTIONS = ('委托只记作品。照片、侧标、JAN、编号、商品和版本信息仅供识别，不代表购买要求或备注。'
-                '先 list_wanted 查重、list_wanted_targets 核对用户指定的归属。批量 resolve_albums，matched 自动采用，'
-                'ambiguous 请用户选，未找到或暂不可用不写。prepare_wanted 后仅传 plan 给 add_wanted，回读核对。'
-                '用户明确指定的附加字段另用 edit_wanted，手机确认前未写入。冲突先核对，不自动重试。')
+INSTRUCTIONS = ('找专辑和委托只认作品，默认不限版本，不要问选哪一版，也不用确认是否不限版本。用户没有限定时，版次未知的货源也要保留。照片、侧标、JAN、编号、商品和版本信息仅供识别，不代表购买要求或备注。'
+                '单纯找货不登记、不追问客户。需要登记时先 list_wanted 查重、list_wanted_targets 核对归属。批量 resolve_albums，matched 自动采用，'
+                'ambiguous 只让用户点选作品，有 show_choices 就传该行 choiceRequest，否则用原生作品选项框。选继续找时换关键词查，不写入。未找到或暂不可用不写。仅用户要求登记时，prepare_wanted 后仅传 plan 给 add_wanted，回读核对。'
+                '仅用户明确指定全新、首版、日版等要求时才写 requirement。用户明确指定的附加字段另用 edit_wanted，手机确认前未写入。冲突先核对，不自动重试。')
 EXTRA = {
+    'manage_shipment': ('ledger:read',), 'manage_sale': ('ledger:read',),
+    'manage_customer': ('reserve:read',), 'customer_orders': ('reserve:read',),
+    'save_listing_copy': ('listing:read',),
     'list_wanted_targets': ('reserve:add',),
     'prepare_wanted': ('reserve:read', 'catalog:read'),
     'choose_wanted_target': ('reserve:read', 'catalog:read'),
@@ -25,6 +28,9 @@ EXTRA = {
 
 
 def missing(tool, scopes):
+    if tool['name'] == 'show_choices':
+        from .mcp_tools import TOOLS
+        return None if any(t['scope'] and not missing(t, scopes) for t in TOOLS) else 'mcp:connect'
     return next((s for s in (tool['scope'], *EXTRA.get(tool['name'], ())) if s not in scopes), None)
 
 
@@ -48,19 +54,19 @@ def targets(h, svc, args):
 def tools(tool, guarded, target, ui, items):
     public = {**READ, 'openWorldHint': True}
     return [
-        tool('search_albums', '搜索专辑', 'catalog:read', '只搜公开目录，结果是作品候选，用户选定后使用 candidate。',
+        tool('search_albums', '搜索专辑', 'catalog:read', '只搜作品，不问版次。作品有歧义时用作品候选弹框，选定后使用 candidate。',
              obj({'text': S}, ['text']), out({'candidates': {'type': 'array'}, 'status': S}, ['candidates', 'status']),
              guarded(catalog.search), public),
         tool('resolve_albums', '批量匹配作品', 'catalog:read', INSTRUCTIONS,
              obj({'items': batch(QUERY)}, ['items']), out({'results': {'type': 'array'}}, ['results']),
              guarded(catalog.resolve), public),
-        tool('get_album_details', '专辑详情与版本', 'catalog:read', '仅用目录返回的 candidate。版本只供核对，不能当作委托要求。',
+        tool('get_album_details', '专辑详情与版本', 'catalog:read', '仅用目录返回的 candidate。查找专辑时不要让用户挑发行版。版本只供到货核对或核实明确要求。',
              obj({'candidate': S, 'medium': {'enum': ['auto', 'cd', 'vinyl']}}, ['candidate']),
              out({'album': out({}), 'versions': out({}), 'about': out({})}, ['album', 'versions', 'about']),
              guarded(catalog.detail), public),
         tool('list_wanted_targets', '列出委托归属', 'reserve:read', '列出客户和各次委托，必须按用户指定的归属选择。',
              obj({}), out({'people': {'type': 'array'}, 'revision': I}, ['people', 'revision']), guarded(targets), READ),
-        tool('choose_wanted_target', '让用户选这张算谁的', 'reserve:add', '未指定归属时展示卡片，不能显示时请用户按编号选择。',
+        tool('choose_wanted_target', '让用户选这张算谁的', 'reserve:add', '未指定归属时展示卡片，不能显示时优先用客户端原生选项框。',
              REF, out({'view': S, 'candidate': S, 'matches': items, 'people': {'type': 'array'}, 'revision': I},
                       ['matches', 'people', 'revision', 'candidate']), guarded(choose), READ, meta=ui()),
         tool('prepare_wanted', '预览委托新增', 'reserve:add', INSTRUCTIONS,

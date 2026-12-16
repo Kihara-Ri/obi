@@ -2,7 +2,7 @@
 
 choose_wanted_target、show_find 是「渲染工具」：带 _meta.ui.resourceUri，支持 MCP Apps 的客户端（ChatGPT、Claude）
 在对话里显示选项卡片，用户点一下由卡片调用 prepare_wanted → add_wanted / update_wanted_status / draft_purchase；
-不支持的客户端拿到同一份数据和编号选项，让用户回一个数字。withdraw_wanted 只给卡片用（visibility: app）。
+不支持卡片的客户端使用原生选项框。withdraw_wanted 只给卡片用（visibility: app）。
 """
 from domain import ConflictError
 from . import wanted, mcp_wanted_flow as flow

@@ -8,7 +8,7 @@ from domain import ConflictError, ValidationError
 from domain_listing import photo_order, text
 from .agent_auth import scope_guard
 from .copy_search import lookup_value, matches_copy
-from .listing_context import public_context
+from .listing_context import public_context, sales_copy
 from .listing_photos import listing_record, read_photos
 
 PAGE_SIZE = 20
@@ -79,7 +79,7 @@ def _prepare(store, params, *, expected_revision=None):
 def _manifest(record, order):
     return {'id': record['id'], 'revision': record['revision'], 'photoRevision': record.get('photoRevision', 0),
             'photoCount': record.get('photoCount', 0), 'photoOrder': order, 'photos': [],
-            'listed': bool(record.get('listed')), 'facts': public_context(record)}
+            'listed': bool(record.get('listed')), 'facts': public_context(record), **sales_copy(record)}
 
 
 def package_preview(store, params):

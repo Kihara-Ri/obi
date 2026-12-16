@@ -34,3 +34,12 @@ test('app grants show their full write permission in the connection list', () =>
   assert.equal(grantSource({resource: 'https://example.test/mcp'}), '网页授权');
   assert.equal(grantSource({}), '网页授权');
 });
+
+test('copy and ledger permissions stay distinct from existing grants', () => {
+  const keys = ['edition:write', 'copy:write', 'ledger:read', 'purchase:write', 'shipment:write', 'sale:write', 'customer:write'];
+  assert.deepEqual(SCOPE_ORDER.slice(-7), keys);
+  for (const key of keys) {
+    assert.notEqual(scopeLabel(key), key);
+    assert.equal(WRITE_SCOPES.has(key), key !== 'ledger:read');
+  }
+});

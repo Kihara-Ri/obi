@@ -6,6 +6,7 @@ HTTP 接口不受影响，仍按原状态码返回一句话。
 from domain import ConflictError, ModuleDisabledError, NotFoundError, ValidationError
 
 HINTS = {
+    'catalog_unavailable': (True, '优先改用实物条码或唱片编号，或稍后重查。不要猜测版本。'),
     'invalid_argument': (False, '按工具的 inputSchema 修正参数后再调用'),
     'invalid_cursor': (False, '去掉 cursor 从第一页重新读取'),
     'not_found': (False, '核对 id，或先用查找类工具定位'),
@@ -42,6 +43,9 @@ def from_exception(exc):
         return error('not_found', message)
     if isinstance(exc, ConflictError):
         return error('conflict', message)
+    if isinstance(exc, ValidationError) and message.startswith(('发行资料库暂时不可用', '发行资料库（MusicBrainz）正忙',
+            'Discogs 暂时不可用', 'Discogs 限流', '无法连接 Discogs')):
+        return error('catalog_unavailable', message)
     if isinstance(exc, (ValidationError, ValueError, TypeError, KeyError)):
         return error('invalid_argument', message)
     return error('internal', 'Obi 处理失败，请稍后重试')

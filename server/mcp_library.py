@@ -1,0 +1,87 @@
+"""Public MCP contracts for cross-client copy, purchasing and ledger workflows."""
+from . import mcp_editions as editions, mcp_ledger_reads as reads
+from .mcp_schemas import READ, WRITE, DAY, obj, out
+from .mcp_workflows import handler
+from .mcp_choices import UI
+from .record_requirements import OBI_CHOICES
+
+S, I, B = {'type':'string'}, {'type':'integer'}, {'type':'boolean'}
+MONEY = dict(S, pattern=r'^\d+(\.\d{1,2})?$')
+UNIT = dict(S, enum=['CNY','JPY'])
+IDS = dict(type='array', items=S)
+PAGE = out(dict(items={'type':'array'}, total=I, nextOffset={'type':['integer','null']}), ['items','total','nextOffset'])
+PAGING = '每页40条，nextOffset 非空时作为 offset 继续翻页。'
+PROOF = dict(type='object', additionalProperties=S, description='除 evidence 自身外，与同层所有字段逐一同名，包括 pendingRelease、manualRelease 和 countryOverride 等已传字段。值为照片位置与原文、用户确认原话或可追溯的目录来源。')
+REGION = dict(S, description="使用两位地区代码，如日本 JP、英国 GB、美国 US。")
+ALBUM = obj({**dict.fromkeys((editions.COPY+' '+editions.INFO).split(), S),
+             'obi':dict(S,enum=list(OBI_CHOICES)), 'country':REGION, 'countryOverride':REGION, 'manufacturedIn':REGION,
+             'releaseYear':dict(S,pattern='[0-9]{4}'), 'releaseDate':dict(S,pattern=r'[0-9]{4}(-[0-9]{2}){0,2}'),
+             'candidate':S, 'coverCandidate':S, 'manualRelease':dict(S,enum=['1']),
+             'pendingRelease':dict(S,enum=['1']), 'evidence':PROOF}, ['evidence'])
+PURCHASE = obj(dict(album=ALBUM, currency=UNIT, date=DAY, location=S, price=MONEY, fees=MONEY,
+                    buyPostage=MONEY, coupon=MONEY, actual=MONEY, status=dict(S,enum=['domestic','overseas'])),
+               ['album','currency','date','location','price','status'])
+SHIP = obj(dict(action=dict(S,enum=['create','update','arrive']), ids=IDS, add=IDS, remove=IDS,
+                id=S, date=DAY, method=S, cost=MONEY, currency=UNIT, packing=MONEY, packingCurrency=UNIT,
+                duty=MONEY,dutyCurrency=UNIT),['action'])
+SALE = obj(dict(action=dict(S,enum=['sell','update','receive','refund']),ids=IDS,id=S,channel=S,orderId=S,date=DAY,
+                prices=dict(type='object',additionalProperties=MONEY),gross=MONEY,currency=UNIT,fees=MONEY,postage=MONEY,
+                packing=MONEY,reservation=S,refund=MONEY,returned=B,unshipped=B,returnPostage=MONEY),['action'])
+EVIDENCE = ('先从实物图读取背标、盘面、侧标、内圈矩阵、编号，交叉查目录并补查缺项，逐字段提供 evidence。'
+            '作品年份 releaseYear、本版日期 releaseDate、发行地区 country、制造地 manufacturedIn 分开。'
+            '地区用两位代码（如 JP），obi 只用带侧标或无侧标，普通盒包装用 Jewel Case。制造地须有实物产地字样或确切压片证据。条码、语言、版权年份不能证明首版或制造地。'
+            '证据冲突请索取局部照片，未证实字段省略，禁止猜测、占位和清空原值。')
+STEPS = ('先仅传 input 预览，核对副本和差异，展示确认卡片后等用户点击，禁止并行提交。无卡片时用原生确认框，确认后仅传 plan。完成后回读核对。'
+         '冲突或超时先查询，不自动重建计划。金额用字符串。')
+
+
+def tools(tool):
+    def read(name, title, scope, description, schema, fn, output=PAGE):
+        return tool(name,title,scope,description,schema,output,handler(name,schema,fn),
+                    {**READ,'openWorldHint':scope=='catalog:read'})
+
+    def write(name,title,scope,description,schema):
+        return tool(name,title,scope,description+STEPS,obj(dict(input=schema,plan=S)),
+                    out(dict(committed=B,plan=S,view=S,operation=S,input=schema,preview={'type':'object'},ids=IDS,id=S),['committed']),
+                    handler(name,schema),{**WRITE,'destructiveHint':True,'openWorldHint':True},meta=UI)
+
+    return [
+        read('search_editions','查实体发行版','catalog:read',
+             '用于到货核版或核实用户明确指定的版本。普通找盘只查作品，不要求选版。分别按 barcode、catalogNumber 或 artist+title 搜索，比较多个来源，禁止把数字版当实物。'+EVIDENCE,
+             obj(dict(barcode=S,catalogNumber=S,artist=S,title=S,medium=dict(S,enum=['cd','vinyl','other','auto']))),
+             editions.search,out({'candidates':{'type':'array'},'sources':{'type':'object'}})),
+        read('get_edition','查看发行版详情','catalog:read','传 search_editions 返回的 candidate 核对实体版本。',
+             obj(dict(candidate=S),['candidate']),editions.details,out(dict(releaseInfo={'type':'object'}))),
+        read('search_covers','查找封面','catalog:read','核对艺人、作品与图片后才使用 coverCandidate。',
+             obj(dict(artist=S,title=S),['artist','title']),editions.covers,out(dict(candidates={'type':'array'}))),
+        read('inspect_copies','核对副本资料','edition:write','按 q 搜索，指定 id 取完整发行资料和历史证据。'+PAGING,
+             obj(dict(id=S,q=S,offset=I)),editions.copies),
+        write('update_edition','补充实物资料','edition:write',
+              '用 inspect_copies 的 id、revision。changes 仅填已核实字段，绑定发行版用 candidate，封面用 coverCandidate。'+EVIDENCE,
+              obj(dict(id=S,revision=I,changes=ALBUM),['id','revision','changes'])),
+        write('save_listing_copy','保存副本上架文案','copy:write',
+              '发行地区优先读取 countryOverride。先取 get_listing_package，核实版本和实物后保存公开标题与正文，不含私人信息、成本、未证实品相。'
+              '不会发布或标记上架。回读 salesCopy，needsReview 为真须重新核对。',
+              obj(dict(id=S,revision=I,title=dict(S,maxLength=120),body=dict(S,maxLength=5000)),['id','revision','title','body'])),
+        write('record_purchases','批量买入入账','purchase:write',
+              '按票逐张录入，先查重。album 需标题艺人、实体介质 format、地区、包装、侧标和 candidate 或手动类型。location 是购买渠道，status 是库存所在地。'
+              '待核对用 pendingRelease="1" 与 countryOverride，album.evidence 也须包含 pendingRelease 和 countryOverride 两项依据。缺必填项先用 draft_purchase。'+EVIDENCE,
+              obj(dict(items={'type':'array','minItems':1,'maxItems':50,'items':PURCHASE}),['items'])),
+        read('inventory_report','库存与数据质量','ledger:read',
+             'status 按 domestic/overseas/transit 等筛选，minDays 按持有天数筛库存。duplicate 仅为同艺人同名候选。'+PAGING,
+             obj(dict(id=S,status=S,q=S,offset=I,minDays=I,issue=dict(S,enum=['duplicate','cost','metadata','cover']))),reads.inventory),
+        read('ledger_report','包裹、销售与利润','ledger:read',
+             'from/to 含首尾。shipments 按发货日，sales 按售出日，profit 按到账或退款日。整单金额每行重复，'
+             '合计只用 item，knownProfit 排除未知利润，汇总跨全部页。'+PAGING,
+             obj({'kind':dict(S,enum=['shipments','sales','profit']),'from':DAY,'to':DAY,'id':S,'offset':I,'status':S},['kind']),reads.ledger),
+        write('manage_shipment','管理包裹','shipment:write',
+              'create 用 ids、method、date、cost、currency；update 用 id 和变更字段，add/remove 调整成员；arrive 用 id、date。',SHIP),
+        write('manage_sale','销售与退款','sale:write',
+              'sell 用 ids、date、channel、currency、gross 或逐张 prices；交付另传 reservation 客户ID。'
+              'update 用 id 改费用或逐张价；receive 用 id、date；refund 另传人民币 refund，退货 returned，未发货 unshipped。',SALE),
+        read('customer_orders','客户委托与定金','customer:write','按称呼查客户、委托、定金及交付。'+PAGING,
+             obj(dict(q=S,offset=I)),reads.customers),
+        write('manage_customer','新增客户或修改逐张定金','customer:write',
+              '用 customer_orders 的 revision。新增只给 name；定金用 personId、orderId、itemId、deposit，须用户明确指定。',
+              obj(dict(name=S,revision=I,personId=S,orderId=S,itemId=S,deposit=MONEY),['revision'])),
+    ]

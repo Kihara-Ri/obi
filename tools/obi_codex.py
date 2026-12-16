@@ -16,28 +16,37 @@ REPAIR_TOOLS = ('list_wanted', 'resolve_albums', 'search_albums', 'get_album_det
 
 def dispatch(client, request):
     allowed = REPAIR_TOOLS if client.repair else TOOLS
+    library = getattr(client, 'library', False)
+    if library:
+        from server.mcp_tools import visible
+        allowed = [t['name'] for t in visible(client.scope.split()) if t['name'] not in
+                   ('withdraw_wanted', 'choose_wanted_target', 'show_find', 'show_choices')]
     method = request['method']
     if method == 'initialize':
-        from server.mcp_server import initialize
+        from server.mcp_server import BASE_INSTRUCTIONS, initialize
         info = initialize(request['params'], client.root)
         info['capabilities'] = {'tools': {}}
         from server.mcp_wanted_flow import INSTRUCTIONS
+        from server.mcp_choices import NATIVE
+        if library:
+            info['instructions'] = BASE_INSTRUCTIONS + INSTRUCTIONS + NATIVE
+            return {'result': info}
         info['instructions'] = ('只修复用户逐条指定的历史条目，先按原值 dry-run，确认差异后才传 plan。'
-                                if client.repair else INSTRUCTIONS)
+                                if client.repair else INSTRUCTIONS) + NATIVE
         return {'result': info}
     if method == 'ping':
         return {'result': {}}
     if method == 'tools/list':
         # Discovery works before mobile approval. Every call reads the latest credential under lock.
         from server.mcp_tools import BY_NAME
-        return {'result': {'tools': [{k: v for k, v in BY_NAME[name].items() if k not in ('run', 'lock', 'scope')}
+        return {'result': {'tools': [{k: v for k, v in BY_NAME[name].items() if k not in ('run', 'lock', 'scope', '_meta')}
                                      for name in allowed]}}
     if method == 'tools/call' and request['params'].get('name') in allowed:
         params = request['params']
         payload = dict(jsonrpc='2.0', method=method, id=request['id'],
                        params=dict(name=params['name'], arguments=params.get('arguments', {})))
         return post(client.root, '/mcp', payload, client.access())
-    return {'error': {'code': -32601, 'message': '此适配器仅支持目录与委托工具。'}}
+    return {'error': {'code': -32601, 'message': '此连接未开放该操作。'}}
 
 
 def serve(client):
@@ -59,10 +68,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['login', 'serve', 'logout'])
     parser.add_argument('origin')
-    parser.add_argument('--repair', action='store_true', help='独立修复授权和凭据，不允许添加')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--library', action='store_true', help='独立申请收藏和账本读写权限')
+    modes.add_argument('--repair', action='store_true', help='独立修复授权和凭据，不允许添加')
     args = parser.parse_args()
     try:
-        client = Client(args.origin, repair=args.repair)
+        client = Client(args.origin, repair=args.repair, library=args.library)
         {'login': client.login, 'serve': lambda: serve(client), 'logout': client.logout}[args.action]()
     except Failure as exc:
         sys.exit(str(exc))

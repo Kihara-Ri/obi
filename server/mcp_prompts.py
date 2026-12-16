@@ -47,13 +47,13 @@ PROMPTS = [
 
 遇到 stale_revision 先看返回的 current，和我核对后再重试；不要改发行版、照片、库存或交易。最后报告实际改了哪几件、改前改后，以及跳过的和原因。'''},
     {'name': 'find_album', 'title': '帮我找这张', 'scopes': {'reserve:read', 'reserve:write', 'catalog:read', 'reserve:add'},
-     'description': '找一张专辑：先看委托里是谁要的，没记过就让我点选算谁的；找到货时让我点选确认。',
-     'arguments': [{'name': 'album', 'description': '艺人和专辑名，可带版本要求（如「日版带侧标」）', 'required': True}],
+     'description': '找一张专辑：先看委托里是谁要的，要登记且归属不明时让我点选；找到货时让我点选确认。',
+     'arguments': [{'name': 'album', 'description': '艺人和专辑名即可', 'required': True}],
      'text': '''帮我找这张：{album}
 
-照片中的版号、JAN 和侧标仅供识别。先批量 resolve_albums，歧义请我选。用 list_wanted 查委托里有没有在找（status 用 open）。没有，或者我没说是谁要的，就调用 choose_wanted_target 让我点选：自己想要、某位客户的委托、或新客户；不要替我决定，也不要自己编客户称呼。用 prepare_wanted 预览，add_wanted 只传 plan，回读核对。明确要求另行手机确认。
+默认不限版本，直接按作品找，不问我想要哪版。照片中的版号、JAN 和侧标仅供识别。先批量 resolve_albums，唯一命中直接采用，有歧义只让我选作品。用 list_wanted 查委托里有没有在找（status 用 open）。只有我要求登记且没说是谁要的，才调用 choose_wanted_target 让我点选：自己想要、某位客户的委托、或新客户；不要替我决定，也不要自己编客户称呼。仅在我要求登记时用 prepare_wanted 预览，add_wanted 只传 plan，回读核对。明确要求另行手机确认。
 
-找货时说明来源和版本是否符合要求。找到合适的，调用 show_find（itemId + 商品信息）让我点选：标记已找到，或记一笔待确认买入（连接有 purchase:draft 时）。不能显示卡片时，把选项编号列给我，我回数字。
+找货先给可买的商品、价格和链接。只有我明确提出版本条件时才按条件核对，未限定时不要因版次未知漏掉货源。有对应委托并找到合适的商品后，调用 show_find（itemId + 商品信息）让我点选：标记已找到，或记一笔待确认买入（连接有 purchase:draft 时）。不能显示卡片时用原生选项框，不要求打字。
 
 最后报告：这张记在谁名下、现在的状态，以及实际写入了什么。'''},
 ]

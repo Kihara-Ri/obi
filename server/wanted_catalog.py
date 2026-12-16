@@ -106,7 +106,7 @@ def resolve(h, svc, args):
         if len(exact) == 1 and not ambiguous and not svc.wanted_review_all:
             result.update(status='matched', candidate=exact[0]['candidate'])
         elif candidates:
-            result.update(status='ambiguous')
+            result.update(status='ambiguous', choiceRequest={'albums': [c['candidate'] for c in candidates[:20]]})
         else:
             result.update(status='unavailable' if ambiguous is None else state)
         cache[key] = result

@@ -126,7 +126,7 @@ class OAuthStore:
                         or any(not isinstance(g, str) or g not in CONNECT_GROUPS for g in groups)
                         or len(set(groups)) != len(groups)):
                     raise OAuthError('invalid_scope')
-                request['scope'] = ' '.join([CONNECT_SCOPE, *(s for g in groups for s in CONNECT_GROUPS[g][1])])
+                request['scope'] = ' '.join(dict.fromkeys([CONNECT_SCOPE, *(s for g in groups for s in CONNECT_GROUPS[g][1])]))
             code, grant = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
             expires = now + ACCESS_TTL if decision == 'once' else None
             db.execute('DELETE FROM oauth_grants WHERE owner!=? OR expires<=?', (owner, now))
@@ -160,7 +160,7 @@ class OAuthStore:
     def access(self, token, resource):
         with self.database() as db:
             owner = self.auth.oauth_owner(db)
-            return db.execute('''SELECT g.id,g.client,a.scopes,json_extract(c.metadata,'$.client_name') AS name
+            return db.execute('''SELECT g.id,g.client,g.redirect,a.scopes,json_extract(c.metadata,'$.client_name') AS name
                 FROM oauth_access a JOIN oauth_grants g ON a.grant_id=g.id JOIN oauth_clients c ON g.client=c.id WHERE a.digest=? AND g.resource=? AND g.owner=? AND a.expires>?''',
                 (digest(token), resource, owner, self.clock())).fetchone()
 

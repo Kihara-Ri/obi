@@ -19,7 +19,7 @@
 | GET | `/api/insight/profile` | `insight:read` | 读 | 近期加权的买卖画像：成本模型（汇率、按介质的国际运费与整批费用、平台扣费）、周转天数、利润排行。 [采购评估契约](采购评估接口.md) |
 | POST | `/api/insight/evaluate` | `insight:read` | 读 | 一次评估 1–50 条网站候选：是否已有、同版本或同专辑的历史成本与净收入、落地成本和预计利润。不保存候选。 |
 | GET | `/api/insight/releases` | `insight:read` | 读 | 按单个候选的字段查询，返回内容同 `evaluate` 的一条。 |
-| POST | `/mcp` | OAuth 或兼容调用方令牌 | 按工具 | 按权限列出工具与场景模板。副本更正单独使用 OAuth `record:correct`。`GET /mcp` 返回 405。 [MCP 接入](MCP接入.md) |
+| POST | `/mcp` | OAuth 或兼容调用方令牌 | 按工具 | 按权限列出工具与场景模板。副本标题与版号更正使用 `record:correct`。实物核版、上架文案和账本操作分别授权。`GET /mcp` 返回 405。 [MCP 接入](MCP接入.md) |
 | GET | `/.well-known/oauth-protected-resource/mcp`、`/.well-known/oauth-protected-resource/api`、`/.well-known/oauth-authorization-server` | 免登录 | 读 | 发现资源和授权服务器。 |
 | POST | `/oauth/register` | 免登录 | 写认证 | 为 OAuth 客户端登记回调及认证方式。 |
 | GET | `/oauth/authorize` | 免登录 | 写认证 | 验证请求并进入 Obi 审批页。必须显式提供 `resource`，缺失或不可用时返回 `invalid_target`。 |

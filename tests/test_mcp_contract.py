@@ -9,7 +9,8 @@ from tools.seed_samples import open_store
 from mcp_fixture import McpCase
 
 EVERY = ['listing:read', 'trading:write', 'collection:read', 'insight:read', 'collection:list', 'inventory:read',
-         'record:correct', 'purchase:draft', 'reserve:read', 'reserve:write', 'catalog:read', 'reserve:add', 'reserve:edit', 'reserve:repair']
+         'record:correct', 'purchase:draft', 'reserve:read', 'reserve:write', 'catalog:read', 'reserve:add', 'reserve:edit', 'reserve:repair',
+         'edition:write', 'copy:write', 'ledger:read', 'purchase:write', 'shipment:write', 'sale:write', 'customer:write']
 TYPES = {'string': str, 'integer': int, 'boolean': bool, 'object': dict, 'array': list, 'null': type(None)}
 
 

@@ -103,6 +103,12 @@ class Parity(WantedFixture):
         mb.return_value = {'release-groups': [wanted_group(), dict(wanted_group(), id=wanted_group(1)['id'])]}
         hits = self.call('resolve_albums', items=[dict(ALBUM, title='another')])['results'][0]
         self.assertEqual((hits['status'], len(hits['candidates'])), ('ambiguous', 2))
+        card = self.call('show_choices', **hits['choiceRequest'])
+        self.assertEqual(len(card['options']), 2)  # One displayed work plus continue searching.
+        self.assertEqual(card['options'][0]['label'], ALBUM['title'])
+        self.assertEqual(card['options'][1]['action'], 'keep_searching')
+        self.assertFalse(card['multiple'])
+        self.assertEqual(self.doc()['revision'], 0)
         with patch('server.wanted_catalog.works', return_value=([dict(ALBUM, id=wanted_group()['id'],
                                                                      source='musicbrainz')], False)) as pages:
             results = self.call('resolve_albums', items=[ALBUM, ALBUM])['results']

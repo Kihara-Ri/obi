@@ -56,3 +56,10 @@ test('the upgraded worker activates while old tabs are open after caching the of
   await finished;
   assert.deepEqual(steps, ['/offline.html', '/offline.css', '/theme.js', 'activate']);
 });
+
+test('OAuth navigation keeps browser redirects and navigation headers', () => {
+  const listeners = loadWorker({fetch: () => assert.fail('browser handles OAuth directly')});
+  for (const path of ['/oauth/authorize?response_type=code', '/oauth/consent#request=sample']) {
+    assert.equal(intercept(listeners, path), undefined);
+  }
+});

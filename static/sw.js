@@ -13,6 +13,8 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promis
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const p=new URL(e.request.url).pathname;
+  // 跨站授权须由浏览器保留顶层导航语义并直接跟随重定向。
+  if(p.startsWith("/oauth/"))return;
   // CD Hunter 有自己的入口，避免 Obi 离线页覆盖同域名的子应用。
   if(p==='/cd-hunter'||p.startsWith('/cd-hunter/'))return;
   if(typeof artwork === 'function' && artwork(e))return;

@@ -1,6 +1,13 @@
 // MCP 权限的中文名、只读 / 可写之分，连接列表的数据形状与时间文字。
 // 手工令牌可签发的权限顺序沿用服务端 SCOPES（D-050）。
 export const SCOPE_LABELS: Record<string, string> = {
+  'edition:write': '核对实物版本',
+  'copy:write': '保存上架文案',
+  'ledger:read': '账本分析',
+  'purchase:write': '买入入账',
+  'shipment:write': '管理包裹',
+  'sale:write': '管理销售',
+  'customer:write': '客户与定金',
   'mcp:connect': '连接 Obi',
   'app:ledger': '完整使用账本',
   'insight:read': '采购评估',
@@ -21,9 +28,11 @@ export const SCOPE_LABELS: Record<string, string> = {
 
 /** 连接卡片上的短标签 */
 const SHORT: Record<string, string> = {'inventory:read': '国内库存', 'record:correct': '更正副本', 'collection:list': 'CD 目录', 'purchase:draft': '买入草稿', 'reserve:read': '查委托', 'reserve:write': '改委托'};
-export const WRITE_SCOPES = new Set(['app:ledger', 'trading:write', 'record:correct', 'purchase:draft', 'reserve:write', 'reserve:add', 'reserve:edit', 'reserve:repair']);
+export const WRITE_SCOPES = new Set(['app:ledger', 'trading:write', 'record:correct', 'purchase:draft', 'reserve:write', 'reserve:add', 'reserve:edit', 'reserve:repair',
+  'edition:write', 'copy:write', 'purchase:write', 'shipment:write', 'sale:write', 'customer:write']);
 export const SCOPE_ORDER = ['insight:read', 'collection:read', 'collection:list', 'inventory:read', 'listing:read', 'trading:write',
-  'record:correct', 'purchase:draft', 'reserve:read', 'reserve:write', 'catalog:read', 'reserve:add', 'reserve:edit', 'reserve:repair'];
+  'record:correct', 'purchase:draft', 'reserve:read', 'reserve:write', 'catalog:read', 'reserve:add', 'reserve:edit', 'reserve:repair',
+  'edition:write', 'copy:write', 'ledger:read', 'purchase:write', 'shipment:write', 'sale:write', 'customer:write'];
 
 export type Bundle = {id: string; label: string; scopes: string[]};
 export type McpClient = {name: string; scopes: string[]; createdAt?: string; lastUsed?: number | null};

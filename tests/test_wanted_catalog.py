@@ -20,6 +20,7 @@ class Catalog(WantedFixture):
             for _ in range(2):
                 rows = self.call('resolve_albums', items=[ALBUM, second])['results']
                 self.assertEqual([r['status'] for r in rows], ['matched', 'matched'])
+                self.assertFalse(any('choiceRequest' in r for r in rows))
             self.assertEqual(get.call_count, 3)
         self.svc.releases._mb_json.assert_not_called()
         with patch('server.album_about.album_about', return_value={'complete': True}), \
@@ -45,6 +46,13 @@ class Catalog(WantedFixture):
         self.assertEqual(row['status'], 'ambiguous')
         ref = row['candidates'][0]['candidate']
         self.assertEqual(self.call('list_wanted_targets')['preferences']['match'], 'ask')
+        card = self.call('show_choices', **row['choiceRequest'])
+        self.assertEqual(card['options'][0]['candidate'], ref)
+        self.assertEqual(card['options'][0]['label'], ALBUM['title'])
+        self.assertEqual(card['options'][-1]['action'], 'keep_searching')
+        self.assertNotIn('版', card['question'])
+        self.call('show_choices', 'invalid_argument', albums=[ref], options=[{'label':'日版'}])
+        self.call('show_choices', 'invalid_argument', albums=['unknown'])
         plan = self.call('prepare_wanted', revision=0, target={'kind': 'mine'}, candidates=[ref])
         item = self.call('add_wanted', plan=plan['plan'])['added'][0]
         self.assertEqual((item['source'], item['albumId'], item['cover']), ('discogs', 'discogs-m42', None))

@@ -20,7 +20,7 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
         status, tokens, headers = self.exchange(code)
         self.assertEqual((status, headers['Cache-Control']), (200, 'no-store'))
         token = tokens['access_token']
-        self.assertEqual([t['name'] for t in self.mcp(token)[1]['result']['tools']], ['list_domestic_inventory'])
+        self.assertEqual([t['name'] for t in self.mcp(token)[1]['result']['tools']], ['list_domestic_inventory', 'show_choices'])
         args = {'offset': 0}
         result = self.mcp(token, 'tools/call', name='list_domestic_inventory', arguments=args)[1]['result']['structuredContent']
         copies = result['copies']
@@ -166,7 +166,7 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
         self.assertEqual(self.http(route, body, auth=bearer)[0], 401)
         self.assertEqual(self.http('/api/state', auth=bearer)[0], 401)
         self.assertEqual(self.mcp(access, 'tools/call', name='record_paid_order')[0], 403)
-        self.assertEqual([t['name'] for t in self.mcp(access)[1]['result']['tools']], ['find_copies', tool])
+        self.assertEqual([t['name'] for t in self.mcp(access)[1]['result']['tools']], ['find_copies', tool, 'show_choices'])
         first = self.mcp(access, 'tools/call', name=tool, arguments=body)[1]['result']['structuredContent']
         self.assertEqual(first, {**body, 'revision': old['revision'] + 1, 'changed': True})
         self.assertEqual(self.http(route, body, owner=True)[0], 409)

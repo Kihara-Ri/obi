@@ -49,7 +49,7 @@ GET /api/listing/agent/package?id=0123456789abcdef0123456789abcdef
 | `listed` | Obi 当前的上架标记。平台是否在线由外部系统核实。 |
 | `facts` | `album`、`release`、`copy` 三组白名单资料。发行版资料属于版次，本副本照片和确认过的实物信息才可作为品相依据。`copy.medium` 是 `cd` / `vinyl` / `other`（从发行格式认出，没写按 `cd`），黑胶的文案、打包和运费按它区分；黑胶副本填过规格时另有 `copy.vinyl`：`size`（`7` / `10` / `12`）、`speed`（`33` / `45` / `78`）、`color`（彩胶颜色）、`mediaGrade` / `sleeveGrade`（唱片 / 封套品相，`M` / `NM` / `VG+` / `VG` / `G`），都可缺省（D-055）。 |
 
-资料包排除采购成本、购买渠道、私人备注、凭据和其他副本数据。文案由外部系统持久化。旧的 `/api/listing/agent/copies`、`materials`、`photos` 和 `draft` 接口已停用。
+资料包排除采购成本、购买渠道、私人备注、凭据和其他副本数据。外部 Agent 可通过 MCP 保存公开文案。清单可带 salesCopy（title、body、needsReview），复核标记为真时先比对最新实物。制造地在 facts.copy.manufacturedIn，发行地优先看 facts.release.countryOverride。逐项证据保留在账本内。旧的 `/api/listing/agent/copies`、`materials`、`photos` 和 `draft` 接口已停用。
 
 ## 闲鱼交易同步
 

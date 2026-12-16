@@ -94,6 +94,7 @@ step "查询页按艺人搜索验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/lookup-artist-acceptance.mjs || fail "查询页按艺人搜索验收"
 stop_server
 step "OAuth 登录、审批、撤销与网页副本更正验收"
+node web/tests/browser/mcp-choices-acceptance.mjs || fail "MCP 点选与确认卡片验收"
 start_server oauth --oauth-fixture
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/oauth-acceptance.mjs || fail "OAuth 登录、审批、撤销与网页副本更正验收"
 step "动态码自动登录与手机键盘视口验收"

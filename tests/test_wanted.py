@@ -60,7 +60,7 @@ class WantedToolTests(McpCase):
         self.assertEqual(tools['choose_wanted_target']['_meta']['ui']['resourceUri'], CARD)
         self.assertEqual(tools['withdraw_wanted']['_meta']['ui']['visibility'], ['app'])
         self.assertNotIn('_meta', tools['add_wanted'])
-        self.assertEqual(self.rpc(reader, 'resources/list')['result']['resources'], [])
+        self.assertEqual(self.rpc(reader, 'resources/list')['result']['resources'][0]['uri'], CARD)
         listed = self.rpc(finder, 'resources/list')['result']['resources']
         self.assertEqual([(r['uri'], r['mimeType']) for r in listed], [(CARD, MIME)])
         page = self.rpc(finder, 'resources/read', {'uri': CARD})['result']['contents'][0]

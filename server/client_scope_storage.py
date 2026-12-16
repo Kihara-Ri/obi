@@ -6,9 +6,19 @@ v3.17 rejects unknown values even in futureScopes, so scopes added after it go t
 This release drops unknown values found there (a newer release's grant fails closed) instead of rejecting.
 """
 
+LIBRARY_SCOPES = {
+    'edition:write': ('核对实物版本', '读取副本资料并按证据补充发行、制造和品相信息。'),
+    'copy:write': ('保存上架文案', '读取上架资料并保存或替换副本的公开文案，不发布商品。'),
+    'ledger:read': ('账本分析', '查看库存、买入成本、包裹、销售、利润及缺失项。'),
+    'purchase:write': ('买入入账', '将核对后的单张或整批买入直接记入库存。'),
+    'shipment:write': ('管理包裹', '创建、修改运输与分摊费用、签收包裹。'),
+    'sale:write': ('管理销售', '登记多张销售、确认到账、修改费用及处理退款。'),
+    'customer:write': ('客户与定金', '查询客户委托和定金，新增客户、更新定金及配合销售交付。'),
+}
 BASE_SCOPES = ('listing:read', 'trading:write', 'collection:read', 'insight:read')
 FUTURE_SCOPES = ('record:correct',)
-LATER_SCOPES = ('purchase:draft', 'reserve:read', 'reserve:write', 'catalog:read', 'reserve:add', 'reserve:edit', 'reserve:repair')
+LATER_SCOPES = ('purchase:draft', 'reserve:read', 'reserve:write', 'catalog:read', 'reserve:add', 'reserve:edit', 'reserve:repair',
+                *LIBRARY_SCOPES)
 SCOPES = (*BASE_SCOPES, 'collection:list', 'inventory:read', *FUTURE_SCOPES, *LATER_SCOPES)
 
 

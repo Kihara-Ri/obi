@@ -7,7 +7,12 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const send = msg => window.parent.postMessage({jsonrpc: '2.0', ...msg}, '*');
   const request = (method, params) => new Promise((resolve, reject) => {
-    const id = ++seq; pending.set(id, {resolve, reject}); send({id, method, params});
+    const id = ++seq;
+    const timer = typeof setTimeout === 'function' && setTimeout(() => {
+      if (pending.delete(id)) reject(new Error('未收到客户端回执，请先核对结果。'));
+    }, method === 'tools/call' ? 60000 : 12000);
+    pending.set(id, {resolve, reject, timer});
+    send({id, method, params});
   });
   const notify = (method, params) => send({method, params});
 
@@ -15,7 +20,7 @@
     if (e.source !== window.parent || !e.data || e.data.jsonrpc !== '2.0') return;
     const m = e.data;
     if (m.id !== undefined && pending.has(m.id) && !m.method) {
-      const p = pending.get(m.id); pending.delete(m.id);
+      const p = pending.get(m.id); pending.delete(m.id); if (p.timer) clearTimeout(p.timer);
       return m.error ? p.reject(new Error(m.error.message || '请求失败')) : p.resolve(m.result);
     }
     if (m.method === 'ui/notifications/tool-result') show(m.params?.structuredContent);
@@ -40,7 +45,7 @@
   const write = (name, args) => call(name, {...args, revision: data.revision});
   const tell = text => {
     request('ui/update-model-context', {content: [{type: 'text', text}]}).catch(() => {});
-    request('ui/message', {role: 'user', content: {type: 'text', text}}).catch(() => {});
+    request('ui/message', {role: 'user', content: [{type: 'text', text}]}).catch(() => {});
   };
 
   function resize(update) {
@@ -72,7 +77,10 @@
   const initial = name => esc([...(name || '?')][0]);
 
   function show(d) {
-    if (!d || !d.view) return paint('<p class="muted">没有可显示的内容。</p>');
+    if (d?.view === 'choices' || d?.view === 'review' || d?.committed) {
+      return renderChoices(d, {root, esc, paint, request, act, call, tell});
+    }
+    if (!d || !d.view) return paint(`<p class="muted">${esc(d?.message || '没有可显示的内容。')}</p>`);
     data = d;
     if (d.view === 'target') return target(d);
     if (d.view === 'find') return find(d);
@@ -82,7 +90,7 @@
   function target(d) {
     const a = d.album;
     const matches = d.matches.map((m, i) => `<button class="opt" data-match="${i}"><span class="avatar">${initial(m.owner.name)}</span>
-      <span class="main"><span class="name">${esc(owner(m.owner))}</span><span class="sub">${esc(m.requirement || '没写版本要求')}</span></span>
+      <span class="main"><span class="name">${esc(owner(m.owner))}</span><span class="sub">${esc(m.requirement || '不限版本')}</span></span>
       <span class="chip ${m.status === 'found' ? 'found' : ''}">${m.status === 'found' ? '已找到' : '在找'}</span></button>`).join('');
     const people = d.people.flatMap((p, i) => [...p.orders, null].map((o, j) => {
       const sub = o ? `加到 ${esc(o.createdAt.slice(0, 16))} 的委托 · ${o.wanted} 张在找` : '开一次新委托';
@@ -181,7 +189,7 @@
   new ResizeObserver(() => notify('ui/notifications/size-changed',
     {width: Math.ceil(document.documentElement.scrollWidth), height: Math.ceil(document.documentElement.scrollHeight)})).observe(document.body);
   request('ui/initialize', {protocolVersion: '2026-01-26', appCapabilities: {availableDisplayModes: ['inline']},
-    clientInfo: {name: 'obi-wanted-card', version: '1'}})
+    clientInfo: {name: 'obi-wanted-card', version: '2'}})
     .then(r => { theme(r?.hostContext); notify('ui/notifications/initialized', {}); })
     .catch(() => notify('ui/notifications/initialized', {}));
 })();

@@ -7,7 +7,10 @@ from .oauth_tokens import _issue
 
 SCOPE = 'reserve:read catalog:read reserve:add reserve:edit'
 REPAIR = 'reserve:read catalog:read reserve:repair'
-PENDING = {'pending-v2': SCOPE, 'pending-repair': REPAIR}
+LIBRARY = ('collection:read collection:list inventory:read insight:read listing:read trading:write record:correct '
+           'purchase:draft reserve:read reserve:write catalog:read reserve:add reserve:edit edition:write copy:write '
+           'ledger:read purchase:write shipment:write sale:write customer:write')
+PENDING = {'pending-library': LIBRARY, 'pending-v2': SCOPE, 'pending-repair': REPAIR}
 INTERVAL = 5
 NAME = 'Codex · Mac 委托适配器'
 
@@ -25,7 +28,7 @@ def start(store, root, body):
     resource = root + '/mcp'
     if body.get('resource') != resource:
         raise OAuthError('invalid_target')
-    if body.get('scope') not in (SCOPE, REPAIR):
+    if body.get('scope') not in PENDING.values():
         raise OAuthError('invalid_scope')
     if body.get('client_id') != client_id(root):
         raise OAuthError('invalid_client')
@@ -48,7 +51,7 @@ def start(store, root, body):
                    (client_id(root), root, json.dumps(meta)))
         db.execute("""INSERT INTO oauth_device VALUES (?,?,?,?,?,?,?,?,?,NULL)""",
                    (digest(poll), digest(handle), owner, resource, now, now + REQUEST_TTL, now + INTERVAL, INTERVAL,
-                    'pending-v2' if body['scope'] == SCOPE else 'pending-repair'))
+                    next(k for k, v in PENDING.items() if v == body['scope'])))
     return dict(device_code=poll, user_code=check_code(handle), interval=INTERVAL, expires_in=REQUEST_TTL,
                 verification_uri_complete=root + '/oauth/consent#device=' + handle)
 
@@ -60,7 +63,7 @@ def review(store, root, handle, cookie, decision=None):
             raise OAuthError('access_denied', '请先登录 Obi', 401)
         now = int(store.clock())
         row = db.execute("""SELECT * FROM oauth_device WHERE handle=? AND owner=? AND resource=?
-                            AND state IN ('pending-v2','pending-repair') AND expires>?""",
+                            AND state IN ('pending-v2','pending-repair','pending-library') AND expires>?""",
                          (digest(handle), owner, root + '/mcp', now)).fetchone()
         if not row:
             raise OAuthError('invalid_request', '申请已过期或已处理')

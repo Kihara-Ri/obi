@@ -32,7 +32,8 @@ def consent(h, svc, root, body):
         return h.send({'decision': choice}, headers=NO_REFERRER)
     cookie, csrf = _session(h, svc, handle)
     expires, scope = device.review(svc.oauth, root, handle, cookie)
-    h.send(dict(clientId=device.client_id(root), name=device.NAME, purpose='查询和修改委托',
+    h.send(dict(clientId=device.client_id(root), name='Codex · Mac 账本适配器' if scope == device.LIBRARY else device.NAME,
+                purpose='管理唱片、客户及账本' if scope == device.LIBRARY else '查询和修改委托',
                 userCode=device.check_code(handle), expiresAt=expires, csrf=csrf,
                 onceSeconds=ACCESS_TTL, renewable=True,
                 scopes=[dict(id=s, label=protocol.SCOPE_INFO[s][0], effect=protocol.SCOPE_INFO[s][1],

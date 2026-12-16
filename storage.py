@@ -838,7 +838,7 @@ class Store:
         (self.covers_dir / (digest + ext)).write_bytes(raw)
         r['cover'] = f'/api/cover/{digest}{ext}'
         return r
-    def save(self, data, *, metadata_only=False):
+    def save(self, data, *, metadata_only=False, agent_fields=False):
         if metadata_only: data = metadata_update(data)
         items=data.get('items')
         if items is None: items=[data]
@@ -907,6 +907,10 @@ class Store:
                     if 'photoRevision' in old: r['photoRevision'] = old['photoRevision']
                 else: r['photoCount']=0
                 validate_packaging_photos(r)
+                for key in ('editionEvidence', 'manufacturedIn', 'salesCopy'):
+                    if not agent_fields:
+                        r.pop(key, None)
+                        if item.get('id') and key in old: r[key] = old[key]
                 _strip_listing_copy(r)
                 self.put(db,'records',r);result.append(r['id'])
                 # 专辑笔记在同专辑所有副本间共享：保存时传播给同名同艺人的其他记录
