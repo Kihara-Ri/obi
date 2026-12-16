@@ -8,11 +8,15 @@
 规则：
 1. Markdown 链接 `[..](相对路径)` 指向的文件必须存在（锚点与外部链接忽略）；
 2. 反引号中形如仓库路径（以已知顶层目录开头）的文本必须存在；含通配符或占位符的跳过；
-3. `D-\\d{3}` 必须在 docs/DECISIONS.md 中定义，`I-\\d{3}` 必须在 docs/KNOWN-ISSUES.md 中定义。
+3. `D-\\d{3}` 必须在 docs/DECISIONS.md 或 DECISIONS-归档.md 中定义，`I-\\d{3}` 必须在 docs/KNOWN-ISSUES.md 中定义。
 """
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from doc_freshness import stale_docs  # noqa: E402
+import doc_index  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -86,8 +90,14 @@ def check_index():
     return errors
 
 
+def index_stale():
+    """DECISIONS / KNOWN-ISSUES 顶部索引必须与正文一致。"""
+    return [f'{p}: 索引过时 → 运行 python3 tools/doc_index.py'
+            for p in doc_index.TARGETS if doc_index.render(p)[0] != doc_index.render(p)[1]]
+
+
 def main(argv):
-    decisions = defined_ids(ROOT / 'docs/DECISIONS.md', 'D')
+    decisions = defined_ids(ROOT / 'docs/DECISIONS.md', 'D') | defined_ids(ROOT / 'docs/DECISIONS-归档.md', 'D')
     issues = defined_ids(ROOT / 'docs/KNOWN-ISSUES.md', 'I')
     files = [Path(a) for a in argv] if argv else governed_files()
     errors = []
@@ -97,6 +107,9 @@ def main(argv):
             errors.extend(check_file(path, decisions, issues))
     if not argv:
         errors.extend(check_index())
+        errors.extend(index_stale())
+        for note in stale_docs():
+            print(note)
     for e in errors:
         print(e)
     print(f'治理文档检查：{len(files)} 个文件，{len(errors)} 处问题')

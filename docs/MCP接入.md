@@ -1,5 +1,7 @@
 # MCP 接入：让 Agent 直接调用 Obi
 
+> 对应代码：`server/mcp_tools.py`、`server/mcp_prompts.py`、`server/mcp_server.py` · 最后核对：2026-12-16
+
 > 决策见 D-051、D-058、D-059。OAuth 入口在 `server/oauth_api.py`，工具表在 `server/mcp_tools.py`。
 
 服务器版在 `POST /mcp` 提供 Streamable HTTP MCP。支持 OAuth 的客户端发起申请后，由 Obi 所有者在网页审批。脚本可用手工令牌直接调用 HTTP，两边复用同一套业务处理。
