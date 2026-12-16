@@ -96,13 +96,42 @@ async function load() {
     item.append(effect);
     el('scopes').append(item);
   }
+  if (detail.groups?.length) {
+    const field = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    legend.textContent = '选择要开放的工具';
+    const hint = document.createElement('small');
+    hint.textContent = '不勾选只建立连接，客户端将显示“没有可用的工具”。';
+    field.append(legend, hint);
+    for (const group of detail.groups) {
+      const label = document.createElement('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.name = 'group';
+      box.value = group.id;
+      box.autocomplete = 'off';
+      label.append(box, group.label);
+      if (group.write) {
+        const badge = document.createElement('em');
+        badge.className = 'consent-write';
+        badge.textContent = '可写';
+        label.append(' ', badge);
+      }
+      const effect = document.createElement('small');
+      effect.textContent = group.effects.join(' ');
+      label.append(document.createElement('br'), effect);
+      field.append(label);
+    }
+    form.prepend(field);
+  }
   const decide = async decision => {
-    const controls = [...form.querySelectorAll('button')];
+    const extra = detail.groups?.length && decision !== 'deny' ? {groups: new FormData(form).getAll('group')} : {};
+    const controls = [...form.querySelectorAll('button, input[name=group]')];
     controls.forEach(control => { control.disabled = true; });
     if (el('error').textContent) change(() => { el('error').textContent = ''; });
     try {
       const result = await fetch(endpoint, {method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({request: id, csrf: detail.csrf, decision})});
+        body: JSON.stringify({request: id, csrf: detail.csrf, decision, ...extra})});
       const saved = await result.json();
       if (!result.ok) throw new Error(saved.error_description || '授权未完成，请从客户端重新发起。');
       if (editing) {

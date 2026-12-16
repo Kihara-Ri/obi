@@ -109,7 +109,7 @@ class OAuthStore:
             raise OAuthError('invalid_request', '申请已过期或已处理')
         return owner, request
 
-    def decide(self, pending, resources, cookie, decision):
+    def decide(self, pending, resources, cookie, decision, groups=None):
         now = int(self.clock())
         with self.database(write=True) as db:
             owner, request = self.pending(db, pending, resources, cookie)
@@ -118,6 +118,15 @@ class OAuthStore:
             db.execute('DELETE FROM oauth_pending WHERE id=?', (digest(pending),))
             if decision == 'deny':
                 return request, None
+            if groups is not None and groups != []:
+                from .oauth_protocol import CONNECT_GROUPS, CONNECT_SCOPE
+                from .oauth_resources import RESOURCE
+                if (request['scope'] != CONNECT_SCOPE or not request['resource'].endswith(RESOURCE)
+                        or not isinstance(groups, list) or len(groups) > len(CONNECT_GROUPS)
+                        or any(not isinstance(g, str) or g not in CONNECT_GROUPS for g in groups)
+                        or len(set(groups)) != len(groups)):
+                    raise OAuthError('invalid_scope')
+                request['scope'] = ' '.join([CONNECT_SCOPE, *(s for g in groups for s in CONNECT_GROUPS[g][1])])
             code, grant = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
             expires = now + ACCESS_TTL if decision == 'once' else None
             db.execute('DELETE FROM oauth_grants WHERE owner!=? OR expires<=?', (owner, now))

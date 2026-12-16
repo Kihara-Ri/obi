@@ -9,7 +9,9 @@
 配置 HTTPS 公网地址后，握手与服务发现通过 serverInfo.icons 提供同源的 192 像素 PNG。/favicon.ico 和 /favicon.png 也公开返回该 PNG。客户端自行决定图标展示和缓存。
 
 1. 展开「设置 → 高级 → MCP 服务」：选「Claude Code」复制现成的 `claude mcp add` 命令，或选「其他客户端」复制地址 `https://your.domain/mcp`，在客户端添加远程 HTTP 连接。
-2. 由客户端申请要调用的权限，例如国内盘点只需 `inventory:read`。常用组合：盘点 `inventory:read collection:list`、采购 `insight:read collection:read`、上架卖货 `listing:read trading:write`、校对资料 `record:correct`；审批页会标出申请涵盖哪些场景、哪些权限可写。只请求连接的客户端先取得 `mcp:connect`，随后可根据工具的 `insufficient_scope` 提示提出新增权限。
+2. 由客户端申请要调用的权限，例如国内盘点只需 `inventory:read`。常用组合：盘点 `inventory:read collection:list`、采购 `insight:read collection:read`、上架卖货 `listing:read trading:write`、校对资料 `record:correct`；审批页会标出申请涵盖哪些场景、哪些权限可写。只请求 `mcp:connect` 的客户端会在 Obi 审批页显示四个可选组，默认全不选且没有业务工具。Claude 等客户端可勾选「委托管理」并选择「允许至撤销」。旧连接需在客户端断开后重新连接，刷新不会改变授权。无需移除连接器。
+
+   委托管理开放查委托、查目录、按计划新增、提交修改建议。改状态和直接修复均不开放。库存管理与采购分析只读，交易管理包括上架资料和交易写入。申请具体权限的客户端保持原有范围。
 3. 在客户端打开的 Obi 页面登录，核对注册编号、登记回调地址和每项权限的影响。客户端名称和用途为自报。可拒绝、仅本次（15 分钟且无法续期）或允许至撤销（客户端须支持保存及轮换续期凭据）。
 4. 使用同一客户端连接及其已有授权开启新对话，可继续使用有效权限。重新注册、新增权限或失去客户端凭据时重新审批。在 Obi 设置的「已连接」列表里点开一个连接，可看权限、最近活动，随时撤销授权。
 

@@ -46,6 +46,14 @@ BUNDLES = (
 )
 
 
+CONNECT_GROUPS = {
+    'wanted': ('委托管理', (RESERVE_READ, 'catalog:read', 'reserve:add', 'reserve:edit')),
+    'inventory': ('库存管理', ('inventory:read', 'collection:list')),
+    'analysis': ('采购分析', ('insight:read', 'collection:read')),
+    'trading': ('交易管理', ('listing:read', 'trading:write')),
+}
+
+
 def bundles_of(scopes):
     """申请里完整包含的场景。"""
     held = set(scopes)
