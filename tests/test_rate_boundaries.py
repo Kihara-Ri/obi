@@ -26,11 +26,66 @@ class RateBoundaryTests(unittest.TestCase):
         # 样本库有在途与已签收两条包裹；汇率边界只针对在途的 JPY 包裹
         return next(s for s in self.store.backup()['shipments'] if s['status']=='transit')
 
-    def test_future_shipment_never_saves_even_with_cached_past_quote(self):
-        before=self.store.backup()
+    def test_future_shipment_waits_for_exact_rate_and_books_once(self):
+        from datetime import date, timedelta
+        from unittest.mock import patch
+        from threading import Lock
+        from financial_rates import settle
+        today = date.today()
+        when = today.isoformat()
+        yesterday = (today - timedelta(days=1)).isoformat()
+        rid = self.ids['spiderland']
+        clock = [1000]
+        rates = self.store.rates = RateService(fetch=lambda a,b:{yesterday:'4'}, now=lambda:clock[0])
+        def record():
+            return next(r for r in self.store.state()['records'] if r['id']==rid)
+        fees = Decimal(record()['fees'])
+        with patch('financial_rates.date', wraps=date) as calendar:
+            calendar.today.return_value = today - timedelta(days=1)
+            sid = self.store.ship({'ids':[rid], 'method':'EMS', 'cost':'2250', 'packing':'100',
+                                   'currency':'JPY','date':when})['id']
+        def package():
+            return next(s for s in self.store.state()['shipments'] if s['id']==sid)
+        self.store.restore_backup(self.store.backup())
+        self.assertIsNone(record()['cost'])
+        self.assertEqual(package()['costOriginal'],'2250.00')
+        self.assertIsNone(package()['items'][0]['fee'])
+        lock = Lock()
+        settle(self.store,lock)
+        self.assertIsNone(package()['cost'])
+        self.assertEqual(Decimal(record()['fees']),fees)
+        clock[0]+=301
+        rates.fetch=lambda a,b:{when:'5'}
+        settle(self.store,lock)
+        settle(self.store,lock)
+        self.assertEqual(package()['cost'],'112.50')
+        self.assertEqual(package()['rateQuote']['quoteDate'],when)
+        self.assertEqual(Decimal(record()['fees']),fees+Decimal('117.50'))
+        self.assertNotIn('ratePending',package())
+
+    def test_future_edit_reverses_booking_and_allows_membership_and_cancel(self):
+        s=self.transit()
+        sid=s['id']
+        self.store.update_shipment({'id':sid,'date':'2099-01-01'})
+        self.store.update_shipment({'id':sid,'add':[self.ids['spiderland']]})
+        after=self.transit()
+        self.assertNotIn('rateQuote',after)
+        self.assertIsNone(after['cost'])
+        self.assertEqual(sum(Decimal(i['feeOriginal']) for i in after['items']),Decimal(s['costOriginal']))
+        self.store.shipment_action({'id':sid,'action':'cancel'})
+        self.assertFalse(any(r.get('shipmentId')==sid for r in self.store.state()['records']))
         with self.assertRaisesRegex(ValidationError,'未来'):
-            self.store.ship({'ids':[self.ids['spiderland']], 'method':'EMS', 'cost':'1000', 'currency':'JPY','date':'2099-01-01'})
-        self.assertEqual(self.store.backup()['records'],before['records'])
+            self.store.prepare_financial('sell',{'date':'2099-01-01','currency':'JPY','gross':'100'})
+
+    def test_non_trading_day_waits_until_previous_rate_is_confirmed(self):
+        from financial_rates import ready
+        rates=RateService(today=lambda:'2025-01-05',fetch=lambda a,b:{'2025-01-03':'4.8'})
+        when='2025-01-05'
+        self.assertFalse(ready(rates.resolve(when),when))
+        rates.today=lambda:'2025-01-08'
+        confirmed=rates.resolve(when)
+        self.assertTrue(ready(confirmed,when))
+        self.assertEqual(confirmed['quoteDate'],'2025-01-03')
 
     def test_date_only_edit_revalues_and_prepared_snapshot_rejects_concurrent_edit(self):
         shipment=self.transit()

@@ -58,7 +58,9 @@ def build_flow(data_dir):
     # 改日元发货日的网页正文没有金额字段，仍由服务器按新日期重算。
     edit('edit-date-jpy', transit['id'], date='2026-09-01')
     dated = shipment(transit['id'])
-    assert dated['batch'] == transit['batch'] and dated['cost'] != transit['cost']
+    assert dated['batch'] == '260901' and dated['cost'] != transit['cost']
+    labels = {r['id']: r.get('label') for r in store.state()['records']}
+    assert [labels[i['recordId']] for i in dated['items']] == ['260901-01', '260901-02', '260901-03']
 
     main = post('create-jpy', '/api/shipments',
                 {'ids': [ids['natsukusa'], ids['spiderland']], 'method': 'EMS', 'currency': 'JPY',

@@ -15,7 +15,9 @@ public struct TransitSummary: Equatable, Sendable {
     /// 按服务器两项合计相加，无法取得完整金额时为 nil。
     public var total: Decimal? { freight.flatMap { fee in packing.map { fee + $0 } } }
     /// 网页页首显示的费用项目。
-    public var feeLabel: String { (packing ?? 0) != 0 ? "运费+打包" : "运费" }
+    public let pending: Bool
+    public let includesPacking: Bool
+    public var feeLabel: String { includesPacking ? "运费+打包" : "运费" }
 }
 
 /// 包内副本及服务端提供的逐张分摊。
@@ -103,7 +105,9 @@ public struct ShipmentReadModel: Sendable {
         let active = joinCandidates
         return .init(shipmentCount: active.count, copyCount: active.reduce(0) { $0 + ($1.items?.count ?? 0) },
                      freight: sum(active.map { $0.cost?.decimal }),
-                     packing: sum(active.map { packingAmount($0.packing, field: $0.json["packing"]) }))
+                     packing: sum(active.map { packingAmount($0.packing, field: $0.json["packing"]) }),
+                     pending: active.contains { $0.json["ratePending"]?.boolValue == true },
+                     includesPacking: active.contains { ($0.packing ?? $0.packingOriginal)?.decimal ?? 0 != 0 })
     }
 
     /// 读取最近和历史关联批次，遵循流转模块开关。

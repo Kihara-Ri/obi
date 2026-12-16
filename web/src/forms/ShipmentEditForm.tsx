@@ -23,7 +23,7 @@ function ShipmentEditForm({id}: {id: string}) {
   const [v, setV] = useState(() => s ? {
       method: s.method, date: s.date,
       currency: (s.currency || 'CNY') as Currency,
-      cost: s.currency === 'JPY' && s.costOriginal ? String(Math.round(Number(s.costOriginal))) : s.cost,
+      cost: s.currency === 'JPY' && s.costOriginal ? String(Math.round(Number(s.costOriginal))) : s.cost ?? '',
       packing: s.currency === 'JPY' ? String(Math.round(Number(s.packingOriginal || 0))) : s.packing || '0',
       note: s.note,
     }
@@ -45,7 +45,9 @@ function ShipmentEditForm({id}: {id: string}) {
   const repricing = moneyEdited || v.currency === 'JPY' && v.date !== o0.date;
   const rateInfo = useRate(v.date, v.currency === 'JPY' && repricing && (Number(v.cost) !== 0 || Number(v.packing) !== 0));
   const basis = repricing ? rateInfo.quote : s?.rateQuote;
-  const rate = basis?.rate == null ? null : Number(basis.rate);
+  const waiting = Boolean(s?.ratePending && v.currency === 'JPY' && v.date === s.date
+    && (Number(v.cost) || Number(v.packing)) && (!basis?.rate || (basis.provisional && basis.quoteDate !== v.date)));
+  const rate = waiting || basis?.rate == null ? null : Number(basis.rate);
   const cny = shipCny(v.currency, v.cost, rate);
   const packCny = shipCny(v.currency, v.packing || '0', rate);
   if (!s) return null;
@@ -54,9 +56,9 @@ function ShipmentEditForm({id}: {id: string}) {
   const inPack = s.items.map(i => app.rec(i.recordId)).filter((r): r is NonNullable<typeof r> => !!r);
   const candidates = app.state.records.filter(r => r.status === 'overseas');
   const count = s.items.length - removed.length + added.length;
-  const stored = Number(s.cost) + Number(s.packing || 0);
+  const stored = s.ratePending ? null : Number(s.cost) + Number(s.packing || 0);
   const total = !repricing ? stored : cny === null || packCny === null ? null : cny + packCny;
-  const before = stored / s.items.length;
+  const before = stored === null ? null : stored / s.items.length;
   const after = total === null || count === 0 ? null : total / count;
 
   const submit = (e: React.FormEvent) => {
@@ -72,7 +74,10 @@ function ShipmentEditForm({id}: {id: string}) {
       <div className="drawer-body">
         {feedback.feedback}
         <ShipMoneyRows prefix="edit" v={v} set={set}/>
-        <ShipCostLine show={v.currency === 'JPY'} text={!repricing && !basis ? `已记录折合成本 ${yuan(s.cost)}` : costLineText(v.currency, v.cost, rate, cny, basis)}/>
+        <ShipCostLine show={v.currency === 'JPY'} pending={waiting || basis?.status === 'future'}
+                      text={waiting ? '已记日元，待发货日汇率公布后自动折算'
+                        : !repricing && !basis ? `已记录折合成本 ${yuan(s.cost)}`
+                        : costLineText(v.currency, v.cost, rate, cny, basis)}/>
         <TextareaField label="备注" name="edit-note" className="form-section" value={v.note} onChange={val => set({note: val})}/>
         <section className="form-section ship-items">
           <div className="field-label"><label>包内专辑 · {count} 张</label></div>
@@ -102,7 +107,7 @@ function ShipmentEditForm({id}: {id: string}) {
           {!transit && <p className="small-note">已签收的包裹不能增减专辑；需要时先回滚签收。</p>}
         </section>
         <p className="small-note">
-          {itemsEdited && after !== null
+          {before === null || basis?.status === 'future' ? '折算后按张数均摊到成本。' : itemsEdited && after !== null
             ? `${repricing ? '重算运费后' : '运费与打包费总额不变，重新平摊'}：每张 ${yuan(Number(before.toFixed(2)))} → ${yuan(Number(after.toFixed(2)))}，保存后各张成本随之调整。`
             : `修改运费、打包费或日元发货日期会重算成本分摊（当前每张 ${yuan(Number(before.toFixed(2)))}）。`}
         </p>

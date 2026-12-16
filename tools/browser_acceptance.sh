@@ -104,5 +104,7 @@ instance="${RUN}/release-instance"
 copy_instance "$instance"
 start_server release --release-fixture
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/release-identification-acceptance.mjs || fail "发行版核对与地区纠错验收"
+step "未来日元运输与待折算验收"
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/future-shipment-acceptance.mjs || fail "未来日元运输"
 printf '\n✓ 上架记录、照片下载、OAuth 与网页副本更正验收通过（截图：%s）\n' "$OBI_PREVIEW_SCREENSHOTS"
 rm -rf "${RUN}/instance" "$instance"  # 通过后清掉复制的实例，失败时保留现场

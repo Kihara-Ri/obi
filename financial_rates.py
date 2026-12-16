@@ -54,8 +54,13 @@ def prepare(store, kind, data):
         if valid_basis(before.get('rateQuote'), when): basis = before['rateQuote']
     if currency not in ('CNY', 'JPY'): raise ValidationError('币种不支持')
     if currency == 'JPY' and needs:
+        shipment = kind in ('ship', 'update_shipment')
+        if shipment and when > date.today().isoformat():
+            return {'before': before, 'quote': None, 'pending': True}
         if when > date.today().isoformat(): raise ValidationError('未来日期汇率未知，不能自动折算日元金额')
         if basis is None and store.rates: basis = store.rates.resolve(when)
+        if shipment and before and before.get('ratePending') and when == before['date'] and not ready(basis, when):
+            return {'before': before, 'quote': None, 'pending': True}
         if not valid_basis(basis, when): raise ValidationError('暂无可靠汇率，无法折算日元金额；可直接填人民币金额')
     return {'before': before, 'quote': basis, 'frozen': bool(before and basis is before.get('rateQuote'))}
 
@@ -67,3 +72,38 @@ def check(store, prepared, current=None):
     if basis and not prepared['frozen']:
         live = store.rates.quote(basis['requestedDate'])
         if live != basis: raise ValidationError('汇率已更新或过期，请重试；输入内容仍保留')
+
+
+def ready(quote, when):
+    # A recent previous-day rate may simply mean today's ECB publication is still outstanding.
+    return valid_basis(quote, when) and (quote['quoteDate'] == when or not quote.get('provisional'))
+
+
+def pending(s):
+    return s.get('ratePending') and s['status'] != 'cancelled' and s.get('currency') == 'JPY'
+
+
+def settle(store, lock, *, fetch=True):
+    """Read pending snapshots, prepare outside locks, revalidate at write time."""
+    if not store.rates: return
+    with closing(store.connect()) as db:
+        due = [s for s in store.rows(db, 'shipments') if pending(s) and s['date'] <= store.rates.today()]
+    if fetch and due: store.rates.warm({s['date'] for s in due})
+    for s in due:
+        basis = store.rates.quote(s['date'])
+        if not ready(basis, s['date']): continue
+        try:
+            with lock:
+                store.update_shipment({'id': s['id'], 'cost': s['costOriginal']},
+                                      prepared={'before': s, 'quote': basis, 'frozen': False})
+        except ValidationError:
+            # Concurrent edit, cancellation or expired quote. Next pass reads a fresh snapshot.
+            continue
+
+
+def run_settlement(store, lock, stop):
+    import logging
+    while not stop.is_set():
+        try: settle(store, lock)
+        except Exception: logging.exception('运输汇率补算失败')
+        stop.wait(300)

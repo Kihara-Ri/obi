@@ -63,7 +63,7 @@ private struct TransitSummaryRow: View {
         TagLines(gap: 18) {
             Text("\(Text(String(summary.shipmentCount)).bold().foregroundColor(ObiInk.text)) 个在途包裹")
             Text("\(Text(String(summary.copyCount)).bold().foregroundColor(ObiInk.text)) 张专辑")
-            let total = summary.total.map { formatAmount($0) } ?? "待补"
+            let total = summary.total.map { formatAmount($0) } ?? (summary.pending ? "待折算" : "待补")
             Text("\(summary.feeLabel)合计 \(Text(total).bold().foregroundColor(ObiInk.text))")
         }
         .obiType(.control).foregroundStyle(ObiInk.muted).frame(minHeight: 20)

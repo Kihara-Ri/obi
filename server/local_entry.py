@@ -100,6 +100,8 @@ class Engine:
         if not isinstance(quotes, list) or len(quotes) > 500:
             raise ValidationError('报价同步内容无效')
         self.svc.rates.accept_quotes(quotes)
+        from financial_rates import settle
+        settle(self.svc.store, routes.WRITE_LOCK, fetch=False)
         return json.dumps([self.svc.rates.quote(q.get('requestedDate')) for q in quotes])
 
     def dispatch(self, method, target, headers, body):

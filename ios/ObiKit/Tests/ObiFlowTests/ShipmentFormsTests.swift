@@ -58,3 +58,16 @@ import Testing
     arrived.toggleRemove(id: try #require(arrived.shipment.items?.first?.recordId))
     #expect(arrived.added.isEmpty && arrived.removed.isEmpty && !arrived.canEditMembers)
 }
+
+@MainActor @Test func pendingShipmentKeepsYenAndDefersShares() throws {
+    let shipment = Shipment(try JSONValue(data: Data("""
+    {"id":"plan","currency":"JPY","date":"2099-01-01","ratePending":true,
+     "cost":null,"packing":null,"costOriginal":"2250.00","packingOriginal":"100.00"}
+    """.utf8)))
+    let info = ShipmentPresentation(shipment)
+    #expect(info.freightLines.converted == "待折算")
+    #expect(info.packingLines?.converted == "待折算")
+    let model = ShipmentEditModel(shipment: shipment)
+    #expect(model.draft.cost == "2250")
+    #expect(model.rateLine(online: true)?.contains("自动折算") == true)
+}

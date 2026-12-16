@@ -1,3 +1,4 @@
+import {useAmountTransition} from '../hooks/useAmountTransition';
 import {openArtistDrawer} from '../forms/ArtistDrawer';
 // 海外在途页：在途包裹 + 最近签收（可回滚）。
 import {sum, yuan} from '../core/format';
@@ -16,6 +17,9 @@ export function TransitPage() {
   const arrived = state.shipments.filter(s => s.status === 'arrived')
     .sort((a, b) => (b.arrivedDate || '').localeCompare(a.arrivedDate || ''))
     .slice(0, 6);
+  const pending = shs.some(s => s.ratePending);
+  const fee = pending ? '待折算' : yuan(sum(shs, 'cost') + sum(shs, 'packing'));
+  const totals = useAmountTransition<HTMLDivElement>(fee);
   const albumCount = shs.flatMap(s => s.items).length;
   // 签收 → 封面飞向国内库存、包裹挪到「最近签收」；回滚签收 → 包裹挪回在途；撤销运输 → 封面飞回海外库存
   const pageRef = useRef<HTMLDivElement>(null);
@@ -28,10 +32,10 @@ export function TransitPage() {
   return (
     <div className="align-list" ref={pageRef}>
       <PageHead title="海外在途" label="IN TRANSIT"/>
-      <div className="summary">
+      <div className="summary" ref={totals}>
         <span><strong>{shs.length}</strong> 个在途包裹</span>
         <span><strong>{albumCount}</strong> 张专辑</span>
-        <span>{sum(shs, 'packing') ? '运费+打包' : '运费'}合计 <strong>{yuan(sum(shs, 'cost') + sum(shs, 'packing'))}</strong></span>
+        <span>{shs.some(s => Number(s.packing ?? s.packingOriginal ?? 0)) ? '运费+打包' : '运费'}合计 <strong>{fee}</strong></span>
       </div>
       {(shs.length || arrived.length) ? (
         <>

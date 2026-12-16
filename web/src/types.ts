@@ -77,10 +77,10 @@ export interface Sale {
 
 export interface ShipmentItem {
   recordId: string;
-  fee: string;
+  fee: string | null;
   feeOriginal?: string;
   /** 打包费分摊（2026-12-03 起；旧包裹没有） */
-  packing?: string;
+  packing?: string | null;
   packingOriginal?: string;
 }
 
@@ -88,11 +88,12 @@ export interface Shipment {
   rateQuote?: RateQuote;
   id: string;
   method: string;
-  cost: string;
+  ratePending?: boolean;
+  cost: string | null;
   currency?: Currency;
   costOriginal?: string;
   /** 打包费（与运费同币种，按张数平摊进成本；旧包裹没有） */
-  packing?: string;
+  packing?: string | null;
   packingOriginal?: string;
   date: string;
   note: string;

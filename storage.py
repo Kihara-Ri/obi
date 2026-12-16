@@ -386,11 +386,13 @@ class Store:
                         'needsSetup': enabled is None and (meta.get('setup-pending') is True
                                                            or not any(b[k] for k in ('records', 'sales', 'shipments')))}
         quotes = self.record_quotes(b['records'])
+        pending = [s for s in b['shipments'] if financial_rates.pending(s)]
+        unpriced = {i['recordId'] for s in pending for i in s['items']}
         rates = {d: q['rate'] for d, q in quotes.items()}
         for r in b['records']:
             rate = rates.get(r.get('date')) if r.get('currency')=='JPY' and r.get('date') and r.get('actual','')=='' else None
             if rate: r['rate']=str(rate)
-            c=cost(r, rate)
+            c=None if r['id'] in unpriced else cost(r, rate)
             r['cost']=money(c) if c is not None else None
             r.pop('original',None)
         costs={r['id']:r['cost'] for r in b['records']}
@@ -404,7 +406,9 @@ class Store:
                 item['profit']=money(p) if p is not None else None
         if self.rates:
             b['rateService'] = self.rates.status()
-            b['rateService']['neededDates'] = sorted(d for d, q in quotes.items() if q['status'] == 'pending')
+            b['rateService']['neededDates'] = sorted(
+                {d for d, q in quotes.items() if q['status'] == 'pending'} |
+                {s['date'] for s in pending if s['date'] <= self.rates.today()})
             for r in b['records']:
                 if r['currency'] == 'JPY' and r['date'] in quotes and r.get('actual', '') == '':
                     r['rateQuote'] = quotes[r['date']]
@@ -1079,7 +1083,9 @@ class Store:
                         raise ValidationError('这张专辑之后又有变动，无法撤销；请手动处理')
                     r['status']='domestic'
                     if before.get('shipmentId'): r['shipmentId']=before['shipmentId']
-                    if before.get('label'): r['label']=before['label']
+                    if before.get('label'):
+                        batch = self.get(db,'shipments',r['shipmentId']).get('batch')
+                        if batch: r['label'] = batch + '-' + before['label'].split('-')[-1]
                     if before.get('listed'): r['listed']=before['listed']
                 elif action=='to_domestic':
                     # 手动标为国内库存（不走包裹：例如自己带回、本就在国内买的）；运费分摊等钱的记录不动
@@ -1110,15 +1116,19 @@ class Store:
         """运费、打包费（原币, 人民币）各按张数平摊到包裹每张，并把差额计入专辑成本（fees）。"""
         n=len(s['items']);jpy=currency=='JPY'
         for key,(orig,cny) in (('cost',cost),('packing',packing)):
-            s[key]=money(cny)
+            s[key]=money(cny) if cny is not None else None
             if jpy: s[key+'Original']=money(orig)
             else: s.pop(key+'Original',None)
-        fee=allocate(cost[1],[1]*n);fee0=allocate(cost[0],[1]*n) if jpy else fee
-        pack=allocate(packing[1],[1]*n);pack0=allocate(packing[0],[1]*n) if jpy else pack
+        if cost[1] is None: s['ratePending']=True
+        else: s.pop('ratePending',None)
+        def shares(value): return [None]*n if value is None else allocate(value,[1]*n)
+        fee=shares(cost[1]);fee0=allocate(cost[0],[1]*n) if jpy else fee
+        pack=shares(packing[1]);pack0=allocate(packing[0],[1]*n) if jpy else pack
         s['currency']=currency
         for item,f,f0,p,p0 in zip(s['items'],fee,fee0,pack,pack0):
             r=self.get(db,'records',item['recordId'])
-            r['fees']=money(Decimal(r.get('fees') or 0)+Decimal(f)+Decimal(p)-ship_share(item))
+            booked=Decimal(r.get('fees') or 0)-ship_share(item)
+            r['fees']=money(booked if f is None else booked+Decimal(f)+Decimal(p))
             r['revision']+=1;self.put(db,'records',r)
             item.update({'fee':f,'feeOriginal':f0,'packing':p,'packingOriginal':p0})
     def prepare_financial(self, kind, data):
@@ -1128,6 +1138,32 @@ class Store:
         if not financial_rates.valid_basis(quote, date):
             raise ValidationError(f'暂无可靠汇率，无法折算日元{label}；可直接填人民币金额')
         return Decimal(str(amount)) * Decimal(quote['rate']) / 100
+    def _shipment_batch(self, db, date, shipment=None):
+        # 旧标签可能已打印。历史批次号只允许原包裹改回当天时复用。
+        base = batch_code(date, set())
+        own = (shipment or {}).get('previousBatches', [])
+        for code in own:
+            if code[:6] == base: return code
+        rows = self.rows(db, 'shipments')
+        taken = {s.get('batch') for s in rows}
+        taken.update(code for s in rows for code in s.get('previousBatches', []))
+        return batch_code(date, taken)
+
+    def _sync_shipment_batch(self, db, s):
+        old = s.get('batch')
+        if not old or old[:6] == batch_code(s['date'], set()): return
+        new = self._shipment_batch(db, s['date'], s)
+        s['previousBatches'] = [b for b in s.get('previousBatches', []) if b != new] + [old]
+        s['batch'] = new
+        for item in s['items']:
+            r = self.get(db, 'records', item['recordId'])
+            if r.get('shipmentId') != s['id']: continue
+            prefix, _, suffix = r.get('label', '').partition('-')
+            if prefix != old or not suffix.isdigit(): raise ValidationError('包裹内的副本编号异常，无法改期')
+            r['label'] = new + '-' + suffix
+            r['revision'] += 1
+            self.put(db, 'records', r)
+
     def ship(self,data, *, prepared=None):
         prepared = prepared or self.prepare_financial('ship', data)
         self.require_module('circulation')
@@ -1140,8 +1176,8 @@ class Store:
         method=str(data.get('method','')).strip()
         if not method or len(method)>50: raise ValidationError('请填写运输方式')
         date=day(data.get('date'),'发货日期')
-        cny=self.to_cny(cost_v,currency,date,'运费',prepared['quote'])
-        pack_cny=self.to_cny(pack_v,currency,date,'打包费',prepared['quote'])
+        cny=None if prepared.get('pending') else self.to_cny(cost_v,currency,date,'运费',prepared['quote'])
+        pack_cny=None if prepared.get('pending') else self.to_cny(pack_v,currency,date,'打包费',prepared['quote'])
         s={'id':uid(),'method':method,'date':date,'currency':currency,
             'note':str(data.get('note','')),'status':'transit','arrivedDate':'','createdAt':now(),
             'items':[]}
@@ -1151,7 +1187,7 @@ class Store:
             rs=[self.get(db,'records',id) for id in ids]
             if any(r['status']!='overseas' for r in rs): raise ValidationError('只有海外库存的专辑能打包运输')
             rs=label_order(rs)
-            s['batch']=batch_code(date,{x.get('batch') for x in self.rows(db,'shipments')});s['nextLabel']=len(rs)+1
+            s['batch']=self._shipment_batch(db,date);s['nextLabel']=len(rs)+1
             s['items']=[{'recordId':r['id'],'fee':'0.00','feeOriginal':'0.00'} for r in rs]
             for n,r in enumerate(rs,1):
                 r['previousStatus']='overseas';r['status']='transit';r['shipmentId']=s['id'];r['label']=copy_label(s['batch'],n)
@@ -1196,6 +1232,7 @@ class Store:
         prepared = prepared or self.prepare_financial('update_shipment', data)
         self.require_module('circulation')
         with closing(self.connect()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
             s=self.get(db,'shipments',data.get('id'));old=json.loads(dumps(s))
             financial_rates.check(self, prepared, s)
             if s['status']=='cancelled': raise ValidationError('已撤销的包裹不能修改')
@@ -1215,6 +1252,7 @@ class Store:
                 r['fees']=money(max(Decimal(r.get('fees') or 0)-ship_share(item),Decimal('0')))
                 r['status']='overseas';r.pop('shipmentId',None);r.pop('label',None);r['revision']+=1;self.put(db,'records',r)
                 s['items'].remove(item)
+            if 'date' in data: self._sync_shipment_batch(db,s)
             for r in label_order([self.get(db,'records',rid) for rid in add]):
                 rid=r['id']
                 if r['status']!='overseas': raise ValidationError('只有海外库存的专辑能加入包裹')
@@ -1228,14 +1266,14 @@ class Store:
             if reprice:
                 currency=data.get('currency') or s.get('currency') or 'CNY'
                 if currency not in ('CNY','JPY'): raise ValidationError('币种不支持')
-                money_pair=lambda v,label: (v,self.to_cny(v,currency,s['date'],label,prepared['quote']))
+                money_pair=lambda v,label: (v,None if prepared.get('pending') else self.to_cny(v,currency,s['date'],label,prepared['quote']))
                 self._split_shipment(db,s,currency,money_pair(orig,'运费'),money_pair(pack,'打包费'))
                 if currency == 'JPY' and prepared['quote']: s['rateQuote'] = prepared['quote']
                 else: s.pop('rateQuote', None)
             elif drop or add:
                 # 只增减专辑：总运费与打包费不变（已按原汇率折算），直接重新平摊
                 currency=s.get('currency') or 'CNY'
-                kept=lambda key: (Decimal(s.get(key+'Original') or s.get(key) or 0),Decimal(s.get(key) or 0))
+                kept=lambda key: (Decimal(s.get(key+'Original') or s.get(key) or 0),None if s.get('ratePending') else Decimal(s.get(key) or 0))
                 self._split_shipment(db,s,currency,kept('cost'),kept('packing'))
             self.put(db,'shipments',s);self.audit(db,'修改运输',{'before':old,'after':s})
         return {'ok':True}
@@ -1592,7 +1630,12 @@ class Store:
             if sh.get('id') in shipment_ids or sh.get('status') not in SHIPMENT_STATUSES: raise ValidationError('备份的运输状态或 ID 无效')
             shipment_ids.add(sh['id'])
             day(sh.get('date'),'发货日期')
-            number(sh.get('cost',0),'运费')
+            if sh.get('ratePending'):
+                if sh.get('currency') != 'JPY' or sh.get('cost') is not None or sh.get('packing') is not None:
+                    raise ValidationError('待折算包裹金额无效')
+                number(sh.get('costOriginal'),'运费')
+                number(sh.get('packingOriginal'),'打包费')
+            else: number(sh.get('cost',0),'运费')
             if not sh.get('items') or any(i.get('recordId') not in ids for i in sh['items']): raise ValidationError('备份的运输关联不完整')
         sale_ids=set()
         for s in b['sales']:

@@ -110,6 +110,10 @@ public final class ShipmentEditModel {
     /// 只预览需要重算的草稿。未改金额时显示服务端已记录的折合成本。
     public func rateLine(online: Bool) -> String? {
         guard draft.currency == .jpy else { return nil }
+        if shipment.json["ratePending"]?.boolValue == true, draft.date == shipment.date, draft.needsJPYRate,
+           quote?.rate == nil || (quote?.provisional == true && quote?.quoteDate != draft.date) {
+            return "已记日元，待发货日汇率公布后自动折算"
+        }
         if reprices { return draft.rateLine(preview, online: online) }
         guard let stored = shipment.cost else { return nil }
         let amount = shipmentYuan(stored.decimal)

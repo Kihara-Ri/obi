@@ -1,4 +1,5 @@
 // 打包 / 编辑包裹两个表单共用：日本邮政运输方式清单、日元运费折算提示行与费用行组。
+import {useAmountTransition} from '../hooks/useAmountTransition';
 import {yuan} from '../core/format';
 import {AmountInput, DateChipsRow} from './fields';
 import {Seg} from '../components/ui/Seg';
@@ -32,6 +33,7 @@ export const methodOptions = (cur: string) => {
 // 日元运费的折算提示行（与买入金额的「折合成本」口径一致）
 export const costLineText = (currency: Currency, cost: string, rate: number | null, cny: number | null, quote?: RateQuote | null) => {
   if (currency !== 'JPY') return '';
+  if (quote?.status === 'future') return '先记日元，发货日汇率公布后自动折算';
   let text = `折合成本 ${cost === '' ? '—' : cny === null ? '待定' : yuan(Number(cny.toFixed(2)))}`;
   if (cost !== '' && cny === null) text += ' · ' + quoteText(quote ?? null);
   if (rate !== null) text += ` · ${quote ? quoteText(quote) : `100 円 = ¥${Number(rate).toFixed(2)}`}`;
@@ -99,7 +101,8 @@ export const roundFor = (currency: Currency, value: string) =>
 export const SHIP_CURRENCY_PREF = 'shipCurrency';
 
 // 日元折算提示行：切到人民币时随高度收起（收起期间保留上一次的文字），切回日元时展开
-export function ShipCostLine({show, text}: {show: boolean; text: string}) {
+export function ShipCostLine({show, text, pending}: {show: boolean; text: string; pending: boolean}) {
   const shown = useLatched(text, show);
-  return <Collapse open={show}><div className="cost-line">{shown}</div></Collapse>;
+  const line = useAmountTransition<HTMLDivElement>(pending ? 'pending' : 'amount');
+  return <Collapse open={show}><div className="cost-line" ref={line}>{shown}</div></Collapse>;
 }

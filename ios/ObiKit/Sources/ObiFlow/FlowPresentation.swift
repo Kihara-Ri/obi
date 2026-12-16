@@ -70,7 +70,7 @@ public struct ShipmentPresentation: Equatable, Sendable {
     }
     public var entryTitle: String { shipment.status == "arrived" ? "运回" : "在途" }
     public var freight: String { amount(shipment.cost?.decimal, shipment.costOriginal?.decimal) }
-    public var hasPacking: Bool { shipment.packing.map { $0.decimal != 0 } ?? false }
+    public var hasPacking: Bool { (shipment.packing ?? shipment.packingOriginal).map { $0.decimal != 0 } ?? false }
     public var packing: String? {
         hasPacking ? amount(shipment.packing?.decimal, shipment.packingOriginal?.decimal) : nil
     }
@@ -108,12 +108,13 @@ public struct ShipmentPresentation: Equatable, Sendable {
     private func lines(_ cny: Decimal?, _ original: Decimal?) -> AmountLines {
         let yuan = cny.map(shipmentYuan) ?? "待补"
         guard shipment.currency == .jpy, let original else { return .init(main: yuan, converted: nil) }
-        return .init(main: original.formatted(.number.precision(.fractionLength(0))) + " 円", converted: "≈" + yuan)
+        return .init(main: original.formatted(.number.precision(.fractionLength(0))) + " 円", converted: cny == nil ? "待折算" : "≈" + yuan)
     }
 
     private func amount(_ cny: Decimal?, _ original: Decimal?) -> String {
         let yuan = cny.map(shipmentYuan) ?? "待补"
         guard shipment.currency == .jpy, let original else { return yuan }
+        if cny == nil { return original.formatted(.number.precision(.fractionLength(0))) + " 円（待折算）" }
         return original.formatted(.number.precision(.fractionLength(0))) + " 円（≈\(yuan)）"
     }
 }

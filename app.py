@@ -105,6 +105,9 @@ def main():
     svc.backups = Backups(svc.store.path); svc.backups.start()
     svc.artists.start_prewarm()  # 后台预取存量未绑定艺人（账本写入后的增量由路由触发）
     svc.twins.start()
+    from financial_rates import run_settlement
+    stop_rates = threading.Event()
+    threading.Thread(target=run_settlement, args=(svc.store, WRITE_LOCK, stop_rates), daemon=True).start()
     server = Server((args.host, args.port), make_handler(svc))
     if needs_setup and args.public_origin:
         svc.auth_setup = AuthSetup(svc.auth, args.public_origin)
@@ -119,6 +122,7 @@ def main():
     try:
         server.serve_forever()
     finally:
+        stop_rates.set()
         server.server_close()
         svc.twins.stop()
         svc.releases.close()

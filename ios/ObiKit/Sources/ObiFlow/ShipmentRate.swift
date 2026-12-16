@@ -94,6 +94,7 @@ extension ShipmentDraft {
     @MainActor func rateLine(_ preview: ShipmentRatePreview, online: Bool) -> String? {
         guard currency == .jpy, online else { return nil }
         let quote = preview.quote
+        if quote?.status == "future" { return "先记日元，发货日汇率公布后自动折算" }
         let converted = Self.amount(cost).flatMap { amount -> Decimal? in
             if amount == 0 { return 0 }
             return quote?.rate.map { amount * $0.decimal / 100 }

@@ -47,10 +47,44 @@ class CopyLabelTests(unittest.TestCase):
         self.assertEqual(self.record(b)['label'], '261209-03')   # 02 作废，不重用
         self.assertEqual(self.record(c)['label'], '261209-04')
 
-    def test_date_change_keeps_batch(self):
-        a = self.buy(); sid = self.ship([a])
-        self.store.update_shipment({'id': sid, 'date': '2026-09-07'})
-        self.assertEqual(self.record(a)['label'], '261209-01')
+    def test_date_change_keeps_suffix_and_reserves_old_batch(self):
+        a,b,c,d,e = [self.buy(x) for x in 'abcde']
+        sid = self.ship([a,b])
+        self.ship([c], '2026-09-07')
+        self.store.update_shipment({'id':sid, 'date':'2026-09-07', 'remove':[a], 'add':[d]})
+        self.assertNotIn('label', self.record(a))
+        self.assertEqual(self.shipment(sid)['batch'], '260907B')
+        self.assertEqual([self.record(x)['label'] for x in (b,d)], ['260907B-02','260907B-03'])
+        self.assertEqual(self.shipment(self.ship([e]))['batch'], '261209B')
+        self.store.update_shipment({'id':sid, 'date':'2026-12-09'})
+        self.assertEqual(self.record(b)['label'], '261209-02')
+
+    def test_same_date_repairs_only_selected_mismatch_without_repricing(self):
+        a,b = self.buy(), self.buy()
+        sid = self.ship([a])
+        self.ship([b])
+        with self.store.connect() as db:
+            s=self.store.get(db,'shipments',sid)
+            s['date']='2026-12-17'
+            self.store.put(db,'shipments',s)
+        before=self.record(a)
+        self.store.update_shipment({'id':sid,'date':s['date']})
+        self.assertEqual(self.record(a)['label'],'261217-01')
+        self.assertGreater(self.record(a)['revision'],before['revision'])
+        self.assertEqual(self.record(a)['fees'],before['fees'])
+        self.assertEqual(self.record(b)['label'],'261209B-01')
+        again=self.record(a)
+        self.store.update_shipment({'id':sid,'date':s['date']})
+        self.assertEqual(self.record(a),again)
+
+    def test_date_change_does_not_restore_detached_copy_until_undo(self):
+        a=self.buy(); sid=self.ship([a])
+        self.store.shipment_action({'id':sid,'action':'arrive','date':'2026-12-20'})
+        self.store.bulk({'action':'to_overseas','ids':[a]})
+        self.store.update_shipment({'id':sid,'date':'2026-09-07'})
+        self.assertNotIn('label',self.record(a))
+        self.store.bulk({'action':'undo_to_overseas','ids':[a]})
+        self.assertEqual(self.record(a)['label'],'260907-01')
 
     def test_cancel_drops_labels_but_keeps_batch_reserved(self):
         a, b = self.buy(), self.buy()
