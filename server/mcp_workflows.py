@@ -5,9 +5,13 @@ import re
 
 from domain_reservation_ops import deliver
 import domain_reservations as reservations
-from domain import ConflictError, ValidationError, day, sale_prices
+from domain import ConflictError, NotFoundError, ValidationError, day, sale_prices
+from .listing_context import copy_basis
+from .listing_photos import listing_record
 from . import mcp_editions as editions, mcp_ledger_reads as reads
 from .wanted_refs import fields
+
+COPY_WRITES = frozenset(('update_edition', 'save_listing_copy'))
 
 
 def validate(value, schema, path='input'):
@@ -131,6 +135,27 @@ def prepare(h, svc, name, a):
     return transaction(h,svc.store,name,a)
 
 
+def snapshot(store, name, data):
+    if name not in COPY_WRITES:
+        return store.fingerprint()
+    try:
+        if name == 'save_listing_copy':
+            record = listing_record(store, data['id'], expected_revision=data['revision'])
+        else:
+            with closing(store.connect()) as db:
+                record = store.get(db, 'records', data['id'])
+    except NotFoundError as error:
+        raise ConflictError('副本已不存在，请重新核对') from error
+    if record['revision'] != data['revision'] or record['status'] == 'trash':
+        raise ConflictError('副本已变更，请重新核对')
+    return data['id'], record['revision'], record['status'], copy_basis(record)
+
+
+def check_snapshot(store, name, data, stamp):
+    if snapshot(store, name, data) != stamp:
+        raise ConflictError('副本已变更，请重新核对' if name in COPY_WRITES else '账本已变更，请重新读取后核对')
+
+
 def handler(name, schema, read=None):
     def run(h, svc, args):
         if read:
@@ -143,10 +168,9 @@ def handler(name, schema, read=None):
         if 'plan' not in args:
             fields(args, ['input'])
             validate(args['input'],schema)
-            stamp = store.fingerprint()
+            stamp = snapshot(store, name, args['input'])
             method, data, options, preview = prepare(h,svc,name,deepcopy(args['input']))
-            if stamp != store.fingerprint():
-                raise ConflictError('账本已变更，请重新核对')
+            check_snapshot(store, name, data, stamp)
             ref = refs.issue(principal,name,(stamp,method,data,options))
             return dict(view='review', operation=name, input=args['input'], plan=ref, preview=preview,
                         committed=False, expiresAt=refs.read(principal,name,ref)['expiresAt'])
@@ -155,20 +179,21 @@ def handler(name, schema, read=None):
         if 'receipt' in row:
             return row['receipt']
         stamp, method, data, options = row['value']
-        if store.fingerprint() != stamp:
-            raise ConflictError('账本已变更，请重新读取后核对')
         data = deepcopy(data)
         # Keep image data out of the plan cache and perform network I/O outside the ledger lock.
         if method == 'save':
             for item in data.get('items', [data]):
                 if token := item.pop('coverToken', None):
+                    with refs.lock:
+                        if 'receipt' in row:
+                            return row['receipt']
+                        check_snapshot(store, name, data, stamp)
                     item['cover'] = svc.covers.download(token)['cover']
         with WRITE_LOCK, refs.lock:
             row = refs.read(principal,name,args['plan'])
             if 'receipt' in row:
                 return row['receipt']
-            if store.fingerprint() != stamp:
-                raise ConflictError('账本已变更，请重新读取后核对')
+            check_snapshot(store, name, data, stamp)
             result = getattr(store,method)(data, **options)
             row['receipt'] = dict(committed=True, **reads.pick(result,'id ids revision ok'))
             return row['receipt']

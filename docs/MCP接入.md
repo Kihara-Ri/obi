@@ -194,7 +194,8 @@ ChatGPT 网页连接按已批准的 OAuth 回调识别，预览和候选保留�
 
 4. 读取 get_listing_package，核对实物后用 save_listing_copy 保存 id、revision、title、body。仅保存可公开文字，所有获上架资料权限的连接都能读取。再次取资料包可用 salesCopy。needsReview 为真时请重核实物再更新。没有发布或改上架状态的副作用。
 5. record_purchases 一批 1–50 张，items 每项传 album（与 changes 同格式）、date、location、price、currency 和 status。复用新增必填校验。证据不足用草稿。inventory_report 可查海外、国内、在途、疑似重复、缺成本及缺资料。manage_shipment 用 create、update、arrive。manage_sale 用 sell、update、receive、refund。customer_orders 读委托定金，manage_customer 新增客户或单独改逐张定金。交付前先用 update_wanted_status 关联副本，再在 sell 指定 reservation 客户 ID，需客户与查委托授权。ledger_report 按 shipments、sales、profit 取明细，利润以到账或退款日计，排除未知利润。
-6. 本节所有新增写工具先仅传 input，检查 preview 后按用户授权向同一工具仅传 plan。计划绑定连接、权限、账本快照，有效期最多十分钟。同一有效计划重复提交取原回执。账本变更或重启需重读，超时先查重。预览没有入账，提交时仍校验业务条件。读列表按 nextOffset 继续。旧连接需重新批准新增权限。
+6. 本节所有新增写工具先仅传 input，检查 preview 后按用户授权向同一工具仅传 plan。计划绑定连接和权限，有效期最多十分钟。同一有效计划重复提交取原回执。冲突或服务重启后需重读，超时先查重。预览没有入账，提交时仍校验业务条件。读列表按 nextOffset 继续。旧连接需重新批准新增权限。
+7. `update_edition` 和 `save_listing_copy` 按实物副本 ID、revision、库存状态和该副本的资料与照片版本校验。不同副本可并行预览，逐项确认后可并行提交。即使是同一作品的两份库存，计划也相互独立。同一副本先核版再写文案时，先回读新 revision 和实物资料，再预览文案。买入、运输、销售和客户计划仍校验整本账快照，应串行处理。
 
 Mac 可另设独立的账本连接。以下模式一次申请日常账本读写（不含历史委托修复）。只需部分权限时用 HTTP 自选组。原委托连接与凭据保留，账本连接需单独撤销。
 

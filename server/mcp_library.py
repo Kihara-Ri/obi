@@ -1,7 +1,7 @@
 """Public MCP contracts for cross-client copy, purchasing and ledger workflows."""
 from . import mcp_editions as editions, mcp_ledger_reads as reads
 from .mcp_schemas import READ, WRITE, DAY, obj, out
-from .mcp_workflows import handler
+from .mcp_workflows import COPY_WRITES, handler
 from .mcp_choices import UI
 from .record_requirements import OBI_CHOICES
 
@@ -31,7 +31,7 @@ EVIDENCE = ('先从实物图读取背标、盘面、侧标、内圈矩阵、编�
             '作品年份 releaseYear、本版日期 releaseDate、发行地区 country、制造地 manufacturedIn 分开。'
             '地区用两位代码（如 JP），obi 只用带侧标或无侧标，普通盒包装用 Jewel Case。制造地须有实物产地字样或确切压片证据。条码、语言、版权年份不能证明首版或制造地。'
             '证据冲突请索取局部照片，未证实字段省略，禁止猜测、占位和清空原值。')
-STEPS = ('先仅传 input 预览，核对副本和差异，展示确认卡片后等用户点击，禁止并行提交。无卡片时用原生确认框，确认后仅传 plan。完成后回读核对。'
+STEPS = ('先仅传 input 预览，核对副本和差异，展示确认卡片后等用户点击。无卡片时用原生确认框，确认后仅传 plan。完成后回读核对。'
          '冲突或超时先查询，不自动重建计划。金额用字符串。')
 
 
@@ -41,7 +41,9 @@ def tools(tool):
                     {**READ,'openWorldHint':scope=='catalog:read'})
 
     def write(name,title,scope,description,schema):
-        return tool(name,title,scope,description+STEPS,obj(dict(input=schema,plan=S)),
+        parallel = ('不同副本可并行预览，确认后可并行提交。同一副本须串行，回读最新 revision 再预览。'
+                    if name in COPY_WRITES else '禁止并行提交。')
+        return tool(name,title,scope,description+STEPS+parallel,obj(dict(input=schema,plan=S)),
                     out(dict(committed=B,plan=S,view=S,operation=S,input=schema,preview={'type':'object'},ids=IDS,id=S),['committed']),
                     handler(name,schema),{**WRITE,'destructiveHint':True,'openWorldHint':True},meta=UI)
 
