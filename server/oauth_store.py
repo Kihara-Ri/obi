@@ -33,6 +33,12 @@ CREATE TABLE IF NOT EXISTS oauth_grants (
     resource TEXT NOT NULL, scopes TEXT NOT NULL, redirect TEXT NOT NULL,
     created INTEGER NOT NULL, expires INTEGER
 );
+CREATE TABLE IF NOT EXISTS oauth_device (
+    poll TEXT PRIMARY KEY, handle TEXT UNIQUE NOT NULL, owner TEXT NOT NULL,
+    resource TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL,
+    next_poll INTEGER NOT NULL, delay INTEGER NOT NULL, state TEXT NOT NULL,
+    grant_id TEXT REFERENCES oauth_grants(id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS oauth_codes (
     digest TEXT PRIMARY KEY, grant_id TEXT NOT NULL REFERENCES oauth_grants(id) ON DELETE CASCADE,
     challenge TEXT NOT NULL, expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0
@@ -134,7 +140,8 @@ class OAuthStore:
             rows = db.execute(f'''SELECT g.*,c.metadata,(SELECT MAX(a.expires) FROM oauth_access a WHERE a.grant_id=g.id) AS issued
                                FROM oauth_grants g JOIN oauth_clients c ON g.client=c.id
                                WHERE owner=? AND resource IN ({slots}) AND (expires IS NULL OR expires>?)
-                               ORDER BY created DESC, g.id''', (owner, *resources, self.clock()))
+                               AND NOT EXISTS (SELECT 1 FROM oauth_device d WHERE d.grant_id=g.id AND d.expires<=?)
+                               ORDER BY created DESC, g.id''', (owner, *resources, self.clock(), self.clock()))
             return [{'id': row['id'], 'clientId': row['client'], 'redirectUri': row['redirect'],
                      'name': json.loads(row['metadata']).get('client_name'), 'scopes': row['scopes'].split(),
                      'resource': row['resource'],

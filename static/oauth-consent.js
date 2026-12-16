@@ -1,19 +1,59 @@
 // The request handle remains in the fragment during navigation and OAuth errors.
-const id = new URLSearchParams(location.hash.slice(1)).get('request') || '';
+// Opening a second link in the same tab must not leave the previous request actionable.
+window.addEventListener('hashchange', () => location.reload());
+const hash = new URLSearchParams(location.hash.slice(1));
+const device = hash.has('device');
+const kind = device ? 'device' : 'request';
+const id = hash.get(kind) || '';
+const endpoint = device ? '/api/oauth/device' : '/api/oauth/consent';
 const el = name => document.getElementById('consent-' + name);
 const form = el('form');
 
+function change(update) {
+  const card = form.closest('.consent-card');
+  const initial = card.getBoundingClientRect().height;
+  card.getAnimations().filter(a => a.id === 'consent-size').forEach(a => a.cancel());
+  update();
+  const visible = card.getBoundingClientRect().height;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const style = getComputedStyle(card);
+  const time = style.getPropertyValue('--dur-slow').trim();
+  card.animate([{height: initial + 'px', overflow: 'clip'}, {height: visible + 'px', overflow: 'clip'}],
+    {id: 'consent-size', duration: parseFloat(time) * (time.endsWith('ms') ? 1 : 1000),
+     easing: style.getPropertyValue('--ease-out').trim()});
+}
+
+function message(text) {
+  change(() => {
+    el('request').hidden = true;
+    el('status').textContent = text;
+    el('status').hidden = false;
+  });
+}
+
 async function load() {
   if (!/^[A-Za-z0-9_-]{43}$/.test(id)) throw new Error('授权申请已失效，请回客户端重新连接。');
-  const response = await fetch('/api/oauth/consent?request=' + id);
+  const response = device ? await fetch(endpoint, {method: 'POST',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify({request: id})})
+    : await fetch(endpoint + '?request=' + id);
   if (response.status === 401) {
-    location.replace('/login#oauth-request=' + id);
+    location.replace('/login#oauth-' + kind + '=' + id);
     return;
   }
   const detail = await response.json();
   if (!response.ok) throw new Error(detail.error_description || '授权申请无法读取。');
+  if (device) {
+    el('device').hidden = false;
+    el('code').textContent = detail.userCode;
+    el('until').textContent = '申请截止 ' + new Date(detail.expiresAt * 1000).toLocaleString();
+    el('callback').hidden = el('redirect').parentElement.hidden = true;
+    el('id').parentElement.hidden = el('id').parentElement.previousElementSibling.hidden = true;
+    el('purpose').parentElement.hidden = el('purpose').parentElement.previousElementSibling.hidden = true;
+    el('name').parentElement.previousElementSibling.textContent = '客户端（公开标识，身份未经验证）';
+    form.querySelector('[type=submit]').textContent = '核对一致，允许';
+  }
   el('id').textContent = detail.clientId;
-  el('redirect').textContent = detail.redirectUri;
+  el('redirect').textContent = detail.redirectUri || '';
   el('name').textContent = detail.name || '未提供';
   el('purpose').textContent = detail.purpose || '未提供';
   el('minutes').textContent = detail.onceSeconds / 60;
@@ -28,7 +68,7 @@ async function load() {
     const item = document.createElement('li');
     const name = document.createElement('strong');
     const effect = document.createElement('small');
-    name.textContent = scope.label;
+    name.textContent = scope.label + (device ? ' · ' + scope.id : '');
     effect.textContent = scope.effect;
     item.append(name);
     if (scope.write) {
@@ -43,15 +83,17 @@ async function load() {
   const decide = async decision => {
     const controls = [...form.querySelectorAll('button')];
     controls.forEach(control => { control.disabled = true; });
-    el('error').textContent = '';
+    if (el('error').textContent) change(() => { el('error').textContent = ''; });
     try {
-      const result = await fetch('/api/oauth/consent', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      const result = await fetch(endpoint, {method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({request: id, csrf: detail.csrf, decision})});
       const saved = await result.json();
       if (!result.ok) throw new Error(saved.error_description || '授权未完成，请从客户端重新发起。');
-      location.replace(saved.redirect);
+      if (!device) return location.replace(saved.redirect);
+      history.replaceState(null, '', location.pathname);
+      message(decision === 'deny' ? '已拒绝。可以关闭此页。' : '已允许。Mac 会自动领取授权，可以关闭此页。');
     } catch (error) {
-      el('error').textContent = error.message;
+      change(() => { el('error').textContent = error.message; });
       controls.forEach(control => { control.disabled = false; });
     }
   };
@@ -60,15 +102,10 @@ async function load() {
     void decide(new FormData(form).get('duration'));
   });
   el('deny').addEventListener('click', () => void decide('deny'));
-  const card = form.closest('.consent-card');
-  const initial = card.getBoundingClientRect().height;
-  el('status').hidden = true;
-  el('request').hidden = false;
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const visible = card.getBoundingClientRect().height;
-    card.animate([{height: initial + 'px', overflow: 'clip'}, {height: visible + 'px', overflow: 'clip'}],
-      {duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)'});
-  }
+  change(() => {
+    el('status').hidden = true;
+    el('request').hidden = false;
+  });
 }
 
-load().catch(error => { el('status').textContent = error.message; });
+load().catch(error => message(error.message));

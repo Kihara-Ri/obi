@@ -15,6 +15,32 @@ OAuth 使用授权码、S256 PKCE、`resource=https://your.domain/mcp` 与回调
 
 支持 `--scopes` 和动态注册选项的 Codex CLI 可用 `codex mcp login obi --scopes inventory:read --oauth-client-registration dcr` 显式申请国内库存权限。
 
+### Codex 在 Mac，审批在 iPhone
+
+适用于已配置公网 HTTPS、绑定动态码并开启「二手交易」的服务器版。Mac 需要保留这份 Obi 源码和 Python 3，适配器从仓库读取工具定义。Codex CLI 0.173.0 的 `mcp login --no-browser` 仍需回传回调 URL。以下方式用单独的 stdio 连接，不改已有 HTTP OAuth 连接。
+
+**首次配置**　在 Mac 的 Obi 源码根目录执行，替换示例域名。只填源地址，末尾不加 `/mcp`。首次登记后重开 Codex 会话，让它加载工具。
+
+```sh
+codex mcp add obi-wanted -- "$(command -v python3)" "$PWD/tools/obi_codex.py" serve https://your.domain
+codex mcp get obi-wanted
+```
+
+**每次需要审批时**　在同一 Mac 用户下运行以下命令。在外面可以让 Mac 上的 Codex 运行它，保持命令运行并立即把输出中的 HTTPS 链接和核对码发到自己的私密对话。无需开放 Mac 端口。Mac 进程必须能访问该 HTTPS 源并写入自己的用户目录。
+
+```sh
+python3 tools/obi_codex.py login https://your.domain
+```
+
+1. 用 iPhone Safari 打开链接，检查域名，按提示登录 Obi。不要转发链接，不把动态码输入聊天。申请 10 分钟失效。
+2. 比对 Mac 和手机上的两组四位核对码。客户端使用公开编号，名称不能证明身份。只同意自己刚发起且核对码一致的申请，否则点「拒绝」。
+3. 核对查委托（含客户称呼）和改委托。默认仅本次，从同意起 15 分钟，或选允许至撤销。点「核对一致，允许」。Mac 通常在下一轮轮询时就绪，手机不接收令牌，不必复制回调。
+4. 让 Codex 使用 **obi-wanted** 的 `list_wanted` 按专辑名查重。确认归属后才用 `add_wanted`，传最新 `revision`、`items` 和 `target`，再查询核对。工具可在审批前列出，每次调用才读授权。接口只申请 `reserve:read reserve:write`，其中写权限本身还允许修改寻找状态等委托操作，适配器仅开放上述两个工具。网络中断后先回读，避免重复写入。
+
+**撤销**　在手机「设置 → 高级 → MCP 服务 → 已连接」选「Codex · Mac 委托适配器」撤销，或在 Mac 运行 `python3 tools/obi_codex.py logout https://your.domain` 撤销并清除当前本地凭据。仅删除 Codex 配置不会撤销服务器授权。重复审批会新建授权，旧连接请在设置中逐项撤销。Mac 将令牌按源保存在用户私有的 `~/.obi-codex/`（目录 0700、文件 0600，明文），用进程锁和原子替换协调轮换。勿分享、同步到仓库或作为聊天附件。拒绝或超时不会改变已有授权。
+
+**协议**　这是 Obi 专用的跨设备流程，采用 RFC 8628 的分离凭据和轮询方式。没有通用短码兑换入口，不在发现文档声明标准设备授权端点。Mac 以表单 POST 到 `/oauth/device/start`，传固定 `scope`、`resource=<HTTPS 源>/mcp` 和公开的 `client_id`（`obi-codex-` 加源地址 SHA-256 前 20 位十六进制）。返回的 `verification_uri_complete` 只在片段中携带审批编号，`user_code` 仅用于比对。另一份独立的 `device_code` 留在 Mac 进程内，随资源和客户端编号 POST 到 `/oauth/device/poll`。每个实例每分钟最多新建 10 次，初始间隔 5 秒，过快时 `slow_down` 将间隔增加 5 秒。手机用同源 JSON POST 到 `/api/oauth/device`，审批绑定登录会话、CSRF 和当前所有者。请求只可决定一次，兑换在同一写事务中消费，续期与撤销复用 OAuth 接口。
+
 ### Obi 原生应用授权
 
 配置 HTTPS 公网源并绑定动态码后，原生应用可向同一授权服务器申请 `resource=https://your.domain/api` 和 `scope=app:ledger`。MCP 使用 `/mcp` 资源及其对应权限。两类令牌各自绑定资源，手工令牌不能签发 `app:ledger`。
@@ -172,3 +198,5 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 ## 验证
 
 `python3 tools/run_tests.py test_mcp test_client_api test_mcp_oauth` 用固定样本和回环 HTTP 验证授权、续期、撤销、权限隔离、兼容令牌与库存分页。
+
+跨设备回归用 `python3 tools/run_tests.py test_oauth_device`。已安装 Codex 时可另跑 `python3 tests/codex_device_smoke.py`，它使用临时 HOME、临时 Codex 配置和固定样本，实际启动 app-server 调用两个工具。手机审批和 HTTPS 传输在测试内模拟，不连接真实实例。

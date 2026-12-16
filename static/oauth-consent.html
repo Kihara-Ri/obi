@@ -17,8 +17,13 @@
       <h1 id="consent-title">连接 Obi</h1>
       <p id="consent-status" role="status">正在读取授权申请…</p>
       <div id="consent-request" hidden>
+        <div id="consent-device" hidden>
+          <strong id="consent-code"></strong>
+          <p>请与自己发起的 Mac 请求核对。核对码不一致或未发起时，请拒绝。</p>
+          <small id="consent-until"></small>
+        </div>
         <dl>
-          <dt>登记的回调地址</dt><dd><bdi id="consent-redirect"></bdi></dd>
+          <dt id="consent-callback">登记的回调地址</dt><dd><bdi id="consent-redirect"></bdi></dd>
           <dt>Obi 注册编号</dt><dd><bdi id="consent-id"></bdi></dd>
           <dt>客户端名称（自报）</dt><dd><bdi id="consent-name"></bdi></dd>
           <dt>用途（自报）</dt><dd><bdi id="consent-purpose"></bdi></dd>

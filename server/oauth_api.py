@@ -133,8 +133,7 @@ def _same_origin(h, root):
         raise OAuthError('access_denied', '需要从 Obi 网页操作', 403)
 
 
-@_endpoint
-def consent_decision(h, svc, root, body):
+def _decision(h, svc, root, body):
     _same_origin(h, root)
     cookie, csrf = _session(h, svc, body.get('request'))
     submitted, choice = body.get('csrf'), body.get('decision')
@@ -142,6 +141,12 @@ def consent_decision(h, svc, root, body):
         raise OAuthError('access_denied', '请重新打开审批页', 403)
     if choice not in ('deny', 'once', 'remember'):
         raise OAuthError('invalid_request')
+    return cookie, choice
+
+
+@_endpoint
+def consent_decision(h, svc, root, body):
+    cookie, choice = _decision(h, svc, root, body)
     request, code = svc.oauth.decide(body['request'], available_resources(svc, root), cookie, choice)
     response = {'code': code} if code else {'error': 'access_denied'}
     h.send({'redirect': protocol.response_uri(request['redirect_uri'], root, request['state'], **response)}, headers=NO_REFERRER)
