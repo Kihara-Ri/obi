@@ -7,5 +7,7 @@ here="$(dirname "$0")"
 python3 "$here/../check_docs.py" || exit 1
 # 红线 6：改了界面就必须在日志里写「过渡检查」
 python3 "$here/../check_motion_log.py" || exit 1
+# 红线 7：界面改动网页与 iOS 同步，日志里写「三端检查」
+python3 "$here/../check_parity_log.py" || exit 1
 [ -x "$here/../../.githooks/pre-commit" ] && exec "$here/../../.githooks/pre-commit"
 exit 0
