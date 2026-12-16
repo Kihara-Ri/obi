@@ -61,7 +61,7 @@ ORDERS = out({'orders': {'type': 'array', 'items': out(
      'buyerReceived': BOOL, 'settledDate': MAYBE_STR,
      'missing': {'type': 'array', 'items': {'type': 'string', 'enum': ['buyerReceived', 'settledDate']}}},
     ['saleId', 'paidDate', 'missing'])}, 'count': INT}, ['orders', 'count'])
-PACKAGE = out({'id': STR, 'revision': INT, 'photoRevision': INT, 'photoCount': INT, 'listed': BOOL,
+PACKAGE = out({'id': STR, 'xianyuItemId': MAYBE_STR, 'revision': INT, 'photoRevision': INT, 'photoCount': INT, 'listed': BOOL,
                'facts': OBJ, 'salesCopy': out(dict(title=STR, body=STR, needsReview=BOOL)), 'download': {'type': ['object', 'null']}}, ['id', 'revision', 'photoRevision'])
 CORRECTED = out({'id': STR, 'revision': INT}, ['id', 'revision'])
 RECEIPT = out({'id': STR, 'itemId': STR, 'revision': INT, 'url': STR, 'listed': BOOL, 'price': STR},

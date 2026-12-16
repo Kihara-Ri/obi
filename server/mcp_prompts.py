@@ -19,7 +19,7 @@ LISTING_STYLE = (
 XIANYU_BROWSER = (
     '只有用户明确授权发布时才操作已登录的浏览器。先核对卖家账号、范围、逐件价格、运费和公开所在地，已确认的设置在本批复用。'
     '按用户顺序逐件处理。用副本 ID 关联价格和照片，不靠列表位置。核对 Obi 库存和闲鱼在售、审核中及已发布记录，'
-    '同名多份要比对版号和实拍。重复、归属不明或状态有变时跳过并说明。'
+    '逐件对应副本 ID 与 get_listing_package 的 xianyuItemId，同名多份要比对版号和实拍。列表与详情冲突时复查详情并列出差异。重复、归属不明或状态有变时跳过并说明。'
     '发布前重新取 get_listing_package，检查 revision、photoRevision、listed 和 salesCopy.needsReview。'
     '用 https://www.goofish.com/publish 上传本副本原图，核对首图、顺序和张数。只有描述框时标题放首行，空行后填正文。'
     '核对实际类目、必填属性、价格、运费、自提和所在地，不猜品相、原价或其他未知属性。'

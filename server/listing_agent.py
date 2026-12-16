@@ -5,6 +5,7 @@ import json
 from zipfile import ZipFile
 
 from domain import ConflictError, ValidationError
+from domain_trade_sync import listing_item_id
 from domain_listing import photo_order, text
 from .agent_auth import scope_guard
 from .copy_search import lookup_value, matches_copy
@@ -86,6 +87,7 @@ def package_preview(store, params):
     """资料包清单（不读原图）：MCP 先给清单和下载链接，原图由调用方按需下载。"""
     record, order = _prepare(store, params)
     manifest = _manifest(record, order)
+    manifest['xianyuItemId'] = listing_item_id(record)
     manifest['photos'] = [{'index': index, 'position': position} for position, index in enumerate(order, 1)]
     return manifest
 

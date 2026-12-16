@@ -137,7 +137,7 @@ TOOLS = [
          obj({'q': {'type': 'string', 'minLength': 1, 'maxLength': 200}, 'by': BY, 'cursor': CURSOR}, ['q']), COPIES,
          paged('find_listing_copies', 'copies', get(api_agent_package, '/api/listing/agent/package')), READ),
     tool('get_listing_package', '取上架资料', 'listing:read',
-         '返回副本的发行资料、实物资料、照片顺序和 revision（登记上架回执要用），以及 10 分钟内有效的 ZIP 下载链接'
+         '返回副本关联的 xianyuItemId（可为空，下架可能保留，不代表在线）、发行资料、实物资料、照片顺序和 revision（登记上架回执要用），以及 10 分钟内有效的 ZIP 下载链接'
          '（materials.json + 按顺序编号的原图，不需令牌）。不含成本、渠道和私人备注；品相只以照片和确认过的实物信息为准。'
          '可复用符合标准的 salesCopy，needsReview 为真时须重新核对。副本或照片变更后，请重新取资料。调顺序时同时给 order 和当前 photoRevision；photos=false 只要资料。'
          '发行地区优先看 countryOverride。用户要求实际发布闲鱼时，先查阅 record_listing_receipt 的浏览器发布流程。' + LISTING_STYLE,

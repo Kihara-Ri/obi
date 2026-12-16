@@ -100,15 +100,19 @@ class ContractTests(McpCase):
     def test_listing_status_sync(self):
         package = self.ok('get_listing_package', id=self.rid, photos=False)
         base = {'id': self.rid, 'itemId': '100000000010', 'verifiedAt': '2026-12-03T08:00:00Z'}
+        self.assertIsNone(package['xianyuItemId'])
         early = self.error('update_listing_status', **base, revision=package['revision'], status='offline')
         self.assertEqual(early['code'], 'conflict')     # 还没有上架回执
         receipt = self.ok('record_listing_receipt', **base, revision=package['revision'], status='online',
                           price='95.00', shipping={'mode': 'free'})
+        self.assertEqual(self.ok('get_listing_package', id=self.rid, photos=False)['xianyuItemId'], base['itemId'])
         cheaper = self.ok('update_listing_status', **base, revision=receipt['revision'], status='online', price='88.00')
         self.assertEqual((cheaper['price'], cheaper['listed'], cheaper['revision']), ('88.00', True, receipt['revision']))
         down = {**base, 'revision': receipt['revision'], 'status': 'offline', 'verifiedAt': '2026-12-04T08:00:00Z'}
         off = self.ok('update_listing_status', **down)
         self.assertEqual((off['listed'], off['price'], off['revision']), (False, '88.00', receipt['revision'] + 1))
+        snapshot = self.ok('get_listing_package', id=self.rid, photos=False)
+        self.assertEqual((snapshot['listed'], snapshot['xianyuItemId']), (False, base['itemId']))
         self.assertEqual(self.ok('update_listing_status', **down), off)      # 原样重试
         stale = self.error('update_listing_status', **{**down, 'verifiedAt': '2026-12-05T08:00:00Z'})
         self.assertEqual(stale['code'], 'conflict')

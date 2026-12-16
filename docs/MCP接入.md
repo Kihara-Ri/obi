@@ -164,7 +164,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 - **`update_listing_status`** 用于已用 `record_listing_receipt` 登记过的闲鱼商品：回读确认后，`status: "offline"` 去掉 Obi 上架标记（保留商品链接），`"online"` 带 `price` 记改价，原本已下架则重新标为上架。传副本当前 `revision`；不给 `price` 沿用上次价格。价格只记在同步状态里，不改账本金额。没有回执时返回 `conflict`。
 - 经 MCP 写入的账本操作在操作记录里带调用方（`via`，如 `MCP · 上架Agent`、`MCP · Claude Code`），「设置 → 数据 → 最近操作」里显示为小标签；网页端操作不带。
 - **`list_open_orders`** 按付款日期列出「售出中」的闲鱼销售单：订单号、付款日、成交价、商品、已知的收货与到账日期，`missing` 列出还差的项，核实后用 `record_settlement` 补齐。
-- **`get_listing_package`** 返回资料包清单和 `download.url`。签名链接最长有效 10 分钟，并绑定副本版本、照片版本及顺序。由 OAuth 获取的链接随该授权撤销或到期失效。收到 409 时获取新版清单并核对。
+- **`get_listing_package`** 返回资料包清单和 `download.url`。清单的 `xianyuItemId` 来自副本保存的闲鱼链接，无法识别时为 null。下架后仍可保留商品号，需另查详情页核实状态。签名链接最长有效 10 分钟，并绑定副本版本、照片版本及顺序。由 OAuth 获取的链接随该授权撤销或到期失效。收到 409 时获取新版清单并核对。
 
 ### 对话点选
 
