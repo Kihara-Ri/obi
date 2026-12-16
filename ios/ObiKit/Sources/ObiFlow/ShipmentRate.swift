@@ -92,12 +92,16 @@ final class ShipmentRatePreview {
 extension ShipmentDraft {
     // 仅用于在线草稿的折合成本一行，公式来自 shipShared.shipCny。
     @MainActor func rateLine(_ preview: ShipmentRatePreview, online: Bool) -> String? {
-        guard currency == .jpy, online else { return nil }
+        guard currency == .jpy || needsJPYRate, online else { return nil }
         let quote = preview.quote
         if quote?.status == "future" { return "先记日元，发货日汇率公布后自动折算" }
-        let converted = Self.amount(cost).flatMap { amount -> Decimal? in
-            if amount == 0 { return 0 }
-            return quote?.rate.map { amount * $0.decimal / 100 }
+        func convert(_ text: String, _ unit: Currency) -> Decimal? {
+            guard let amount = Self.amount(text) else { return nil }
+            if unit == .cny || amount == 0 { return amount }
+            return quote?.rate.map { Self.rounded(amount * $0.decimal / 100, scale: 2) }
+        }
+        let converted = convert(cost, currency).flatMap { a in
+            convert(packingWire, packingCurrency).flatMap { b in convert(duty, dutyCurrency).map { a + b + $0 } }
         }
         let amount = cost.isEmpty ? "—" : converted.map(shipmentYuan) ?? "待定"
         let showQuote = quote?.rate != nil || !cost.isEmpty && converted == nil

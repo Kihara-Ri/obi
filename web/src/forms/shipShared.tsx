@@ -1,8 +1,7 @@
 // 打包 / 编辑包裹两个表单共用：日本邮政运输方式清单、日元运费折算提示行与费用行组。
 import {useAmountTransition} from '../hooks/useAmountTransition';
 import {yuan} from '../core/format';
-import {AmountInput, DateChipsRow} from './fields';
-import {Seg} from '../components/ui/Seg';
+import {MoneyRow, DateChipsRow} from './fields';
 import {Dropdown} from '../components/ui/Dropdown';
 import {Collapse} from '../components/ui/Collapse';
 import {useLatched} from '../hooks/useLatched';
@@ -46,16 +45,17 @@ export const shipCny = (currency: Currency, value: string, rate: number | null):
   value === '' ? null : Number(value) === 0 ? 0 : currency === 'CNY' ? Number(value)
     : rate === null ? null : Number(value) * rate / 100;
 
-// 打包 / 编辑包裹的费用组（2026-12-05 重做为与「记录售出」同一套 .row-group 行式布局）：
-// 运输方式 → 发货日期 → 运费（币种分段 円｜元 在右，对整组生效）→ 打包费（单位随币种）。
-// 原先的 .money-block / .money-row 样式早已不存在，运费与日期并排挤出屏幕。
-export interface ShipMoney {method: string; date: string; currency: Currency; cost: string; packing: string}
+// 旧包裹沿用运费币种，新包裹关税默认人民币。
+export interface ShipMoney {
+  method: string; date: string; currency: Currency; cost: string; packing: string;
+  packingCurrency: Currency; duty: string; dutyCurrency: Currency;
+}
+export const needsRate = (v: ShipMoney) => v.currency === 'JPY' && !!Number(v.cost)
+  || v.packingCurrency === 'JPY' && !!Number(v.packing) || v.dutyCurrency === 'JPY' && !!Number(v.duty);
 
 export function ShipMoneyRows({prefix, v, set}: {
   prefix: string; v: ShipMoney; set: (patch: Partial<ShipMoney>) => void;
 }) {
-  const jpy = v.currency === 'JPY';
-  const step = jpy ? 'any' : '0.01';
   return (
     <div className="row-group ship-rows">
       <div className="row">
@@ -66,29 +66,15 @@ export function ShipMoneyRows({prefix, v, set}: {
         </div>
       </div>
       <DateChipsRow label="发货日期" value={v.date} onChange={d => set({date: d})}/>
-      <div className="row amount-row">
-        <label htmlFor={`f-${prefix}-cost`}>运费</label>
-        <div className="row-value amount">
-          {/* 日元不设步进限制（1145 円这类非整十金额）；整数口径由 integer 输入过滤保证 */}
-          <AmountInput id={`f-${prefix}-cost`} name={`${prefix}-cost`} required min="0" step={step}
-                       inputMode={jpy ? 'numeric' : 'decimal'} placeholder={jpy ? '0' : '0.00'}
-                       value={v.cost} integer={jpy} zeroOnEmpty={false} onValue={x => set({cost: x})}/>
-          <Seg className="seg-cur" ariaLabel="币种"
-               options={[{value: 'JPY', label: '円'}, {value: 'CNY', label: '元'}]}
-               value={v.currency}
-               onValue={c => set({currency: c as Currency,
-                 cost: roundFor(c as Currency, v.cost), packing: roundFor(c as Currency, v.packing)})}/>
-        </div>
-      </div>
-      <div className="row">
-        <label htmlFor={`f-${prefix}-packing`}>打包费</label>
-        <div className="row-value">
-          <AmountInput id={`f-${prefix}-packing`} name={`${prefix}-packing`} min="0" step={step}
-                       inputMode={jpy ? 'numeric' : 'decimal'} integer={jpy} placeholder="0"
-                       value={v.packing} onValue={x => set({packing: x})}/>
-          <span className="unit">{jpy ? '円' : '元'}</span>
-        </div>
-      </div>
+      {([['cost', 'currency', '运费'], ['packing', 'packingCurrency', '打包费'], ['duty', 'dutyCurrency', '关税']] as const)
+        .map(([key, unit, label]) => {
+          const yen = v[unit] === 'JPY';
+          return <MoneyRow key={key} label={label} id={`f-${prefix}-${key}`} name={`${prefix}-${key}`}
+            min="0" step={yen ? 'any' : '0.01'} required={key === 'cost'} zeroOnEmpty={key !== 'cost'}
+            inputMode={yen ? 'numeric' : 'decimal'} integer={yen} placeholder={yen || key !== 'cost' ? '0' : '0.00'}
+            value={v[key]} onValue={x => set({[key]: x})} currency={v[unit]}
+            onCurrency={c => set({[unit]: c, [key]: roundFor(c, v[key])})}/>;
+        })}
     </div>
   );
 }

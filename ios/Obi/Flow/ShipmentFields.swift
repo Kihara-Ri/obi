@@ -20,11 +20,21 @@ struct ShipmentFields: View {
     @Binding var draft: ShipmentDraft
     let rateLine: String?
 
-    private enum AmountInput: Hashable { case freight, packing }
-
-    @FocusState private var amountInput: AmountInput?
-    @State private var freight = ""
-    @State private var packing = ""
+    private func charge(_ label: String, _ field: ShipmentDraft.AmountField, _ unit: Currency, _ value: String) -> some View {
+        LabeledContent(label) {
+            ExchangeAmount(title: label, value: Binding(get: { value }, set: { draft.setAmount($0, field: field) }),
+                           target: unit, direct: Binding(get: { unit }, set: { next in
+                switch field {
+                case .cost:
+                    draft.packingUnit = draft.packingCurrency
+                    draft.switchCurrency(to: next)
+                case .duty: draft.dutyCurrency = next
+                case .packing: draft.packingUnit = next
+                }
+                if field != .cost { draft.setAmount(value, field: field) }
+            }), placeholder: unit == .cny ? "0.00" : "0")
+        }
+    }
 
     var body: some View {
         Section {
@@ -35,35 +45,9 @@ struct ShipmentFields: View {
                 }
             }
             FlowDateField(title: "发货日期", text: $draft.date)
-            LabeledContent {
-                TextField("运费", text: $freight, prompt: Text(draft.currency == .jpy ? "0" : "0.00"))
-                    .keyboardType(draft.currency == .jpy ? .numberPad : .decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .focused($amountInput, equals: .freight)
-                    .onChange(of: freight) { _, value in draft.setAmount(value, field: .cost) }
-            } label: { Text("运费") }
-            Picker("币种", selection: Binding(
-                get: { draft.currency },
-                set: { currency in
-                    draft.switchCurrency(to: currency)
-                    freight = draft.cost
-                    packing = draft.packing
-                }
-            )) {
-                Text("円").tag(Currency.jpy)
-                Text("元").tag(Currency.cny)
-            }
-            .pickerStyle(.segmented)
-            LabeledContent {
-                HStack(spacing: 4) {
-                    TextField("打包费", text: $packing, prompt: Text("0"))
-                        .keyboardType(draft.currency == .jpy ? .numberPad : .decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .focused($amountInput, equals: .packing)
-                        .onChange(of: packing) { _, value in draft.setAmount(value, field: .packing) }
-                    Text(draft.currency == .jpy ? "円" : "元").foregroundStyle(.secondary)
-                }
-            } label: { Text("打包费") }
+            charge("运费", .cost, draft.currency, draft.cost)
+            charge("打包费", .packing, draft.packingCurrency, draft.packing)
+            charge("关税", .duty, draft.dutyCurrency, draft.duty)
             if let rateLine {
                 Text(rateLine).font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -72,14 +56,6 @@ struct ShipmentFields: View {
             }
             TextField("备注", text: $draft.note, axis: .vertical)
                 .lineLimit(1...5)
-        }
-        .onAppear {
-            freight = draft.cost
-            packing = draft.packing
-        }
-        .onChange(of: amountInput) { previous, _ in
-            if previous == .freight { freight = draft.cost }
-            if previous == .packing { packing = draft.packing }
         }
         .ledgerAnimation(value: rateLine)
         .ledgerAnimation(value: draft.currency)

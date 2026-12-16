@@ -21,7 +21,7 @@ function JoinShipmentForm({ids}: {ids: string[]}) {
   const rs = ids.map(app.rec).filter((r): r is NonNullable<typeof r> => !!r);
   const chosen = parcels.find(s => s.id === pick);
   const note = useAmountTransition<HTMLParagraphElement>(String(chosen?.ratePending));
-  const shared = chosen?.ratePending ? null : Number(chosen?.cost ?? 0) + Number(chosen?.packing ?? 0);
+  const shared = chosen?.ratePending ? null : Number(chosen?.cost ?? 0) + Number(chosen?.packing ?? 0) + Number(chosen?.duty ?? 0);
   const per = (n: number) => shared === null ? '待折算' : yuan(Number((shared / n).toFixed(2)));
 
   const submit = (e: React.FormEvent) => {
@@ -41,12 +41,12 @@ function JoinShipmentForm({ids}: {ids: string[]}) {
             <button key={s.id} type="button" className={'join-parcel' + (s.id === pick ? ' active' : '')}
                     aria-pressed={s.id === pick} onClick={() => { setPick(s.id); app.setDrawerDirty(true); }}>
               <strong>{s.method}</strong>
-              <span>{s.date} 发货 · {s.items.length} 张 · 运费 {s.ratePending ? `${Number(s.costOriginal)} 円（待折算）` : yuan(Number(s.cost))}{s.ratePending && Number(s.packingOriginal) ? ` · 打包 ${Number(s.packingOriginal)} 円` : Number(s.packing || 0) ? ` · 打包 ${yuan(Number(s.packing))}` : ''}</span>
+              <span>{s.date} 发货 · {s.items.length} 张 · 运输合计 {s.ratePending ? '待折算' : yuan(Number(s.cost)+Number(s.packing || 0)+Number(s.duty || 0))}</span>
             </button>
           ))}
         </div>
         {chosen?.ratePending ? <p ref={note} className="small-note">折算后按张数均摊到成本。</p> : chosen ? <p ref={note} className="small-note">
-          {Number(chosen.packing || 0) ? '运费与打包费总额' : '总运费'}不变，重新平摊：每张 {per(chosen.items.length)} → {per(chosen.items.length + rs.length)}。
+          {Number(chosen.dutyOriginal ?? chosen.duty) ? "运输总额" : Number(chosen.packing || 0) ? '运费与打包费总额' : '总运费'}不变，重新平摊：每张 {per(chosen.items.length)} → {per(chosen.items.length + rs.length)}。
         </p> : null}
       </div>
       <div className="drawer-footer">

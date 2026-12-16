@@ -1,4 +1,5 @@
 // 打包和编辑的可观察表单，对照 web/src/forms/{ShipForm,ShipmentEditForm,shipShared}.tsx。
+import Foundation
 import ObiCore
 import Observation
 
@@ -79,7 +80,7 @@ public final class ShipmentEditModel {
     public var rateDate: String? { rateDate(for: draft) }
     /// 重算时的预览报价，其他时候读取已入账的报价。
     public var quote: ShipmentRateQuote? {
-        reprices ? preview.quote : shipment.json["rateQuote"].flatMap(ShipmentRateQuote.init)
+        reprices && !keepsYen(draft) ? preview.quote : shipment.json["rateQuote"].flatMap(ShipmentRateQuote.init)
     }
 
     /// 从最新副本中取海外库存候选，保持账本顺序。
@@ -109,14 +110,24 @@ public final class ShipmentEditModel {
 
     /// 只预览需要重算的草稿。未改金额时显示服务端已记录的折合成本。
     public func rateLine(online: Bool) -> String? {
-        guard draft.currency == .jpy else { return nil }
+        guard draft.currency == .jpy || draft.needsJPYRate else { return nil }
         if shipment.json["ratePending"]?.boolValue == true, draft.date == shipment.date, draft.needsJPYRate,
            quote?.rate == nil || (quote?.provisional == true && quote?.quoteDate != draft.date) {
             return "已记日元，待发货日汇率公布后自动折算"
         }
+        if reprices && keepsYen(draft) {
+            func value(_ text: String, _ unit: Currency, _ booked: Money?) -> Decimal? {
+                guard let raw = ShipmentDraft.amount(text) else { return nil }
+                return unit == .jpy && raw != 0 ? booked?.decimal : raw
+            }
+            guard let a = value(draft.cost, draft.currency, shipment.cost),
+                  let b = value(draft.packingWire, draft.packingCurrency, shipment.packing),
+                  let c = value(draft.duty, draft.dutyCurrency, shipment.json["duty"]?.moneyValue) else { return nil }
+            return "折合成本 " + shipmentYuan(a + b + c) + (quote.map { " · " + $0.text } ?? "")
+        }
         if reprices { return draft.rateLine(preview, online: online) }
         guard let stored = shipment.cost else { return nil }
-        let amount = shipmentYuan(stored.decimal)
+        let amount = shipmentYuan(stored.decimal + (shipment.packing?.decimal ?? 0) + (shipment.json["duty"]?.moneyValue?.decimal ?? 0))
         guard let quote else { return "已记录折合成本 " + amount }
         return "折合成本 " + amount + " · " + quote.text
     }
@@ -134,11 +145,22 @@ public final class ShipmentEditModel {
     }
 
     private func reprices(_ value: ShipmentDraft) -> Bool {
-        value.moneyDiffers(from: original) || value.currency == .jpy && value.date != original.date
+        value.moneyDiffers(from: original) || value.needsJPYRate && value.date != original.date
+    }
+
+    private func keepsYen(_ value: ShipmentDraft) -> Bool {
+        guard shipment.json["ratePending"]?.boolValue != true, value.date == original.date else { return false }
+        func unchanged(_ text: String, _ unit: Currency, _ old: String, _ oldUnit: Currency) -> Bool {
+            unit != .jpy || ShipmentDraft.amount(text) == 0 ||
+                (oldUnit == .jpy && ShipmentDraft.amount(text) == ShipmentDraft.amount(old))
+        }
+        return unchanged(value.cost, value.currency, original.cost, original.currency)
+            && unchanged(value.packingWire, value.packingCurrency, original.packingWire, original.packingCurrency)
+            && unchanged(value.duty, value.dutyCurrency, original.duty, original.dutyCurrency)
     }
 
     private func rateDate(for value: ShipmentDraft) -> String? {
-        reprices(value) && value.needsJPYRate ? value.date : nil
+        reprices(value) && value.needsJPYRate && !keepsYen(value) ? value.date : nil
     }
 
     private func contains(_ id: String) -> Bool { shipment.items?.contains { $0.recordId == id } == true }

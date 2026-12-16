@@ -24,7 +24,7 @@ struct ShipmentFacts: View {
                     meta("text.quote", note).foregroundStyle(ObiInk.faint).entryTransition()
                 }
             }
-            ShipmentCosts(freight: info.freightLines, packing: info.packingLines, perCopy: info.perCopy(copies))
+            ShipmentCosts(freight: info.freightLines, packing: info.packingLines, duty: info.dutyLines, perCopy: info.perCopy(copies))
         }
         .fixedSize(horizontal: false, vertical: true)
         .contentTransition(.opacity)
@@ -45,10 +45,13 @@ struct ShipmentFacts: View {
 struct ShipmentCosts: View {
     let freight: AmountLines
     let packing: AmountLines?
+    let duty: AmountLines?
     let perCopy: PerCopyShare?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        VStack(alignment: .leading) {
+            if let duty { cell("关税", duty, first: true).transition(.opacity) }
+            HStack(alignment: .top, spacing: 0) {
             cell("运费", freight, first: true)
             if let packing {
                 divider
@@ -59,6 +62,8 @@ struct ShipmentCosts: View {
                 cell(perCopy.approximate ? "每张约" : "每张", perCopy.lines, first: false).transition(.opacity)
             }
         }
+        }
+        .ledgerAnimation(value: duty)
         .padding(.horizontal, 12).padding(.vertical, 9)
         .background(ObiInk.track, in: RoundedRectangle(cornerRadius: 10))
         .fixedSize(horizontal: false, vertical: true)

@@ -9,7 +9,7 @@ import {TextareaField} from './fields';
 import {AlbumLine} from '../components/AlbumLine';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit, useRate} from './shared';
-import {costLineText, ShipCostLine, ShipMoneyRows, shipCny} from './shipShared';
+import {costLineText, ShipCostLine, ShipMoneyRows, needsRate, shipCny} from './shipShared';
 
 export function openShipmentEdit(app: AppCtx, id: string) {
   app.openDrawer({title: '编辑包裹', asForm: true, content: <ShipmentEditForm id={id}/>});
@@ -23,11 +23,14 @@ function ShipmentEditForm({id}: {id: string}) {
   const [v, setV] = useState(() => s ? {
       method: s.method, date: s.date,
       currency: (s.currency || 'CNY') as Currency,
-      cost: s.currency === 'JPY' && s.costOriginal ? String(Math.round(Number(s.costOriginal))) : s.cost ?? '',
-      packing: s.currency === 'JPY' ? String(Math.round(Number(s.packingOriginal || 0))) : s.packing || '0',
+      cost: s.currency === 'JPY' && s.costOriginal ? String(Math.round(Number(s.costOriginal))) : s.cost ?? s.costOriginal ?? '',
+      packingCurrency: s.packingCurrency || s.currency || 'CNY' as Currency,
+      dutyCurrency: s.dutyCurrency || 'CNY' as Currency,
+      duty: s.dutyCurrency === 'JPY' ? String(Number(s.dutyOriginal || 0)) : s.duty ?? s.dutyOriginal ?? '0',
+      packing: (s.packingCurrency || s.currency) === 'JPY' ? String(Math.round(Number(s.packingOriginal || 0))) : s.packing ?? s.packingOriginal ?? '0',
       note: s.note,
     }
-    : {method: '', date: '', currency: 'CNY' as Currency, cost: '', packing: '0', note: ''});
+    : {method: '', date: '', currency: 'CNY' as Currency, cost: '', packing: '0', packingCurrency: 'JPY' as Currency, duty: '0', dutyCurrency: 'CNY' as Currency, note: ''});
   // 增减专辑：移出的包内专辑 id、新加入的海外库存 id；总运费不变，按新张数重新平摊
   const [removed, setRemoved] = useState<string[]>([]);
   const [added, setAdded] = useState<string[]>([]);
@@ -41,30 +44,38 @@ function ShipmentEditForm({id}: {id: string}) {
   const edited = JSON.stringify(v) !== pristine.current || itemsEdited;
   useEffect(() => { app.setDrawerDirty(edited); }, [edited]);
   const o0 = JSON.parse(pristine.current) as typeof v;
-  const moneyEdited = v.cost !== o0.cost || v.packing !== o0.packing || v.currency !== o0.currency;
-  const repricing = moneyEdited || v.currency === 'JPY' && v.date !== o0.date;
-  const rateInfo = useRate(v.date, v.currency === 'JPY' && repricing && (Number(v.cost) !== 0 || Number(v.packing) !== 0));
-  const basis = repricing ? rateInfo.quote : s?.rateQuote;
-  const waiting = Boolean(s?.ratePending && v.currency === 'JPY' && v.date === s.date
-    && (Number(v.cost) || Number(v.packing)) && (!basis?.rate || (basis.provisional && basis.quoteDate !== v.date)));
+  const moneyEdited = v.cost !== o0.cost || v.packing !== o0.packing || v.currency !== o0.currency
+    || v.packingCurrency !== o0.packingCurrency || v.duty !== o0.duty || v.dutyCurrency !== o0.dutyCurrency;
+  const repricing = moneyEdited || needsRate(v) && v.date !== o0.date;
+  const keepYen = s && !s.ratePending && v.date === o0.date &&
+    ([['cost','currency'], ['packing','packingCurrency'], ['duty','dutyCurrency']] as const)
+      .every(([k,u]) => v[u] !== 'JPY' || !Number(v[k]) || (v[u] === o0[u] && Number(v[k]) === Number(o0[k])));
+  const rateInfo = useRate(v.date, needsRate(v) && repricing && !keepYen);
+  const basis = repricing && !keepYen ? rateInfo.quote : s?.rateQuote;
+  const waiting = Boolean(s?.ratePending && needsRate(v) && v.date === s.date
+    && (!basis?.rate || (basis.provisional && basis.quoteDate !== v.date)));
   const rate = waiting || basis?.rate == null ? null : Number(basis.rate);
-  const cny = shipCny(v.currency, v.cost, rate);
-  const packCny = shipCny(v.currency, v.packing || '0', rate);
+  const cny = keepYen && v.currency === 'JPY' && Number(v.cost) ? Number(s.cost) : shipCny(v.currency, v.cost, rate);
+  const packCny = keepYen && v.packingCurrency === 'JPY' && Number(v.packing) ? Number(s.packing) : shipCny(v.packingCurrency, v.packing || '0', rate);
+  const dutyCny = keepYen && v.dutyCurrency === 'JPY' && Number(v.duty) ? Number(s.duty) : shipCny(v.dutyCurrency, v.duty || '0', rate);
+  const hasYen = v.currency === 'JPY' || needsRate(v);
+  const estimate = cny === null || packCny === null || dutyCny === null ? null
+    : [cny, packCny, dutyCny].reduce((a,b) => a + Number(b.toFixed(2)), 0);
   if (!s) return null;
 
   const transit = s.status === 'transit';
   const inPack = s.items.map(i => app.rec(i.recordId)).filter((r): r is NonNullable<typeof r> => !!r);
   const candidates = app.state.records.filter(r => r.status === 'overseas');
   const count = s.items.length - removed.length + added.length;
-  const stored = s.ratePending ? null : Number(s.cost) + Number(s.packing || 0);
-  const total = !repricing ? stored : cny === null || packCny === null ? null : cny + packCny;
+  const stored = s.ratePending ? null : Number(s.cost) + Number(s.packing || 0) + Number(s.duty || 0);
+  const total = !repricing ? stored : estimate;
   const before = stored === null ? null : stored / s.items.length;
   const after = total === null || count === 0 ? null : total / count;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    // 只在运费、打包费或币种改过时带上三者（一起按同一币种重算）；仅增减专辑时沿用原总额，不按当日汇率重算
-    const money = moneyEdited ? {cost: v.cost, packing: v.packing || '0', currency: v.currency} : {};
+    // 只在金额或币种改过时带上费用；仅增减专辑时沿用原总额，不按当日汇率重算
+    const money = moneyEdited ? {cost: v.cost, packing: v.packing || '0', currency: v.currency, packingCurrency: v.packingCurrency, duty: v.duty, dutyCurrency: v.dutyCurrency} : {};
     run(app, () => api('shipment-update', {id, method: v.method, date: v.date, note: v.note, ...money,
       ...(removed.length ? {remove: removed} : {}), ...(added.length ? {add: added} : {})}));
   };
@@ -74,10 +85,10 @@ function ShipmentEditForm({id}: {id: string}) {
       <div className="drawer-body">
         {feedback.feedback}
         <ShipMoneyRows prefix="edit" v={v} set={set}/>
-        <ShipCostLine show={v.currency === 'JPY'} pending={waiting || basis?.status === 'future'}
+        <ShipCostLine show={hasYen} pending={waiting || basis?.status === 'future'}
                       text={waiting ? '已记日元，待发货日汇率公布后自动折算'
-                        : !repricing && !basis ? `已记录折合成本 ${yuan(s.cost)}`
-                        : costLineText(v.currency, v.cost, rate, cny, basis)}/>
+                        : !repricing && !basis ? `已记录折合成本 ${yuan(stored)}`
+                        : costLineText('JPY', v.cost, rate, total, basis)}/>
         <TextareaField label="备注" name="edit-note" className="form-section" value={v.note} onChange={val => set({note: val})}/>
         <section className="form-section ship-items">
           <div className="field-label"><label>包内专辑 · {count} 张</label></div>
@@ -107,9 +118,9 @@ function ShipmentEditForm({id}: {id: string}) {
           {!transit && <p className="small-note">已签收的包裹不能增减专辑；需要时先回滚签收。</p>}
         </section>
         <p className="small-note">
-          {before === null || basis?.status === 'future' ? '折算后按张数均摊到成本。' : itemsEdited && after !== null
-            ? `${repricing ? '重算运费后' : '运费与打包费总额不变，重新平摊'}：每张 ${yuan(Number(before.toFixed(2)))} → ${yuan(Number(after.toFixed(2)))}，保存后各张成本随之调整。`
-            : `修改运费、打包费或日元发货日期会重算成本分摊（当前每张 ${yuan(Number(before.toFixed(2)))}）。`}
+          {before === null || basis?.status === 'future' ? '折算后按张数均摊到成本。' : (itemsEdited || repricing) && after !== null
+            ? `${repricing ? '重算运输费用后' : '运输费用总额不变，重新平摊'}：每张 ${yuan(Number(before.toFixed(2)))} → ${yuan(Number(after.toFixed(2)))}，保存后各张成本随之调整。`
+            : `修改运费、打包费、关税或日元发货日期会重算成本分摊（当前每张 ${yuan(Number(before.toFixed(2)))}）。`}
         </p>
       </div>
       <div className="drawer-footer">

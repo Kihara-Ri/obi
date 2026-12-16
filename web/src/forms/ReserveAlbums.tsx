@@ -58,7 +58,7 @@ export function AlbumsField({value, onChange, withDeposit = false}: {value: Albu
         <Field label="艺人" name={`reserve-m${r.key}-artist`} maxLength={200} value={r.artist} onChange={e => setRow(r.key, {artist: e.target.value})}/>
         <Field label="版本要求（选填）" name={`reserve-m${r.key}-req`} maxLength={200} placeholder="例如：初回限定、带侧标"
                value={r.requirement} onChange={e => setRow(r.key, {requirement: e.target.value})}/>
-        {withDeposit ? <Field label="定金（选填，元）" name={`reserve-m${r.key}-deposit`} inputMode="decimal" placeholder="未定"
+        {withDeposit ? <Field exchange={deposit => setRow(r.key, {deposit})} label="定金（选填）" name={`reserve-m${r.key}-deposit`} inputMode="decimal" placeholder="未定"
                value={r.deposit} onChange={e => setRow(r.key, {deposit: e.target.value})}/> : null}
       </div>
     </Grow>)}

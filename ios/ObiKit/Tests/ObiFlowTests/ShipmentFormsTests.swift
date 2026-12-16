@@ -71,3 +71,23 @@ import Testing
     #expect(model.draft.cost == "2250")
     #expect(model.rateLine(online: true)?.contains("自动折算") == true)
 }
+
+@MainActor @Test func dutyAndPackingHaveIndependentCurrencies() throws {
+    let shipment = Shipment(try JSONValue(data: Data("""
+    {"id":"mixed","method":"EMS","currency":"JPY","date":"2026-09-26","status":"transit",
+     "cost":"112.50","costOriginal":"2250.00","packingCurrency":"CNY","packing":"5.10",
+     "duty":"30.01","dutyCurrency":"CNY","items":[{"recordId":"one"}]}
+    """.utf8)))
+    let model = ShipmentEditModel(shipment: shipment)
+    #expect(model.draft.duty == "30.01")
+    #expect(model.draft.packingCurrency == .cny)
+    #expect(ShipmentPresentation(shipment).dutyLines?.main == "¥30.01")
+    #expect(model.rateLine(online: true)?.contains("147.61") == true)
+    model.draft.duty = "0"
+    let cleared = try JSONValue(data: model.save().body)
+    #expect(cleared["duty"]?.stringValue == "0")
+    model.draft.dutyCurrency = .jpy
+    model.draft.setAmount("333", field: .duty)
+    #expect(model.rateDate == "2026-09-26")
+    _ = try model.save()
+}

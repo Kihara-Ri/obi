@@ -79,7 +79,9 @@ export interface ShipmentItem {
   recordId: string;
   fee: string | null;
   feeOriginal?: string;
-  /** 打包费分摊（2026-12-03 起；旧包裹没有） */
+  /** 旧包裹没有关税和打包费分摊。 */
+  duty?: string | null;
+  dutyOriginal?: string;
   packing?: string | null;
   packingOriginal?: string;
 }
@@ -88,11 +90,15 @@ export interface Shipment {
   rateQuote?: RateQuote;
   id: string;
   method: string;
+  packingCurrency?: Currency;
+  dutyCurrency?: Currency;
   ratePending?: boolean;
   cost: string | null;
   currency?: Currency;
   costOriginal?: string;
-  /** 打包费（与运费同币种，按张数平摊进成本；旧包裹没有） */
+  /** 关税和打包费按张数平摊进成本。 */
+  duty?: string | null;
+  dutyOriginal?: string;
   packing?: string | null;
   packingOriginal?: string;
   date: string;

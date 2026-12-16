@@ -23,8 +23,10 @@
 [pages/BulkBar.tsx](../../web/src/pages/BulkBar.tsx) | [Flow/InventoryBulkBar.swift](../Obi/Flow/InventoryBulkBar.swift) | 多选和退出，批量操作
 [forms/ExportListForm.tsx](../../web/src/forms/ExportListForm.tsx) | [Shelf/StockExport.swift](../Obi/Shelf/StockExport.swift) | 导出范围。保留原生分享面板
 [pages/TransitPage.tsx](../../web/src/pages/TransitPage.tsx) | [Browsing/TransitView.swift](../Obi/Browsing/TransitView.swift) | 在途汇总、包裹列表和最近签收
+[forms/ExchangeInput.tsx](../../web/src/forms/ExchangeInput.tsx) | [Trade/ExchangeButton.swift](../Obi/Trade/ExchangeButton.swift) | AmountInput 与 ExchangeAmount 共用行内円、元分段和折算提示
+[forms/shipShared.tsx](../../web/src/forms/shipShared.tsx) | [Flow/ShipmentFields.swift](../Obi/Flow/ShipmentFields.swift) | 运费、打包费、关税各选币种
 [pages/ShipmentCard.tsx](../../web/src/pages/ShipmentCard.tsx) | [Flow/ShipmentCardView.swift](../Obi/Flow/ShipmentCardView.swift) | 包裹头部、动作与签收回滚
-[components/ShipmentCosts/ShipmentCosts.tsx](../../web/src/components/ShipmentCosts/ShipmentCosts.tsx) | [Flow/ShipmentCardContent.swift](../Obi/Flow/ShipmentCardContent.swift) | 运费、打包与每张分摊金额区。日元折合与「每张约」
+[components/ShipmentCosts/ShipmentCosts.tsx](../../web/src/components/ShipmentCosts/ShipmentCosts.tsx) | [Flow/ShipmentCardContent.swift](../Obi/Flow/ShipmentCardContent.swift) | 运费、打包、关税与每张分摊金额区。日元折合与「每张约」
 [components/ShipmentStack/ShipmentStack.tsx](../../web/src/components/ShipmentStack/ShipmentStack.tsx) | [Flow/ShipmentCardContent.swift](../Obi/Flow/ShipmentCardContent.swift) | 叠放封面与展开列表
 [components/AlbumSummary.tsx](../../web/src/components/AlbumSummary.tsx) | [Components/OrderAlbum.swift](../Obi/Components/OrderAlbum.swift) | 包裹与售出单专辑行。标题、艺人、编号与版本标签
 [pages/SaleCard.tsx](../../web/src/pages/SaleCard.tsx) | [Trade/SaleCard.swift](../Obi/Trade/SaleCard.swift) | 售出单金额、成本与利润

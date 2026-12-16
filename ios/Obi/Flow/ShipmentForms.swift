@@ -102,7 +102,7 @@ struct JoinShipmentView: View {
                 }
             }
             if chosen != nil {
-                Text("运费与打包费总额不变，保存后重新分摊。")
+                Text("运输费用总额不变，保存后重新分摊。")
                     .font(.footnote).foregroundStyle(.secondary).entryTransition()
             }
         }
@@ -137,6 +137,7 @@ private struct JoinShipmentRow: View {
                 if let batch = info.batch { Text(batch) }
                 if let date = info.shipped { Text(date) }
                 Text("\(info.count) 张 · 运费 \(info.freight)")
+                if let duty = info.dutyLines { Text("关税 \(duty.main)") }
                 if let amount = info.packing { Text("打包 \(amount)") }
             }
             .fixedSize(horizontal: false, vertical: true)

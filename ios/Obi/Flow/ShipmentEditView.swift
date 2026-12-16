@@ -53,7 +53,7 @@ struct ShipmentEditView: View {
             } header: {
                 Text("包内专辑 · \(form.count) 张").contentTransition(.numericText())
             } footer: {
-                Text("修改运费、打包费或日元发货日期会重算成本分摊。")
+                Text("修改运费、打包费、关税或日元发货日期会重算成本分摊。")
             }
         }
         .navigationTitle("编辑包裹")

@@ -1,4 +1,4 @@
-// 销售单费用编辑：售出中与已交易共用，始终按原售出币种填写。
+// 销售单费用编辑：售出中与已交易共用，独立选择输入币种，按原售出币种记账。
 // 2026-12-03：合单可逐张改成交价（旧单的平均价在这里改正）；平台扣费、寄出运费、打包费整单共享、按张数平摊。
 // 闲鱼同步登记的订单成交价以订单为准，只改费用。
 import {useState} from 'react';
@@ -7,7 +7,7 @@ import {shipFeeText, sum, yuan} from '../core/format';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import type {Currency, Sale} from '../types';
-import {AmountInput} from './fields';
+import {MoneyRow} from './fields';
 import {AlbumLine} from '../components/AlbumLine';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit, useRate} from './shared';
@@ -59,7 +59,6 @@ function SaleCostsForm({sale}: {sale: Sale}) {
   const shipping = sale.status === 'shipping';
   // 私人渠道没有平台扣费：扣费为 0 时不显示这一项（旧单若记过扣费仍可改）
   const priv = isPrivateChannel(sale.channel);
-  const unit = jpy ? '日元' : '元';
   const onFee = (k: FeeKey) => (v: string) => { setFees(f => ({...f, [k]: v})); app.setDrawerDirty(true); };
   const onPrice = (id: string, v: string) => { setPrices(p => ({...p, [id]: v})); app.setDrawerDirty(true); };
   const submit = (e: React.FormEvent) => {
@@ -69,18 +68,15 @@ function SaleCostsForm({sale}: {sale: Sale}) {
   return <form onSubmit={submit} noValidate onSubmitCapture={feedback.onSubmitCapture}>
     <div className="drawer-body">
       {feedback.feedback}
-      {editPrices ? <SalePrices rs={rs} prices={prices} currency={currency}
+      {editPrices ? <SalePrices frozen={sale.rateQuote} day={sale.date} rs={rs} prices={prices} currency={currency}
                                 showCost={app.modules.acquisition} onPrice={onPrice}/>
         : rs.map(r => <AlbumLine key={r.id} r={r} showCost={app.modules.acquisition}/>)}
       <p className="small-note">{sale.date} 售出 · {sale.channel} · 成交{editPrices ? '合计' : '价'} {shipFeeText(sale.currency, sale.grossOriginal, sale.gross)}</p>
-      <div className="form-grid form-section">
-        {FEES.filter(([k]) => !(k === 'fees' && priv && !Number(fees.fees))).map(([k, label]) => (
-          <div className="field" key={k}>
-            <label htmlFor={`f-sale-${k}`}>{`${label}（${unit}）`}</label>
-            <AmountInput id={`f-sale-${k}`} name={`sale-${k}`} required min="0" step={jpy ? 'any' : '0.01'}
-              inputMode={jpy ? 'numeric' : 'decimal'} integer={jpy} value={fees[k]} onValue={onFee(k)}/>
-          </div>
-        ))}
+      <div className="row-group form-section sale-cost-rows">
+        {FEES.filter(([k]) => !(k === 'fees' && priv && !Number(initialFees.fees))).map(([k, label]) =>
+          <MoneyRow key={k} label={label} exchange={currency} day={sale.date} frozen={sale.rateQuote}
+            id={`f-sale-${k}`} name={`sale-${k}`} required min="0" step={jpy ? 'any' : '0.01'}
+            inputMode={jpy ? 'numeric' : 'decimal'} integer={jpy} value={fees[k]} onValue={onFee(k)}/>)}
       </div>
       {priv ? null : <p className="small-note">平台有多项服务费时填写合计；确认收货后仍可补录、修改。</p>}
       {jpy ? <p className="small-note">按售出日汇率折算人民币。</p> : null}

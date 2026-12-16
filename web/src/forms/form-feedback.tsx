@@ -19,6 +19,7 @@ function validity(control: Control) {
 
 function messageFor(control: Control) {
   const state = validity(control);
+  if (state.customError) return control.validationMessage;
   if (state.valueMissing) return control instanceof HTMLInputElement && control.type === 'checkbox' ? '请先勾选确认' : '请填写此项';
   if (state.rangeUnderflow) return `请输入不小于 ${control.getAttribute('min')} 的数值`;
   if (state.rangeOverflow) return `请输入不大于 ${control.getAttribute('max')} 的数值`;

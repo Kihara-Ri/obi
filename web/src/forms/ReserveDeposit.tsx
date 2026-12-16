@@ -11,11 +11,11 @@ import {ArtistGroups} from './ReserveGroups';
 export function DepositInput({value, onValue, label, locked = false}: {
   value: string; onValue: (v: string) => void; label: string; locked?: boolean;
 }) {
-  return <label className="reserve-deposit-input">
-    <span aria-hidden="true">¥</span>
-    <AmountInput value={value} onValue={onValue} zeroOnEmpty={false} placeholder="未定" min={0} step="0.01"
-                 inputMode="decimal" disabled={locked} aria-label={`${label}的定金（元，可留空）`}/>
-  </label>;
+  return <div className="reserve-deposit-input">
+
+    <AmountInput exchange="CNY" value={value} onValue={onValue} zeroOnEmpty={false} placeholder="未定" min={0} step="0.01"
+                 inputMode="decimal" disabled={locked} aria-label={`${label}的定金（可留空）`}/>
+  </div>;
 }
 
 /** 标题旁的徽标：张数、已填定金合计、还没定的张数 */

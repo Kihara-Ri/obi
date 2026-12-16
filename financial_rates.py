@@ -14,14 +14,22 @@ def valid_basis(quote, requested):
     except (AttributeError, KeyError, TypeError, ValueError, InvalidOperation): return False
 
 
+CHARGES = (('cost', 'currency', '运费'), ('packing', 'packingCurrency', '打包费'), ('duty', 'dutyCurrency', '关税'))
+
+
 def shipment_money(before, data):
-    currency = data.get('currency') or before.get('currency') or 'CNY'
-    when = day(data.get('date', before['date']), '发货日期')
-    reprice = 'cost' in data or 'packing' in data or 'currency' in data or currency == 'JPY' and when != before['date']
-    original = number(data['cost'], '运费') if 'cost' in data else Decimal(before.get('costOriginal') or before['cost'])
-    packing = number(data['packing'], '打包费') if 'packing' in data else \
-        Decimal(before.get('packingOriginal') or before.get('packing') or 0)
-    return currency, when, reprice, original, packing
+    when = day(data.get('date', before.get('date')), '发货日期')
+    freight = data.get('currency') or before.get('currency') or 'CNY'
+    charges = {}
+    reprice = not before
+    for key, unit, label in CHARGES:
+        default = 'CNY' if key == 'duty' else freight
+        currency = data.get(unit, before.get(unit, default))
+        if currency not in ('CNY', 'JPY'): raise ValidationError('币种不支持')
+        value = number(data.get(key, before.get(key+'Original') or before.get(key) or 0), label)
+        charges[key] = (currency, value)
+        reprice |= key in data or unit in data or (currency == 'JPY' and when != before.get('date'))
+    return when, reprice, charges
 
 
 def prepare(store, kind, data):
@@ -30,12 +38,15 @@ def prepare(store, kind, data):
     if kind in ('update_shipment', 'update_sale'):
         table = 'shipments' if kind == 'update_shipment' else 'sales'
         with closing(store.connect()) as db: before = store.get(db, table, data.get('id'))
-    if kind == 'ship':
-        currency, when = data.get('currency') or 'CNY', day(data.get('date'), '发货日期')
-        needs = number(data.get('cost', 0), '运费') != 0 or number(data.get('packing', 0), '打包费') != 0
-    elif kind == 'update_shipment':
-        currency, when, reprice, original, packing = shipment_money(before, data)
-        needs = reprice and (original != 0 or packing != 0)
+    if kind in ('ship', 'update_shipment'):
+        when, reprice, charges = shipment_money(before or {}, data)
+        currency = 'JPY' if any(c == 'JPY' and v for c, v in charges.values()) else 'CNY'
+        needs = reprice
+        # 补录人民币关税时沿用已经入账的日元费用，包括没有报价快照的旧包裹。
+        if needs and before and not before.get('ratePending') and when == before['date'] and currency == 'JPY':
+            _, _, old = shipment_money(before, {})
+            if all(c != 'JPY' or not v or old[key] == (c, v) for key, (c, v) in charges.items()):
+                return {'before': before, 'quote': before.get('rateQuote'), 'frozen': True, 'keepYen': True}
     elif kind == 'sell':
         currency, when = data.get('currency') or 'CNY', day(data.get('date'), '售出日期')
         prices = data.get('prices')
@@ -80,7 +91,7 @@ def ready(quote, when):
 
 
 def pending(s):
-    return s.get('ratePending') and s['status'] != 'cancelled' and s.get('currency') == 'JPY'
+    return s.get('ratePending') and s['status'] != 'cancelled' and any(s.get(unit) == 'JPY' for _, unit, _ in CHARGES)
 
 
 def settle(store, lock, *, fetch=True):

@@ -105,9 +105,9 @@ function ExportListForm({personId}: {personId?: string}) {
           <div className="row">
             <label htmlFor="export-profit">每张利润</label>
             <div className="row-value">
-              <AmountInput id="export-profit" name="export-profit" min="0" step="1" inputMode="numeric" integer
+              <AmountInput exchange="CNY" id="export-profit" name="export-profit" min="0" step="1" inputMode="numeric" integer
                            value={profit} onValue={setProfit} aria-describedby="export-rule"/>
-              <span className="unit">元</span>
+
             </div>
           </div>
         </Collapse>
@@ -127,9 +127,9 @@ function ExportListForm({personId}: {personId?: string}) {
               <AmountInput id="export-labor-rate" min="0" step="1" inputMode="numeric" integer value={laborRate} onValue={setLaborRate}
                            aria-label="人工费占成本的百分比"/>
               <span className="unit">% +</span>
-              <AmountInput id="export-labor-fee" min="0" step="1" inputMode="numeric" integer value={laborFee} onValue={setLaborFee}
+              <AmountInput exchange="CNY" id="export-labor-fee" min="0" step="1" inputMode="numeric" integer value={laborFee} onValue={setLaborFee}
                            aria-label="每张固定人工费"/>
-              <span className="unit">元</span>
+
             </div>
           </div>
         </Collapse>

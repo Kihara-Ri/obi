@@ -13,11 +13,12 @@ public struct TransitSummary: Equatable, Sendable {
     /// 在途包裹的人民币打包费合计，旧包裹无打包费字段时按零项处理。
     public let packing: Decimal?
     /// 按服务器两项合计相加，无法取得完整金额时为 nil。
-    public var total: Decimal? { freight.flatMap { fee in packing.map { fee + $0 } } }
+    public let duty: Decimal
+    public var total: Decimal? { freight.flatMap { fee in packing.map { fee + $0 + duty } } }
     /// 网页页首显示的费用项目。
     public let pending: Bool
     public let includesPacking: Bool
-    public var feeLabel: String { includesPacking ? "运费+打包" : "运费" }
+    public var feeLabel: String { duty != 0 ? "运输费用" : includesPacking ? "运费+打包" : "运费" }
 }
 
 /// 包内副本及服务端提供的逐张分摊。
@@ -28,12 +29,12 @@ public struct ShipmentCopy: Equatable, Sendable {
     public let item: ShipmentItem
     /// 卡片显示的人民币运费加打包费。
     public var total: Decimal? {
-        item.fee.flatMap { fee in packingAmount(item.packing, field: item.json["packing"]).map { fee.decimal + $0 } }
+        item.fee.flatMap { fee in packingAmount(item.packing, field: item.json["packing"]).map { fee.decimal + $0 + (item.json["duty"]?.moneyValue?.decimal ?? 0) } }
     }
     /// 日元包裹的原币运费加打包费由调用方按币种展示。
     public var totalOriginal: Decimal? {
         item.feeOriginal.flatMap { fee in
-            packingAmount(item.packingOriginal, field: item.json["packingOriginal"]).map { fee.decimal + $0 }
+            packingAmount(item.packingOriginal, field: item.json["packingOriginal"]).map { fee.decimal + $0 + (item.json["dutyOriginal"]?.moneyValue?.decimal ?? 0) }
         }
     }
 }
@@ -106,6 +107,7 @@ public struct ShipmentReadModel: Sendable {
         return .init(shipmentCount: active.count, copyCount: active.reduce(0) { $0 + ($1.items?.count ?? 0) },
                      freight: sum(active.map { $0.cost?.decimal }),
                      packing: sum(active.map { packingAmount($0.packing, field: $0.json["packing"]) }),
+                     duty: active.reduce(Decimal.zero) { $0 + ($1.json["duty"]?.moneyValue?.decimal ?? 0) },
                      pending: active.contains { $0.json["ratePending"]?.boolValue == true },
                      includesPacking: active.contains { ($0.packing ?? $0.packingOriginal)?.decimal ?? 0 != 0 })
     }

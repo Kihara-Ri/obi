@@ -8,7 +8,7 @@ import {api, apiUpload} from '../core/api';
 import {shipFeeText, sum, today, yuan} from '../core/format';
 import {useApp} from '../state/AppContext';
 import type {BackupFile, Sale} from '../types';
-import {AmountInput, DateChipsRow} from './fields';
+import {MoneyRow, DateChipsRow} from './fields';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit} from './shared';
 import {RollbackBlocked, rollbackStuck} from './RollbackBlockers';
@@ -54,17 +54,9 @@ function ReceiveSummary({sale: s}: {sale: Sale}) {
   );
 }
 
-function ReturnPostageRow({value, onValue}: {value: string; onValue: (v: string) => void}) {
-  return (
-    <div className="row amount-row">
-      <label htmlFor="f-return-postage">寄回运费</label>
-      <div className="row-value">
-        <AmountInput id="f-return-postage" name="returnPostage" min="0" step="0.01" inputMode="decimal"
-               placeholder="买家承担就留空" value={value} onValue={onValue}/>
-        <span className="unit">元</span>
-      </div>
-    </div>
-  );
+function ReturnPostageRow({date, value, onValue}: {date: string; value: string; onValue: (v: string) => void}) {
+  return <MoneyRow label="寄回运费" exchange="CNY" day={date} id="f-return-postage" name="returnPostage"
+    min="0" step="0.01" inputMode="decimal" placeholder="买家承担就留空" value={value} onValue={onValue}/>;
 }
 
 export function ConfirmForm({kind, id, arriveCount, sale, restoreData, restoreFile}: {
@@ -144,16 +136,9 @@ export function ConfirmForm({kind, id, arriveCount, sale, restoreData, restoreFi
                 ? <>买家收到后退回，专辑回到{app.modules.circulation ? '国内库存' : '我的收藏'}；平台扣费、寄出运费与自己承担的寄回运费记为损失。</>
                 : '先选场景：还没发货就退款，还是买家收到后退货。'}</p>
             <div className="row-group">
-              <div className="row amount-row">
-                <label htmlFor="f-refund">退款总额</label>
-                <div className="row-value">
-                  <AmountInput id="f-refund" name="refund" required min="0"
-                         max={sale?.gross} step="0.01" inputMode="decimal" placeholder="0.00"
-                         value={refund} onValue={setRefund}/>
-                  <span className="unit">元</span>
-                </div>
-              </div>
-              {mode === 'returned' ? <ReturnPostageRow value={returnPostage} onValue={setReturnPostage}/> : null}
+              <MoneyRow label="退款总额" exchange="CNY" day={date} id="f-refund" name="refund" required min="0"
+                max={sale?.gross} step="0.01" inputMode="decimal" placeholder="0.00" value={refund} onValue={setRefund}/>
+              {mode === 'returned' ? <ReturnPostageRow date={date} value={returnPostage} onValue={setReturnPostage}/> : null}
               <DateChipsRow label="处理日期" value={date} onChange={setDate}/>
             </div>
           </>
@@ -161,7 +146,7 @@ export function ConfirmForm({kind, id, arriveCount, sale, restoreData, restoreFi
         {kind === 'return_postage' && (
           <>
             <p className="help">买家退回专辑时由你承担的运费，与寄出运费分开记，计入这笔交易的损失；买家承担就留空。</p>
-            <div className="row-group"><ReturnPostageRow value={returnPostage} onValue={setReturnPostage}/></div>
+            <div className="row-group"><ReturnPostageRow date={date} value={returnPostage} onValue={setReturnPostage}/></div>
           </>
         )}
         {kind === 'restore' && (

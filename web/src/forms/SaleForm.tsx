@@ -10,8 +10,8 @@ import {sum, today, yuan} from '../core/format';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import type {Currency} from '../types';
-import {AmountInput, DateChipsRow, Field, TextareaField} from './fields';
-import {Seg} from '../components/ui/Seg';
+import {MoneyRow, DateChipsRow, Field, TextareaField} from './fields';
+import {CurrencySeg} from './ExchangeInput';
 import {AlbumLine} from '../components/AlbumLine';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit, useRate} from './shared';
@@ -71,7 +71,6 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
   const shared = [priv ? '0' : v.fees, v.postage, v.packing];
   const unknown = rs.some(r => r.cost === null);
   const csum = sum(rs, 'cost');
-  const unit = v.currency === 'JPY' ? '円' : '元';
   const rateInfo = useRate(v.date, v.currency === 'JPY' && [...Object.values(v.prices), ...shared].some(x => Number(x || 0) !== 0));
   const rate = rateInfo.rate;
   const toCny = (x: string): number | null =>
@@ -107,33 +106,26 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
     <form id="sale-form" onSubmit={submit} noValidate onSubmitCapture={feedback.onSubmitCapture}>
       <div className="drawer-body">
         {feedback.feedback}
-        {multi ? <SalePrices rs={rs} prices={v.prices} currency={v.currency}
+        {multi ? <SalePrices day={v.date} rs={rs} prices={v.prices} currency={v.currency}
                              showCost={app.modules.acquisition} onPrice={setPrice}/>
           : rs.map(r => <AlbumLine key={r.id} r={r} showCost={app.modules.acquisition}/>)}
         <div className="row-group">
-          <div className="row amount-row">
-            <label htmlFor={multi ? undefined : 'f-gross'}>{multi ? '成交合计' : '成交价'}</label>
+          {multi ? <div className="row amount-row">
+            <label>成交合计</label>
             <div className="row-value amount">
-              {multi ? <output className="sale-total">{gross === '' ? '—' : gross}</output>
-                : <AmountInput id="f-gross" name="gross" required min="0" step={step}
-                     inputMode="decimal" placeholder={v.currency === 'JPY' ? '0' : '0.00'} value={v.prices[ids[0]] ?? ''}
-                     zeroOnEmpty={false} onValue={x => setPrice(ids[0], x)}/>}
-              <Seg className="seg-cur" ariaLabel="币种"
-                   options={[{value: 'JPY', label: '円'}, {value: 'CNY', label: '元'}]}
-                   value={v.currency} onValue={c => switchCurrency(c as Currency)}/>
+              <output className="sale-total">{gross === '' ? '—' : gross}</output>
+              <CurrencySeg value={v.currency} onValue={switchCurrency}/>
             </div>
-          </div>
+          </div> : <MoneyRow label="成交价" id="f-gross" name="gross" required min="0" step={step}
+            inputMode={v.currency === 'JPY' ? 'numeric' : 'decimal'} placeholder={v.currency === 'JPY' ? '0' : '0.00'}
+            value={v.prices[ids[0]] ?? ''} zeroOnEmpty={false} onValue={x => setPrice(ids[0], x)}
+            currency={v.currency} onCurrency={switchCurrency}/>}
           <DateChipsRow label="售出日期" value={v.date} onChange={d => set({date: d})}/>
           {SHARED_FEES.map(([key, label]) => {
-            const row = (
-            <div className="row" key={key}>
-              <label htmlFor={`f-${key}`}>{label}</label>
-              <div className="row-value">
-                <AmountInput id={`f-${key}`} name={key} min="0" step={step} inputMode="decimal"
-                       placeholder="0" value={v[key]} integer={v.currency === 'JPY'} onValue={x => set({[key]: x})}/>
-                <span className="unit">{unit}</span>
-              </div>
-            </div>);
+            const row = <MoneyRow key={key} label={label} exchange={v.currency} day={v.date}
+              id={`f-${key}`} name={key} min="0" step={step} inputMode={v.currency === 'JPY' ? 'numeric' : 'decimal'}
+              disabled={key === 'fees' && priv} placeholder="0" value={v[key]} integer={v.currency === 'JPY'}
+              onValue={x => set({[key]: x})}/>;
             return key === 'fees' ? <Collapse key={key} className="row-collapse" open={!priv}>{row}</Collapse> : row;
           })}
           {delivery ? null : <><div className="row">

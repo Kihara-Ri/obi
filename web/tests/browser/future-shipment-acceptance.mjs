@@ -17,9 +17,9 @@ try {
   const form = page.locator('#ship-form');
   await form.locator('input[type=date]').fill('2099-01-01');
   await form.locator('#f-ship-cost').fill('2250');
-  await form.locator('#f-ship-packing').fill('100');
+  await form.locator('#f-ship-duty').fill('30.01');
   await form.getByText(/先记日元/).waitFor();
-  const change = unit => form.locator('.seg-cur button').filter({hasText: unit}).click();
+  const change = unit => form.locator('.seg-cur').first().locator('button').filter({hasText: unit}).click();
   const selector = '#ship-form .collapse:has(.cost-line)';
   const down = await collapseFrames(page, selector, () => change('元'));
   const up = await collapseFrames(page, selector, () => change('円'));
@@ -31,6 +31,7 @@ try {
   await change('円');
   await form.getByText(/先记日元/).waitFor();
   assert.match(await form.locator('.preview').innerText(), /2250 円/);
+  await form.locator('#f-ship-packing').fill('100');
   const sent = page.waitForResponse(r => r.url().endsWith('/api/shipments'));
   await form.getByText('创建运输').click();
   const response = await sent;
@@ -45,6 +46,9 @@ try {
   assert.match(await page.locator('.summary').first().innerText(), /待折算/);
   await card.getByText('编辑', {exact: true}).click();
   assert.equal(await page.locator('#f-edit-cost').inputValue(), '2250');
+  assert.equal(await page.locator('#f-edit-duty').inputValue(), '30.01');
+  assert.equal(await page.locator('#f-edit-packing').inputValue(), '100');
+  assert.ok(await page.locator('#ship-edit-form').evaluate(el => el.scrollWidth <= el.clientWidth));
   await page.getByText(/已记日元/).waitFor();
   console.log('手机未来包裹创建、折算状态与编辑通过');
 } finally {

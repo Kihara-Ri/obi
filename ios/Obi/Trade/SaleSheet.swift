@@ -79,26 +79,26 @@ struct SaleSheet: View {
                 more
             }
         }
+        .environment(\.exchangeDay, form.draft.date)
     }
 
     private var priceAndCurrency: some View {
-        VStack(alignment: .leading) {
+        let binding = Binding(get: { form.draft.currency }, set: { currency in
+            guard currency != form.draft.currency else { return }
+            form.switchCurrency(to: currency)
+            if currency == .jpy { priceReset += 1 }
+        })
+        return Group {
             if form.isBundle {
-                TradeValue("成交合计", TradePresentation.amount(form.total, currency: form.draft.currency))
+                HStack {
+                    TradeValue("成交合计", TradePresentation.amount(form.total, currency: form.draft.currency))
+                    CurrencySeg(title: "成交合计", selection: binding)
+                }
             } else if let id = form.recordIDs.first {
                 TradeAmountField(title: "成交价", currency: form.draft.currency, integer: false,
                                  reset: priceReset, value: form.draft.prices[id] ?? "",
-                                 edit: { form.setPrice($0, for: id) })
+                                 edit: { form.setPrice($0, for: id) }, direct: binding)
             }
-            Picker("币种", selection: Binding(get: { form.draft.currency }, set: { currency in
-                guard currency != form.draft.currency else { return }
-                form.switchCurrency(to: currency)
-                if currency == .jpy { priceReset += 1 }
-            })) {
-                Text("円").tag(Currency.jpy)
-                Text("元").tag(Currency.cny)
-            }
-            .pickerStyle(.segmented)
         }
         .ledgerAnimation(value: form.draft.currency)
     }

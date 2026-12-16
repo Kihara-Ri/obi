@@ -42,33 +42,23 @@ struct TradeAmountField: View {
     let value: String
     let edit: (String) -> Void
 
+    var direct: Binding<Currency>?
     @State private var input: String?
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Text("\(title)（\(currency == .jpy ? "円" : "元")）")
-            TextField(currency == .jpy && placeholder == "0.00" ? "0" : placeholder,
-                      text: Binding(get: { input ?? value }, set: update))
-                .accessibilityLabel("\(title)（\(currency == .jpy ? "日元" : "人民币")）")
-                .keyboardType(integer ? .numberPad : .decimalPad)
-                .monospacedDigit()
-                .autocorrectionDisabled()
+        LabeledContent(title) {
+            ExchangeAmount(title: title, value: Binding(get: { input ?? value }, set: update),
+                           target: currency, direct: direct,
+                           placeholder: currency == .jpy && placeholder == "0.00" ? "0" : placeholder)
         }
         .onChange(of: reset) { input = nil }
         .ledgerAnimation(value: currency)
     }
 
     private func update(_ raw: String) {
-        let separator = Locale.current.decimalSeparator ?? "."
-        let normalized = raw.replacingOccurrences(of: separator, with: ".")
-        if integer && !normalized.allSatisfy({ "0123456789".contains($0) }) {
-            let whole = TradeRules.editedAmount(normalized, integer: true, zeroOnEmpty: false)
-            input = whole
-            edit(whole)
-        } else {
-            input = raw
-            edit(normalized)
-        }
+        let text = integer ? TradeRules.editedAmount(raw, integer: true, zeroOnEmpty: false) : raw
+        input = text
+        edit(text)
     }
 }
 

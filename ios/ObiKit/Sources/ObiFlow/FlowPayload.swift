@@ -17,6 +17,7 @@ public struct FlowValidationError: LocalizedError, Equatable, Sendable {
         case cost
         /// 打包费。
         case packing
+        case duty
         /// 选中的副本。
         case copies
         /// 包裹。
@@ -57,7 +58,13 @@ public enum FlowPayload {
     ) throws -> FlowRequest {
         try draft.validate()
         var fields: [JSONMember] = [.init("id", .string(id))] + draft.metadata
-        if draft.moneyDiffers(from: original) { fields += draft.money }
+        if draft.moneyDiffers(from: original) {
+            fields += draft.money
+            if (original.duty != draft.duty || original.dutyCurrency != draft.dutyCurrency),
+               !fields.contains(where: { $0.key == "duty" }) {
+                fields += [.init("duty", .string("0")), .init("dutyCurrency", .string("CNY"))]
+            }
+        }
         if !remove.isEmpty { fields.append(idList("remove", remove)) }
         if !add.isEmpty { fields.append(idList("add", add)) }
         return try request("/api/shipment-update", "编辑包裹", fields)

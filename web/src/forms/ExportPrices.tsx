@@ -26,8 +26,8 @@ export function ExportPrices({records, asks, onAsk, options}: {
             <small>成本 {yuan(p.own)} · 对外 {yuan(p.shown)}{own ? null : ` · 自动 ${yuan(p.auto)}`}</small>
             {own ? <button type="button" className="export-price-reset" onClick={() => onAsk(r.id, '')}>恢复自动 {yuan(p.auto)}</button> : null}</span>
           <span className="export-price-input">
-            <span className="unit" aria-hidden="true">¥</span>
-            <AmountInput integer zeroOnEmpty={false} inputMode="numeric" value={own ?? ''} onValue={v => onAsk(r.id, v)}
+
+            <AmountInput exchange="CNY" integer zeroOnEmpty={false} inputMode="numeric" value={own ?? ''} onValue={v => onAsk(r.id, v)}
                          placeholder={p.auto === null ? '待定' : String(p.auto)} aria-label={`${r.title} 的售价，留空用自动算的`}/>
           </span>
         </li>;

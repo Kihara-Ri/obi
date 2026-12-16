@@ -77,6 +77,19 @@ try {
   await drawer.getByRole('switch', {name: '显示售价'}).tap();
   await settle(page, ['.export-form']);
   // 利润改了不导出也记住
+  await page.route('**/api/rate?*', route => {
+    const date = new URL(route.request().url()).searchParams.get('date');
+    return route.fulfill({json: {requestedDate: date, quoteDate: date, rate: '4.50', status: 'exact'}});
+  });
+  const profit = drawer.locator('.export-profit');
+  await profit.getByRole('button', {name: '円'}).tap();
+  await profit.locator('#export-profit').fill('1500');
+  await profit.getByText('≈ 68 元', {exact: true}).waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem('album-list-profit')), '68');
+  assert.equal(await profit.locator('#export-profit').inputValue(), '1500');
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  await profit.getByRole('button', {name: '元'}).tap();
+  await page.unroute('**/api/rate?*');
   await drawer.locator('#export-profit').fill('60');
   assert.equal(await page.evaluate(() => localStorage.getItem('album-list-profit')), '60', '利润没有随改随存');
   // 页脚说明：随改随存，委托清单打开时还在

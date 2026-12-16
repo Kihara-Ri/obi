@@ -38,6 +38,10 @@ public struct ShipmentDraft: Equatable, Sendable {
     public var cost: String
     /// 打包费文字，输入空值按 0 提交。
     public var packing: String
+    public var packingUnit: Currency?
+    public var packingCurrency: Currency { packingUnit ?? currency }
+    public var dutyCurrency: Currency = .cny
+    public var duty = "0"
     /// 包裹备注。
     public var note: String
 
@@ -56,29 +60,36 @@ public struct ShipmentDraft: Equatable, Sendable {
     public init(shipment: Shipment) {
         let jpy = shipment.currency == .jpy
         let cost = jpy ? shipment.costOriginal.map { Self.roundedYen($0.original) } ?? shipment.cost?.original
-            : shipment.cost?.original
-        let packing = jpy ? Self.roundedYen(shipment.packingOriginal?.original ?? "0")
-            : shipment.packing?.original ?? "0"
+            : shipment.cost?.original ?? shipment.costOriginal?.original
+        let unit = shipment.json["packingCurrency"]?.currencyValue ?? shipment.currency ?? .cny
+        let packing = unit == .jpy ? Self.roundedYen(shipment.packingOriginal?.original ?? "0")
+            : shipment.packing?.original ?? shipment.packingOriginal?.original ?? "0"
         self.init(method: shipment.method ?? "", date: shipment.date ?? "", currency: shipment.currency ?? .cny,
                   cost: cost ?? "", packing: packing, note: shipment.note ?? "")
+        packingUnit = shipment.json["packingCurrency"]?.currencyValue
+        dutyCurrency = shipment.json["dutyCurrency"]?.currencyValue ?? .cny
+        let raw = shipment.json["dutyOriginal"]?.stringValue ?? shipment.json["duty"]?.stringValue ?? "0"
+        duty = dutyCurrency == .jpy ? Self.roundedYen(raw) : raw
     }
 
     /// 切换币种。切到日元时按网页规则取整。
     public mutating func switchCurrency(to currency: Currency) {
         if currency == .jpy {
             cost = Self.roundedYen(cost)
-            packing = Self.roundedYen(packing)
+            if packingUnit == nil { packing = Self.roundedYen(packing) }
         }
         self.currency = currency
     }
 
     /// 写入金额输入。日元保留小数点前的数字，打包费清空即归零。
     public mutating func setAmount(_ text: String, field: AmountField) {
-        var value = currency == .jpy
+        let unit = field == .cost ? currency : field == .packing ? packingCurrency : dutyCurrency
+        var value = unit == .jpy
             ? String(text.prefix { $0 != "." }.filter { "0123456789".contains($0) }) : text
         value = value.replacingOccurrences(of: #"^0+(?=[0-9])"#, with: "", options: .regularExpression)
         switch field {
         case .cost: cost = value
+        case .duty: duty = value.isEmpty ? "0" : value
         case .packing: packing = value.isEmpty ? "0" : value
         }
     }
@@ -89,6 +100,7 @@ public struct ShipmentDraft: Equatable, Sendable {
         case cost
         /// 打包费。
         case packing
+        case duty
     }
 
     /// 检查字段，保留本地金额校验与服务端格式提示的文案。
@@ -100,6 +112,7 @@ public struct ShipmentDraft: Equatable, Sendable {
         try FlowDay.validate(date, name: "发货日期")
         try validateAmount(cost, field: .cost, label: "运费")
         try validateAmount(packingWire, field: .packing, label: "打包费")
+        try validateAmount(duty, field: .duty, label: "关税")
     }
 
     var metadata: [JSONMember] {
@@ -107,17 +120,25 @@ public struct ShipmentDraft: Equatable, Sendable {
     }
 
     var money: [JSONMember] {
-        [.init("currency", .string(currency.rawValue)), .init("cost", .string(cost)), .init("packing", .string(packingWire))]
+        var fields: [JSONMember] = [.init("currency", .string(currency.rawValue)), .init("cost", .string(cost)), .init("packing", .string(packingWire))]
+        if packingUnit != nil { fields.append(.init("packingCurrency", .string(packingCurrency.rawValue))) }
+        if duty != "0" || dutyCurrency == .jpy || packingUnit != nil {
+            fields += [.init("duty", .string(duty)), .init("dutyCurrency", .string(dutyCurrency.rawValue))]
+        }
+        return fields
     }
 
     var packingWire: String { packing.isEmpty ? "0" : packing }
 
     func moneyDiffers(from original: Self) -> Bool {
         cost != original.cost || packing != original.packing || currency != original.currency
+            || packingCurrency != original.packingCurrency || duty != original.duty || dutyCurrency != original.dutyCurrency
     }
 
     var needsJPYRate: Bool {
-        currency == .jpy && (!cost.isEmpty && Self.amount(cost) != 0 || Self.amount(packingWire) != 0)
+        currency == .jpy && !cost.isEmpty && Self.amount(cost) != 0
+            || packingCurrency == .jpy && Self.amount(packingWire) != 0
+            || dutyCurrency == .jpy && Self.amount(duty) != 0
     }
 
     static func amount(_ text: String) -> Decimal? {
@@ -133,7 +154,8 @@ public struct ShipmentDraft: Equatable, Sendable {
         guard decimal >= 0 else { throw FlowValidationError(field, "请输入不小于 0 的数值") }
         guard decimal <= 1_000_000_000 else { throw FlowValidationError(field, "\(label)必须在 0 到 10 亿之间") }
         // 日元输入时过滤小数，网页 step=any 允许历史回填原样保存。
-        guard currency == .jpy || Self.rounded(decimal, scale: 2) == decimal else {
+        let unit = field == .cost ? currency : field == .packing ? packingCurrency : dutyCurrency
+        guard unit == .jpy || Self.rounded(decimal, scale: 2) == decimal else {
             throw FlowValidationError(field, "请输入符合精度要求的数值")
         }
     }

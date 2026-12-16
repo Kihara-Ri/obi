@@ -18,7 +18,7 @@ export function TransitPage() {
     .sort((a, b) => (b.arrivedDate || '').localeCompare(a.arrivedDate || ''))
     .slice(0, 6);
   const pending = shs.some(s => s.ratePending);
-  const fee = pending ? '待折算' : yuan(sum(shs, 'cost') + sum(shs, 'packing'));
+  const fee = pending ? '待折算' : yuan(sum(shs, 'cost') + sum(shs, 'packing') + sum(shs, 'duty'));
   const totals = useAmountTransition<HTMLDivElement>(fee);
   const albumCount = shs.flatMap(s => s.items).length;
   // 签收 → 封面飞向国内库存、包裹挪到「最近签收」；回滚签收 → 包裹挪回在途；撤销运输 → 封面飞回海外库存
@@ -35,7 +35,7 @@ export function TransitPage() {
       <div className="summary" ref={totals}>
         <span><strong>{shs.length}</strong> 个在途包裹</span>
         <span><strong>{albumCount}</strong> 张专辑</span>
-        <span>{shs.some(s => Number(s.packing ?? s.packingOriginal ?? 0)) ? '运费+打包' : '运费'}合计 <strong>{fee}</strong></span>
+        <span>{shs.some(s => Number(s.dutyOriginal ?? s.duty)) ? "运输费用" : shs.some(s => Number(s.packing ?? s.packingOriginal ?? 0)) ? '运费+打包' : '运费'}合计 <strong>{fee}</strong></span>
       </div>
       {(shs.length || arrived.length) ? (
         <>

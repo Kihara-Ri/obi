@@ -116,9 +116,8 @@ struct IndividualPrices: View {
                             }
                         }.font(.caption)
                         Spacer()
-                        TextField(money(auto.price), text: field).keyboardType(.numberPad)
-                            .accessibilityLabel((row.title ?? "") + " 的售价").multilineTextAlignment(.trailing)
-                            .frame(width: 82).textFieldStyle(.roundedBorder)
+                        ExchangeAmount(title: (row.title ?? "") + " 的售价", value: field,
+                                       whole: true, placeholder: money(auto.price)).frame(width: 165)
                     }.padding(.vertical, 6)
                 }
             }

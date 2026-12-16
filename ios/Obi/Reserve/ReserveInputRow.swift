@@ -11,18 +11,16 @@ struct ReserveInputRow: View {
 
     var body: some View {
         LabeledContent {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
+            if unit != nil {
+                ExchangeAmount(title: title, value: $value, placeholder: prompt).focused($focused)
+            } else {
                 TextField(title, text: $value, prompt: Text(prompt), axis: axis)
                     .autocorrectionDisabled()
-                    .keyboardType(unit == nil ? .default : .decimalPad)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                     .focused($focused)
-                    .accessibilityLabel(unit.map { "\(title)（\($0)）" } ?? title)
-                if let unit {
-                    Text(unit).foregroundStyle(.secondary).accessibilityHidden(true)
-                }
+                    .accessibilityLabel(title)
             }
         } label: {
             Text(title).foregroundStyle(.primary)

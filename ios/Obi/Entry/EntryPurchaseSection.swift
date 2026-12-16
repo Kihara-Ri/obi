@@ -26,7 +26,6 @@ struct EntryPurchaseSection: View {
 
     private var draft: RecordDraft { model.draft }
     private var jpy: Bool { draft.currency == .jpy }
-    private var unit: String { jpy ? "円" : "元" }
     private var quoteDay: String? { jpy && !draft.price.isEmpty ? draft.date : nil }
 
     var body: some View {
@@ -50,6 +49,7 @@ struct EntryPurchaseSection: View {
                 .id(EntryAnchor.status)
             }
         }
+        .environment(\.exchangeDay, draft.date)
         .ledgerAnimation(value: jpy)
         .ledgerAnimation(value: paidHint)
         .ledgerAnimation(value: draft.date.isEmpty)
@@ -58,17 +58,10 @@ struct EntryPurchaseSection: View {
     }
 
     @ViewBuilder private var moneyRows: some View {
-        VStack(alignment: .leading) {
-            amount("买入金额", draft.price, model.setPrice, anchor: .price, placeholder: "必填，0 也可")
-            Picker("币种", selection: Binding(get: { draft.currency }, set: changeCurrency)) {
-                Text("円").tag(Currency.jpy)
-                Text("元").tag(Currency.cny)
-            }
-            .pickerStyle(.segmented)
-        }
+        amount("买入金额", draft.price, model.setPrice, anchor: .price, placeholder: "必填，0 也可")
         .id(EntryAnchor.price)
-        amount("买入运费", draft.buyPostage, model.setBuyPostage, anchor: .buyPostage, unit: unit)
-        amount("优惠", draft.coupon, model.setCoupon, anchor: .coupon, unit: unit)
+        amount("买入运费", draft.buyPostage, model.setBuyPostage, anchor: .buyPostage)
+        amount("优惠", draft.coupon, model.setCoupon, anchor: .coupon)
         if let paidHint {
             Text(paidHint).font(.footnote).foregroundStyle(.secondary)
                 .contentTransition(.opacity).entryTransition()
@@ -85,7 +78,7 @@ struct EntryPurchaseSection: View {
             Button("使用今天") { model.setDate(EntryPurchaseDay.style.format(.now)) }
                 .entryTransition()
         }
-        amount("额外费用", draft.fees, model.setFees, anchor: .fees, unit: "元", integer: false)
+        amount("额外费用", draft.fees, model.setFees, anchor: .fees, integer: false)
         if jpy && (model.originalRecord == nil || quoteDay?.isEmpty == false) {
             Text(model.originalRecord == nil ? costText : referenceRate).font(.footnote).foregroundStyle(.secondary)
                 .contentTransition(.opacity).entryTransition()
@@ -128,10 +121,11 @@ struct EntryPurchaseSection: View {
     }
 
     private func amount(_ title: String, _ value: String, _ set: @escaping @MainActor @Sendable (String) -> Void,
-                        anchor: EntryAnchor, placeholder: String = "", unit: String? = nil,
+                        anchor: EntryAnchor, placeholder: String = "",
                         integer: Bool? = nil) -> some View {
-        EntryAmountRow(title: title, anchor: anchor, placeholder: placeholder, unit: unit,
-                       integer: integer ?? jpy, modelValue: value, onEdit: set, focus: focus, announced: announced)
+        EntryAmountRow(title: title, anchor: anchor, placeholder: placeholder,
+                       integer: integer ?? jpy, modelValue: value, onEdit: set, focus: focus, announced: announced,
+                       direct: anchor == .price ? Binding(get: { draft.currency }, set: changeCurrency) : nil)
     }
 
     private func changeCurrency(_ value: Currency) {

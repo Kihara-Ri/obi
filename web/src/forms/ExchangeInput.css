@@ -1,0 +1,8 @@
+.money-control{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:6px}
+.money-control>.collapse{grid-column:1/-1;min-width:0;contain:inline-size}
+.money-measure{position:absolute;right:0;visibility:hidden;white-space:pre;pointer-events:none}
+.money-hint{display:block;text-align:left;margin-left:var(--hint-inset,auto);transition:margin-left var(--dur-fast) var(--ease-soft);overflow-wrap:anywhere;font-size:11px;line-height:1.5;color:var(--muted);font-variant-numeric:tabular-nums}
+.reserve-deposit-input .money-control,.export-price-input .money-control{flex:none}
+@media(prefers-reduced-motion:reduce){.money-hint{transition:none}}
+#panel .money-control input{width:100%;min-width:0}
+#panel .export-price-input .money-control input,#panel .reserve-deposit-input .money-control input{width:4em}

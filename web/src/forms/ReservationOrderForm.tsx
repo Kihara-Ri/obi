@@ -57,7 +57,7 @@ function OrderForm({person, order}: {person?: ReservePerson; order?: ReserveOrde
           <datalist id="reserve-names">{names.map(n => <option key={n} value={n}/>)}</datalist>
         </> : null}
         <Field label="约定日期（选填）" name="reserve-due" type="date" value={v.due} onChange={e => set({due: e.target.value})}/>
-        {legacy ? <Field label="整次定金（旧）" name="reserve-deposit" inputMode="decimal" placeholder="0" value={v.deposit}
+        {legacy ? <Field exchange={charged ? undefined : deposit => set({deposit})} label="整次定金（旧）" name="reserve-deposit" inputMode="decimal" placeholder="0" value={v.deposit}
                disabled={charged} onChange={e => set({deposit: e.target.value})}/> : null}
         <TextareaField label="备注" name="reserve-order-note" value={v.note} onChange={note => set({note})}/>
       </div>

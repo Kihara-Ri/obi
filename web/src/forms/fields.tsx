@@ -1,32 +1,81 @@
 // 表单字段构造：受控 input / 自动长高 textarea / 币种金额组（买入金额同款）/
 // 日期快捷行（今天 / 昨天 / 选日期，记录售出与确认表单共用）。
-import {useEffect, useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import type {ChangeEvent, FocusEvent, InputHTMLAttributes, MouseEvent} from 'react';
 import {AutoTextarea} from '../components/ui/AutoTextarea';
+import {CurrencySeg, useExchange} from './ExchangeInput';
+import {Collapse} from '../components/ui/Collapse';
+import {useLatched} from '../hooks/useLatched';
+import type {Currency, RateQuote} from '../types';
 import {today, yesterday} from '../core/format';
 import {MOBILE_QUERY} from '../core/media';
 
 // 金额输入：清空后回到 0（费用类金额 0 是合法值），0 在聚焦时整体选中，直接输入即覆盖而不是接在 0 后面。
 // 成本/买入价「未知 = null」的字段传 zeroOnEmpty={false}，保持可留空。
-export function AmountInput({value, onValue, integer = false, zeroOnEmpty = true, ...rest}:
-  Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> &
-  {value: string; onValue: (v: string) => void; integer?: boolean; zeroOnEmpty?: boolean}) {
+type AmountProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> &
+  {exchange?: Currency; currency?: Currency; onCurrency?: (unit: Currency) => void; currencyLabel?: string; day?: string; frozen?: RateQuote; value: string; onValue: (v: string) => void; integer?: boolean; zeroOnEmpty?: boolean};
+
+export function AmountInput({exchange, day, frozen, currency, onCurrency, currencyLabel, value, onValue,
+                             integer = false, zeroOnEmpty = true, ...rest}: AmountProps) {
+  const x = useExchange(value, onValue, rest.disabled ? undefined : exchange, day, integer, frozen, rest.max);
+  const whole = x.foreign ? x.source === 'JPY' : integer;
+  const hint = useLatched(x.hint, !!x.hint);
+  const measure = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const input = x.input.current, digits = measure.current;
+    if (!input || !digits || !x.hint) return;
+    // 按输入框的实际字体测量，包含小数点和边距。折叠时保留原来的起点。
+    const align = () => {
+      const style = getComputedStyle(input);
+      digits.style.font = [style.fontWeight, style.fontSize, style.fontFamily].join(' ');
+      digits.style.fontVariantNumeric = style.fontVariantNumeric;
+      digits.style.letterSpacing = style.letterSpacing;
+      const inset = input.clientWidth - parseFloat(style.paddingRight) + input.clientLeft
+        - digits.getBoundingClientRect().width;
+      digits.parentElement?.style.setProperty('--hint-inset', Math.max(0, inset) + 'px');
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(input);
+    observer.observe(digits);
+    return () => observer.disconnect();
+  }, [x.input, x.raw, x.hint]);
   const selectZero = (el: HTMLInputElement) => {
     if (el.value !== '' && Number(el.value) === 0) requestAnimationFrame(() => el.select());
   };
   const change = (e: ChangeEvent<HTMLInputElement>) => {
     const el = e.currentTarget;
-    let raw = integer ? el.value.split('.')[0].replace(/[^\d]/g, '') : el.value;
+    let raw = whole ? el.value.split('.')[0].replace(/[^\d]/g, '') : el.value;
     // 输入到一半（如「1.」「-」）时 value 为空但并非用户清空，不能当成清空重置
     if (raw === '' && el.validity.badInput) return;
     if (raw === '' && zeroOnEmpty) raw = '0';
     else raw = raw.replace(/^0+(?=\d)/, '');
-    onValue(raw);
+    x.change(raw);
     if (raw === '0') requestAnimationFrame(() => el.select());
   };
   // 手机抽屉里也是就地输入：键盘与对齐由 Drawer 的 useInPlaceFields 负责（2026-12-07 用户定案）
-  return <input {...rest} type="number" value={value} onChange={change}
-                onFocus={(e: FocusEvent<HTMLInputElement>) => { selectZero(e.currentTarget); rest.onFocus?.(e); }}/>;
+  const field = <input {...rest} ref={x.input} type="number" value={x.raw} onChange={change}
+    max={x.foreign ? undefined : rest.max} step={x.foreign ? (whole ? '1' : '0.01') : rest.step}
+    inputMode={x.foreign ? (whole ? 'numeric' : 'decimal') : rest.inputMode}
+    onFocus={(e: FocusEvent<HTMLInputElement>) => { selectZero(e.currentTarget); rest.onFocus?.(e); }}/>;
+  const unit = currency ?? x.source;
+  if (!unit) return field;
+  if (rest.disabled) return <>{field}<span className="unit">{unit === 'JPY' ? '円' : '元'}</span></>;
+  const controls = <>{field}<CurrencySeg value={unit} label={currencyLabel ?? rest['aria-label']}
+    onValue={onCurrency ?? x.select}/></>;
+  if (!exchange) return controls;
+  return <div className="money-control">
+    {controls}
+    <span className="money-measure" ref={measure} aria-hidden="true">{x.raw}</span>
+    <Collapse open={!!x.hint}><small className="money-hint" aria-live="polite">{hint}</small></Collapse>
+  </div>;
+}
+
+export function MoneyRow({label, ...props}: AmountProps & {label: string}) {
+  return <div className="row amount-row">
+    <label htmlFor={props.id}>{label}</label>
+    <div className="row-value amount"><AmountInput currencyLabel={label+'币种'} {...props}/></div>
+  </div>;
 }
 
 export function useSheet() {
@@ -43,11 +92,13 @@ export function useSheet() {
 
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & {label: string; name: string};
 
-export function Field({label, name, ...rest}: FieldProps) {
+export function Field({label, name, exchange, ...rest}: FieldProps & {exchange?: (x: string) => void}) {
   return (
     <div className="field">
       <label htmlFor={`f-${name}`}>{label}</label>
-      <input id={`f-${name}`} name={name} {...rest}/>
+      {!exchange ? <input id={`f-${name}`} name={name} {...rest}/> : <AmountInput
+        id={`f-${name}`} name={name} exchange="CNY" currencyLabel={label+'币种'} min="0" step="0.01" inputMode="decimal"
+        value={String(rest.value ?? '')} onValue={exchange} placeholder={rest.placeholder} zeroOnEmpty={false}/> }
     </div>
   );
 }

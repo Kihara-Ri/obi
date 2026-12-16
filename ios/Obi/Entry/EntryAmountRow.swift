@@ -1,11 +1,12 @@
 // 金额输入保留本地原文，只把通过校验的值交给草稿。
 import SwiftUI
+import ObiCore
 
 struct EntryAmountRow: View {
     let title: String
     let anchor: EntryAnchor
     let placeholder: String
-    let unit: String?
+    let direct: Binding<Currency>?
     let integer: Bool
     let modelValue: String
     let onEdit: (String) -> Void
@@ -15,13 +16,13 @@ struct EntryAmountRow: View {
     @State private var input: String
     @State private var acceptedInput: String
 
-    init(title: String, anchor: EntryAnchor, placeholder: String, unit: String?, integer: Bool, modelValue: String,
+    init(title: String, anchor: EntryAnchor, placeholder: String, integer: Bool, modelValue: String,
          onEdit: @escaping (String) -> Void, focus: FocusState<EntryAnchor?>.Binding,
-         announced: AccessibilityFocusState<EntryAnchor?>.Binding) {
+         announced: AccessibilityFocusState<EntryAnchor?>.Binding, direct: Binding<Currency>?) {
         self.title = title
         self.anchor = anchor
         self.placeholder = placeholder
-        self.unit = unit
+        self.direct = direct
         self.integer = integer
         self.modelValue = modelValue
         self.onEdit = onEdit
@@ -33,17 +34,10 @@ struct EntryAmountRow: View {
 
     var body: some View {
         LabeledContent {
-            HStack(spacing: 4) {
-                TextField(placeholder, text: $input)
-                    .accessibilityLabel(title)
-                    .multilineTextAlignment(.trailing)
-                    .monospacedDigit()
-                    .autocorrectionDisabled()
-                    .keyboardType(integer ? .numberPad : .decimalPad)
-                    .entryInputFocus(focus, at: anchor)
-                    .accessibilityFocused(announced, equals: anchor)
-                if let unit { Text(unit).foregroundStyle(.secondary).contentTransition(.opacity) }
-            }
+            ExchangeAmount(title: title, value: $input, target: integer ? .jpy : .cny,
+                           direct: direct, placeholder: placeholder)
+                .entryInputFocus(focus, at: anchor)
+                .accessibilityFocused(announced, equals: anchor)
         } label: { Text(title) }
         .onChange(of: input) { _, raw in
             guard let value = EntryAmount.modelText(raw, integer: integer) else { return }

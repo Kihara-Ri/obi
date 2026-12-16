@@ -189,9 +189,11 @@ struct StockExport: View {
         HStack {
             Text(title)
             Spacer()
-            TextField("0", text: text).accessibilityLabel(title).keyboardType(.numberPad)
-                .multilineTextAlignment(.trailing).frame(width: 92).textFieldStyle(.roundedBorder)
-            Text(unit)
+            if unit == "%" {
+                TextField("0", text: text).accessibilityLabel(title).keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing).frame(width: 92).textFieldStyle(.roundedBorder)
+                Text(unit)
+            } else { ExchangeAmount(title: title, value: text, whole: true).frame(width: 165) }
         }
     }
 }

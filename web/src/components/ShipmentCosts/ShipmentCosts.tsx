@@ -9,14 +9,17 @@ import './ShipmentCosts.css';
 export interface AmountLines {main: string; converted?: string}
 
 const lines = (currency: string | undefined, original: string | null | undefined, cny: string | null | undefined): AmountLines =>
-  currency === 'JPY' && original ? {main: `${fmtJPY(original)} 円`, converted: cny === null ? '待折算' : `≈${yuan(cny)}`} : {main: yuan(cny)};
+  currency === 'JPY' && original ? {main: `${fmtJPY(original)} 円`, converted: cny === null ? '待折算' : `≈${yuan(cny)}`} : {main: yuan(cny ?? original)};
 
 // 每张分摊 = 运费份额 + 打包费份额（旧包裹没有打包费）
 const add = (a?: string | null, b?: string | null) => a == null ? a : (Number(a) + Number(b || 0)).toFixed(2);
 
 export function perCopyShare(s: Shipment): {lines: AmountLines; approximate: boolean} | null {
   if (!s.items.length) return null;
-  const all = s.items.map(i => lines(s.currency, add(i.feeOriginal, i.packingOriginal), add(i.fee, i.packing)));
+  const mixed = (Number(s.packingOriginal ?? s.packing) && s.packingCurrency && s.packingCurrency !== s.currency)
+    || (Number(s.dutyOriginal ?? s.duty) && s.dutyCurrency !== s.currency);
+  const all = s.items.map(i => mixed && s.ratePending ? {main:'待折算'} : lines(mixed ? 'CNY' : s.currency,
+    add(add(i.feeOriginal, i.packingOriginal), i.dutyOriginal), add(add(i.fee, i.packing), i.duty)));
   const counts = new Map<string, number>();
   for (const l of all) counts.set(JSON.stringify(l), (counts.get(JSON.stringify(l)) || 0) + 1);
   const top = [...counts.entries()].reduce((a, b) => b[1] > a[1] ? b : a);
@@ -34,13 +37,15 @@ function Cell({label, amount}: {label: string; amount: AmountLines}) {
 }
 
 export function ShipmentCosts({s}: {s: Shipment}) {
-  const amounts = useAmountTransition<HTMLDivElement>(String(s.ratePending));
+  const amounts = useAmountTransition<HTMLDivElement>(JSON.stringify([s.ratePending,s.cost,s.packing,s.duty,s.items.length]));
   const packed = Number(s.packing ?? s.packingOriginal ?? 0) !== 0;
   const per = perCopyShare(s);
-  const cells = 1 + (packed ? 1 : 0) + (per ? 1 : 0);
+  const taxed = !!Number(s.dutyOriginal ?? s.duty);
+  const cells = 1 + Number(taxed) + (packed ? 1 : 0) + (per ? 1 : 0);
   return <div ref={amounts} className="ship-costs" data-cells={cells}>
     <Cell label="运费" amount={lines(s.currency, s.costOriginal, s.cost)}/>
-    {packed ? <Cell label="打包" amount={lines(s.currency, s.packingOriginal, s.packing)}/> : null}
+    {packed ? <Cell label="打包" amount={lines(s.packingCurrency ?? s.currency, s.packingOriginal, s.packing)}/> : null}
+    {taxed ? <Cell label="关税" amount={lines(s.dutyCurrency, s.dutyOriginal, s.duty)}/> : null}
     {per ? <Cell label={per.approximate ? '每张约' : '每张'} amount={per.lines}/> : null}
   </div>;
 }

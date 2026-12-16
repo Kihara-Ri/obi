@@ -8,7 +8,7 @@ import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import {ME, itemLabel, itemsOf, reservationsOf, reserveAct, type Delivery, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
 import {yuan} from '../core/format';
-import {AmountInput, Field, TextareaField} from './fields';
+import {MoneyRow, Field, TextareaField} from './fields';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit} from './shared';
 import {ReserveItemHead} from './ReserveItemHead';
@@ -103,14 +103,9 @@ function ItemForm({person, order, item}: {person: ReservePerson; order: ReserveO
           {textRow('artist', '艺人', '')}
         </> : null}
         {textRow('requirement', '版本要求', '选填，如初回限定')}
-        {!mine ? <div className="row">
-          <label htmlFor="ri-deposit">{locked ? '定金 · 已抵扣' : '定金'}</label>
-          <div className="row-value">
-            <AmountInput id="ri-deposit" name="reserve-item-deposit" min="0" step="0.01" inputMode="decimal" placeholder="未定"
-                         zeroOnEmpty={false} value={v.deposit} onValue={deposit => set({deposit})}/>
-            <span className="unit">元</span>
-          </div>
-        </div> : null}
+        {!mine ? <MoneyRow label={locked ? '定金 · 已抵扣' : '定金'} exchange="CNY" disabled={locked}
+          id="ri-deposit" name="reserve-item-deposit" min="0" step="0.01" inputMode="decimal" placeholder="未定"
+          zeroOnEmpty={false} value={v.deposit} onValue={deposit => set({deposit})}/> : null}
         <div className="row reserve-note-row">
           <label htmlFor="ri-note">备注</label>
           <div className="row-value">

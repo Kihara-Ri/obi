@@ -51,6 +51,7 @@ struct SaleConfirmationSheet: View {
                 .ledgerAnimation(value: modules.acquisition)
             }
         }
+        .environment(\.exchangeDay, form.date)
     }
 
     private var edited: Bool {

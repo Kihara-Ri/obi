@@ -115,7 +115,7 @@
 | `forms/fields.tsx` | `Field` `TextareaField` `DateChipsRow` | 表单字段构造 |
 | `forms/record/*` | 专辑表单的拆分模块：`useReleaseLookup` / `pickRelease`（发行版检索、校验、确认、手动录入）、`releaseCover`（选版后封面匹配：此版本 CAA 正面图优先，其次 iTunes 精确）、`useCoverSearch`、`useRecordHints`、`useCostPreview`；区块 `ReleaseLookupSection`（状态来自 `core/release-flow`）`RegionGroup`（候选列表 `CandidateList`：只差地区的一组合成组卡，展开「按同一版保存」或选具体地区；重复条目已由 `core/release-merge` 合并并标「已合并 N 条」）`CopyCard`（「这一张」逐项确认）`PhotoEntry`（实物照片一行横向滚动，右侧固定「添加」方块）`ReleaseDetails`（`RecordCredits` 专辑名 / 艺人行、`ReleaseFix` 版本卡「更正资料」面板、`PackageReview` 包装与黑胶规格行）`CoverPanel`（版本卡底部一行：封面状态、「换封面」展开三种方式、旁边放「更正资料」开关）`MoneySection`；`useOffline`；`buildPayload` | 仅供 `RecordForm` 组合，行为与拆分前一致；检索逻辑只改 `useReleaseLookup`，不在区块组件里写请求 |
 | `forms/SalePrices.tsx` | `SalePrices` `priceTotal` `roundPrices` | 合单逐张成交价行（专辑 + 金额框），记录售出与修改销售费用共用；共享费用不在这里 |
-| `forms/shipShared.tsx` | `ShipMoneyRows` `ShipCostLine` `shipCny` `roundFor` 及运输方式、运费折算文案 | 打包运输、编辑包裹共用的行式费用组（运输方式、发货日期、运费 円｜元、打包费）；打包费与运费同币种 |
+| `forms/shipShared.tsx` | `ShipMoneyRows` `ShipCostLine` `shipCny` `roundFor` 及运输方式、运费折算文案 | 打包运输、编辑包裹共用的行式费用组（运输方式、发货日期、运费、打包费、关税）；三项各选 円｜元 |
 | `forms/shared.ts` | `useFormSubmit` `useRate` `bulkAction` | 提交流程统一入口；元数据确认结果已合并时用 `refresh:false` 跳过财务刷新 |
 
 ## 约定
@@ -142,3 +142,5 @@
 | `EntryCopySection` / `EntryCopyField` / `EntryPackaging` / `EntryVinylFields` / `EntryEditionPicker` | 实物确认、包装与黑胶选项、版本说明 | 缺项自动展开，已选值和对勾 |
 | `EntryPurchaseSection` / `EntryAmountRow` / `EntryRemarks` / `EntryCoverPanel` / `EntryPhotoSection` | 采购、备注、封面与实物照片 | 表单标签、进度和失败提示；复用原生 `ArtworkView`、`PhotoStrip` |
 | `InventoryEntryRow` | 共享同一行身份的待同步与正式副本 | 待同步文字、需处理入口与正式副本详情入口 |
+
+- `forms/ExchangeInput.tsx`：所有金额使用 fields.tsx 的 AmountInput、MoneyRow 与 CurrencySeg（复用 Seg）。固定记账币种通过 useExchange 在行内折算，禁止另做下拉或弹窗。iOS 对应 CurrencySeg 与 ExchangeAmount。

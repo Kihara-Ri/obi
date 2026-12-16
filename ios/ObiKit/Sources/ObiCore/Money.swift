@@ -57,9 +57,9 @@ public struct Money: Equatable, Sendable {
 }
 
 extension JSONValue {
-    var moneyValue: Money? { Money(json: self) }
+    public var moneyValue: Money? { Money(json: self) }
 
-    var currencyValue: Currency? {
+    public var currencyValue: Currency? {
         stringValue.flatMap(Currency.init(rawValue:))
     }
 }

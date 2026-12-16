@@ -463,8 +463,8 @@ def label_order(records):
 
 
 def ship_share(item):
-    """包裹某张已计入成本的运输分摊：运费份额 + 打包费份额（旧包裹没有打包费）。"""
-    return Decimal(item.get('fee') or 0) + Decimal(item.get('packing') or 0)
+    """包裹某张已计入成本的运输分摊：运费、打包费和关税各自的人民币份额。"""
+    return Decimal(item.get('fee') or 0) + Decimal(item.get('packing') or 0) + Decimal(item.get('duty') or 0)
 
 
 def sale_prices(prices, ids):

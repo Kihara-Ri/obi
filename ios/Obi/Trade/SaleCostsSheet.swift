@@ -63,6 +63,8 @@ struct SaleCostsSheet: View {
                 .ledgerAnimation(value: preview)
             }
         }
+        .environment(\.exchangeDay, form.sale.date)
+        .environment(\.bookedRate, form.sale.json["rateQuote"]?["rate"]?.moneyValue?.decimal)
     }
 
     private var saleInfo: String {
