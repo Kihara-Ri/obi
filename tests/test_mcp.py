@@ -13,6 +13,13 @@ from mcp_fixture import ALL, McpCase
 
 
 class McpTests(McpCase):
+    def test_connector_icon(self):
+        from server.mcp_server import initialize
+        self.assertNotIn('icons', initialize({})['serverInfo'])
+        info = initialize({}, 'https://obi.example')['serverInfo']
+        self.assertEqual(info['icons'], [{'src': 'https://obi.example/icon-192.png',
+                                          'mimeType': 'image/png', 'sizes': ['192x192']}])
+
     def test_handshake_auth_and_protocol_errors(self):
         message = {'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}
         self.assertEqual(self.http('POST', '/mcp', message)[0], 404)          # no caller issued yet

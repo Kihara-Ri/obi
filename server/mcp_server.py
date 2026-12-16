@@ -59,8 +59,11 @@ def authorize_mcp(h, svc):
     return False
 
 
-def server_info():
-    return {'name': 'obi', 'title': 'Obi 唱片账本', 'version': version()}
+def server_info(root=None):
+    info = {'name': 'obi', 'title': 'Obi 唱片账本', 'version': version()}
+    if root and root.startswith('https://'):
+        info.update(websiteUrl=root, icons=[{'src': root + '/icon-192.png', 'mimeType': 'image/png', 'sizes': ['192x192']}])
+    return info
 
 
 def describe_server():
@@ -70,10 +73,10 @@ def describe_server():
             'instructions': INSTRUCTIONS}
 
 
-def initialize(params):
+def initialize(params, root=None):
     asked = params.get('protocolVersion')
     return {'protocolVersion': asked if asked in LEGACY_VERSIONS else LEGACY_VERSIONS[1],
-            'serverInfo': server_info(), **describe_server()}
+            'serverInfo': server_info(root), **describe_server()}
 
 
 def tool_result(data, error=False):
@@ -137,7 +140,7 @@ def get_prompt(scopes, params):
 def dispatch(h, svc, method, params, modern):
     scopes = h.mcp_caller[1]
     if method == 'initialize' and not modern:
-        return initialize(params)
+        return initialize(params, svc.public_origin)
     if method == 'server/discover' and modern:
         return {'supportedVersions': list(SUPPORTED_VERSIONS), **describe_server()}
     if method == 'ping':
@@ -192,5 +195,5 @@ def api_mcp(h, svc, body):
             reply['id'] = rid
         return h.send(reply, status)
     if modern:
-        result.update(resultType='complete', _meta={PROTOCOL_META + 'serverInfo': server_info()})
+        result.update(resultType='complete', _meta={PROTOCOL_META + 'serverInfo': server_info(svc.public_origin)})
     h.send({'jsonrpc': '2.0', 'id': rid, 'result': result})

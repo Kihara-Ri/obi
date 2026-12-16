@@ -10,7 +10,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / 'static'
-ALIASES = {'/': 'index.html', '/login': 'login.html', '/setup': 'setup.html', '/oauth/consent': 'oauth-consent.html'}
+ALIASES = {'/favicon.ico': 'icon-192.png', '/favicon.png': 'icon-192.png',
+           '/': 'index.html', '/login': 'login.html', '/setup': 'setup.html', '/oauth/consent': 'oauth-consent.html'}
 
 
 def auth_page(svc):
@@ -18,7 +19,7 @@ def auth_page(svc):
 
 # 免登录的请求路径（login.html / offline.html 引用的资源变化时须同步维护这份名单）
 PUBLIC = frozenset({
-    '/login', '/login.js', '/login.css', '/theme.js', '/assets/index.css', '/favicon.svg',
+    '/login', '/login.js', '/login.css', '/theme.js', '/assets/index.css', '/favicon.svg', '/favicon.ico', '/favicon.png',
     '/setup', '/assets/auth-setup.js',
     '/oauth/consent', '/oauth-consent.js', '/oauth-consent.css',
     '/manifest.webmanifest', '/sw.js', '/offline.html', '/offline.css',

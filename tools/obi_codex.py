@@ -19,7 +19,7 @@ def dispatch(client, request):
     method = request['method']
     if method == 'initialize':
         from server.mcp_server import initialize
-        info = initialize(request['params'])
+        info = initialize(request['params'], client.root)
         info['capabilities'] = {'tools': {}}
         from server.mcp_wanted_flow import INSTRUCTIONS
         info['instructions'] = ('只修复用户逐条指定的历史条目，先按原值 dry-run，确认差异后才传 plan。'
