@@ -52,7 +52,9 @@ def build(data_dir, public_origin=None):
     releases = ReleaseCatalog(mb=mb, discogs=DiscogsCatalog(token=load_token(data)), deezer=DeezerCatalog(), itunes=ItunesCatalog(), ndl=NdlCatalog())
     plugins = PluginManager(store, None, mb)   # 宿主不提供视觉模型：数字实体的生成在 Album Engine 项目中
     auth = Auth(data / 'auth.sqlite3')
-    return Services(store=store, shops=ShopBrandService(store), plugins=plugins, catalog_art=ArtClient(),
+    return Services(wanted_review_all=os.getenv('OBI_WANTED_MATCH') == 'ask',
+                    wanted_allow_edits=os.getenv('OBI_WANTED_EDITS') != 'off',
+                    store=store, shops=ShopBrandService(store), plugins=plugins, catalog_art=ArtClient(),
                     agent_clients=ClientRegistry(data),
                     auth=auth, oauth=OAuthStore(auth),
                     covers=covers, releases=releases, twins=plugins.facade,

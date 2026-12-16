@@ -37,6 +37,7 @@ from .listing_photos import api_photo_archive
 from .trading_agent import (authorize_trading_agent, api_listing_receipt, api_paid_order,
                             api_order_settlement)
 from . import oauth_api as oauth
+from . import oauth_device_api as device
 from .oauth_protocol import params as form_params
 
 # 所有改状态的 store 调用共用一把锁，串行化并发写
@@ -712,6 +713,10 @@ POST = {
     '/api/insight/evaluate': (api_insight_evaluate, authorize_insight, False),
     '/mcp': (api_mcp, authorize_mcp, False),        # MCP 入口；写入工具自己持锁（D-051）
     oauth.REGISTER: (oauth.register, False, False),
+    '/oauth/device/start': (device.start, False, False),
+    '/oauth/device/poll': (device.poll, False, False),
+    '/api/oauth/wanted-edit': (device.edit, False, True),
+    '/api/oauth/device': (device.consent, False, False),
     oauth.TOKEN: (oauth.token, False, False),
     oauth.REVOKE: (oauth.revoke_token, False, False),
     '/api/oauth/consent': (oauth.consent_decision, False, False),
@@ -760,8 +765,8 @@ POST = {
     '/api/twins/disc-calibration': (api_twin_disc_calibration, True, True),
 }
 
-FORM_POST = {oauth.TOKEN, oauth.REVOKE}
-POST_LIMITS = {path: 16 * 1024 for path in (*FORM_POST, oauth.REGISTER, '/api/oauth/consent')}
+FORM_POST = {oauth.TOKEN, oauth.REVOKE, '/oauth/device/start', '/oauth/device/poll'}
+POST_LIMITS = {path: 16 * 1024 for path in (*FORM_POST, oauth.REGISTER, '/api/oauth/wanted-edit', '/api/oauth/device', '/api/oauth/consent')}
 
 # 上传整个文件的写接口（请求体不是 JSON）：路径 → (处理函数, 请求体上限字节)。处理函数拿到的是落盘后的临时文件路径。
 # 服务器与本机模式都按这里分发（server/http.py、server/local_entry.py），都需登录并持写锁。

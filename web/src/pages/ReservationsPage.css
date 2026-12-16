@@ -55,6 +55,8 @@
 /* 要找的专辑（ReserveAlbums / ReserveAlbumSearch）：封面、已选、搜索结果、手动填写；增删走 Collapse 的高度过渡 */
 .reserve-cover{flex:none;width:40px;height:40px;border-radius:6px;overflow:hidden;background:var(--surface-3);display:grid;place-items:center;
   transition:box-shadow var(--dur) var(--ease-soft),opacity var(--dur) var(--ease-soft)}
+@keyframes reserve-art-in{from{opacity:0}to{opacity:1}}
+.reserve-cover img,.reserve-cover i{animation:reserve-art-in var(--dur) var(--ease-out)}
 .reserve-cover img{width:100%;height:100%;object-fit:cover;display:block}
 .reserve-cover i{font-style:normal;font-size:15px;font-weight:600;color:var(--faint)}
 .reserve-albums{margin-top:18px}

@@ -185,7 +185,7 @@ BY_NAME = {t['name']: t for t in TOOLS}
 
 
 def visible(scopes):
-    return [t for t in TOOLS if t['scope'] in scopes]
+    return [t for t in TOOLS if not mcp_wanted.flow.missing(t, scopes)]
 
 
 def describe(t):

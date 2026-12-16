@@ -1,16 +1,14 @@
 """委托的 Agent 入口（reserve:read / reserve:write）：查在找的专辑、给出可选目标、加专辑、改状态、撤销刚加的。
 
-写入一律经 Store.change_reservations（同一套校验、全清单版本号与审计）；这里只做查找、去重和把结果整理成
-Agent 与对话卡片用的形状。目标必须明确（自己 / 某位客户的某次委托 / 新委托 / 新客户），缺了就报 needs_choice，
-让客户端弹出选项由用户点选，不替用户猜。定金、交付、删客户都不开放。
+新增和撤销在 wanted_plans，补缺及手机确认在 wanted_edits。共享 Store.change_reservations 事务。
 """
 from contextlib import closing
 import re
 import unicodedata
 
-from domain import ValidationError
+from domain import ValidationError, ConflictError
 from domain_reservations import ME, _id
-from .mcp_errors import error
+from .lookup_cache import text_key
 
 ROLE = {'mine': '自己想要', 'customer': '客户委托'}
 
@@ -35,6 +33,15 @@ def load(store):
         return store._reservations(db)
 
 
+def snapshot(store, revision):
+    doc = load(store)
+    if type(revision) is not int or revision < 0:
+        raise ValidationError('需要当前清单版本')
+    if revision != doc['revision']:
+        raise ConflictError('请重新读取并核对委托')
+    return doc
+
+
 def entries(doc):
     """(归属, 委托, 条目)：自己想要的 personId = me。"""
     me = {'kind': 'mine', 'personId': ME, 'name': '我'}
@@ -51,7 +58,7 @@ def view(owner, order, item):
     return {'id': item['id'], 'artist': item['artist'], 'title': item['title'], 'requirement': item['requirement'],
             'note': item['note'], 'status': item['status'], 'owner': owner, 'orderId': order['id'],
             'orderCreatedAt': order.get('createdAt') or None, 'recordId': item.get('recordId'),
-            'via': item.get('via'), 'cover': item.get('cover')}
+            'via': item.get('via'), **{k: item.get(k) for k in ('albumId', 'source', 'year', 'cover')}}
 
 
 def find(doc, item_id):
@@ -71,103 +78,32 @@ def listing(store, q='', status='wanted'):
     return {'items': rows, 'total': len(rows), 'revision': doc['revision']}
 
 
-def targets(store, album):
-    """可选目标：同一张专辑已在找的条目 + 自己 + 有委托的客户（最近有委托的在前，最多 30 位）。"""
-    album = {k: str(album.get(k) or '').strip() for k in ('artist', 'title', 'requirement', 'note')}
-    if not album['artist'] and not album['title']: raise ValidationError('请给出艺人或专辑名')
-    doc, want = load(store), key(album['artist'], album['title'])
-    matches = [view(*e) for e in entries(doc) if e[2]['status'] != 'delivered' and key(e[2]['artist'], e[2]['title']) == want]
+def targets(store, album=None):
+    """可选目标：同一张专辑已在找的条目 + 自己 + 有委托的客户（最近有委托的在前）。"""
+    album = album or {}
+    album = {k: str(album.get(k) or '').strip() for k in ('artist', 'title')}
+    doc, want = load(store), (text_key(album['artist']), text_key(album['title']))
+    matches = [view(*e) for e in entries(doc) if any(want) and e[2]['status'] != 'delivered' and (text_key(e[2]['artist']), text_key(e[2]['title'])) == want]
     people = sorted(doc['people'], key=lambda p: max([o['createdAt'] for o in p['orders']] or [p['createdAt']]), reverse=True)
     return {'view': 'target', 'album': album, 'matches': matches, 'revision': doc['revision'],
             'people': [{'personId': p['id'], 'name': p['name'],
                         'orders': [{'orderId': o['id'], 'createdAt': o['createdAt'],
                                     'wanted': sum(i['status'] == 'wanted' for i in o['items']), 'items': len(o['items'])}
-                                   for o in sorted(p['orders'], key=lambda o: o['createdAt'], reverse=True)[:5]]}
-                       for p in people[:30]]}
-
-
-def _choice(store, items):
-    first = (items or [{}])[0] if isinstance(items, list) else {}
-    data = targets(store, first if isinstance(first, dict) else {})
-    return NeedsChoice(error('needs_choice', '还没指定加给谁：请让用户选（自己想要 / 哪位客户的哪次委托 / 新客户）',
-                             hint='调用 choose_wanted_target 弹出选项；客户端不能显示卡片时，把选项编号列给用户', **data))
-
-
-def add(store, target, items, revision, via):
-    if not isinstance(items, list) or not 1 <= len(items) <= 20: raise ValidationError('一次加 1–20 张专辑')
-    if not isinstance(target, dict) or target.get('kind') not in ('mine', 'order', 'new_order', 'new_customer'):
-        raise _choice(store, items)
-    kind, doc = target['kind'], load(store)
-    clean = [{'artist': str(i.get('artist') or ''), 'title': str(i.get('title') or ''),
-              'requirement': str(i.get('requirement') or ''), 'note': str(i.get('note') or ''), 'via': via or ''}
-             for i in items if isinstance(i, dict)]
-    if len(clean) != len(items): raise ValidationError('每张专辑应为对象')
-    existing, fresh, place = [], clean, None
-    if kind in ('mine', 'order'):
-        pid = ME if kind == 'mine' else target.get('personId')
-        oid = ME if kind == 'mine' else target.get('orderId')
-        place = [(o, i) for owner, o, i in entries(doc) if owner['personId'] == pid and o['id'] == oid]
-        if kind == 'order' and not place and not any(p['id'] == pid and any(o['id'] == oid for o in p['orders'])
-                                                     for p in doc['people']):
-            raise _choice(store, items)
-        have = {key(i['artist'], i['title']): i['id'] for _, i in place if i['status'] == 'wanted'}
-        existing = [have[key(c['artist'], c['title'])] for c in clean if key(c['artist'], c['title']) in have]
-        fresh = [c for c in clean if key(c['artist'], c['title']) not in have]
-        request = {'action': 'add_items', 'personId': pid, 'orderId': oid, 'items': fresh}
-    elif kind == 'new_order':
-        request = {'action': 'new_order', 'customer': {'id': target.get('personId')}, 'order': {}, 'items': fresh}
-    else:
-        name = str(target.get('name') or '').strip()
-        if not name: raise ValidationError('新客户需要称呼，请先问用户')
-        request = {'action': 'new_order', 'customer': {'name': name}, 'order': {}, 'items': fresh}
-    before = {e[2]['id'] for e in entries(doc)}
-    people_before, orders_before = {p['id'] for p in doc['people']}, {o['id'] for p in doc['people'] for o in p['orders']}
-    if fresh:
-        doc = store.change_reservations({**request, 'expectedRevision': revision})
-    rows = {e[2]['id']: view(*e) for e in entries(doc)}
-    added = [rows[i] for i in rows if i not in before]
-    where = (added or [rows[i] for i in existing] or [None])[0]
-    created = {'person': bool(where) and where['owner']['personId'] not in people_before and where['owner']['kind'] == 'customer',
-               'order': bool(where) and where['orderId'] not in orders_before and where['orderId'] != ME}
-    return {'view': 'added', 'added': added, 'existing': [rows[i] for i in existing], 'created': created,
-            'target': where and {'kind': where['owner']['kind'], 'personId': where['owner']['personId'],
-                                 'name': where['owner']['name'], 'orderId': where['orderId']},
-            'revision': doc['revision']}
+                                   for o in sorted(p['orders'], key=lambda o: o['createdAt'], reverse=True)]}
+                       for p in people]}
 
 
 def set_status(store, item_id, status, revision, record_id=None):
     if status not in ('found', 'wanted'): raise ValidationError('status 只能是 found（已找到）或 wanted（撤回待找）')
-    owner, _, item = find(load(store), item_id)
+    doc = snapshot(store, revision)
+    owner, _, item = find(doc, item_id)
     if status == 'wanted' and item['status'] == 'wanted' or status == 'found' and item['status'] == 'found' and not record_id:
-        doc = load(store)                      # 已是目标状态：原样返回，可重试
+        return {'item': view(*find(doc, item_id)), 'revision': revision}
     else:
         request = ({'action': 'found', 'recordId': record_id or ''} if status == 'found' else {'action': 'unlink'})
         doc = store.change_reservations({**request, 'personId': owner['personId'], 'itemId': item_id,
                                          'expectedRevision': revision})
     return {'item': view(*find(doc, item_id)), 'revision': doc['revision']}
-
-
-def withdraw(store, item_ids, revision, created=None):
-    """撤销卡片上刚加的：只删经 MCP 加入、仍在待找的条目；随之空出来的新委托 / 新客户一起删。"""
-    if not isinstance(item_ids, list) or not 1 <= len(item_ids) <= 20: raise ValidationError('请给出要撤销的条目')
-    doc, created = load(store), created if isinstance(created, dict) else {}
-    for iid in item_ids:
-        owner, order, item = find(doc, iid)
-        if not item.get('via', '').startswith('MCP') or item['status'] != 'wanted':
-            raise ValidationError('只能撤销经 Agent 加入、还在待找的专辑')
-        doc = store.change_reservations({'action': 'delete_item', 'personId': owner['personId'], 'itemId': iid,
-                                         'expectedRevision': revision})
-        revision = doc['revision']
-    if created.get('order') and owner['kind'] == 'customer':
-        person = next(p for p in doc['people'] if p['id'] == owner['personId'])
-        if any(o['id'] == order['id'] and not o['items'] for o in person['orders']):
-            doc = store.change_reservations({'action': 'delete_order', 'personId': person['id'], 'orderId': order['id'],
-                                             'expectedRevision': revision})
-            revision = doc['revision']
-        person = next(p for p in doc['people'] if p['id'] == owner['personId'])
-        if created.get('person') and not person['orders']:
-            doc = store.change_reservations({'action': 'delete_person', 'personId': person['id'], 'expectedRevision': revision})
-    return {'withdrawn': item_ids, 'revision': doc['revision']}
 
 
 def link_found(store, db, item_id, record_id):

@@ -22,6 +22,8 @@ services:
       - ./data:/data
     environment:
       - PUBLIC_ORIGIN=${PUBLIC_ORIGIN:-}
+      - OBI_WANTED_MATCH=${OBI_WANTED_MATCH:-unique}
+      - OBI_WANTED_EDITS=${OBI_WANTED_EDITS:-on}
       - TZ=${TZ:-Asia/Shanghai}
     restart: unless-stopped
 

@@ -11,6 +11,7 @@ from audit_actor import acting_as
 from domain import ValidationError
 from . import mcp_activity, mcp_apps, mcp_errors, mcp_prompts, mcp_protocol, mcp_tools, mcp_wanted
 from . import oauth_api
+from .mcp_wanted_flow import INSTRUCTIONS as WANTED, missing
 from .oauth_protocol import CONNECT_SCOPE
 from .agent_auth import any_enabled, caller
 from .mcp_protocol import LEGACY_VERSIONS, PROTOCOL_META, SUPPORTED_VERSIONS, RpcError
@@ -24,7 +25,7 @@ INSTRUCTIONS = (
     '写入须在本次任务要求的范围内。交易写入只提交已核实的事实，可原样重试。'
     '副本更正使用当前副本版本。有多个副本而证据不足时请用户确认，遇到版本冲突先核对。'
     '金额是人民币字符串，日期 YYYY-MM-DD。'
-    '记委托时由用户决定归属：用户没说是谁要的，调用 choose_wanted_target 弹出选项让用户点选；'
+    + WANTED + '记委托时由用户决定归属：用户没说是谁要的，调用 choose_wanted_target 弹出选项让用户点选；'
     '为委托找到货时调用 show_find 让用户点选确认，不替用户选择。')
 
 
@@ -33,6 +34,8 @@ def authorize_mcp(h, svc):
     h.mcp_oauth = None
     found = caller(svc, token) if scheme.lower() == 'bearer' else None
     if found:
+        from .agent_clients import digest
+        h.wanted_principal = ('token', found[0], digest(token))
         h.mcp_caller, h.mcp_actor = found, f'MCP · {found[0]}'
         mcp_activity.seen('client:' + found[0])
         return True
@@ -40,6 +43,7 @@ def authorize_mcp(h, svc):
     if root:
         grant = svc.oauth.access(token, root + oauth_api.RESOURCE) if scheme.lower() == 'bearer' and token else None
         if grant:
+            h.wanted_principal = ('grant', grant['client'], grant['id'])
             h.mcp_oauth = (root, grant['id'])
             h.mcp_caller = (grant['client'], frozenset(grant['scopes'].split()))
             h.mcp_actor = f"MCP · {grant['name'] or '网页授权的客户端'}"
@@ -55,8 +59,11 @@ def authorize_mcp(h, svc):
     return False
 
 
-def server_info():
-    return {'name': 'obi', 'title': 'Obi 唱片账本', 'version': version()}
+def server_info(root=None):
+    info = {'name': 'obi', 'title': 'Obi 唱片账本', 'version': version()}
+    if root and root.startswith('https://'):
+        info.update(websiteUrl=root, icons=[{'src': root + '/icon-192.png', 'mimeType': 'image/png', 'sizes': ['192x192']}])
+    return info
 
 
 def describe_server():
@@ -66,10 +73,10 @@ def describe_server():
             'instructions': INSTRUCTIONS}
 
 
-def initialize(params):
+def initialize(params, root=None):
     asked = params.get('protocolVersion')
     return {'protocolVersion': asked if asked in LEGACY_VERSIONS else LEGACY_VERSIONS[1],
-            'serverInfo': server_info(), **describe_server()}
+            'serverInfo': server_info(root), **describe_server()}
 
 
 def tool_result(data, error=False):
@@ -88,9 +95,9 @@ def call_tool(h, svc, scopes, params):
     t = mcp_tools.BY_NAME.get(name)
     if not t:
         raise RpcError(-32602, f"未知工具：{params.get('name')}")
-    if t['scope'] not in scopes:
-        return tool_result(mcp_errors.error('insufficient_scope', f"这个连接没有 {t['scope']} 权限，不能调用 {t['name']}",
-                                            scope=t['scope']), True)
+    if needed := missing(t, scopes):
+        return tool_result(mcp_errors.error('insufficient_scope', f"这个连接没有 {needed} 权限，不能调用 {t['name']}",
+                                            scope=needed), True)
     args = params.get('arguments', {})
     if not isinstance(args, dict):
         raise RpcError(-32602, 'arguments 需为对象')
@@ -133,7 +140,7 @@ def get_prompt(scopes, params):
 def dispatch(h, svc, method, params, modern):
     scopes = h.mcp_caller[1]
     if method == 'initialize' and not modern:
-        return initialize(params)
+        return initialize(params, svc.public_origin)
     if method == 'server/discover' and modern:
         return {'supportedVersions': list(SUPPORTED_VERSIONS), **describe_server()}
     if method == 'ping':
@@ -147,7 +154,7 @@ def dispatch(h, svc, method, params, modern):
     if method == 'prompts/get':
         return get_prompt(scopes, params)
     if method == 'resources/list':        # 对话卡片（MCP Apps）：静态页面，不含账本数据
-        return mcp_apps.list_resources() if mcp_wanted.WRITE_SCOPE in scopes else {'resources': []}
+        return mcp_apps.list_resources() if mcp_wanted.WRITE_SCOPE in scopes or 'reserve:add' in scopes else {'resources': []}
     if method == 'resources/read':
         return mcp_apps.read_resource(params)
     if method == 'resources/templates/list':
@@ -177,8 +184,8 @@ def api_mcp(h, svc, body):
         if h.mcp_oauth and method == 'tools/call':
             name = params.get('name')
             t = mcp_tools.BY_NAME.get(name) if isinstance(name, str) else None
-            if t and t['scope'] not in h.mcp_caller[1]:
-                headers = oauth_api.challenge(h.mcp_oauth[0], 'insufficient_scope', t['scope'])
+            if t and (needed := missing(t, h.mcp_caller[1])):
+                headers = oauth_api.challenge(h.mcp_oauth[0], 'insufficient_scope', needed)
                 return h.send({'error': 'insufficient_scope'}, 403, headers=headers)
         result = dispatch(h, svc, method, params, modern)
     except RpcError as e:
@@ -188,5 +195,5 @@ def api_mcp(h, svc, body):
             reply['id'] = rid
         return h.send(reply, status)
     if modern:
-        result.update(resultType='complete', _meta={PROTOCOL_META + 'serverInfo': server_info()})
+        result.update(resultType='complete', _meta={PROTOCOL_META + 'serverInfo': server_info(svc.public_origin)})
     h.send({'jsonrpc': '2.0', 'id': rid, 'result': result})

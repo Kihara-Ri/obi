@@ -186,3 +186,7 @@ class ClientRegistry:
 
     def grants(self, scope):
         return any(scope in scopes for _, scopes in self._refresh().values())
+
+    def has_scopes(self, key, client, scopes):
+        name, current = self._refresh().get(key, (None, ()))
+        return name == client and scopes <= set(current)

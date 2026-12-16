@@ -24,11 +24,13 @@ interface Result {text: string; hits: Hit[]; note: string; artists: FoundArtist[
 export const pickKey = (a: Pick<PickedAlbum, 'source' | 'albumId'>) => `${a.source}:${a.albumId}`;
 
 /** 已读到的封面：留住一个 Image 引用，浏览器内存缓存就保留着解码好的图；同一地址再出现时（卡片 → 条目表单、
- *  搜索结果 → 已选）不走懒加载、不再等 CAA 的跳转，直接显示。失败过的地址记下来，下次直接从下一个候选开始。 */
+ *  搜索结果 → 已选）不走懒加载、不再等 CAA 的跳转，直接显示。失败地址短暂跳过，重新打开或恢复联网时可再试。 */
 const loaded = new Map<string, HTMLImageElement>();
-const failed = new Set<string>();
+const failed = new Map<string, number>();
+const available = (url: string) => (failed.get(url) ?? 0) <= Date.now();
 const LOADED_MAX = 400;
 function remember(src: string) {
+  failed.delete(src);
   if (loaded.has(src)) return;
   const img = new Image(); img.src = src;
   loaded.set(src, img);
@@ -40,13 +42,18 @@ function remember(src: string) {
 export function ReserveCover({item, className = 'reserve-cover', full, fly}: {item: Pick<ReserveItem, 'cover' | 'albumId' | 'source' | 'title'>; className?: string; full?: string;
   /** 点开条目表单时封面从这里飞进去（core/cover-fly 的 key） */ fly?: string}) {
   const caa = item.source === 'musicbrainz' && item.albumId ? `https://coverartarchive.org/release-group/${item.albumId}/front-250` : '';
-  const [src, setSrc] = useState(() => [item.cover, caa].find(u => u && !failed.has(u)) ?? '');
+  const [failedSrc, setFailedSrc] = useState('');
+  const src = [item.cover, caa].find(u => u && u !== failedSrc && available(u)) ?? '';
   const zoom = full !== undefined && !!src;
   return <span className={`${className}${zoom ? ' cover-zoom' : ''}`} aria-hidden={zoom ? undefined : true} data-fly={fly}>
-    {src ? <img src={src} alt={zoom ? `《${item.title}》封面，点开放大` : ''} loading={loaded.has(src) ? 'eager' : 'lazy'}
+    {src ? <img key={src} src={src} alt={zoom ? `《${item.title}》封面，点开放大` : ''} loading={loaded.has(src) ? 'eager' : 'lazy'}
                 data-full={zoom ? (src === caa ? caa.replace('front-250', 'front-500') : full || src) : undefined}
                 onLoad={() => remember(src)}
-                onError={() => { failed.add(src); setSrc(s => s !== caa && caa && !failed.has(caa) ? caa : ''); }}/>
+                onError={() => {
+                  failed.set(src, Date.now() + 60000);
+                  if (failed.size > LOADED_MAX) failed.delete(failed.keys().next().value!);
+                  setFailedSrc(src);
+                }}/>
       : <i>{(item.title || '♪').slice(0, 1)}</i>}
   </span>;
 }

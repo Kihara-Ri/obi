@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {fastFail, reportFailure, settle} from './acceptance-kit.mjs';
+import {verifyDeviceApproval, verifyWantedEdit} from './device-approval.mjs';
 import {verifyRecordCorrection} from './record-correction-acceptance.mjs';
 
 const base = process.env.LISTING_ACCEPTANCE_URL;
@@ -130,7 +131,14 @@ try {
   assert.equal(await page.locator('.mcp-adding').evaluate(el => el.getAnimations().length), 0);
   assert.equal((await list()).status(), 401);
   await page.emulateMedia({reducedMotion: 'no-preference'});
-  await verifyRecordCorrection(page, base, out);
+  try {
+    await verifyRecordCorrection(page, base, out);
+  } finally {
+    // Record correction exercises reduced motion. Device approvals sample normal animation frames.
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+  }
+  await verifyDeviceApproval(page, base, heightTransition);
+  await verifyWantedEdit(page, base, heightTransition);
   assert.deepEqual(exceptions, []);
   console.log('动态码登录、跨站客户端入口、批准、增权拒绝、网页副本更正及设置撤销通过');
 } catch (error) {

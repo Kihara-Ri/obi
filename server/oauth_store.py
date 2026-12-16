@@ -33,6 +33,12 @@ CREATE TABLE IF NOT EXISTS oauth_grants (
     resource TEXT NOT NULL, scopes TEXT NOT NULL, redirect TEXT NOT NULL,
     created INTEGER NOT NULL, expires INTEGER
 );
+CREATE TABLE IF NOT EXISTS oauth_device (
+    poll TEXT PRIMARY KEY, handle TEXT UNIQUE NOT NULL, owner TEXT NOT NULL,
+    resource TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL,
+    next_poll INTEGER NOT NULL, delay INTEGER NOT NULL, state TEXT NOT NULL,
+    grant_id TEXT REFERENCES oauth_grants(id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS oauth_codes (
     digest TEXT PRIMARY KEY, grant_id TEXT NOT NULL REFERENCES oauth_grants(id) ON DELETE CASCADE,
     challenge TEXT NOT NULL, expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0
@@ -103,7 +109,7 @@ class OAuthStore:
             raise OAuthError('invalid_request', '申请已过期或已处理')
         return owner, request
 
-    def decide(self, pending, resources, cookie, decision):
+    def decide(self, pending, resources, cookie, decision, groups=None):
         now = int(self.clock())
         with self.database(write=True) as db:
             owner, request = self.pending(db, pending, resources, cookie)
@@ -112,6 +118,15 @@ class OAuthStore:
             db.execute('DELETE FROM oauth_pending WHERE id=?', (digest(pending),))
             if decision == 'deny':
                 return request, None
+            if groups is not None and groups != []:
+                from .oauth_protocol import CONNECT_GROUPS, CONNECT_SCOPE
+                from .oauth_resources import RESOURCE
+                if (request['scope'] != CONNECT_SCOPE or not request['resource'].endswith(RESOURCE)
+                        or not isinstance(groups, list) or len(groups) > len(CONNECT_GROUPS)
+                        or any(not isinstance(g, str) or g not in CONNECT_GROUPS for g in groups)
+                        or len(set(groups)) != len(groups)):
+                    raise OAuthError('invalid_scope')
+                request['scope'] = ' '.join([CONNECT_SCOPE, *(s for g in groups for s in CONNECT_GROUPS[g][1])])
             code, grant = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
             expires = now + ACCESS_TTL if decision == 'once' else None
             db.execute('DELETE FROM oauth_grants WHERE owner!=? OR expires<=?', (owner, now))
@@ -134,7 +149,8 @@ class OAuthStore:
             rows = db.execute(f'''SELECT g.*,c.metadata,(SELECT MAX(a.expires) FROM oauth_access a WHERE a.grant_id=g.id) AS issued
                                FROM oauth_grants g JOIN oauth_clients c ON g.client=c.id
                                WHERE owner=? AND resource IN ({slots}) AND (expires IS NULL OR expires>?)
-                               ORDER BY created DESC, g.id''', (owner, *resources, self.clock()))
+                               AND NOT EXISTS (SELECT 1 FROM oauth_device d WHERE d.grant_id=g.id AND d.expires<=?)
+                               ORDER BY created DESC, g.id''', (owner, *resources, self.clock(), self.clock()))
             return [{'id': row['id'], 'clientId': row['client'], 'redirectUri': row['redirect'],
                      'name': json.loads(row['metadata']).get('client_name'), 'scopes': row['scopes'].split(),
                      'resource': row['resource'],

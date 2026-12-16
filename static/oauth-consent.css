@@ -15,3 +15,10 @@
 .consent-write{font-style:normal;font-size:.75rem;font-weight:600;padding:.05rem .45rem;border-radius:99px;
   color:var(--orange);background:color-mix(in srgb,var(--orange) 16%,transparent);vertical-align:.1em}
 .consent-card fieldset input{width:auto;min-height:0;margin:0 .45rem 0 0;vertical-align:-.1em}
+#consent-code{font-size:1.6rem;letter-spacing:.09em;font-variant-numeric:tabular-nums}
+#consent-device{margin-block:.6rem}
+.consent-card .inline-actions button{min-height:2.8rem;padding-inline:.25rem}
+@media(max-width:30rem){
+  .login-page:has(.consent-card){padding:1rem;padding-bottom:max(1rem,env(safe-area-inset-bottom))}
+  .consent-card{padding:1.25rem;min-width:0}
+}

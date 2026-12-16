@@ -33,10 +33,13 @@ struct MCPAccess: Decodable, Equatable {
         "app:ledger": "完整使用账本", "insight:read": "采购评估", "collection:read": "查已购",
         "collection:list": "全库 CD 目录", "inventory:read": "国内实物库存", "listing:read": "上架资料",
         "trading:write": "交易入账", "record:correct": "更正副本标题和版号", "purchase:draft": "记待确认买入",
-        "reserve:read": "查委托", "reserve:write": "改委托"
+        "reserve:read": "查委托", "reserve:write": "改委托",
+        "catalog:read": "查公开目录", "reserve:add": "添加委托专辑",
+        "reserve:edit": "提交委托修改建议", "reserve:repair": "修复委托资料"
     ]
     static let order = ["insight:read", "collection:read", "collection:list", "inventory:read", "listing:read",
-                        "trading:write", "record:correct", "purchase:draft", "reserve:read", "reserve:write"]
+                        "trading:write", "record:correct", "purchase:draft", "reserve:read", "reserve:write",
+                        "catalog:read", "reserve:add", "reserve:edit", "reserve:repair"]
     var allowed: [String] { Self.order.filter { scopes?.contains($0) == true } }
     func connections() -> [Connection] {
         (clients ?? []).sorted { ($0.lastUsed ?? $0.created) > ($1.lastUsed ?? $1.created) }

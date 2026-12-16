@@ -794,5 +794,12 @@ def main():
           f'{Path(args.data_dir).resolve()} --no-seed')
 
 
+def wanted_group(index=0):
+    """Synthetic public catalogue response for one fixed sample (no external lookup)."""
+    record = RECORDS[index][1]
+    return {'id': f'00000000-0000-4000-8000-{index + 1:012d}', 'title': record['title'],
+            'primary-type': 'Album', 'first-release-date': '1991', 'artist-credit': [{'name': record['artist']}]}
+
+
 if __name__ == '__main__':
     main()
