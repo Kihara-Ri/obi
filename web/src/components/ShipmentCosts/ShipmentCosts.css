@@ -1,0 +1,9 @@
+/* 包裹头部金额区：浅底圆角块，格间细线分隔；新出现的格与变化的金额淡入（红线 6） */
+.ship-costs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--surface-2);border-radius:10px;padding:9px 12px;font-variant-numeric:tabular-nums;transition:background var(--dur) var(--ease-soft)}
+.ship-cost{display:flex;flex-direction:column;gap:2px;min-width:0;animation:ship-cost-in var(--dur-fast) var(--ease-out)}
+.ship-cost+.ship-cost{border-left:1px solid var(--border);padding-left:12px;margin-left:12px}
+.ship-cost-label{font-size:11px;font-weight:500;color:var(--muted)}
+.ship-cost-value{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:5px;min-width:0}
+.ship-cost-value b{font-size:15px;font-weight:650;color:var(--text);white-space:nowrap;animation:ship-cost-in var(--dur-fast) var(--ease-out)}
+.ship-cost-value small{font-size:12px;color:var(--muted);white-space:nowrap;animation:ship-cost-in var(--dur-fast) var(--ease-out)}
+@keyframes ship-cost-in{from{opacity:0}to{opacity:1}}

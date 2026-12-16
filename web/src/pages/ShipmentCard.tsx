@@ -1,6 +1,6 @@
 // 海外在途：包裹卡片（在途 / 已签收可回滚）。
-import {daysSince, shipFeeText} from '../core/format';
-import type {Shipment, ShipmentItem} from '../types';
+import {daysSince} from '../core/format';
+import type {Shipment} from '../types';
 import {useApp} from '../state/AppContext';
 import {AlbumSummary} from '../components/AlbumSummary';
 import {openDetail} from '../forms/DetailDrawer';
@@ -8,6 +8,9 @@ import {openConfirm} from './SaleCard';
 import {openShipmentEdit} from '../forms/ShipmentEditForm';
 import {ShipmentStack} from '../components/ShipmentStack/ShipmentStack';
 import {openLabelSheet} from '../forms/LabelSheetForm';
+import {ShipmentCosts} from '../components/ShipmentCosts/ShipmentCosts';
+import {CalendarIco, QuoteIco, StackIco} from '../components/icons';
+import {Collapse} from '../components/ui';
 
 export function ShipmentCard({s, arrived, onArtist, onDetail, expanded}: {
   s: Shipment; arrived: boolean; onArtist: (artist: string) => void;
@@ -16,13 +19,7 @@ export function ShipmentCard({s, arrived, onArtist, onDetail, expanded}: {
 }) {
   const app = useApp();
   const days = daysSince(s.date);
-  const feeOf = new Map(s.items.map(i => [i.recordId, i]));
   const recs = s.items.map(i => app.rec(i.recordId)).filter((r): r is NonNullable<typeof r> => !!r);
-  // 每张的运输分摊 = 运费份额 + 打包费份额（2026-12-03；旧包裹没有打包费）
-  const packed = Number(s.packing || 0) !== 0;
-  const add = (a?: string, b?: string) => (Number(a || 0) + Number(b || 0)).toFixed(2);
-  const share = (i?: ShipmentItem) => !i ? '' : shipFeeText(s.currency,
-    i.feeOriginal === undefined ? undefined : add(i.feeOriginal, i.packingOriginal), add(i.fee, i.packing));
   return (
     <article className={`shipment-card${arrived ? ' arrived' : ''}`} data-id={s.id}>
       <div className="shipment-head">
@@ -31,11 +28,17 @@ export function ShipmentCard({s, arrived, onArtist, onDetail, expanded}: {
         {arrived
           ? <span className="pill domestic">已签收 {s.arrivedDate}</span>
           : <span className="pill transit">在途 {days} 天</span>}
-        <span className="meta">
-          {s.date} 发货 · {s.items.length} 张 · 运费 {shipFeeText(s.currency, s.costOriginal, s.cost)}
-          {Number(s.packing || 0) ? ` · 打包 ${shipFeeText(s.currency, s.packingOriginal, s.packing || '0')}` : null}
-          {s.note ? <><br/>{s.note}</> : null}   {/* 备注单独一行，不在运费后面折成半句 */}
-        </span>
+        {/* 发货日期与张数改成图标短句，备注单独一行；金额收进下面的金额区（2026-12-16） */}
+        <div className="meta">
+          <span className="ship-meta-line">
+            {s.date ? <span className="ship-meta-item">{CalendarIco}{s.date} 发货</span> : null}
+            <span className="ship-meta-item">{StackIco}{s.items.length} 张</span>
+          </span>
+          <Collapse open={Boolean(s.note)}>
+            <span className="ship-meta-item ship-note">{QuoteIco}{s.note}</span>
+          </Collapse>
+        </div>
+        <div className="ship-costs-wrap"><ShipmentCosts s={s}/></div>
         <span className="spacer"/>
         <div className="actions">
           {arrived ? (
@@ -53,8 +56,7 @@ export function ShipmentCard({s, arrived, onArtist, onDetail, expanded}: {
       <ShipmentStack records={recs} defaultOpen={expanded}>
         <div className="shipment-items">
           {recs.map(r => (
-            <AlbumSummary key={r.id} r={r} onDetail={() => onDetail ? onDetail(r.id) : openDetail(app, r.id)} onArtist={onArtist} packagingIconOnly={!arrived}
-              money={<><small>{packed ? '运费+打包分摊' : '运费分摊'}</small><b>{share(feeOf.get(r.id))}</b></>}/>
+            <AlbumSummary key={r.id} r={r} onDetail={() => onDetail ? onDetail(r.id) : openDetail(app, r.id)} onArtist={onArtist} packagingIconOnly={!arrived}/>
           ))}
         </div>
       </ShipmentStack>

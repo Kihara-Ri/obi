@@ -23,6 +23,7 @@
 | `useCoverFly` | 抽屉里的大封面从页面上的来源封面飞入、整个抽屉关闭时飞回（`core/cover-fly`）；来源是库存卡片、售出中 / 交易记录 / 海外在途的专辑行（`.album-summary[data-id]`）或标了 `data-fly` 的元素（委托 / 想要条目 `item:条目 id`、查询页的库里已有） | `DetailDrawer`、`ReserveItemHead` | 飞行 480 ms 打开 / 340 ms 关闭；减少动态效果下不飞 |
 | `CopyButton` | 一键复制：专辑详情的专辑名、唱片编号、条码旁的图标按钮，复制后图标变对勾并弹提示 | `text` `label` | 复制图标 → 对勾，`aria-label` | 图标变色 |
 | `ShipmentStack` | 包裹内专辑：默认收起为叠放封面（≤5 张 + `+N`），点击展开为列表；批次抽屉里 `defaultOpen` 直接展开 | `records` `children`（展开后的列表） `defaultOpen?` | 叠放 vs 列表 + 箭头朝向，`aria-expanded` | 封面收成小缩略、箭头翻转 |
+| `ShipmentCosts` | 包裹头部金额区：运费 / 打包 / 每张分摊并排成格，小标签 + 粗体主金额，日元附「≈¥」折合，窄时折合换行；每张取服务器逐张分摊，有尾差时取多数档并标「每张约」 | `s`（Shipment）；导出 `perCopyShare` | 每格 `role=group` 带完整读屏文字 | 新格与变化的金额淡入 |
 | `Disclosure` | 折叠说明：把解释性文字收起来，主界面只留控件和数字 | `summary?`（默认「说明」） `children` | 原生 details，键盘/读屏开箱可用 | 前置箭头旋转 |
 | `Splash` | 启动加载画面 + 进入主界面的转场：唱片转动 → 沿中线裂成上下两半 → 主界面从中心圆形扩散露出；极快就绪不显示，显示后至少停留 500ms | `ready` | role=status、aria-label「加载中」；`prefers-reduced-motion` 只淡出 | 唱片转动与退场形变 |
 | `SearchField` | 搜索框：放大镜 + 清除按钮，Esc 清空 | `value` `onChange` `ariaLabel` `placeholder?` `inputMode?`（金额用 decimal / numeric） | 清除后焦点回到输入框 | 有内容时出现清除按钮 |

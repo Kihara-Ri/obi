@@ -3,7 +3,12 @@
 .shipment-card.arrived{opacity:.82}
 .shipment-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .shipment-head .method{font-weight:650;font-size:14px}
-.shipment-head .meta{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.shipment-head .meta{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;gap:3px}
+.ship-meta-line{display:flex;flex-wrap:wrap;gap:4px 14px}
+.ship-meta-item{display:inline-flex;align-items:center;gap:5px}
+.ship-meta-item svg{flex:none;color:var(--faint)}
+.ship-note{color:var(--faint)}
+.ship-costs-wrap{flex:1 1 320px;max-width:460px;min-width:0}
 .shipment-head .spacer{display:none}
 .shipment-head .actions{display:flex;gap:7px;flex-wrap:wrap}
 .shipment-items{display:flex;flex-direction:column;gap:8px;margin-bottom:13px}
@@ -14,6 +19,7 @@
   .shipment-items{gap:6px;margin-bottom:10px}
   /* 头部信息折行：方式/状态一行，说明与操作各自整行，按钮铺满可点 */
   .shipment-head .meta{order:5;flex-basis:100%;font-size:12px}
+  .ship-costs-wrap{order:5;flex-basis:100%;max-width:none;margin-top:2px}
   .shipment-head .spacer{display:none}
   .shipment-head .actions{order:6;flex-basis:100%;margin-top:2px}
   .shipment-head .actions button{flex:1;min-height:42px;padding-inline:8px;white-space:nowrap}

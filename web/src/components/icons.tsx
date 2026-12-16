@@ -158,3 +158,22 @@ export const PlusIco = (
     <path d="M12 5v14M5 12h14"/>
   </svg>
 );
+
+// 包裹头部信息行（2026-12-16）：发货日期、张数、备注
+export const CalendarIco = (
+  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>
+  </svg>
+);
+
+export const StackIco = (
+  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <rect x="4" y="9" width="16" height="11" rx="2"/><path d="M6.5 6h11M9 3h6"/>
+  </svg>
+);
+
+export const QuoteIco = (
+  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M5 7h14M9 12h10M9 17h10M5 12v5"/>
+  </svg>
+);
