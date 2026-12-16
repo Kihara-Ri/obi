@@ -17,7 +17,7 @@ const INLINE_MAX = 3;   // 手机一行最多放几个操作；再多就留前 2
 
 interface Action { label: string; run: () => void; primary?: boolean }
 
-export function BulkBar({page, ids, allIds, isTrash}: {page: string; ids: string[]; allIds: string[]; isTrash: boolean}) {
+export function BulkBar({page, ids, allOn, toggleAll, isTrash}: {page: string; ids: string[]; allOn: boolean; toggleAll?: () => void; isTrash: boolean}) {
   const app = useApp();
   const {modules} = app;
   const show = ids.length > 0 || app.mobileSelecting;
@@ -46,8 +46,6 @@ export function BulkBar({page, ids, allIds, isTrash}: {page: string; ids: string
   const sel = show ? ids : last.current;
   const none = sel.length === 0;
   const clear = () => { app.setSelected(new Set()); app.setMobileSelecting(false); };
-  const allOn = allIds.length > 0 && sel.length === allIds.length;
-  const toggleAll = () => app.setSelected(allOn ? new Set() : new Set(allIds));
 
   const acts: Action[] = [];
   const add = (label: string, run: () => void, primary = false) => acts.push({label, run, primary});
@@ -84,7 +82,7 @@ export function BulkBar({page, ids, allIds, isTrash}: {page: string; ids: string
       <div className={'bulk-top' + leaving} role="toolbar" aria-label="选择">
         <button className="quiet" onClick={clear}>取消</button>
         <strong aria-live="polite">{none ? '选择专辑' : `已选 ${sel.length} 张`}</strong>
-        <button className="quiet" onClick={toggleAll} disabled={!allIds.length}>{allOn ? '全不选' : '全选'}</button>
+        <button className="quiet" onClick={toggleAll} disabled={!toggleAll}>{allOn ? '全不选' : '全选'}</button>
       </div>
       <div ref={barRef} className={'bulkbar' + leaving} role="toolbar" aria-label="批量操作">
         <div className="bulkbar-head">

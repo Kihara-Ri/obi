@@ -8,11 +8,11 @@ struct ShelfHeader: View {
     @Binding var gallery: Bool
     @Binding var selection: InventorySelection
     let visible: [Record]
+    let count: Int
     let canAdd: Bool
     let export, add: () -> Void
     var body: some View {
         let empty = InventorySelection.selectableIDs(in: visible).isEmpty
-        let count = selection.visibleIDs(in: visible).count
         CollectionHeader(gallery: $gallery, switchable: modules.showcase && !modules.galleryHome,
                          title: selection.isSelecting ? (count == 0 ? "选择专辑" : "已选 \(count) 张") :
                             modules.circulation ? "库存" : "我的收藏", selecting: selection.isSelecting) {

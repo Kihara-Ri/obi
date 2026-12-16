@@ -65,8 +65,8 @@ export function ShelfPage() {
   const baseSorts = modules.acquisition ? SORTS : COLLECTION_SORTS;
   const [medium, setMedium] = useState(() => prefs.get('shelf-medium', 'all'));
   const hasVinyl = state.records.some(r => recordMedium(r.releaseInfo) === 'vinyl');
-  const all = state.records.filter(r => onShelf(r.status, page, modules)
-    && (!hasVinyl || medium === 'all' || recordMedium(r.releaseInfo) === medium));
+  const shelf = state.records.filter(r => onShelf(r.status, page, modules));
+  const all = shelf.filter(r => !hasVinyl || medium === 'all' || recordMedium(r.releaseInfo) === medium);
   const rs = shelfRecords(all, {page, query, sort, flip, shelfFilter, modules});
   const selectable = rs.filter(r => r.status !== 'transit');
   const searching = query.trim() !== '';
@@ -74,17 +74,18 @@ export function ShelfPage() {
   // 未核对筛选下最后一张也核对完了：退回全部，免得留下空列表
   useEffect(() => { if (shelfFilter === 'pending' && noPending) app.setShelfFilter('all'); }, [shelfFilter, noPending]);
 
-  const visible = new Set(selectable.map(r => r.id));
-  const curSelected = new Set([...selected].filter(id => visible.has(id)));
-  const toggleSelect = (id: string, on: boolean) => {
-    const next = new Set(app.selected);
-    if (on) next.add(id); else next.delete(id);
+  const eligible = new Set(shelf.filter(r => !isTrash && r.status !== 'transit').map(r => r.id));
+  const curSelected = new Set([...selected].filter(id => eligible.has(id)));
+  const allOn = selectable.length > 0 && selectable.every(r => curSelected.has(r.id));
+  const toggleSelect = (ids: string[], on: boolean) => {
+    const next = new Set(curSelected);
+    for (const id of ids) { if (on) next.add(id); else next.delete(id); }
     app.setSelected(next);
   };
 
+  const toggleAll = () => toggleSelect(selectable.map(r => r.id), !allOn);
   const scopeNavRef = useRef<HTMLElement>(null);
   useSlidingThumb(scopeNavRef, {thumb: '.shelf-tab-thumb', active: 'a[aria-current=page]', persistKey: 'shelf-location'});
-
   const pageRef = useRef<HTMLDivElement>(null);
   const snapshotFlip = useShelfFlip(pageRef, app.shelfView);
   const orderKey = `${sortValue}|${rs.map(r => r.id).join(',')}`;
@@ -128,7 +129,7 @@ export function ShelfPage() {
 
   const renderCard = (r: AlbumRecord) => (
     <AlbumCard key={r.id} r={r} page={page} checked={curSelected.has(r.id)}
-               onSelect={isTrash || r.status === 'transit' ? undefined : toggleSelect}
+               onSelect={isTrash || r.status === 'transit' ? undefined : (id, on) => toggleSelect([id], on)}
                onDetail={id => openDetail(app, id)}
                onArtist={page === 'trash' ? undefined : name => openArtistDrawer(app, name)}
                actions={cardActions(r)} swipeActions={swipeActions(r)}
@@ -166,8 +167,7 @@ export function ShelfPage() {
         {!isTrash && (
           <label className="select-all" title="全选当前结果">
             <input type="checkbox" aria-label="全选当前结果"
-                   checked={!!curSelected.size && curSelected.size === selectable.length}
-                   onChange={e => app.setSelected(e.target.checked ? new Set(selectable.map(r => r.id)) : new Set())}/>
+                   checked={allOn} disabled={!selectable.length} onChange={toggleAll}/>
             全选
           </label>
         )}
@@ -185,7 +185,7 @@ export function ShelfPage() {
              options={[{value: 'list', label: <>{ListViewIco}<span className="view-text">列表</span></>, ariaLabel: '列表视图'}, {value: 'cards', label: <>{CardViewIco}<span className="view-text">卡片</span></>, ariaLabel: '卡片视图'}]}
              onValue={v => { snapshotFlip(); app.setShelfView(v as 'list' | 'cards'); }}/>
       </div>
-      <BulkBar page={page} ids={[...curSelected]} allIds={selectable.map(r => r.id)} isTrash={isTrash}/>
+      <BulkBar page={page} ids={[...curSelected]} allOn={allOn} toggleAll={selectable.length ? toggleAll : undefined} isTrash={isTrash}/>
       {/* 库存里搜不到或想看别的版本：同一个词直接带去「查询」页查资料库（条码、编号、专辑名都行） */}
       {searching && !isTrash ? <a className="shelf-lookup-row" href="#lookup" onClick={() => queueLookup(query.trim())}>
         <span>在资料库查「<b>{query.trim()}</b>」</span><i aria-hidden="true">›</i></a> : null}

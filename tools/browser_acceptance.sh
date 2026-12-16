@@ -70,6 +70,8 @@ fail() {
   echo "  服务日志：${server_log}    单独重跑：tools/browser_acceptance.sh" >&2
   exit 1
 }
+step "库存跨搜索多选验收"
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/shelf-selection-acceptance.mjs || fail "库存跨搜索多选验收"
 step "上架记录与照片下载验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/listing-acceptance.mjs || fail "上架记录与照片下载验收"
 step "商品入口与上架排序验收"

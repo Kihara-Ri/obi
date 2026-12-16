@@ -49,7 +49,7 @@ struct InventoryView: View {
         let order = Binding(get: { sorts[listedScope] }, set: { sorts[listedScope] = $0 })
         let visible = results.records
         let selection = flow.selection
-        let actions = InventoryBulkAction.available(selection: selection, results: visible,
+        let actions = InventoryBulkAction.available(selection: selection, results: records,
             shelf: overseas ? .overseas : .domestic, snapshot: model.snapshot)
         let available = ListingAvailability(records: visible, snapshot: model.snapshot)
         let rows = entryRows(for: visible)
@@ -127,7 +127,7 @@ struct InventoryView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             ShelfHeader(modules: modules, gallery: $gallery, selection: $flow.selection, visible: visible,
-                        canAdd: model.apiClient != nil, export: { exporting = true },
+                        count: selection.visibleIDs(in: records).count, canAdd: model.apiClient != nil, export: { exporting = true },
                         add: { entry = EntrySheet(catalog: entryCatalog(ledger: model)) })
         }
         .sheet(isPresented: $exporting) { StockExport(model: model, covers: covers) }

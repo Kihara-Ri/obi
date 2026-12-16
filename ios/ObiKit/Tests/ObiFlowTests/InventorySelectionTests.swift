@@ -20,7 +20,12 @@ import Testing
     #expect(selection.ids == [first.id, second.id].compactMap { $0 })
     #expect(selection.visibleIDs(in: [transit, second]) == [second.id].compactMap { $0 })
     selection.toggleAll(in: [second, transit])
-    #expect(selection.ids.isEmpty && selection.isSelecting)
+    #expect(selection.ids == [first.id].compactMap { $0 })
+    #expect(!selection.allSelected(in: [second]))
+    selection.toggleAll(in: [second])
+    selection.toggleAll(in: [])
+    let ship = InventoryBulkAction.available(selection: selection, results: overseas, shelf: .overseas, snapshot: ledger)
+    #expect(ship.first { $0.kind == .ship }?.ids == [first.id, second.id].compactMap { $0 })
     let filtered = Array(overseas.prefix(3)) + [transit]
     selection.toggleAll(in: filtered)
     #expect(selection.ids == overseas.prefix(3).compactMap(\.id))

@@ -41,12 +41,16 @@ public struct InventorySelection: Equatable, Sendable {
         else { ids.append(id) }
     }
 
-    /// 全选当前筛选结果，已经全选时清空全部勾选。
+    /// 只增删当前结果，保留筛选外的勾选和原顺序。
     public mutating func toggleAll(in results: [Record]) {
-        var seen = Set<String>()
-        let all = Self.selectableIDs(in: results).filter { seen.insert($0).inserted }
-        guard !all.isEmpty else { return }
-        ids = allSelected(in: results) ? [] : all
+        let all = Self.selectableIDs(in: results)
+        var selected = Set(ids)
+        let visible = Set(all)
+        if visible.isSubset(of: selected) {
+            ids.removeAll(where: visible.contains)
+        } else {
+            ids += all.filter { selected.insert($0).inserted }
+        }
     }
 
     /// 清空所选并退出选择模式。
@@ -95,7 +99,7 @@ public struct InventoryBulkAction: Equatable, Sendable {
     /// 是否采用主操作样式。
     public var primary: Bool { kind == .ship || kind == .sell }
 
-    /// 生成库存批量条。results 是当前筛选结果，快照提供模块、预定与包裹。
+    /// 生成库存批量条。results 是筛选前的库存范围，快照提供模块、预定与包裹。
     public static func available(
         selection: InventorySelection, results: [Record], shelf: InventoryShelf, snapshot: LedgerSnapshot
     ) -> [Self] {
