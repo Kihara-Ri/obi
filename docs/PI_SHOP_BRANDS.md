@@ -40,3 +40,7 @@ pi
 ## Album Engine 边界
 
 购买渠道图标与 3D 无关。（历史说明：编写本文时生成算法还在宿主的 ~~`server/digital_twins.py`~~；之后已整体迁入可安装的 Album Engine 插件，宿主只保留插件生命周期与 `storage.py` 事务，见 D-004、D-005、D-017。）
+
+## 约束摘要（原 AGENTS.md）
+
+- 购买渠道模型图标：仅在新名称成功保存后异步调用 Pi CLI，无工具调用，不改用户文本；认证留在服务端 Pi 用户目录，失败可显式重试。参见 `docs/PI_SHOP_BRANDS.md`。

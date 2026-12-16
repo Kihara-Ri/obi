@@ -55,3 +55,9 @@ npm pack --pack-destination <宿主>/web/vendor
 将 `artifacts/album-engine-plugin-<version>.zip` 放入宿主 `plugins/album-engine/`，更新 catalog 的版本/文件名/SHA-256；更新开发用 npm 包与 lock。旧兼容脚本仍需要时才用 `scripts/package-runtime.py` 同步开发导出。应用构建不再复制 GLB 到 `static/`。
 
 按根 AGENTS 执行宿主全套测试、前端检查/构建、固定样本浏览器、Docker 构建、裸机包和泄漏扫描。必须检查未安装、安装、真实查看、卸载后 CRUD/2D、重启、备份恢复、重装后文档/模型/贴图/镜头不变；还须覆盖坏包、迟到 revision、忙任务和跨窗口。测试通过不代表远端发布、手机感应或实机帧率验收。
+
+## 宿主边界（原 AGENTS.md）
+
+- Album Engine 0.3.0 为设置中可安装/卸载的独立插件。所有 3D 模型、内容物、材质、折叠、装配、交互、镜头、素材处理、生成与发布决策只在引擎项目修改；宿主只有插件生命周期、通用挂载、窄能力、资产鉴权与 `storage.py` 事务。官方 ZIP 在 `plugins/album-engine/`，运行安装目录在用户数据内 `plugins/album-engine/<version>/`；新实例默认未安装。卸载不删除用户实体、模型、贴图或镜头参数，忙任务拒绝卸载。元数据/清单在 SQLite，二进制在 `digital-twins/` / `engine-models/` 并纳入完整目录备份。`vendor/album_data/` 与 `web/src/vendor/album-data/` 为引擎生成的纯数据导出，禁止手改；旧的宿主内生成管线（~~`vendor/album_engine/`~~ 与 `server/twin_*` 兼容层）已删除（D-017），生成只在插件内。v1 不明归属保持 2D，不自动补齐或重跑。必须验收真实安装/卸载/重启/恢复/重装及无插件的账本与 2D；详见[插件契约](AlbumEngine插件.md)。
+
+当前 3D 模型集只对 Blender 模板尺寸保证完整装配；实测尺寸与模板不同则保留原资料并使用 2D，待引擎增加对应模型与整件净空验收后再开放 3D，不能整体缩放光盘来适配。
