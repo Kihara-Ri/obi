@@ -74,7 +74,10 @@ class XianyuTests(McpCase):
         self.assertEqual(cached['action'], 'reuse')
         self.assertEqual(reply['_meta']['obi/receipt']['status'], 'cached')
         self.assertEqual(self.ok(PREP,force=True)['action'],'check')
-        self.assertTrue(self.ok(GET)['fresh'])
+        reader = self.token('stock', 'inventory:read')
+        status = self.call(reader, 'list_domestic_inventory', {})[1]['xianyuSync']
+        self.assertEqual(status, self.call(reader, GET, {})[1])
+        self.assertTrue(status['fresh'])
         self.assertEqual(self.call(self.t,SAVE,dict(args,observations=[]))[1]['code'],'conflict')
         future = (datetime.now(timezone.utc)+timedelta(minutes=16)).isoformat()
         with patch('server.xianyu_snapshot.now', return_value=future):

@@ -3,13 +3,15 @@ import re
 from contextlib import closing
 from urllib.parse import parse_qs, urlsplit
 
-from domain import ValidationError
+from domain import ModuleDisabledError, ValidationError
+from . import xianyu_snapshot
 from .agent_reads import copy_identity
-from .agent_auth import scope_guard
+from .agent_auth import missing_scope, scope_guard
 
 PATH = '/api/inventory/domestic'
 SCOPE = 'inventory:read'
 PAGE_SIZE = 50
+MCP_PAGE_SIZE = 200
 authorize_inventory = scope_guard(SCOPE, '国内实物库存')
 
 
@@ -23,15 +25,35 @@ def _copy(record):
     }
 
 
-def domestic_inventory(store, offset, *, identity=False):
+def _sync(store, db, records, scopes):
+    try:
+        store.require_module('trading', db)
+    except ModuleDisabledError:
+        return None
+    doc = store.meta_get(db, xianyu_snapshot.KEY) or {}
+    # 过期且无明细权限时不需要重建全部商品关联，即可判定不可复用。
+    need_rows = xianyu_snapshot.recent_complete(doc) or not missing_scope(xianyu_snapshot.SYNC_SCOPES, scopes)
+    rows = xianyu_snapshot.inventory(store, db, records) if need_rows else {}
+    return xianyu_snapshot.visible_summary(doc, rows, scopes)
+
+
+def domestic_inventory(store, offset, *, scopes=None, summary_only=False):
     with closing(store.connect()) as db, db:
         db.execute('BEGIN')
-        copies = [{**_copy(row), **(copy_identity(row) if identity else {})} for row in store.rows(db, 'records') if row['status'] == 'domestic']
+        records = store.rows(db, 'records')
+        sync = _sync(store, db, records, scopes) if scopes is not None else None
+    copies = [r for r in records if r['status'] == 'domestic']
+    result = dict(totalCopies=len(copies), unlistedCopies=sum(not r.get('listed') for r in copies))
+    if scopes is not None:
+        photos = [r for r in copies if r.get('photoCount', 0)]
+        result.update(withPhotos=len(photos), unlistedWithPhotos=sum(not r.get('listed') for r in photos),
+                      xianyuSync=sync)
+    if summary_only:
+        return dict(result, copies=[], nextOffset=None)
     copies.sort(key=lambda row: (row['artist'].casefold(), row['title'].casefold(), row['id']))
-    end = offset + PAGE_SIZE
-    return {'copies': copies[offset:end], 'totalCopies': len(copies),
-            'unlistedCopies': sum(not row['listed'] for row in copies),
-            'nextOffset': end if end < len(copies) else None}
+    end = offset + (MCP_PAGE_SIZE if scopes is not None else PAGE_SIZE)
+    items = [{**_copy(r), **(copy_identity(r) if scopes is not None else {})} for r in copies[offset:end]]
+    return dict(result, copies=items, nextOffset=end if end < len(copies) else None)
 
 
 def api_domestic_inventory(h, svc):
@@ -42,8 +64,12 @@ def api_domestic_inventory(h, svc):
     h.send(inventory_page(svc, {'offset': int(offsets[0])}))
 
 
-def inventory_page(svc, params, *, identity=False):
+def inventory_page(svc, params, *, scopes=None):
+    params = dict(params)
+    summary = params.pop('summaryOnly', False) if scopes is not None else False
+    if type(summary) is not bool:
+        raise ValidationError('summaryOnly 仅接受布尔值')
     offset = params.get('offset', 0)
     if params.keys() - {'offset'} or type(offset) is not int or not 0 <= offset < 10**15:
         raise ValidationError('只接受非负整数 offset')
-    return domestic_inventory(svc.store, offset, identity=identity)
+    return domestic_inventory(svc.store, offset, scopes=scopes, summary_only=summary)

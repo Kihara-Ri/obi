@@ -32,8 +32,9 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def inventory(store, db):
-    records = store.rows(db, 'records')
+def inventory(store, db, records=None):
+    if records is None:
+        records = store.rows(db, 'records')
     counts = Counter(trade.listing_item_id(r) for r in records)
     rows = {}
     for record in records:
@@ -62,12 +63,17 @@ def issues_for_client(doc):
     return [{k: v for k, v in issue.items() if k != 'basis'} for issue in doc.get('issues', {}).values()]
 
 
-def summary(doc, rows):
+def recent_complete(doc):
     last = doc.get('lastCompleteAt')
     attempt = doc.get('lastAttempt')
-    fresh = bool(last and attempt and attempt['result'] == 'complete'
-                 and 0 <= seconds(now(), last) < FRESH_SECONDS and doc.get('basis') == digest(rows))
-    return dict(lastCompleteAt=last, lastAttempt=attempt, fresh=fresh, reuseSeconds=FRESH_SECONDS,
+    return bool(last and attempt and attempt['result'] == 'complete'
+                and 0 <= seconds(now(), last) < FRESH_SECONDS)
+
+
+def summary(doc, rows):
+    fresh = recent_complete(doc) and doc.get('basis') == digest(rows)
+    return dict(lastCompleteAt=doc.get('lastCompleteAt'), lastAttempt=doc.get('lastAttempt'),
+                fresh=fresh, reuseSeconds=FRESH_SECONDS,
                 total=len(rows), pendingCount=len(doc.get('issues', {})))
 
 
@@ -85,9 +91,13 @@ def status(h, svc, args):
     if type(args.get('details', False)) is not bool:
         raise ValidationError('details 须为布尔值')
     doc, rows = read(svc.store)
+    return visible_summary(doc, rows, h.mcp_caller[1], args.get('details'))
+
+
+def visible_summary(doc, rows, scopes, details=False):
     result = summary(doc, rows)
-    if not missing_scope(SYNC_SCOPES, h.mcp_caller[1]):
-        if args.get('details'):
+    if not missing_scope(SYNC_SCOPES, scopes):
+        if details:
             result['issues'] = issues_for_client(doc)
             result['items'] = list(rows.values())
     else:

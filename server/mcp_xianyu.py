@@ -4,7 +4,7 @@ from .mcp_schemas import BOOL, INT, MAYBE_STR, MONEY, OBJ, READ, STR, VERIFIED_A
 
 PRICE = '有活动价就只取活动价，否则取当前在售价。保留小数，不用原价、划线价或行情价。'
 GUIDE = (PRICE +
-    '闲鱼只按需同步，不常驻。用户要求同步、准备上架、查国内库存或销售利润时先查 get_xianyu_sync_status。'
+    '闲鱼只按需同步，不常驻。查国内库存直接用 list_domestic_inventory 自带的 xianyuSync，不重复查状态。只问统计传 summaryOnly=true。用户要求同步、准备上架或查销售利润时先查 get_xianyu_sync_status。'
     '找盘、核版、委托不触发。完整核对15分钟内可复用，明确强制刷新则 prepare_xianyu_sync(force=true)。'
     '先确认客户端有无浏览器或电脑操作能力，无能力不尝试调用。无浏览器或缺权限直接用账本，说明未实时核实和上次完整时间。未登录可登录或跳过，跳过后本会话不重复询问。'
     '有权限但无法同步时也用 prepare 和 commit 记录原因。有能力时按 prepare_xianyu_sync 的清单在浏览器核实，commit_xianyu_sync 只提交授权范围内的事实或失败原因，再回读。'

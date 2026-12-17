@@ -82,7 +82,8 @@ class InterfaceContracts(unittest.TestCase):
             for name in ('list_domestic_inventory', 'find_copies', 'find_listing_copies', 'find_purchases'):
                 args = {} if name == 'list_domestic_inventory' else {'q': 'Pink Floyd'}
                 with self.subTest(name=name), patch.object(store, 'connect', wraps=store.connect) as connect:
-                    copies = mcp_tools.BY_NAME[name]['run'](None, svc, args)['copies']
+                    caller = SimpleNamespace(mcp_caller=('test', {'inventory:read'}))
+                    copies = mcp_tools.BY_NAME[name]['run'](caller, svc, args)['copies']
                     self.assertTrue(copies)
                     self.assertEqual(connect.call_count, 1)
                     for item in copies:

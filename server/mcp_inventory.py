@@ -7,7 +7,7 @@ from .mcp_errors import ToolError, error
 from .mcp_paging import COPY_FIELDS, PAGING, paged
 from .mcp_schemas import ALBUMS, BY, COPIES, CORRECTED, CURSOR, INVENTORY, READ, WRITE, obj
 from .oauth_protocol import CORRECTION_SCOPE
-from domain import ConflictError
+from domain import ConflictError, ValidationError
 
 
 def correct_record_metadata(_h, svc, args):
@@ -21,6 +21,16 @@ def correct_record_metadata(_h, svc, args):
     return saved
 
 
+def inventory(h, svc, args):
+    if args.get('summaryOnly') and ('cursor' in args or 'offset' in args):
+        raise ValidationError('汇总不接受翻页参数')
+
+    def read(service, params):
+        return inventory_page(service, params, scopes=h.mcp_caller[1])
+
+    return paged('list_domestic_inventory', 'copies', read)(h, svc, args)
+
+
 def tools(tool):
     return [
         tool('list_cd_albums', '读取全库 CD 目录', 'collection:list',
@@ -29,10 +39,10 @@ def tools(tool):
              obj({'cursor': CURSOR}), ALBUMS,
              paged('list_cd_albums', 'albums', album_list, page=200), READ),
         tool('list_domestic_inventory', '列出国内实物库存', INVENTORY_SCOPE,
-             '按副本分页读取国内实物、发行编号、格式、照片数量及 Obi 上架标记。上架标记来自账本，先看 get_xianyu_sync_status，无法同步时说明时效并继续。'
-             '每页 50 件，另给未上架数；原图需另有上架资料权限。' + COPY_FIELDS + PAGING,
-             obj({'cursor': CURSOR}), INVENTORY,
-             paged('list_domestic_inventory', 'copies', lambda svc, args: inventory_page(svc, args, identity=True)), READ),
+             '按副本分页读取国内实物、发行编号、格式、照片数量及 Obi 上架标记。上架标记来自账本，直接看 xianyuSync 判断同步时效，null 表示交易模块关闭。'
+             '每页 200 件，只问数量用 summaryOnly=true。另给未上架数、有照片数和未上架有照片数。' + COPY_FIELDS + PAGING,
+             obj({'cursor': CURSOR, 'summaryOnly': {'type':'boolean', 'description':'仅取全库国内统计和同步时效，copies 为空'}}),
+             INVENTORY, inventory, READ),
         tool('find_copies', '查副本当前资料', CORRECTION_SCOPE,
              '更正前定位副本：按 id，或按艺人/专辑名、唱片编号、条码查，返回 id、revision、当前专辑名与唱片编号、条码、介质和'
              '状态。含回收站里的副本（排在最后）。label 为运输批次编号，未编号为 null。不含金额。每页 20 条。' + COPY_FIELDS + PAGING,

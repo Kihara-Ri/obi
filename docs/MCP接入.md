@@ -119,6 +119,8 @@ codex mcp add obi --url https://your.domain/mcp --bearer-token-env-var OBI_MCP_T
 
 使用 `xianyu_sync` 模板或直接要求同步。服务器不会启动浏览器或轮询。客户端根据初始化说明，在用户要求同步、上架、查询国内库存或销售利润时先看状态。单纯找盘、核版和委托不触发。只读任务不提交。用户跳过登录后，本会话由客户端记住，不反复询问。无权限或无能力时继续账本任务，说明数据时效。发布、付款和到账必须有实时事实或可靠凭证。
 
+盘点直接调用 `list_domestic_inventory`，先看同一快照内的 `xianyuSync`，无需再取一次状态。该字段与当前权限下的同步状态摘要一致，关闭交易模块时为 null。仍按原规则判断是否需要核对，实际提交变化后重新读取库存。每页最多 200 件，全库国内统计包括 total、unlistedCopies、withPhotos 和 unlistedWithPhotos。只问统计传 `summaryOnly=true`，不传翻页参数，copies 为空且 nextCursor 为 null。HTTP 仍为每页 50 件。
+
 1. `get_xianyu_sync_status` 返回 lastCompleteAt、lastAttempt 和 fresh，时间均为 UTC，null 表示尚无记录。上架读与商品同步权限齐全时可传 details=true 查看每个已关联库存副本最近核实的价格、状态、时间及未解决异常。新登记的回执也是单件核实依据，不代表完成全量同步。
 2. `prepare_xianyu_sync` 在完整核对后 15 分钟内且清单未变时返回 action=reuse。force=true 强制刷新。action=check 时返回 items、issues、startedAt 和绑定当前调用方的 10 分钟 plan。核对范围涵盖在库且有可解析闲鱼商品号的副本，含已下架的旧链接。先核对订单再核对商品。完成订单变更后重新准备清单。
 3. 核实卖家和完整的在售列表，复查变化项的详情。调用 `commit_xianyu_sync` 时给 plan、sellerVerified、listComplete、observations 和未关联唱片的 newItemIds。每条观察给 id、itemId、status，时间 verifiedAt 可省略，默认本轮提交时间。online 只取活动价，没有活动价时取当前在售价，传数字字符串，保留小数。忽略原价、划线价及行情价。仅活动价无法确认时用 promotion 且省略价格。兼容带价格的 promotion，按核实在售处理。仅在列表已完整、明确下架且排除成交时用 offline，两轮至少相隔 5 分钟。deleted、missing、review、conflict、unknown、sold 只列异常。不得按列表消失推断售出。新商品核实实拍后另行登记回执。
@@ -139,7 +141,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `get_xianyu_sync_status` | `listing:read`、`inventory:read`、`ledger:read` 任一 | 仅 MCP | 只读，明细另需上架卖货两项权限 |
 | `prepare_xianyu_sync` | `listing:read listing:sync` | 仅 MCP | 只读，生成核对清单 |
 | `commit_xianyu_sync` | `listing:read listing:sync` | 仅 MCP | 写，核对结果及异常 |
-| `list_domestic_inventory` | `inventory:read` | `GET /api/inventory/domestic` | 只读，逐件分页 |
+| `list_domestic_inventory` | `inventory:read` | `GET /api/inventory/domestic` | 每页 200 件，可只取统计，附闲鱼同步时效 |
 | `find_copies` | `record:correct` | 无（仅 MCP） | 只读，按 id 或名称、编号、条码查副本的当前资料与 `revision` |
 | `correct_record_metadata` | `record:correct` | `POST /api/records/correction`（账本会话鉴权） | 写单张副本的标题、版号 |
 | `find_purchases` | `collection:read` | `GET /api/collection/purchases` | 只读，分页 |

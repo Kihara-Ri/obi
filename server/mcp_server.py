@@ -83,7 +83,7 @@ def initialize(params, root=None):
 
 
 def tool_result(data, error=False):
-    text = data if isinstance(data, str) else json.dumps(data, ensure_ascii=False)
+    text = data if isinstance(data, str) else json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     out = {'content': [{'type': 'text', 'text': text}], 'isError': error}
     if isinstance(data, dict):   # 出错时也带结构化内容（如版本冲突附副本现状），文字里是同一份 JSON
         out['structuredContent'] = data

@@ -43,7 +43,7 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
         raw = http['copies']
         self.assertEqual(([c['id'] for c in raw], http['totalCopies']), ([c['id'] for c in copies], result['total']))
         self.assertEqual(self.http('/api/inventory/domestic', auth='Bearer ' + token)[0], 401)
-        with patch('server.domestic_inventory.PAGE_SIZE', 2):
+        with patch('server.domestic_inventory.PAGE_SIZE', 2), patch('server.domestic_inventory.MCP_PAGE_SIZE', 2):
             page = self.http('/api/inventory/domestic', auth='Bearer ' + manual)[1]
             self.assertEqual((page['copies'], page['nextOffset']), (raw[:2], 2))
             self.assertEqual(self.http('/api/inventory/domestic?offset=2', auth='Bearer ' + manual)[1]['copies'], raw[2:4])

@@ -67,7 +67,7 @@ PROMPTS = [
      'arguments': [{'name': 'focus', 'description': '只看某类（可选）：如「没上架的」「缺照片的」或某位艺人', 'required': False}],
      'text': '''帮我盘点国内实物库存。重点：{focus}
 
-先查看可用的 get_xianyu_sync_status，列出同步时效。用 list_domestic_inventory 按 nextCursor 翻完全部，以 total 核对件数，不要只看第一页。逐件看上架标记、照片数量、唱片编号和条码。
+用 list_domestic_inventory 返回的 xianyuSync 列出同步时效，按 nextCursor 翻完全部，以 total 核对件数，不要只看第一页。逐件看上架标记、照片数量、唱片编号和条码。
 
 交付一份整理清单：总件数与未上架数；没上架且已有照片、可以直接准备上架的；还没拍照的；唱片编号和条码都缺、需要核对版本的。每条给专辑、艺人和副本 id。只读不写，上架标记来自账本、未核对平台，请如实说明。'''},
     {'name': 'batch_correction', 'title': '批量校对标题和版号', 'scopes': {'record:correct'},

@@ -1,5 +1,6 @@
 """Mac client for Obi's HTTPS device profile. No redirects, secret arguments or HTTP debug output."""
 import fcntl
+import gzip
 import hashlib
 import http.client
 import json
@@ -18,11 +19,28 @@ class Failure(Exception):
 
 
 def post(root, path, data, bearer=None):
+    # Only retry explicitly selected local ledger reads. Never replay OAuth or a write.
+    safe = (path == '/mcp' and bearer and data.get('method') == 'tools/call'
+            and data.get('params', {}).get('name') in ('list_domestic_inventory', 'get_xianyu_sync_status'))
+    if not safe:
+        return _post(root, path, data, bearer)
+    for attempt in range(2):
+        try:
+            return _post(root, path, data, bearer, fast=True)
+        except (TimeoutError, ConnectionError, http.client.IncompleteRead) as exc:
+            if attempt:
+                raise Failure('只读查询连接失败，已重试一次，请稍后再查。') from exc
+            time.sleep(0.25)
+
+
+def _post(root, path, data, bearer, *, fast=False):
     mime = 'application/json' if bearer else 'application/x-www-form-urlencoded'
     headers = {'Content-Type': mime}
     if bearer:
         headers['Authorization'] = 'Bearer ' + bearer
-    conn = http.client.HTTPSConnection(urlsplit(root).netloc, timeout=90 if bearer else 15)
+    if fast:
+        headers['Accept-Encoding'] = 'gzip'
+    conn = http.client.HTTPSConnection(urlsplit(root).netloc, timeout=6 if fast else 90 if bearer else 15)
     try:
         conn.request('POST', path, json.dumps(data) if bearer else urlencode(data), headers)
         response = conn.getresponse()
@@ -31,6 +49,8 @@ def post(root, path, data, bearer=None):
             raise Failure('该连接缺少所需权限，请核对版本和手机授权。')
         if response.status not in (200, 400, 429):
             raise Failure('请求失败，请检查 HTTPS 地址、Obi 版本与授权状态。')
+        if response.getheader('Content-Encoding') == 'gzip':
+            raw = gzip.decompress(raw)
         result = json.loads(raw) if raw else {}
         if response.status != 200 and not result.get('error'):
             raise Failure('请求未成功。')
