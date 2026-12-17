@@ -20,7 +20,7 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
         status, tokens, headers = self.exchange(code)
         self.assertEqual((status, headers['Cache-Control']), (200, 'no-store'))
         token = tokens['access_token']
-        self.assertEqual([t['name'] for t in self.mcp(token)[1]['result']['tools']], ['list_domestic_inventory', 'show_choices'])
+        self.assertEqual([t['name'] for t in self.mcp(token)[1]['result']['tools']], ['list_domestic_inventory', 'get_xianyu_sync_status', 'show_choices'])
         args = {'offset': 0}
         result = self.mcp(token, 'tools/call', name='list_domestic_inventory', arguments=args)[1]['result']['structuredContent']
         copies = result['copies']

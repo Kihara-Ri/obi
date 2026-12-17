@@ -15,6 +15,7 @@ INSTRUCTIONS = ('找专辑和委托只认作品，默认不限版本，不要问
                 'ambiguous 只让用户点选作品，有 show_choices 就传该行 choiceRequest，否则用原生作品选项框。选继续找时换关键词查，不写入。未找到或暂不可用不写。仅用户要求登记时，prepare_wanted 后仅传 plan 给 add_wanted，回读核对。'
                 '仅用户明确指定全新、首版、日版等要求时才写 requirement。用户明确指定的附加字段另用 edit_wanted，手机确认前未写入。冲突先核对，不自动重试。')
 EXTRA = {
+    'prepare_xianyu_sync': ('trading:write',), 'commit_xianyu_sync': ('listing:read',),
     'manage_shipment': ('ledger:read',), 'manage_sale': ('ledger:read',),
     'manage_customer': ('reserve:read',), 'customer_orders': ('reserve:read',),
     'save_listing_copy': ('listing:read',),
@@ -28,6 +29,8 @@ EXTRA = {
 
 
 def missing(tool, scopes):
+    if tool['name'] == 'get_xianyu_sync_status' and set(scopes) & {'inventory:read','ledger:read'}:
+        return None
     if tool['name'] == 'show_choices':
         from .mcp_tools import TOOLS
         return None if any(t['scope'] and not missing(t, scopes) for t in TOOLS) else 'mcp:connect'

@@ -6,7 +6,7 @@
 from urllib.parse import urlencode
 
 from domain import ConflictError
-from . import agent_reads, listing_state, mcp_library, mcp_choices
+from . import agent_reads, mcp_xianyu, listing_state, mcp_library, mcp_choices
 from .collection_api import api_purchased_copies
 from .cd_catalog import api_cd_catalog
 from .domestic_inventory import PATH as INVENTORY_PATH, SCOPE as INVENTORY_SCOPE, api_domestic_inventory
@@ -106,7 +106,7 @@ TOOLS = [
          obj({'cursor': CURSOR}), ALBUMS,
          paged('list_cd_albums', 'albums', get(api_cd_catalog, '/api/collection/cd-albums'), page=200, copies=False), READ),
     tool('list_domestic_inventory', '列出国内实物库存', INVENTORY_SCOPE,
-         '按副本分页读取国内实物、发行编号、格式、照片数量及 Obi 上架标记。上架标记来自账本，未核对平台。'
+         '按副本分页读取国内实物、发行编号、格式、照片数量及 Obi 上架标记。上架标记来自账本，先看 get_xianyu_sync_status，无法同步时说明时效并继续。'
          '每页 50 件，另给未上架数；原图需另有上架资料权限。' + COPY_FIELDS + PAGING,
          obj({'cursor': CURSOR}), INVENTORY,
          paged('list_domestic_inventory', 'copies', get(api_domestic_inventory, INVENTORY_PATH)), READ),
@@ -181,6 +181,7 @@ TOOLS = [
     tool('draft_purchase', '记一笔待确认买入', purchase.SCOPE, purchase.DESCRIPTION, purchase.INPUT, purchase.OUTPUT,
          purchase.draft_purchase, {**WRITE, 'idempotentHint': True}, lock=True),
     *mcp_wanted.tools(tool),
+    *mcp_xianyu.tools(tool),
     *mcp_library.tools(tool),
     mcp_choices.register(tool),
 ]

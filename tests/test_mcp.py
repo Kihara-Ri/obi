@@ -81,14 +81,14 @@ class McpTests(McpCase):
         buyer, full = self.token('采购Agent', 'insight:read'), self.token('全部', *ALL)
         names = lambda token: [t['name'] for t in self.rpc(token, 'tools/list')['result']['tools']]
         self.assertEqual(names(buyer), ['get_purchase_profile', 'evaluate_candidates', 'show_choices'])
-        self.assertEqual(len(names(full)), 11)
+        self.assertEqual(len(names(full)), 14)
         tools = {t['name']: t for t in self.rpc(full, 'tools/list')['result']['tools']}
         self.assertTrue(tools['find_purchases']['annotations']['readOnlyHint'])
         self.assertTrue(tools['record_paid_order']['annotations']['idempotentHint'])
         self.assertFalse(tools['record_paid_order']['annotations']['readOnlyHint'])
         prompts = lambda token: [p['name'] for p in self.rpc(token, 'prompts/list')['result']['prompts']]
         self.assertEqual(prompts(buyer), ['purchase_scouting'])
-        self.assertEqual(prompts(full), ['xianyu_listing', 'check_before_buying', 'purchase_scouting'])
+        self.assertEqual(prompts(full), ['xianyu_sync', 'xianyu_listing', 'check_before_buying', 'purchase_scouting'])
         listing = self.rpc(full, 'prompts/get', {'name': 'xianyu_listing', 'arguments': {'record': '示例唱片'}})
         listing_task = listing['result']['messages'][0]['content']['text']
         self.assertIn('只做准备时，交付到此为止', listing_task)

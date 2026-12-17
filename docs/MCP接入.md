@@ -95,6 +95,16 @@ codex mcp add obi --url https://your.domain/mcp --bearer-token-env-var OBI_MCP_T
 
 **Claude 网页版和桌面版的远程连接器**。如果添加自定义连接器时显示「Request headers」，填入 Obi 的 HTTPS MCP 地址，选择「No sign-in」，将 `Authorization` 的值设为 `Bearer <Obi 令牌>`。请求头认证是逐步开放的测试功能。没有此入口的账户可使用 Claude Code，桌面版也可按上面的本机命令方式中转。[Claude 请求头认证说明](https://claude.com/docs/connectors/custom/add-unlisted#authenticate-with-request-headers)
 
+## 按需同步闲鱼
+
+使用 `xianyu_sync` 模板或直接要求同步。服务器不会启动浏览器或轮询。客户端根据初始化说明，在用户要求同步、上架、查询国内库存或销售利润时先看状态。单纯找盘、核版和委托不触发。只读任务不提交。用户跳过登录后，本会话由客户端记住，不反复询问。无权限或无能力时继续账本任务，说明数据时效。发布、付款和到账必须有实时事实或可靠凭证。
+
+1. `get_xianyu_sync_status` 返回 lastCompleteAt、lastAttempt 和 fresh，时间均为 UTC，null 表示尚无记录。上架读与交易写齐全时可传 details=true 查看每个已关联库存副本最近核实的价格、状态、时间及未解决异常。新登记的回执也是单件核实依据，不代表完成全量同步。
+2. `prepare_xianyu_sync` 在完整核对后 15 分钟内且清单未变时返回 action=reuse。force=true 强制刷新。action=check 时返回 items、issues、startedAt 和绑定当前调用方的 10 分钟 plan。核对范围涵盖在库且有可解析闲鱼商品号的副本，含已下架的旧链接。先核对订单再核对商品。完成订单变更后重新准备清单。
+3. 核实卖家和完整的在售列表，复查变化项的详情。调用 `commit_xianyu_sync` 时给 plan、sellerVerified、listComplete、observations 和未关联唱片的 newItemIds。每条观察给 id、itemId、status，时间 verifiedAt 可省略，默认本轮提交时间。online 必须给正常标价字符串；活动价不明用 promotion。仅在列表已完整、明确下架且排除成交时用 offline，两轮至少相隔 5 分钟。deleted、missing、review、conflict、unknown、sold 只列异常。不得按列表消失推断售出。新商品核实实拍后另行登记回执。
+4. 无浏览器、未登录、跳过、账号不符时，仅给 plan 和 reason（no_browser、login_required、skipped、account_mismatch）。验证码、网络问题、分页不全用 verification、network、incomplete，可以只给已确认的部分。禁止提交密码、Cookie、验证码、买家资料或页面原文。
+5. 服务端比较清单与交易回执，在同一事务中保存有效观察、核对时间和异常。缺回执、冲突及未查明的项目不改标记。complete 仅表示清单核对完整，不保证交易已入账。partial、failed、skipped 均不推进上次完整时间。最近一次相同请求可在计划有效期内原样重试，过期或并发冲突先回读。没有会话 ID 的客户端自行处理跳过与复用，不向其他客户端传播登录选择。
+
 ## 工具
 
 工具按令牌的权限列出。只有 `insight:read` 的令牌只看得到采购评估的两个工具。工具和对应 HTTP 路由复用业务逻辑，各自采用下面列出的授权和返回格式。
@@ -106,6 +116,9 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `get_purchase_profile` | `insight:read` | `GET /api/insight/profile` | 只读 |
 | `evaluate_candidates` | `insight:read` | `POST /api/insight/evaluate`（单条查询也用它） | 只读 |
 | `list_cd_albums` | `collection:list` | `GET /api/collection/cd-albums`（HTTP 一次全量，MCP 每页 200） | 只读，分页 |
+| `get_xianyu_sync_status` | `listing:read`、`inventory:read`、`ledger:read` 任一 | 仅 MCP | 只读，明细另需上架卖货两项权限 |
+| `prepare_xianyu_sync` | `listing:read trading:write` | 仅 MCP | 只读，生成核对清单 |
+| `commit_xianyu_sync` | `listing:read trading:write` | 仅 MCP | 写，核对结果及异常 |
 | `list_domestic_inventory` | `inventory:read` | `GET /api/inventory/domestic` | 只读，逐件分页 |
 | `find_copies` | `record:correct` | 无（仅 MCP） | 只读，按 id 或名称、编号、条码查副本的当前资料与 `revision` |
 | `correct_record_metadata` | `record:correct` | `POST /api/records/correction`（账本会话鉴权） | 写单张副本的标题、版号 |
@@ -262,6 +275,7 @@ MCP 会话说明、闲鱼模板、取资料和保存文案两个工具共用同�
 
 | 模板 | 需要的权限 | 参数 |
 | --- | --- | --- |
+| `xianyu_sync` 按需同步闲鱼 | `listing:read` + `trading:write` | 无参数，按客户端能力核对、记录异常并回读 |
 | `xianyu_listing` 闲鱼上架到入账 | `listing:read` + `trading:write` | `record`：单件或批量副本及价格、运费。具备浏览器能力的客户端经明确授权后逐件查重、发布，核实在线再登记。仅准备时不发布。 |
 | `check_before_buying` 买前查重复 | `collection:read` | `record`：一张或多张唱片 |
 | `purchase_scouting` 采购时挑出值得买的 | `insight:read` | `source`：网站或页面；`budget`（可选）。有 `purchase:draft` 时，选中的几张可记成待确认买入 |

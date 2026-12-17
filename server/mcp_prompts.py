@@ -3,6 +3,7 @@
 模板只按令牌权限列出；内容改动时同步场景指南与站点 site/src/lib/api-mcp.ts。
 """
 from domain import ValidationError
+from .mcp_xianyu import GUIDE, RULES
 
 LISTING_STYLE = (
     '上架文案用懂音乐和版本的个人卖家口吻，每句话都要帮买家了解作品或判断这张实物。'
@@ -29,6 +30,9 @@ XIANYU_BROWSER = (
 )
 
 PROMPTS = [
+    {'name':'xianyu_sync', 'title':'按需同步闲鱼', 'scopes':{'listing:read','trading:write'},
+     'description':'核对闲鱼与 Obi，能力不足时保留账本并说明时效。', 'arguments':[],
+     'text':'请同步闲鱼。' + GUIDE + RULES},
     {'name': 'xianyu_listing', 'title': '闲鱼上架到入账', 'scopes': {'listing:read', 'trading:write'},
      'description': '准备单张或批量闲鱼上架资料。经明确授权后由具备浏览器能力的客户端逐件发布、核验并登记回执。',
      'arguments': [{'name': 'record', 'description': '要卖的唱片：编号、条码或艺人与专辑名', 'required': True}],
@@ -38,7 +42,7 @@ PROMPTS = [
 
 按我本次指定的范围处理。准备资料时，先确认具体副本，有多个无法区分的副本就请我选择。交付标题、描述、建议顺序的实拍图、售价和运费建议。品相只写已核实的重点，待确认的单独提出。发布前把文案、价格和运费方式给我确认。只做准备时，交付到此为止。
 
-''' + XIANYU_BROWSER + '''
+''' + GUIDE + XIANYU_BROWSER + '''
 
 付款、收货与到账只登记已核实的事实。记录有冲突时告诉我需要核对什么。最后说明已完成的环节、交付物及账本实际变化。'''},
     {'name': 'check_before_buying', 'title': '买前查重复', 'scopes': {'collection:read'},
@@ -63,7 +67,7 @@ PROMPTS = [
      'arguments': [{'name': 'focus', 'description': '只看某类（可选）：如「没上架的」「缺照片的」或某位艺人', 'required': False}],
      'text': '''帮我盘点国内实物库存。重点：{focus}
 
-用 list_domestic_inventory 按 nextCursor 翻完全部，以 total 核对件数，不要只看第一页。逐件看上架标记、照片数量、唱片编号和条码。
+先查看可用的 get_xianyu_sync_status，列出同步时效。用 list_domestic_inventory 按 nextCursor 翻完全部，以 total 核对件数，不要只看第一页。逐件看上架标记、照片数量、唱片编号和条码。
 
 交付一份整理清单：总件数与未上架数；没上架且已有照片、可以直接准备上架的；还没拍照的；唱片编号和条码都缺、需要核对版本的。每条给专辑、艺人和副本 id。只读不写，上架标记来自账本、未核对平台，请如实说明。'''},
     {'name': 'batch_correction', 'title': '批量校对标题和版号', 'scopes': {'record:correct'},

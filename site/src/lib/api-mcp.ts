@@ -132,6 +132,12 @@ export const toolGroups: ToolGroup[] = [
   {
     id: 'mcp-listing', title: '闲鱼上架到入账',
     tools: [
+      { name: 'get_xianyu_sync_status', title: '读闲鱼同步状态', scope: 'listing:read / inventory:read / ledger:read', http: '仅 MCP',
+        does: '查询上次完整核对时间与最近结果。逐项资料需要同时有上架和交易权限。', args: [{ k: 'details', v: '是否查看明细' }], ret: 'lastCompleteAt · lastAttempt · fresh' },
+      { name: 'prepare_xianyu_sync', title: '准备闲鱼核对清单', scope: 'listing:read trading:write', http: '仅 MCP',
+        does: '15 分钟内可复用完整结果，客户端按需核对。', args: [{ k: 'force', v: '强制刷新' }], ret: 'action · plan · items' },
+      { name: 'commit_xianyu_sync', title: '登记闲鱼核对结果', scope: 'listing:read trading:write', write: true, http: '仅 MCP',
+        does: '仅提交核实的商品状态或失败原因。', args: [{ k: 'plan', v: '核对计划', need: true }, { k: '观察', v: 'sellerVerified、listComplete、observations、newItemIds、reason' }], ret: 'lastAttempt · changes · issues' },
       { name: 'list_domestic_inventory', title: '列出国内实物库存', scope: 'inventory:read', http: 'GET /api/inventory/domestic',
         does: '逐件列出国内实物，每页 50 件，含 Obi 上架标记与照片数量。',
         args: [{ k: 'offset', v: '分页位置' }], ret: 'copies[] · totalCopies · unlistedCopies · nextOffset' },
@@ -162,6 +168,7 @@ export const toolGroups: ToolGroup[] = [
 ];
 
 export const prompts: Prompt[] = [
+  { name: 'xianyu_sync', title: '按需同步闲鱼', scopes: 'listing:read + trading:write', args: '无参数，按客户端能力核对' },
   { name: 'xianyu_listing', title: '闲鱼上架到入账', scopes: 'listing:read + trading:write', args: 'record：单件或批量副本、价格和运费。授权浏览器发布后逐件核实并登记' },
   { name: 'check_before_buying', title: '买前查重复', scopes: 'collection:read', args: 'record：一张或多张' },
   { name: 'purchase_scouting', title: '采购时挑出值得买的', scopes: 'insight:read', args: 'source：网站或页面 · budget（可选）' },
