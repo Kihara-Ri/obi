@@ -3,6 +3,7 @@ from contextlib import closing
 from datetime import date
 import re
 
+from twins import UUID
 from domain import ConflictError, ValidationError, clean_record, digital_release, region_code
 from .catalog_numbers import catalog_number_keys
 from .listing_context import copy_basis, sales_copy
@@ -50,10 +51,18 @@ def search(h, svc, a):
     return dict(sources=sources, candidates=[dict(r, candidate=issue(h, svc, 'edition', r)) for r in rows[:25]])
 
 
+def _candidate_details(svc, ident):
+    info = release_catalog(svc).release_details(ident)
+    # MusicBrainz uses the lookup UUID as the key, outside its normalized details.
+    if UUID.fullmatch(ident) and not release_identity(info):
+        return {**info, 'musicBrainzReleaseId': ident}
+    return info
+
+
 def details(h, svc, a):
     row = resolve(h, svc, 'edition', a['candidate'])
     return dict(artist=row.get('artist'), title=row.get('title'),
-                releaseInfo=release_catalog(svc).release_details(row['id']))
+                releaseInfo=_candidate_details(svc, row['id']))
 
 
 def covers(h, svc, a):
@@ -118,7 +127,7 @@ def edition(h, svc, a, old):
         raise ValidationError('发行版选择冲突')
     if 'candidate' in a:
         candidate = resolve(h, svc, 'edition', a['candidate'])
-        base = release_catalog(svc).release_details(candidate['id'])
+        base = _candidate_details(svc, candidate['id'])
         if not old and not (item.get('title') and item.get('artist')):
             raise ValidationError('请核对艺人与专辑名')
         if candidate['id'].startswith(('itunes-', 'deezer-')) or digital_release(base) or release_identity(base) != candidate['id']:

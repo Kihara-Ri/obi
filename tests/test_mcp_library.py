@@ -114,7 +114,7 @@ class LibraryTests(McpCase):
 
     def test_catalog_identity_and_cover(self):
         ident = '12345678-1234-1234-1234-123456789abc'
-        info = dict(musicBrainzReleaseId=ident, catalogNumber='XYZ-123', format='CD', country='JP',
+        info = dict(musicBrainzReleaseId='', catalogNumber='XYZ-123', format='CD', country='JP',
                     releaseDate='1998-01-01', label='Sample', tracklist=['Track 1'])
         album = dict(title='Test album',artist='Test artist')
         rows = [dict(album, id=ident, releaseInfo=info)]
@@ -122,7 +122,14 @@ class LibraryTests(McpCase):
         with patch('server.release_catalog.ReleaseCatalog.catalog',return_value=rows), \
                 patch('server.release_catalog.ReleaseCatalog.release_details',return_value=info):
             ref = self.ok('search_editions',**album)['candidates'][0]['candidate']
-            self.assertEqual(self.ok('get_edition',candidate=ref)['releaseInfo']['label'],'Sample')
+            details = self.ok('get_edition',candidate=ref)['releaseInfo']
+            self.assertEqual((details['label'], details['musicBrainzReleaseId']), ('Sample', ident))
+            self.assertEqual(info['musicBrainzReleaseId'], '')
+            with patch('server.release_catalog.ReleaseCatalog.release_details',
+                       return_value=dict(info, discogsReleaseId='1234')):
+                change = dict(candidate=ref, evidence={'candidate':'背标 XYZ-123'})
+                args = dict(id=self.rid, revision=self.copy()['revision'], changes=change)
+                self.assertTrue(self.call(self.t, 'update_edition', dict(input=args))[0]['isError'])
             revision = self.copy()['revision']
             self.write('update_edition',id=self.rid,revision=revision,
                        changes=dict(candidate=ref,evidence={'candidate':'背标 XYZ-123 和曲序一致'}))
