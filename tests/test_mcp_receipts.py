@@ -3,6 +3,7 @@ import json
 from unittest.mock import patch
 from mcp_fixture import McpCase
 from server.activity import Journal
+from server.mcp_receipts import ICONS, STATES, public
 
 
 class ReceiptTests(McpCase):
@@ -19,6 +20,15 @@ class ReceiptTests(McpCase):
         self.assertEqual(body, reply['structuredContent'])
         self.assertEqual(receipt['tool'], name)
         return receipt, body
+
+    def test_icons_include_historical_rows(self):
+        self.assertEqual(set(ICONS), set(STATES.values()))
+        for outcome, status in STATES.items():
+            receipt = dict(status=status, outcome=outcome, action='测试', durationMs=1)
+            r = public(dict(receipt=receipt, id='a'*24, at=1))
+            self.assertTrue(r['line'].startswith(r['icon'] + ' Obi MCP'))
+            self.assertEqual(r['icon'] == '✓', status in ('success','committed'))
+            self.assertIn(outcome, r['line'])
 
     def test_private_lookup(self):
         first, _ = self.invoke('get_listing_package', **self.args)
@@ -63,5 +73,6 @@ class ReceiptTests(McpCase):
         with patch.object(Journal, 'append', return_value=None):
             result, _ = self.invoke('get_listing_package', **self.args)
         self.assertFalse(result['persisted'])
+        self.assertTrue(result['line'].startswith('⚠︎ '))
         self.assertNotIn('id', result)
         self.assertIn('未保存', result['line'])

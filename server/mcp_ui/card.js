@@ -24,7 +24,7 @@
       return m.error ? p.reject(new Error(m.error.message || '请求失败')) : p.resolve(m.result);
     }
     if (m.method === 'ui/notifications/tool-result') { receipt = receiptMarkup(m.params, esc); show(m.params?.structuredContent); }
-    if (m.method === 'ui/notifications/tool-cancelled') { receipt = ''; paint('<p class="muted">已取消。</p>'); }
+    if (m.method === 'ui/notifications/tool-cancelled') { receipt = ''; paint('<p class="muted">↷ 已取消。</p>'); }
     if (m.method === 'ui/notifications/host-context-changed') theme(m.params);
     if (m.method === 'ui/resource-teardown' && m.id !== undefined) send({id: m.id, result: {}});
   });
@@ -67,7 +67,7 @@
       root.querySelector('.receipt')?.remove();
       root.firstElementChild.insertAdjacentHTML('afterbegin', receipt);
       root.querySelector('.error')?.remove();
-      root.firstElementChild.insertAdjacentHTML('beforeend', `<p class="error">${esc(e.message)}</p>`);
+      root.firstElementChild.insertAdjacentHTML('beforeend', `<p class="error">${receipt ? '' : '✕ '}${esc(e.message)}</p>`);
     });
   }
   async function act(run) {
@@ -83,7 +83,7 @@
   function show(d) {
     if (receipt && !d?.view) return paint('');
     if (d?.view === 'choices' || d?.view === 'review' || d?.committed) {
-      return renderChoices(d, {root, esc, paint, request, act, call, tell});
+      return renderChoices(d, {root, esc, paint, request, act, call, tell, clear: () => { receipt = ''; }});
     }
     if (!d || !d.view) return paint(`<p class="muted">${esc(d?.message || '没有可显示的内容。')}</p>`);
     data = d;

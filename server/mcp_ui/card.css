@@ -99,4 +99,6 @@ input {
 .card { overflow-wrap: anywhere; }
 .facts.options { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 .facts.options dd { white-space: pre-wrap; }
+.receipt ~ .done .tick { display: none; }
+.receipt ~ .done + .actions { padding-left: 0; }
 .receipt { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }

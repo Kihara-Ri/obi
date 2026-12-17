@@ -22,7 +22,7 @@ try {
       window.messages.push({method,params});
       const result = method === 'tools/call'
         ? params.arguments.plan === 'expired' ? {isError:true, structuredContent:{message:'预览已过期'}}
-        : {structuredContent:{committed:true}} : {};
+        : {structuredContent:{committed:true},_meta:{'obi/receipt':{line:'✓ Obi MCP · 保存文案 · 已提交'}}} : {};
       window.post({id,result});
     });
     frame.srcdoc = html;
@@ -48,7 +48,7 @@ try {
     assert.ok(expand ? h[0]<h[1] && h[1]<h[2] : h[0]>h[1] && h[1]>h[2], h.join(' '));
     console.log('card heights', h);
   };
-  const line = 'Obi MCP · 读取库存 · 成功 · 共 32 项 · 18 ms · #0123456789abcdef01234567';
+  const line = '✓ Obi MCP · 读取库存 · 成功 · 共 32 项 · 18 ms · #0123456789abcdef01234567';
   const receipt = () => page.evaluate(line => window.post({method:'ui/notifications/tool-result',
     params:{structuredContent:{total:32},_meta:{'obi/receipt':{line}}}}),line);
   await receipt();
@@ -100,6 +100,10 @@ try {
   assert.equal(await f.evaluate(() => document.getAnimations().length),0);
   await f.locator('[data-ok]').evaluate(b => { b.click(); b.click(); });
   await f.locator('.done').waitFor();
+  assert.equal((await f.locator('#root').innerText()).match(/✓/g)?.length,1);
+  await send({committed:true,verified:false});
+  await f.getByText('核验异常，请回读核对').waitFor();
+  assert.equal(await f.locator('.tick').innerText(),'⚠︎');
   assert.deepEqual((await msgs('tools/call')).map(m => m.params),[{name:'save_listing_copy',arguments:{plan:'bound'}}]);
   await send({...review,plan:'expired'});
   await f.locator('[data-ok]').click();

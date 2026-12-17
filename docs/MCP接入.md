@@ -12,7 +12,7 @@
 
 调用前说明实际来源、对象和目的，调用后展示服务端生成的 `line`。同阶段批量任务汇总完成数，异常、跳过和待确认项逐项附编号。直接 API、终端、浏览器和外部缓存必须另列来源。Obi 只能证明收到的请求，无法强制第三方客户端逐条显示或监控其他途径。
 
-已认证的 tools/call 正常工具响应（含 isError）保留首段业务 JSON 和 structuredContent，第二段 `content[1].text` 为 `{"receipt": …}`，与 `_meta["obi/receipt"]` 中的回执一致。支持 MCP Apps 的客户端可直接展示纯文字卡片。协议错误和 OAuth 权限挑战保留原响应，在已记录时通过 `Obi-Receipt-Id` 返回编号。审计写入失败时工具回执标记 `persisted=false`，无编号，先回读业务结果。
+已认证的 tools/call 正常工具响应（含 isError）保留首段业务 JSON 和 structuredContent，第二段 `content[1].text` 为 `{"receipt": …}`，与 `_meta["obi/receipt"]` 中的回执一致。支持 MCP Apps 的客户端可直接展示带单色图标的文字卡片。回执的 icon 与 line 行首一致。✓ 表示成功或已提交，⌕ 已预览，… 待确认，⊘ 拒绝或拦截，✕ 失败，◧ 部分完成，↷ 跳过，↶ 复用缓存，↻ 回放，⚠︎ 核验异常或审计未保存。按编号回读时同样生成图标。协议错误和 OAuth 权限挑战保留原响应，在已记录时通过 `Obi-Receipt-Id` 返回编号。审计写入失败时工具回执标记 `persisted=false`，无编号，先回读业务结果。
 
 `get_operation_receipts` 接收 `ids`（1–50 个不同的 24 位小写十六进制编号，去掉 #）。按输入顺序返回同一令牌或授权且权限集合一致的回执，另附状态计数 counts 和不可用编号 unavailable。查询本身另发回执。原操作回放有独立编号，回读核验仅在服务端确实验证时显示。
 

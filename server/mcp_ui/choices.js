@@ -1,5 +1,5 @@
 // MCP Apps choices and two-step ledger previews. Only fixed operations accept a plan.
-function renderChoices(d, {root, esc, paint, request, act, call, tell}) {
+function renderChoices(d, {root, esc, paint, request, act, call, tell, clear}) {
   const actions = new Map([
     ['update_edition', '更新实物资料'], ['save_listing_copy', '保存上架文案'],
     ['record_purchases', '买入入账'], ['manage_shipment', '变更包裹'],
@@ -7,9 +7,9 @@ function renderChoices(d, {root, esc, paint, request, act, call, tell}) {
   ]);
   const cancel = '<button class="btn link" data-cancel>取消</button>';
   const title = value => `<h2 class="album">${esc(value)}</h2>`;
-  const done = value => paint(`<div class="done"><span class="tick">✓</span>${title(value)}</div>`);
+  const done = (value, icon = '✓') => paint(`<div class="done"><span class="tick">${icon}</span>${title(value)}</div>`);
   const on = (key, fn) => { root.querySelector(key).onclick = fn; };
-  if (d.committed) return done('已保存');
+  if (d.committed) return d.verified === false ? done('核验异常，请回读核对', '⚠︎') : done('已保存');
   if (d.view === 'choices') {
     const selected = new Set();
     function reply(cancelled) {
@@ -30,7 +30,8 @@ function renderChoices(d, {root, esc, paint, request, act, call, tell}) {
           paint(title(label) + '<p class="need">已放入对话上下文，等待下一轮。</p>');
           return;
         }
-        done(label);
+        clear();
+        done(label, cancelled ? '↷' : '✓');
       });
     }
     const items = d.options.map((o,i) => `<button type="button" class="opt" data-pick="${i}"
@@ -92,13 +93,14 @@ function renderChoices(d, {root, esc, paint, request, act, call, tell}) {
     <div class="actions"><button class="btn primary" data-ok>${d.approvalRequired ? '已在 Obi 允许，提交' : '确认' + esc(operation)}</button>${cancel}</div>`);
   on('[data-cancel]', () => {
     if (root.querySelector('.busy')) return;
-    paint(title('已取消，未提交'));
+    clear();
+    paint(title('↷ 已取消，未提交'));
     tell(`已取消「${operation}」，不要提交这个计划。`);
   });
   on('[data-ok]', () => act(async () => {
     const result = await call(d.operation, {plan:d.plan});
     if (!result.committed) throw new Error('未收到写入回执，请先回读核对。');
-    if (result.verified === false) return done('已提交，核验异常，请回读核对');
+    if (result.verified === false) return done('已提交，核验异常，请回读核对', '⚠︎');
     done(`${operation} · 已完成`);
     tell(`Obi 已完成「${operation}」，请回读核对，勿重复提交。`);
   }));
