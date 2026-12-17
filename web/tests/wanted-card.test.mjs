@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
 
-const script = readFileSync(new URL('../../server/mcp_ui/card.js', import.meta.url), 'utf8');
+const script = ['choices.js', 'card.js'].map(file =>
+  readFileSync(new URL(`../../server/mcp_ui/${file}`, import.meta.url), 'utf8')).join('\n');
 
 function host(stale) {
   const calls = [], buttons = new Map();
@@ -16,7 +17,7 @@ function host(stale) {
   const root = {
     getAnimations: () => [], getBoundingClientRect: () => ({height: 100}),
     querySelectorAll: key => key === '[data-person]' ? [opt] : [],
-    querySelector: key => key === '.busy' ? root.firstElementChild : key === '.error' ? null : button(key),
+    querySelector: key => key === '.busy' ? root.firstElementChild : ['.error', '.receipt'].includes(key) ? null : button(key),
     firstElementChild: {classList: {add() {}, remove() {}, contains: () => false}, insertAdjacentHTML() {}},
   };
   let receive;
