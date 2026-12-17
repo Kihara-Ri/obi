@@ -20,7 +20,7 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
         status, tokens, headers = self.exchange(code)
         self.assertEqual((status, headers['Cache-Control']), (200, 'no-store'))
         token = tokens['access_token']
-        self.assertEqual([t['name'] for t in self.mcp(token)[1]['result']['tools']], ['list_domestic_inventory', 'get_xianyu_sync_status', 'show_choices'])
+        self.assertEqual([t['name'] for t in self.mcp(token)[1]['result']['tools']], ['list_domestic_inventory', 'get_xianyu_sync_status', 'show_choices', 'get_operation_receipts'])
         args = {'offset': 0}
         result = self.mcp(token, 'tools/call', name='list_domestic_inventory', arguments=args)[1]['result']['structuredContent']
         copies = result['copies']
@@ -36,6 +36,7 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
         self.assertEqual(self.mcp(token, 'tools/call', name='get_listing_package')[0], 403)
         status, _, headers = self.mcp(token, 'tools/call', name='record_paid_order')
         self.assertEqual(status, 403)
+        self.assertRegex(headers['Obi-Receipt-Id'], '^[0-9a-f]{24}$')
         self.assertIn('scope="trading:write"', headers['WWW-Authenticate'])
         manual = issue(self.root, '库存脚本', [INVENTORY])
         http = self.http('/api/inventory/domestic', auth='Bearer ' + manual)[1]
@@ -166,7 +167,7 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
         self.assertEqual(self.http(route, body, auth=bearer)[0], 401)
         self.assertEqual(self.http('/api/state', auth=bearer)[0], 401)
         self.assertEqual(self.mcp(access, 'tools/call', name='record_paid_order')[0], 403)
-        self.assertEqual([t['name'] for t in self.mcp(access)[1]['result']['tools']], ['find_copies', tool, 'show_choices'])
+        self.assertEqual([t['name'] for t in self.mcp(access)[1]['result']['tools']], ['find_copies', tool, 'show_choices', 'get_operation_receipts'])
         first = self.mcp(access, 'tools/call', name=tool, arguments=body)[1]['result']['structuredContent']
         self.assertEqual(first, {**body, 'revision': old['revision'] + 1, 'changed': True})
         self.assertEqual(self.http(route, body, owner=True)[0], 409)

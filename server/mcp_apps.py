@@ -13,7 +13,7 @@ CARD = 'ui://obi/choices-v2.html'
 MIME = 'text/html;profile=mcp-app'
 HERE = Path(__file__).with_name('mcp_ui')
 RESOURCE = {'uri': CARD, 'name': 'obi-wanted-card', 'title': 'Obi 选项卡片',
-            'description': '找盘时点选作品和客户，到货后核对实物和账本', 'mimeType': MIME}
+            'description': '查看操作回执，找盘时点选作品和客户，到货后核对实物和账本', 'mimeType': MIME}
 
 
 @lru_cache(maxsize=1)

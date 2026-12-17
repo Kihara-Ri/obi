@@ -8,6 +8,16 @@
 
 ## 活动记录与本人确认
 
+### 对话回执
+
+调用前说明实际来源、对象和目的，调用后展示服务端生成的 `line`。同阶段批量任务汇总完成数，异常、跳过和待确认项逐项附编号。直接 API、终端、浏览器和外部缓存必须另列来源。Obi 只能证明收到的请求，无法强制第三方客户端逐条显示或监控其他途径。
+
+已认证的 tools/call 正常工具响应（含 isError）保留首段业务 JSON 和 structuredContent，第二段 `content[1].text` 为 `{"receipt": …}`，与 `_meta["obi/receipt"]` 中的回执一致。支持 MCP Apps 的客户端可直接展示纯文字卡片。协议错误和 OAuth 权限挑战保留原响应，在已记录时通过 `Obi-Receipt-Id` 返回编号。审计写入失败时工具回执标记 `persisted=false`，无编号，先回读业务结果。
+
+`get_operation_receipts` 接收 `ids`（1–50 个不同的 24 位小写十六进制编号，去掉 #）。按输入顺序返回同一令牌或授权且权限集合一致的回执，另附状态计数 counts 和不可用编号 unavailable。查询本身另发回执。原操作回放有独立编号，回读核验仅在服务端确实验证时显示。
+
+### 本人确认
+
 在「设置 → 高级 → MCP 服务 → 全部活动」核对请求，也可展开连接筛选。工具调用即使 HTTP 返回 200，仍按 JSON-RPC 错误和 isError 记录失败。计划摘要是关联预览、审批、提交、回放用的短哈希，不能提交。服务端只保留字段白名单，未保存完整请求。审批明细来自内存，只有网页登录会话或完整原生应用会话可查看或批准。
 
 `update_edition`、`save_listing_copy`、`record_purchases`、`manage_shipment`、`manage_sale` 和 `manage_customer` 返回 approvalRequired 时，必须由本人在 Obi 允许本次计划。Agent 不得代点、改用其他入口或反复提交。审批不会执行写入。批准后原连接在有效期内仅传 plan，提交时重查权限和版本。服务端回读副本版本，文案同时比对保存内容。verified 为 false 时保留提交回执，须人工核对。其他工具沿用各自的授权和校验流程。
@@ -157,6 +167,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `list_wanted` | `reserve:read` | 无（仅 MCP） | 只读：自己想要的和客户委托里的专辑 |
 | `search_albums`、`resolve_albums`、`get_album_details` | `catalog:read` | 复用搜索、艺人作品、简介和版本 | 只读 |
 | `list_wanted_targets` | `reserve:read reserve:add` | 仅 MCP | 查归属与偏好 |
+| `get_operation_receipts` | 至少一项可用业务工具 | 仅 MCP | 按编号核对同一连接与授权范围内的回执并汇总结果 |
 | `show_choices` | 至少一项可用业务工具 | 仅 MCP | 显示选项，不读写账本 |
 | `choose_wanted_target`、`prepare_wanted` | `reserve:read catalog:read reserve:add` | 仅 MCP | 卡片、预览 |
 | `add_wanted` | `reserve:read catalog:read reserve:add` | 仅 MCP | 原子提交计划 |

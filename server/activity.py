@@ -29,6 +29,7 @@ class Journal:
                     self.path.replace(self.previous)
                 with os.fdopen(os.open(self.path, os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600), 'ab') as f:
                     f.write(raw)
+            return row
         except OSError:
             self.incomplete = True
             logging.exception('操作记录写入失败')
@@ -37,28 +38,44 @@ class Journal:
         self.append(dict(source='系统', actor='Obi', title=title, operation='system', ms=0,
                          outcome='成功' if ok else '失败', detail=''))
 
+    def _rows(self):
+        for path in (self.path, self.previous):
+            if not path.exists():
+                continue
+            for line in reversed(path.read_bytes().splitlines()):
+                try:
+                    yield json.loads(line)
+                except ValueError:
+                    self.incomplete = True
+
+    def receipts(self, owner, ids):
+        found = {}
+        if owner:
+            with self.lock:
+                for row in self._rows():
+                    if row.get('receiptOwner') == owner and row['id'] in ids:
+                        found[row['id']] = row
+                        if len(found) == len(ids):
+                            break
+        return found
+
     def page(self, connection='', before=''):
         rows = []
         with self.lock:
-            for path in (self.path, self.previous):
-                if not path.exists():
+            for row in self._rows():
+                if connection and row.get('connection') != connection:
                     continue
-                for line in reversed(path.read_bytes().splitlines()):
-                    try:
-                        row = json.loads(line)
-                    except (ValueError, UnicodeError):
-                        self.incomplete = True
-                        continue
-                    if connection and row.get('connection') != connection:
-                        continue
-                    if before:
-                        if row['id'] == before:
-                            before = ''
-                        continue
-                    row.pop('connection', None)
-                    rows.append(row)
-                    if len(rows) > PAGE:
-                        return dict(items=rows[:PAGE], next=rows[PAGE-1]['id'], incomplete=self.incomplete)
+                if before:
+                    if row['id'] == before:
+                        before = ''
+                    continue
+                row.pop('connection', None)
+                row.pop('receiptOwner', None)
+                if row.pop('receipt', None):
+                    row['detail'] += ' · 回执 #' + row['id']
+                rows.append(row)
+                if len(rows) > PAGE:
+                    return dict(items=rows[:PAGE], next=rows[PAGE-1]['id'], incomplete=self.incomplete)
         return dict(items=rows, next=None, incomplete=self.incomplete or bool(before))
 
 

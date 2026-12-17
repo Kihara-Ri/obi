@@ -4,7 +4,7 @@ import re
 import time
 from urllib.parse import urlsplit
 
-from . import mcp_tools
+from . import mcp_tools, mcp_receipts
 
 TITLES = {
     '/api/clients/review': '审批操作计划',
@@ -36,6 +36,7 @@ def begin(h):
     h.activity_done = False
     h.stage = ''
     h.target = {}
+    h.operation_principal = None
 
 
 def summary(args, result, target):
@@ -104,16 +105,22 @@ def finish(h, svc, data, status):
         details_ref = h.target.get('review', '')
         args = {'plan': details_ref}
     details = [summary(args, result, h.target), 'HTTP ' + str(status)]
+    blocked = ''
     if error and isinstance(result.get('message'), str):
         for prefix, reason in (('等待本人在 Obi', '尚未批准'), ('本人已拒绝该计划', '已拒绝计划'),
                                ('请先用 get_listing_package', '缺少当前资料'), ('引用无效或已过期', '引用无效或已过期')):
             if result['message'].startswith(prefix):
+                blocked = reason
                 details.append(reason)
                 outcome = '已拦截'
                 break
     if error and result.get('code') in ('conflict','invalid_argument','stale_revision','insufficient_scope',
                                          'not_found','module_off','internal','catalog_unavailable'):
         details.append(result['code'])
-    svc.journal.append(dict(source=source, actor=actor, connection=h.connection, title=title, operation=operation,
-                            outcome=outcome, detail=' · '.join(filter(None, details)),
-                            ms=round(1000 * (time.monotonic() - h.started))))
+    event = dict(source=source, actor=actor, connection=h.connection, title=title, operation=operation,
+                 outcome=outcome, detail=' · '.join(filter(None, details)), ms=round(1000 * (time.monotonic() - h.started)))
+    if is_mcp and method == 'tools/call' and h.operation_principal and isinstance(data, dict):
+        event['receiptOwner'] = mcp_receipts.owner(h)
+        event['receipt'] = mcp_receipts.make(h, event, result, error, blocked)
+        return mcp_receipts.attach(data, svc.journal.append(event), event)
+    svc.journal.append(event)

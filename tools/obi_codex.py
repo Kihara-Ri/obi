@@ -7,11 +7,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.obi_device import Client, Failure, post
 
-TOOLS = ('list_wanted', 'list_wanted_targets', 'search_albums', 'get_album_details',
+TOOLS = ('get_operation_receipts', 'list_wanted', 'list_wanted_targets', 'search_albums', 'get_album_details',
          'resolve_albums', 'prepare_wanted', 'add_wanted', 'edit_wanted')
 
 
-REPAIR_TOOLS = ('list_wanted', 'resolve_albums', 'search_albums', 'get_album_details', 'repair_wanted_metadata')
+REPAIR_TOOLS = ('get_operation_receipts', 'list_wanted', 'resolve_albums', 'search_albums', 'get_album_details', 'repair_wanted_metadata')
 
 
 def dispatch(client, request):
@@ -28,11 +28,12 @@ def dispatch(client, request):
         info['capabilities'] = {'tools': {}}
         from server.mcp_wanted_flow import INSTRUCTIONS
         from server.mcp_choices import NATIVE
+        from server.mcp_receipts import GUIDE
         if library:
             info['instructions'] = BASE_INSTRUCTIONS + INSTRUCTIONS + NATIVE
             return {'result': info}
         info['instructions'] = ('只修复用户逐条指定的历史条目，先按原值 dry-run，确认差异后才传 plan。'
-                                if client.repair else INSTRUCTIONS) + NATIVE
+                                if client.repair else INSTRUCTIONS) + NATIVE + GUIDE
         return {'result': info}
     if method == 'ping':
         return {'result': {}}

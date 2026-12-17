@@ -58,7 +58,7 @@ class McpTests(McpCase):
         status, reply = request('tools/list')  # Current clients can call directly without discovery.
         self.assertEqual(status, 200)
         self.assertEqual(reply['result']['resultType'], 'complete')
-        self.assertEqual([t['name'] for t in reply['result']['tools']], ['get_purchase_profile', 'evaluate_candidates', 'show_choices'])
+        self.assertEqual([t['name'] for t in reply['result']['tools']], ['get_purchase_profile', 'evaluate_candidates', 'show_choices', 'get_operation_receipts'])
         discovery = request('server/discover')[1]['result']
         self.assertEqual(discovery['supportedVersions'][:2], [current, '2025-11-25'])
         self.assertEqual(discovery['_meta'][prefix + 'serverInfo']['name'], 'obi')
@@ -80,8 +80,8 @@ class McpTests(McpCase):
     def test_tools_and_prompts_follow_scopes(self):
         buyer, full = self.token('采购Agent', 'insight:read'), self.token('全部', *ALL)
         names = lambda token: [t['name'] for t in self.rpc(token, 'tools/list')['result']['tools']]
-        self.assertEqual(names(buyer), ['get_purchase_profile', 'evaluate_candidates', 'show_choices'])
-        self.assertEqual(len(names(full)), 14)
+        self.assertEqual(names(buyer), ['get_purchase_profile', 'evaluate_candidates', 'show_choices', 'get_operation_receipts'])
+        self.assertEqual(len(names(full)), 15)
         tools = {t['name']: t for t in self.rpc(full, 'tools/list')['result']['tools']}
         self.assertTrue(tools['find_purchases']['annotations']['readOnlyHint'])
         self.assertTrue(tools['record_paid_order']['annotations']['idempotentHint'])
@@ -107,7 +107,7 @@ class McpTests(McpCase):
     def test_read_tools_match_http(self):
         catalogue = self.token('目录', 'collection:list')
         tools = self.rpc(catalogue, 'tools/list')['result']['tools']
-        self.assertEqual([t['name'] for t in tools], ['list_cd_albums', 'show_choices'])
+        self.assertEqual([t['name'] for t in tools], ['list_cd_albums', 'show_choices', 'get_operation_receipts'])
         _, snapshot = self.call(catalogue, 'list_cd_albums', {})
         whole = json.loads(self.http('GET', '/api/collection/cd-albums', token=catalogue)[1])
         self.assertEqual((snapshot['albums'], snapshot['total'], snapshot['nextCursor'], snapshot['totalCopies']),

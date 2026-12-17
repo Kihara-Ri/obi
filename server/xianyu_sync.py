@@ -141,6 +141,7 @@ def commit(h, svc, args):
         store.require_module('trading', db)
         doc = store.meta_get(db, KEY) or {}
         if doc.get('request') == digest(args):
+            h.stage = '回放'
             return doc['response']
         if doc.get('generation', 0) != snapshot['generation']:
             raise ConflictError('同步已提交或其他客户端已完成核对，请回读同步状态')

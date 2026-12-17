@@ -103,3 +103,11 @@ function renderChoices(d, {root, esc, paint, request, act, call, tell}) {
     tell(`Obi 已完成「${operation}」，请回读核对，勿重复提交。`);
   }));
 }
+
+function receiptMarkup(response, esc) {
+  let r = response?._meta?.['obi/receipt'];
+  if (!r && response?.content?.[1]?.text) {
+    try { r = JSON.parse(response.content[1].text).receipt; } catch { return ''; }
+  }
+  return r?.line ? `<p class="receipt">${esc(r.line)}</p>` : '';
+}

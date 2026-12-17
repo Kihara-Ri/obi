@@ -3,7 +3,7 @@
 (() => {
   const root = document.getElementById('root');
   const pending = new Map();
-  let seq = 0, data = null;
+  let seq = 0, data = null, receipt = '';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const send = msg => window.parent.postMessage({jsonrpc: '2.0', ...msg}, '*');
   const request = (method, params) => new Promise((resolve, reject) => {
@@ -23,8 +23,8 @@
       const p = pending.get(m.id); pending.delete(m.id); if (p.timer) clearTimeout(p.timer);
       return m.error ? p.reject(new Error(m.error.message || '请求失败')) : p.resolve(m.result);
     }
-    if (m.method === 'ui/notifications/tool-result') show(m.params?.structuredContent);
-    if (m.method === 'ui/notifications/tool-cancelled') paint('<p class="muted">已取消。</p>');
+    if (m.method === 'ui/notifications/tool-result') { receipt = receiptMarkup(m.params, esc); show(m.params?.structuredContent); }
+    if (m.method === 'ui/notifications/tool-cancelled') { receipt = ''; paint('<p class="muted">已取消。</p>'); }
     if (m.method === 'ui/notifications/host-context-changed') theme(m.params);
     if (m.method === 'ui/resource-teardown' && m.id !== undefined) send({id: m.id, result: {}});
   });
@@ -37,7 +37,9 @@
   }
 
   async function call(name, args) {
+    receipt = '';
     const res = await request('tools/call', {name, arguments: args});
+    receipt = receiptMarkup(res, esc);
     const body = res?.structuredContent || {};
     if (res?.isError) { const err = new Error(body.message || '操作失败'); err.body = body; throw err; }
     return body;
@@ -58,10 +60,12 @@
     root.animate([from, to].map(h => ({height: h + 'px', overflow: 'clip'})),
       {duration: parseFloat(style.getPropertyValue('--dur-slow')), easing: style.getPropertyValue('--ease').trim()});
   }
-  function paint(html) { resize(() => { root.innerHTML = `<div class="view">${html}</div>`; }); }
+  function paint(html) { resize(() => { root.innerHTML = `<div class="view">${receipt}${html}</div>`; }); }
   function fail(e) {
     root.querySelector('.busy')?.classList.remove('busy');
     resize(() => {
+      root.querySelector('.receipt')?.remove();
+      root.firstElementChild.insertAdjacentHTML('afterbegin', receipt);
       root.querySelector('.error')?.remove();
       root.firstElementChild.insertAdjacentHTML('beforeend', `<p class="error">${esc(e.message)}</p>`);
     });
@@ -77,6 +81,7 @@
   const initial = name => esc([...(name || '?')][0]);
 
   function show(d) {
+    if (receipt && !d?.view) return paint('');
     if (d?.view === 'choices' || d?.view === 'review' || d?.committed) {
       return renderChoices(d, {root, esc, paint, request, act, call, tell});
     }

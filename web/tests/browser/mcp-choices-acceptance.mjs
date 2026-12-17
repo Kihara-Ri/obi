@@ -48,9 +48,20 @@ try {
     assert.ok(expand ? h[0]<h[1] && h[1]<h[2] : h[0]>h[1] && h[1]>h[2], h.join(' '));
     console.log('card heights', h);
   };
+  const line = 'Obi MCP · 读取库存 · 成功 · 共 32 项 · 18 ms · #0123456789abcdef01234567';
+  const receipt = () => page.evaluate(line => window.post({method:'ui/notifications/tool-result',
+    params:{structuredContent:{total:32},_meta:{'obi/receipt':{line}}}}),line);
+  await receipt();
+  await sample(false);
+  assert.equal(await f.locator('.receipt').innerText(),line);
+  assert.equal(await f.evaluate(() => document.documentElement.scrollWidth),390);
   const q = {choiceId:'abc',view:'choices',question:'你找的是哪张专辑？', options:[
     {label:'海边的夏天',detail:'样本乐团 · 1998'}, {label:'海边的冬天',detail:'样本乐团 · 2001'},
     {label:'都不是，继续找',action:'keep_searching'}]};
+  await send(q);
+  await sample(true);
+  await receipt();
+  await sample(false);
   await send(q);
   await sample(true);
   assert.equal(await f.evaluate(() => document.documentElement.scrollWidth),390);
@@ -78,6 +89,11 @@ try {
   await f.getByText('已取消，未提交').waitFor();
   assert.equal((await msgs('tools/call')).length,0);
   await page.emulateMedia({reducedMotion:'reduce'});
+  await page.evaluate(line => window.post({method:'ui/notifications/tool-result', params:{
+    content:[{}, {text:JSON.stringify({receipt:{line}})}]}}),line);
+  await f.locator('.receipt').waitFor();
+  assert.equal(await f.locator('.receipt').innerText(),line);
+  assert.equal(await f.evaluate(() => document.getAnimations().length),0);
   await send(review);
   await f.locator('[data-ok]').waitFor();
   assert.equal(await f.locator('img').count(),0);

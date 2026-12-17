@@ -50,7 +50,9 @@ def make_handler(svc):
         # ── 响应 ──
         def send(self, data, status=200, mime='application/json; charset=utf-8', filename=None,
                  headers=None, cache=None, etag=None):
-            activity_http.finish(self, svc, data, status)
+            receipt_id = activity_http.finish(self, svc, data, status)
+            if receipt_id:
+                headers = {**(headers or {}), 'Obi-Receipt-Id': receipt_id}
             if not isinstance(data, bytes):
                 data = json.dumps(data, ensure_ascii=False).encode() if 'json' in mime else str(data).encode()
             # 文本类大响应按客户端能力 gzip：state JSON 与构建产物是打开网页的主要流量

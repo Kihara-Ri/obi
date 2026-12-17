@@ -28,7 +28,7 @@ class ConnectGroups(OAuthFixture, unittest.TestCase):
             tools = self.mcp(bearer)[1]['result']['tools']
             self.assertEqual({tool['name'] for tool in tools}, {'list_wanted', 'list_wanted_targets',
                 'choose_wanted_target', 'resolve_albums', 'search_albums', 'get_album_details',
-                'prepare_wanted', 'add_wanted', 'edit_wanted', 'search_editions', 'get_edition', 'search_covers', 'show_choices'})
+                'prepare_wanted', 'add_wanted', 'edit_wanted', 'search_editions', 'get_edition', 'search_covers', 'show_choices', 'get_operation_receipts'})
             self.assertIn('structuredContent', self.mcp(bearer, 'tools/call', name='list_wanted',
                           arguments={'status': 'open'})[1]['result'])
             self.assertEqual(self.mcp(bearer, 'tools/call', name='record_paid_order')[0], 403)

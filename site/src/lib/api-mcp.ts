@@ -49,6 +49,8 @@ import { additionalTools } from './api-operations';
 export const toolGroups: ToolGroup[] = [
   ...additionalTools,
   { id: 'mcp-library', title: '实物核版与记账', tools: [
+      { name: 'get_operation_receipts', title: '核对操作回执', scope: '任一可用业务工具', http: '仅 MCP',
+        does: '核对同一连接与授权范围内的操作并按状态汇总。', args: [{ k: 'ids', v: '1–50 个回执编号，不含 #', need: true }], ret: 'receipts、counts、unavailable' },
       { name: 'show_choices', title: '点选答案', scope: '任一可用业务工具', http: '仅 MCP',
         does: '找盘时只点选作品，无需先选版本。其他问题可单选或多选。', args: [{ k: '参数', v: 'albums 或 question、options、multiple' }], ret: 'choiceId、pending' },
       { name: 'search_editions', title: '查实体发行版', scope: 'catalog:read', write: false, http: '仅 MCP',

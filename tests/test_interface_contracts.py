@@ -62,7 +62,7 @@ class InterfaceContracts(unittest.TestCase):
                 tool = mcp_tools.BY_NAME[name]
                 requirement = tool['scope']
                 if not requirement:
-                    self.assertEqual(name, 'show_choices')
+                    self.assertIn(name, ('show_choices', 'get_operation_receipts'))
                     continue
                 scopes = {requirement} if isinstance(requirement, str) else set(requirement)
                 self.assertLessEqual(scopes, set(SCOPES))

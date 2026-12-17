@@ -97,7 +97,7 @@ try {
     headers: {Authorization: `Bearer ${tokens.access_token}`}, data: {jsonrpc: '2.0', id: 1, method: 'tools/list'},
   });
   assert.deepEqual((await (await list()).json()).result.tools.map(tool => tool.name),
-    ['list_domestic_inventory', 'find_copies', 'correct_record_metadata', 'get_xianyu_sync_status', 'show_choices']);
+    ['list_domestic_inventory', 'find_copies', 'correct_record_metadata', 'get_xianyu_sync_status', 'show_choices', 'get_operation_receipts']);
 
   await start('mcp:connect');
   const choice = label => page.getByRole('radio', {name: label});

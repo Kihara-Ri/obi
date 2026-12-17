@@ -1,6 +1,6 @@
 """按业务组合 MCP 工具。发现、授权挑战和调用共用权限判断。"""
 from . import mcp_choices, mcp_insights, mcp_inventory, mcp_library, mcp_purchase as purchase, mcp_trading
-from . import mcp_wanted, mcp_xianyu
+from . import mcp_wanted, mcp_xianyu, mcp_receipts
 from .agent_auth import missing_scope
 from .mcp_schemas import WRITE
 
@@ -21,6 +21,7 @@ TOOLS = [
     *mcp_xianyu.tools(tool),
     *mcp_library.tools(tool),
     mcp_choices.register(tool),
+    mcp_receipts.register(tool),
 ]
 BY_NAME = {t['name']: t for t in TOOLS}
 
@@ -41,6 +42,8 @@ def visible(scopes):
 
 def describe(t, *, native=False):
     result = {k: t[k] for k in ('name', 'title', 'description', 'inputSchema', 'outputSchema', 'annotations', '_meta') if k in t}
+    if not native and '_meta' not in result:
+        result['_meta'] = mcp_choices.UI
     if native and '_meta' in result:
         from .mcp_apps import native_tool
         return native_tool(result)
