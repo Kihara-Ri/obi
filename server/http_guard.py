@@ -54,6 +54,7 @@ class RequestGuard:
         if not self.logged_in():
             self.send({'error': '请登录后继续操作'}, 401)
             return False
+        self.source, self.actor = '网页', '登录会话' if self.services.auth else '本机'
         return True
 
     def authorize_app(self, fields):
@@ -63,6 +64,7 @@ class RequestGuard:
         grant = svc.oauth.access(token[1], root + APP_RESOURCE) if root and token else None
         if grant and APP_SCOPE in grant['scopes'].split():
             self.app_actor = f"iPhone · {grant['name'] or '未命名客户端'}"
+            self.source, self.actor, self.connection = '原生应用', grant['name'] or 'iPhone', 'grant:' + grant['id']
             mcp_activity.seen('grant:' + grant['id'], clock=svc.oauth.clock)
             return True
         self.send({'error': '需要有效的应用访问令牌'}, 401,

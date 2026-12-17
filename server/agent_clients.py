@@ -113,7 +113,7 @@ def find(data, name):
     raise ValueError(f'没有名为「{name}」的调用方')
 
 
-def issue(data_dir, name, scopes):
+def issue(data_dir, name, scopes, *, mcp_only=False):
     """签发新调用方，返回只出现这一次的令牌。"""
     with edit_lock(data_dir):
         data, name = read(data_dir), clean_name(name)
@@ -121,7 +121,7 @@ def issue(data_dir, name, scopes):
             raise ValueError(f'调用方「{name}」已存在；换令牌请用轮换')
         token = new_token()
         data['clients'].append({'name': name, 'scopes': clean_scopes(scopes), 'sha256': digest(token),
-                                'createdAt': now()})
+                                'createdAt': now(), **({'mcpOnly': True} if mcp_only else {})})
         write(data_dir, data)
         return token
 
@@ -174,19 +174,23 @@ class ClientRegistry:
             if key is not None:
                 try:
                     data = parse(self.path.read_text(encoding='utf-8'))
-                    clients = {c['sha256']: (c['name'], frozenset(c['scopes'])) for c in data['clients']}
+                    clients = {c['sha256']: (c['name'], frozenset(c['scopes']), c.get('mcpOnly', False)) for c in data['clients']}
                 except (OSError, ValueError) as e:
                     print(f'对外调用方清单无效，已拒绝全部调用方：{e}', file=sys.stderr)
             self._key, self._clients = key, clients
             return clients
 
-    def lookup(self, token):
-        """返回 (名称, 权限)；未知令牌返回 None。"""
+    def credential(self, token):
+        """返回 (名称, 权限, 是否仅用于 MCP)；未知令牌返回 None。"""
         return self._refresh().get(digest(token)) if token else None
 
+    def lookup(self, token):
+        row = self.credential(token)
+        return row[:2] if row else None
+
     def grants(self, scope):
-        return any(scope in scopes for _, scopes in self._refresh().values())
+        return any(scope in scopes for _, scopes, _ in self._refresh().values())
 
     def has_scopes(self, key, client, scopes):
-        name, current = self._refresh().get(key, (None, ()))
+        name, current, _ = self._refresh().get(key, (None, (), False))
         return name == client and scopes <= set(current)

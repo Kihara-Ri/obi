@@ -29,6 +29,19 @@ class McpCase(unittest.TestCase):
         self.addCleanup(self.server.shutdown)
         self.next_id = 0
 
+    def enable_reviews(self):
+        from auth_fixture import current_code, enroll_test_owner
+        enroll_test_owner(self.server.RequestHandlerClass.services.auth)
+        status, _, headers = self.http('POST', '/api/login', {'code': current_code()})
+        self.assertEqual(status, 200)
+        self.owner = {'Cookie': headers['Set-Cookie'].split(';')[0]}
+
+    def approve(self, plan):
+        refs = self.server.RequestHandlerClass.services.operation_refs
+        review = refs.rows[plan]['review']
+        status, _, _ = self.http('POST', '/api/clients/review', dict(id=review['id'], decision='allow'), headers=self.owner)
+        self.assertEqual(status, 200)
+
     def token(self, name, *scopes):
         out = io.StringIO()
         with redirect_stdout(out):

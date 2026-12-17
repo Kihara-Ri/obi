@@ -51,7 +51,7 @@ def _grant_change(h, svc, body, *, revoke=False):
 
 
 def manual_clients(root):
-    clients = [{**{k: c.get(k) for k in ('name', 'scopes', 'createdAt')}, 'lastUsed': last('client:' + c['name'])}
+    clients = [{**{k: c.get(k) for k in ('name', 'scopes', 'createdAt', 'mcpOnly')}, 'lastUsed': last('client:' + c['name'])}
                for c in ac.read(root)['clients']]
     return clients
 
@@ -84,7 +84,7 @@ def api_clients(h, svc):
 
 def api_client_issue(h, svc, body):
     root = _root_or_fail(svc)
-    token = ac.issue(root, _name(body), _scopes(body))
+    token = ac.issue(root, _name(body), _scopes(body), mcp_only=True)
     h.send({'token': token, 'name': ac.clean_name(body['name']), **_listing(h, svc, root)})
 
 

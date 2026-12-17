@@ -103,7 +103,7 @@ def main():
         svc.auth = None
     if not args.no_seed:
         seed_starter(svc.store)  # 空库才写示例专辑
-    svc.backups = Backups(svc.store.path); svc.backups.start()
+    svc.backups = Backups(svc.store.path, svc.journal.system); svc.backups.start()
     svc.artists.start_prewarm()  # 后台预取存量未绑定艺人（账本写入后的增量由路由触发）
     svc.twins.start()
     from financial_rates import run_settlement
@@ -121,6 +121,7 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     try:
+        svc.journal.system('服务启动')
         server.serve_forever()
     finally:
         stop_rates.set()

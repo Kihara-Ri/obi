@@ -34,6 +34,7 @@ struct MCPAccess: Decodable, Equatable {
         let scopes: [String]
         let createdAt: String?
         let lastUsed: Double?
+        var mcpOnly: Bool?
         var grant: Grant?
         var id: String { grant.map { "grant:" + $0.id } ?? "client:" + name }
         var editable: Bool { grant?.scopes.contains("mcp:connect") ?? true }

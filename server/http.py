@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from audit_actor import acting_as
 from domain import ValidationError, ConflictError
-from . import idempotency, routes, static_files, write_control
+from . import activity_http, idempotency, routes, static_files, write_control
 from .http_guard import RequestGuard
 
 # img-src 含 blob:：详情页实物照片缩略图用本地 blob 地址显示，与保存预取共用一份下载（2026-12-09）
@@ -44,11 +44,13 @@ def make_handler(svc):
         def handle_one_request(self):
             # HTTP keep-alive 会复用 Handler，每次请求重新确定审计调用方。
             self.app_actor = None
+            activity_http.begin(self)
             super().handle_one_request()
 
         # ── 响应 ──
         def send(self, data, status=200, mime='application/json; charset=utf-8', filename=None,
                  headers=None, cache=None, etag=None):
+            activity_http.finish(self, svc, data, status)
             if not isinstance(data, bytes):
                 data = json.dumps(data, ensure_ascii=False).encode() if 'json' in mime else str(data).encode()
             # 文本类大响应按客户端能力 gzip：state JSON 与构建产物是打开网页的主要流量
@@ -168,6 +170,7 @@ def make_handler(svc):
                 else:
                     body = json.loads(raw)
                 if not isinstance(body, dict): raise ValidationError('请求格式不正确')
+                self.activity_body = body
                 found = routes.resolve_post(path)
                 if not found: return self.send({'error': '接口不存在'}, 404)
                 fn, access, needs_lock = found

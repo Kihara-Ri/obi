@@ -9,7 +9,7 @@ export function accessLabel(scopes: string[], levels: Bundle[]) {
   if (scopes.includes('app:ledger')) return '完整使用账本';
   return levelFor(scopes, levels)?.label ?? (scopes.length ? '自定义权限' : '仅连接');
 }
-export type McpClient = {name: string; scopes: string[]; createdAt?: string; lastUsed?: number | null};
+export type McpClient = {mcpOnly?: boolean | null; name: string; scopes: string[]; createdAt?: string; lastUsed?: number | null};
 export type McpState =
   | {available: false; reason: string}
   | (Catalog & {available: true; path: string; grants: Grant[]; clients: McpClient[]});
@@ -20,13 +20,13 @@ export type Grant = {id: string; clientId: string; name: string | null; redirect
 /** 网页授权与手工令牌合成一张列表 */
 export type Connection =
   | {key: string; kind: 'oauth'; name: string; scopes: string[]; createdAt: number; lastUsed: number | null; grant: Grant}
-  | {key: string; kind: 'token'; name: string; scopes: string[]; createdAt: number; lastUsed: number | null};
+  | {key: string; kind: 'token'; mcpOnly?: boolean | null; name: string; scopes: string[]; createdAt: number; lastUsed: number | null};
 
 export function connections(grants: Grant[], clients: McpClient[]): Connection[] {
   const list: Connection[] = [
     ...grants.map(g => ({key: 'grant:' + g.id, kind: 'oauth' as const, name: g.name || '未署名的客户端',
       scopes: g.scopes.filter(s => s !== 'mcp:connect'), createdAt: g.createdAt, lastUsed: g.lastUsed ?? null, grant: g})),
-    ...clients.map(c => ({key: 'client:' + c.name, kind: 'token' as const, name: c.name, scopes: c.scopes,
+    ...clients.map(c => ({key: 'client:' + c.name, kind: 'token' as const, mcpOnly: c.mcpOnly, name: c.name, scopes: c.scopes,
       createdAt: c.createdAt ? Date.parse(c.createdAt) / 1000 : 0, lastUsed: c.lastUsed ?? null})),
   ];
   return list.sort((a, b) => (b.lastUsed ?? b.createdAt) - (a.lastUsed ?? a.createdAt));

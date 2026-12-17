@@ -18,6 +18,17 @@ import Testing
     #expect(AdvancedSettings.issues("dev&x=y").query?.contains("&x=") == false)
 }
 
+@MainActor @Test func operationActivityDecodesReviewAndReceipt() throws {
+    let page = try JSONDecoder().decode(OperationActivity.Page.self, from: Data("""
+    {"next":null,"incomplete":false,"pending":[{"id":"r","title":"保存文案","actor":"A","summary":"标题","expiresAt":1800}],
+     "items":[{"id":"e","title":"保存文案","at":1200,"actor":"A","source":"MCP","outcome":"已提交",
+               "ms":33,"detail":"已回读核验","operation":"save_listing_copy"}]}
+    """.utf8))
+    #expect(page.pending.first?.summary == "标题")
+    #expect(page.items.first?.outcome == "已提交")
+    #expect(page.next == nil)
+}
+
 @MainActor @Test func flipReversesAtEdge() {
     for angle in [0.0, 45, 89.9, 90, 137, 180, 98, 88, 0] {
         let front = FlipVisibility(angle: angle, rear: false)

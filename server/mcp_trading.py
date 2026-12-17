@@ -18,6 +18,7 @@ def listing_package(h, svc, args):
         params['photoRevision'] = str(args['photoRevision'])
     manifest = package_preview(svc.store, params)
     manifest['download'] = link(h, svc, manifest)
+    svc.operation_refs.package(h.operation_principal, manifest)
     return manifest
 
 

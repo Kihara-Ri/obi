@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from threading import Lock
 from typing import Any, Optional
 
+from .activity import Journal
 from .state_sync import StateCache
 from .sync_feed import SyncFeed
 from .operation_refs import References
@@ -52,5 +53,8 @@ class Services:
     pending_writes: PendingWrites = field(default_factory=PendingWrites)
     sync_feed: SyncFeed = field(init=False)  # 派生状态的持久游标，与账本同目录
 
+    journal: Journal = field(init=False)
+
     def __post_init__(self):
+        self.journal = Journal(self.store.path.parent)
         self.sync_feed = SyncFeed(self.store.path.with_name('sync-index.sqlite3'))

@@ -20,9 +20,9 @@ struct MCPSettings: View {
     private var list: [MCPAccess.Connection] { access?.connections() ?? [] }
     private var summary: String {
         guard access?.available == true else { return "让 Agent 调用 Obi" }
-        guard !list.isEmpty else { return "还没有手工令牌" }
+        guard !list.isEmpty else { return "还没有连接" }
         let activity = list.compactMap(\.lastUsed).max().map { " · \(MCPAccess.ago($0))活动" } ?? ""
-        return "\(list.count) 个手工令牌" + activity
+        return "\(list.count) 个连接" + activity
     }
 
     var body: some View {
@@ -30,9 +30,9 @@ struct MCPSettings: View {
         AdvancedDisclosure(row: AdvancedRow("MCP 服务", "powerplug", summary, ObiInk.blue, pill), onClose: { opened = nil }) {
             if model.isLocalSample || model.apiClient == nil { Text("登录账本后可查看和管理。") }
             else if let access, access.available, let origin = model.account?.origin, access.path == "/mcp" {
+                OperationActivity(model: model)
                 instructions(origin.appendingPathComponent("mcp").absoluteString)
-                Text("手工令牌 · \(list.count)").bold()
-                Text("网页和应用授权需在服务器网页管理。")
+                Text("已连接 · \(list.count)").bold()
                 ForEach(list) { item in connection(item, access) }
                 Button(opened == "new" ? "取消" : "签发手工令牌") { toggle("new") }.foregroundStyle(ObiInk.link)
                 if opened == "new" {
@@ -104,6 +104,8 @@ struct MCPSettings: View {
             }
             if let used = item.lastUsed { Text("最近使用 · " + MCPAccess.ago(used)).font(.caption) }
             if opened == item.id {
+                OperationActivity(model: model, connection: item.id)
+                if item.grant == nil { Text(item.mcpOnly == true ? "仅 MCP" : "MCP 与 API").font(.caption) }
                 if let grant = item.grant {
                     Text(grant.redirectUri).font(.caption)
                     Text(grant.expiresAt.map { Date(timeIntervalSince1970: $0).formatted() + " 到期" } ?? "允许至撤销")

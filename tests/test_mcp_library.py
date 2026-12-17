@@ -13,6 +13,7 @@ from tools.seed_samples import open_store
 class LibraryTests(McpCase):
     def setUp(self):
         super().setUp()
+        self.enable_reviews()
         self.t = self.token('library', *LIBRARY.split())
         self.rid = self.ids['lift-fists']
 
@@ -43,6 +44,8 @@ class LibraryTests(McpCase):
     def ok(self, name, **args):
         result, data = self.call(self.t, name, args)
         self.assertFalse(result['isError'], (name,data))
+        if data.get('approvalRequired'):
+            self.approve(data['plan'])
         return data
 
     def write(self,name,/,**args):

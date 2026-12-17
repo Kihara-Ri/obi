@@ -88,7 +88,8 @@ function renderChoices(d, {root, esc, paint, request, act, call, tell}) {
     ['releaseDate','country','catalogNumber','label','edition','barcode'].filter(k => after[k]).map(k => [k,after[k]]))) : '';
   paint(`<p class="eyebrow">Obi · 尚未写入</p>${title(operation)}
     <dl class="facts options">${details}${edition}${rows(d.input)}</dl>
-    <div class="actions"><button class="btn primary" data-ok>确认${esc(operation)}</button>${cancel}</div>`);
+    ${d.approvalRequired ? '<p>请先在 Obi 设置 → 高级 → MCP 服务 → 全部活动 中允许本次提交。</p>' : ''}
+    <div class="actions"><button class="btn primary" data-ok>${d.approvalRequired ? '已在 Obi 允许，提交' : '确认' + esc(operation)}</button>${cancel}</div>`);
   on('[data-cancel]', () => {
     if (root.querySelector('.busy')) return;
     paint(title('已取消，未提交'));
@@ -97,6 +98,7 @@ function renderChoices(d, {root, esc, paint, request, act, call, tell}) {
   on('[data-ok]', () => act(async () => {
     const result = await call(d.operation, {plan:d.plan});
     if (!result.committed) throw new Error('未收到写入回执，请先回读核对。');
+    if (result.verified === false) return done('已提交，核验异常，请回读核对');
     done(`${operation} · 已完成`);
     tell(`Obi 已完成「${operation}」，请回读核对，勿重复提交。`);
   }));

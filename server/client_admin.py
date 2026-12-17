@@ -25,7 +25,7 @@ def show_token(name, token):
 
 
 def cmd_add(root, args):
-    show_token(ac.clean_name(args.name), ac.issue(root, args.name, args.scope))
+    show_token(ac.clean_name(args.name), ac.issue(root, args.name, args.scope, mcp_only=args.mcp_only))
 
 
 def cmd_list(root, args):
@@ -67,6 +67,7 @@ def main(argv=None):
     sub = p.add_subparsers(dest='cmd', required=True)
     a = sub.add_parser('add'); a.add_argument('name'); a.add_argument('--scope', action='append', required=True,
                                                                      choices=ac.SCOPES)
+    a.add_argument('--mcp-only', action='store_true', help='仅允许通过 MCP 使用')
     sub.add_parser('list')
     s = sub.add_parser('scopes'); s.add_argument('name'); s.add_argument('scopes', nargs='+', choices=ac.SCOPES)
     sub.add_parser('rotate').add_argument('name')

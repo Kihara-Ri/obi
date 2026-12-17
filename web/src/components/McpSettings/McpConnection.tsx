@@ -3,6 +3,7 @@
 // 手工令牌：权限、签发时间、最近活动；改权限（原地表单）、换令牌、两步撤销。
 // 整行出现 / 移除都走 Collapse：新行挂载后展开；撤销成功先收起，再把列表换成新数据。
 import {useEffect, useId, useState} from 'react';
+import {Activity} from './Activity';
 import {Chevron} from '../ui/Chevron';
 import {Collapse} from '../ui/Collapse';
 import {McpIssueForm} from './McpIssueForm';
@@ -30,7 +31,7 @@ export function McpConnection({conn, busy, act, catalog}: {conn: Connection; bus
   const canWrite = (id: string) => id === 'app:ledger' || permission(id)?.write;
   const once = conn.kind === 'oauth' && conn.grant.expiresAt !== null;
   const source = conn.kind === 'oauth' ? `${grantSource(conn.grant)} · ${once ? remaining(conn.grant.expiresAt!) : '长期'}`
-    : `手工令牌 · 签发于 ${day(conn.createdAt)}`;
+    : `${conn.mcpOnly ? '仅 MCP' : 'MCP 与 API'} · 签发于 ${day(conn.createdAt)}`;
   const seen = ago(conn.lastUsed);
   const revoke = async () => {
     const apply = await act.revoke();
@@ -55,6 +56,7 @@ export function McpConnection({conn, busy, act, catalog}: {conn: Connection; bus
       </button>
       <Collapse open={open} id={id}>
         <div className="mcp-conn-body">
+          <Activity connection={conn.key}/>
           <dl className="mcp-kv">
             {conn.scopes.map(s => <div key={s}><dt>{permission(s)?.label ?? (s === 'app:ledger' ? '完整使用账本' : s)}</dt>
               <dd className={canWrite(s) ? 'is-write' : ''}>{canWrite(s) ? '可写' : '只读'}</dd></div>)}

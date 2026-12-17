@@ -1,0 +1,12 @@
+/* 展开后在固定窗口内翻页，加载、刷新不挤动连接列表。 */
+.op-log{min-width:0;width:100%;text-align:left}
+.op-log-view{height:min(52dvh,440px);display:flex;flex-direction:column;overflow:hidden}
+.op-log-tools,.op-log-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.op-log-tools,.op-log-row small,.op-log-text{font-size:12px;color:var(--muted);line-height:1.55}
+.op-log-scroll{overflow:auto;overscroll-behavior:contain;min-height:0}
+.op-log .op-log-row{width:100%;margin:0;border:0;border-top:1px solid var(--border);border-radius:0;
+  padding:10px 0;text-align:left;background:none;color:var(--text);font-size:14px;white-space:normal}
+.op-log-row small{display:block;margin-top:3px;font-weight:400}
+.op-log-row span,.op-log-text{min-width:0;overflow-wrap:anywhere}
+.op-log-row b{font-size:12px;color:var(--accent-deep);flex:none}
+.op-log-text{white-space:pre-wrap;padding:6px 0 12px}

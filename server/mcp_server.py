@@ -22,6 +22,7 @@ BASE_INSTRUCTIONS = (
     '复用已核实的结果。场景模板是可选的任务起点。' + mcp_prompts.GUIDE +
     '向用户说明正在做的业务任务和处理对象，完成时交付结果、待确认项及实际写入；'
     '只有在解释阻碍时才需要说明调用细节。只准备上架资料时，以交付草稿和选图为终点。' + mcp_prompts.LISTING_STYLE +
+    '结果带 approvalRequired 时，须等本人在 Obi 设置 → 高级 → MCP 服务 → 全部活动 允许本次提交。不得代点或改用别的入口。'
     '写入须在本次任务要求的范围内。交易写入只提交已核实的事实，可原样重试。'
     '副本更正使用当前副本版本。有多个副本而证据不足时请用户确认，遇到版本冲突先核对。'
     '收到截图先由你识别可见文字。委托只认作品，到货才调用 search_editions 核版，逐字段记录依据。核实后可用 save_listing_copy 保存文案，不发布。金额按指定币种传字符串，日期 YYYY-MM-DD。')
@@ -30,12 +31,14 @@ INSTRUCTIONS = (BASE_INSTRUCTIONS + mcp_choices.GUIDE + WANTED + '单纯找货�
 
 def authorize_mcp(h, svc):
     scheme, _, token = h.headers.get('Authorization', '').partition(' ')
+    h.source = 'MCP'
     h.mcp_oauth, h.native_choices = None, False
     found = caller(svc, token) if scheme.lower() == 'bearer' else None
     if found:
         from .agent_clients import digest
         h.operation_principal = ('token', found[0], digest(token))
         h.mcp_caller, h.mcp_actor = found, f'MCP · {found[0]}'
+        h.actor, h.connection = found[0], 'client:' + found[0]
         mcp_activity.seen('client:' + found[0])
         return True
     root = oauth_api.ready(h, svc)
@@ -47,6 +50,7 @@ def authorize_mcp(h, svc):
             h.mcp_oauth = (root, grant['id'])
             h.mcp_caller = (grant['client'], frozenset(grant['scopes'].split()))
             h.mcp_actor = f"MCP · {grant['name'] or '网页授权的客户端'}"
+            h.actor, h.connection = grant['name'] or '网页授权', 'grant:' + grant['id']
             mcp_activity.seen('grant:' + grant['id'])
             return True
         auth = oauth_api.challenge(root, 'invalid_token' if token else None, CONNECT_SCOPE)

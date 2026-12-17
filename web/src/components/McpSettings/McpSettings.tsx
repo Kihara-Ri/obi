@@ -2,6 +2,7 @@
 // 连接方式（Claude Code 命令 / 其他客户端地址，可复制）→ 已连接列表（网页授权和手工令牌合在一起，每个点开看详情与操作）
 // → 签发手工令牌（原地展开表单）、接入说明。本机模式（浏览器本机站点、安卓本机引擎）没有 MCP，不显示。
 // 令牌只在签发和换令牌后显示一次；撤销要点两下确认。
+import {Activity} from './Activity';
 import {useState} from 'react';
 import {isLocalSite} from '../../core/backend';
 import {useApp} from '../../state/AppContext';
@@ -58,6 +59,7 @@ export function McpSettings() {
     {status ? <p role="status">{status}</p> : null}
     {error ? <p className="error" role="alert">{error}</p> : null}
     {ready ? <>
+      <Activity/>
       <h4 className="mcp-sub">连接方式</h4>
       <Seg className="mcp-how" ariaLabel="客户端" value={how} onValue={setHow}
         options={[{value: 'claude', label: 'Claude Code'}, {value: 'other', label: '其他客户端'}]}/>

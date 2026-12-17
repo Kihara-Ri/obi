@@ -1,4 +1,5 @@
 [
+ ["components/McpSettings/Activity.tsx","Account/OperationActivity.swift","全局与按连接活动、审批及回执"],
  ["components/McpSettings/McpIssueForm.tsx","Account/MCPAccess.swift","服务端三档权限、自定义展开与收起"],
  ["components/McpSettings/McpConnection.tsx","Account/MCPSettings.swift","连接等级、活动、权限调整和撤销"],
  ["styles/tokens.css","Components/WebDesign.swift","双主题、圆角、阴影及动效参数生成。系统主题和手动切换"],

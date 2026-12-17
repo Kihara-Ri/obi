@@ -12,11 +12,14 @@ from server.oauth_device import LIBRARY
 class CopyConcurrency(McpCase):
     def setUp(self):
         super().setUp()
+        self.enable_reviews()
         self.t = self.token('library', *LIBRARY.split())
 
     def ok(self, name, **args):
         result, data = self.call(self.t, name, args)
         self.assertFalse(result['isError'], data)
+        if data.get('approvalRequired'):
+            self.approve(data['plan'])
         return data
 
     def record(self, key):
@@ -43,6 +46,8 @@ class CopyConcurrency(McpCase):
         keys = ['lift-fists', 'red', 'dsotm-jp', 'wywh']
         requests = [self.request(key, idx % 2) for idx, key in enumerate(keys)]
         previews = self.concurrent(requests)
+        for preview in previews:
+            self.approve(preview['plan'])
         commits = [(name, dict(plan=p['plan'])) for (name, _), p in zip(requests, previews)]
         for receipt in self.concurrent(commits):
             self.assertTrue(receipt['committed'])

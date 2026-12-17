@@ -123,6 +123,8 @@ export const app: Group[] = [
       { m: 'POST', p: '/api/oauth/wanted-edit', does: '核对和审批委托修改。' },
       { m: 'POST', p: '/api/oauth/device', does: '核对和审批设备授权。' },
       { m: 'POST', p: '/api/oauth/consent', does: '同意或拒绝授权。' },
+      { m: 'GET', p: '/api/clients/activity', does: '查看脱敏操作和待确认计划。', q: 'connection · before' },
+      { m: 'POST', p: '/api/clients/review', does: '允许或拒绝一次计划。', body: 'id · decision' },
       { m: 'GET', p: '/api/oauth/consent', does: '读取授权申请。' },
       { m: 'POST', p: '/api/setup', auth: '私有安装凭据', does: '新公网实例首次绑定。先获取设置密钥，再提交动态码确认。', body: 'token* · code' },
       { m: 'POST', p: '/api/login', auth: '6 位动态码', does: '验证 Google Authenticator 动态码，下发 album_session Cookie。', body: 'code*' },

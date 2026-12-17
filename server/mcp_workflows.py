@@ -1,46 +1,17 @@
 """Two-step commands for MCP. Only server-issued plans reach ledger transactions."""
 from contextlib import closing
 from copy import deepcopy
-import re
 
 from domain_reservation_ops import deliver
 import domain_reservations as reservations
-from domain import ConflictError, NotFoundError, ValidationError, day, sale_prices
+from domain import ConflictError, NotFoundError, ValidationError, sale_prices
 from .listing_context import copy_basis
 from .listing_photos import listing_record
 from . import mcp_editions as editions, mcp_ledger_reads as reads
 from .operation_refs import fields
+from .operation_checks import receipt, validate
 
 COPY_WRITES = frozenset(('update_edition', 'save_listing_copy'))
-
-
-def validate(value, schema, path='input'):
-    kind = schema['type']
-    if type(value) != {'string':str, 'integer':int, 'object':dict, 'array':list, 'boolean':bool}[kind]:
-        raise ValidationError(f'{path} 类型不正确')
-    if 'enum' in schema and value not in schema['enum']:
-        raise ValidationError(f'{path} 选项无效')
-    if kind == 'object':
-        props = schema.get('properties', {})
-        extra = schema.get('additionalProperties')
-        if not extra or not value:
-            fields(value, schema.get('required', []), props)
-        for k, v in value.items():
-            validate(v, props.get(k, extra), path+'.'+k)
-    elif kind == 'string':
-        if not value.strip() or len(value)>schema.get('maxLength', 500) or not re.fullmatch(schema.get('pattern',r'[\s\S]+'),value):
-            raise ValidationError(f'{path} 内容无效')
-        if schema.get('format') == 'date':
-            day(value)
-    elif kind == 'integer' and value < 0:
-        raise ValidationError(f'{path} 不能为负数')
-    elif kind == 'array':
-        if not 1 <= len(value) <= 50:
-            raise ValidationError('一次处理 1–50 项')
-        for v in value:
-            validate(v, schema['items'], path+'[]')
-        if schema['items']['type'] == 'string' and len(value) != len(set(value)):
-            raise ValidationError('编号重复')
 
 
 def customer(store, a):
@@ -168,17 +139,24 @@ def handler(name, schema, read=None):
         if 'plan' not in args:
             fields(args, ['input'])
             validate(args['input'],schema)
+            if name == 'save_listing_copy':
+                refs.package(h.operation_principal, args['input'], require=True)
             stamp = snapshot(store, name, args['input'])
             method, data, options, preview = prepare(h,svc,name,deepcopy(args['input']))
             check_snapshot(store, name, data, stamp)
-            ref = refs.issue(principal,name,(stamp,method,data,options))
+            ref = refs.issue(principal, name, (stamp, method, data, options))
+            row = refs.read(principal, name, ref)
+            refs.review(row, h, args['input'], preview)
             return dict(view='review', operation=name, input=args['input'], plan=ref, preview=preview,
-                        committed=False, expiresAt=refs.read(principal,name,ref)['expiresAt'])
+                        approvalRequired=True, committed=False, expiresAt=row['expiresAt'])
         fields(args,['plan'])
         row = refs.read(principal,name,args['plan'])
-        if 'receipt' in row:
-            return row['receipt']
         stamp, method, data, options = row['value']
+        h.target = data if name in COPY_WRITES else {}
+        if 'receipt' in row:
+            h.stage = '回放'
+            return row['receipt']
+        refs.require_approval(row)
         data = deepcopy(data)
         # Keep image data out of the plan cache and perform network I/O outside the ledger lock.
         if method == 'save':
@@ -192,8 +170,10 @@ def handler(name, schema, read=None):
         def execute(_plan):
             check_snapshot(store, name, data, stamp)
             result = getattr(store, method)(data, **options)
-            return dict(committed=True, **reads.pick(result, 'id ids revision ok'))
+            return receipt(store, name, data, result)
 
         with WRITE_LOCK:
+            if 'receipt' in row:
+                h.stage = '回放'
             return refs.commit(principal, name, args['plan'], execute)
     return run

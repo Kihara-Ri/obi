@@ -1,4 +1,5 @@
 // Drive the real login and consent pages from an isolated client origin.
+import {checkActivity, checkApproval} from './activity-acceptance.mjs';
 import assert from 'node:assert/strict';
 import {createHash, createHmac, randomBytes} from 'node:crypto';
 import {mkdir, mkdtemp} from 'node:fs/promises';
@@ -17,7 +18,6 @@ const verifier = randomBytes(32).toString('base64url');
 const challenge = createHash('sha256').update(verifier).digest('base64url');
 const out = process.env.OBI_PREVIEW_SCREENSHOTS || await mkdtemp(join(tmpdir(), 'obi-oauth-shots.'));
 await mkdir(out, {recursive: true});
-
 function fixtureCode() {
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
@@ -162,9 +162,11 @@ try {
   await heightTransition(page, '.mcp-conn > .collapse', true, () => connection.locator('.mcp-conn-head').click());
   assert.ok(await connection.getByText('更正副本标题和版号').isVisible());
   assert.ok(await connection.getByText('允许至撤销').isVisible());
+  await checkActivity(page, connection, heightTransition);
+  await checkApproval(page, base, section, out);
   const add = section.getByRole('button', {name: '+ 签发手工令牌'});
   await heightTransition(page, '.mcp-adding', true, () => add.click());
-  await section.getByRole('button', {name: '签发令牌'}).waitFor();
+  await section.getByRole('button', {name: '签发令牌',exact:true}).waitFor();
   await heightTransition(page, '.mcp-adding .mcp-custom', true, () => section.getByRole('button', {name:'自定义权限',exact:true}).click());
   for (const label of ['核对实物版本', '保存上架文案', '账本分析', '买入入账', '管理包裹', '管理销售', '客户与定金']) {
     assert.ok(await section.getByRole('switch', {name: label, exact: true}).isVisible());

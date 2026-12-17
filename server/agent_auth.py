@@ -16,14 +16,19 @@ def missing_scope(required, scopes):
 
 def authorize_scope(h, svc, scope, label):
     """404 未开通 → 401 令牌无效 → 403 调用方缺少此权限。"""
+    h.source = 'API'
     registry = getattr(svc, 'agent_clients', None)
     if not (registry and registry.grants(scope)):
         h.send({'error': f'{label} 接口未启用'}, 404)
         return False
     scheme, _, token = h.headers.get('Authorization', '').partition(' ')
     if scheme.lower() == 'bearer' and token:
-        client = registry.lookup(token)
+        client = registry.credential(token)
         if client:
+            h.actor, h.connection = client[0], 'client:' + client[0]
+            if client[2]:
+                h.send({'error': '此令牌仅限 MCP 使用'}, 403)
+                return False
             if not missing_scope(scope, client[1]):
                 return True
             h.send({'error': f'调用方「{client[0]}」没有 {scope} 权限'}, 403)

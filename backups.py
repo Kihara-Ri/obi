@@ -4,7 +4,8 @@ from contextlib import closing
 import sqlite3,threading,datetime,json,logging
 
 class Backups:
-    def __init__(self,source):
+    def __init__(self,source, report=None):
+        self.report = report
         self.source=Path(source);self.folder=self.source.parent/'daily-backups';self.folder.mkdir(exist_ok=True);self.error='';self.lock=threading.Lock()
     def run(self):
         with self.lock:
@@ -18,8 +19,10 @@ class Backups:
                 temp.chmod(0o600);temp.replace(target)
                 for old in sorted(self.folder.glob('*.sqlite3'))[:-7]:old.unlink()
                 self.error=''
+                if self.report: self.report('自动备份')
             except Exception as e:
                 self.error='自动备份失败，请检查磁盘空间和权限';logging.exception('Daily backup failed')
+                if self.report: self.report('自动备份', False)
                 if temp.exists():temp.unlink()
     def status(self):
         copies=sorted(self.folder.glob('*.sqlite3'));return {'last':copies[-1].stem if copies else None,'count':len(copies),'error':self.error}

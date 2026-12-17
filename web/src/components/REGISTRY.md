@@ -16,6 +16,7 @@
 | `SwipeRow` | 左滑露出操作的列表行（手机库存列表：上架 / 下架、记录售出）：拖过一半松手停在展开位，同时只展开一行 | `actions[{label,onClick,tone?,ariaLabel?}]` `disabled?`（选择模式） `as?`（div / article / li） `hint?` + `onHintShown?`（手势演示：稍后自动滑开 60% 再收回，减少动画偏好下不播） + 原生属性透传 | 只接管触摸，竖向滚动交给浏览器；点行外 / 点内容层收回，展开时内容层的点按不触发；收起时操作按钮 tabIndex=-1 | 内容层位移露出按钮；主操作主色实底 |
 | `Switch` | 开关 | `on` `onToggle` `label?` `disabled?` | role=switch + aria-checked；命中区向外扩 | 旋钮位置 |
 | `NavRow` | 导航列表行：图标 + 标题 + 右侧数值/控件 + 箭头，一行一件事，没有副标题 | `icon` `title` `value?` `trailing?` `href?`｜`onClick?` | 链接 / 按钮 / 静态三种形态 | 右侧数值与箭头 |
+| `McpSettings/Activity` | 按连接或全局查看活动、核对待提交计划 | `connection?` | 沿用 Collapse | 设置 · 高级 |
 | `Collapse` | 内容区平滑展开 / 收起（高度 + 淡入），收起时内容 inert 但保持挂载；加 `className="collapse-overflow"` 时展开动画结束后不再裁剪（里面有往外弹的下拉列表时用） | `open` `children` `id?` `className?` | 触发按钮自行设 aria-expanded / aria-controls | 展开动画 |
 | `forms/record/ReleaseChoice` | 发行版候选的操作区。只有国会图书馆的品番候选可确认并保留输入的条码 | `candidate` `lookup` | 条码的明确确认与仅选发行版分开 | 随候选卡折叠 |
 | `UnverifiedTag` | 「未核对」虚线小标记：副本还没绑定发行版（`releasePending`）。用在列表行信息尾、卡片标签、详情「发行资料」行 | `r` | 不可交互；标记关闭时 `aria-hidden` | 虚线框 + 文字（不靠颜色）；状态变化时宽度 0fr↔1fr 过渡收起 |

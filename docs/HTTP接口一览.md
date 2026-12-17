@@ -59,6 +59,8 @@
 | POST | `/api/setup` | 私有安装凭据 | 写认证 | 仅全新公网实例可用。提交 `token` 获取设置密钥，再提交 `token` 与 6 位 `code` 完成绑定。 |
 | POST | `/api/login` | Google Authenticator 动态码 | 写会话 | 提交字符串 `code`（6 位数字），成功后返回会话 Cookie；尝试过多时返回 429。 |
 | POST | `/api/logout` | 登录会话 | 写会话 | 注销当前会话。 |
+| GET | `/api/clients/activity` | 登录会话或原生应用 | 读 | 最近 15 条操作，connection 限定连接，before 翻页。首页附临时待确认内容，禁止缓存。 |
+| POST | `/api/clients/review` | 登录会话或原生应用 | 审批 | 提交 id 和 decision（allow 或 deny）。批准只允许原连接提交一次。 |
 | GET | `/api/clients` | 服务器版登录会话 | 读 | 列出 MCP 地址、手工令牌、网页授权、权限目录及三档等级。 |
 | POST | `/api/clients/issue`、`/api/clients/rotate`、`/api/clients/scopes`、`/api/clients/revoke` | 服务器版登录会话 | 写凭据 | 签发、轮换、改权限或撤销。仅签发和轮换响应返回明文令牌。网页连接用 grantId 撤销或调整，调整同时提交 previous 和 scopes，仅对含 mcp:connect 的 MCP 授权开放。 |
 | POST | `/api/oauth/device` | HTTPS 同源所有者会话 | 审批 | 查看、同意或拒绝设备授权。 |

@@ -71,6 +71,10 @@ def api_mcp_package(h, svc):
         return h.send({'error': str(error) if isinstance(error, ValidationError) else '下载链接无效'}, 403)
     if grant and (grant[0] != origin(h, svc) or not svc.oauth.grant_active(grant[1], grant[0] + RESOURCE, 'listing:read')):
         return h.send({'error': '资料包授权已失效'}, 403)
+    h.source, h.actor = '资料包', '签名下载'
+    h.target = {'id': rid, 'revision': revision}
+    if grant:
+        h.connection = 'grant:' + grant[1]
     params = {'id': rid, 'photoRevision': str(photo_revision)}
     params.update({'order': ','.join(map(str, order))} if order else {'photos': '0'})
     with WRITE_LOCK:
