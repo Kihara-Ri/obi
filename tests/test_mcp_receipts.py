@@ -29,6 +29,9 @@ class ReceiptTests(McpCase):
             self.assertTrue(r['line'].startswith(r['icon'] + ' Obi MCP'))
             self.assertEqual(r['icon'] == '✓', status in ('success','committed'))
             self.assertIn(outcome, r['line'])
+            self.assertEqual(r['id'], 'a'*24)
+            self.assertNotIn(r['id'], r['line'])
+            self.assertTrue(r['line'].endswith('1 ms'))
 
     def test_private_lookup(self):
         first, _ = self.invoke('get_listing_package', **self.args)

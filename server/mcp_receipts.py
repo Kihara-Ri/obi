@@ -10,9 +10,9 @@ from .mcp_schemas import READ, STR, obj, out
 KEY = 'obi/receipt'
 GUIDE = (
     '对话中主动汇报接口使用。调用前简述来源、对象和目的。每次调用后立即用普通文字展示回执的 line，'
-    '格式为「图标 Obi MCP · 操作 · 状态 · 耗时 · 回执编号」，保留行首单色图标和状态文字，不用彩色圆点。'
+    '格式为「图标 Obi MCP · 操作 · 状态 · 耗时」，保留行首单色图标和状态文字，不用彩色圆点。'
     '汇总和其他来源也用 ✓ 成功、✕ 失败、⊘ 拦截、… 待确认、↷ 跳过、◧ 部分完成、⚠︎ 异常。回执在第二段文本的 receipt 和 _meta 的 obi/receipt。'
-    '同阶段批量调用合并为完成数/总数，失败、拦截、跳过、降级、待审批和核验异常逐项报告并保留编号。'
+    '同阶段批量调用合并为完成数/总数，失败、拦截、跳过、降级、待审批和核验异常逐项报告。默认隐藏回执编号，只有用户明确要求追溯时才另附对应的 receipt.id。'
     '预览、允许、提交和已核验严格区分。丢失回执时明确说明结果未确认，先回读，禁止编造成功或编号。'
     '需要核实时用 get_operation_receipts 查询原编号，区分查询本身和原操作。'
     '使用直接 API、浏览器、终端、外部服务或缓存时，另列真实来源和结果，不能称为 MCP 回执。'
@@ -88,7 +88,7 @@ def public(row):
         text.append(f"v{r['previousRevision']} → v{r['revision']}")
     if r.get('verified') is True:
         text.append('已回读核验')
-    r['line'] = ' · '.join([*text, str(r['durationMs']) + ' ms', '#' + r['id']])
+    r['line'] = ' · '.join([*text, str(r['durationMs']) + ' ms'])
     return r
 
 

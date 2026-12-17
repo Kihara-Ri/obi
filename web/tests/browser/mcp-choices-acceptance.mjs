@@ -48,9 +48,9 @@ try {
     assert.ok(expand ? h[0]<h[1] && h[1]<h[2] : h[0]>h[1] && h[1]>h[2], h.join(' '));
     console.log('card heights', h);
   };
-  const line = '✓ Obi MCP · 读取库存 · 成功 · 共 32 项 · 18 ms · #0123456789abcdef01234567';
+  const line = '✓ Obi MCP · 读取库存 · 成功 · 共 32 项 · 18 ms';
   const receipt = () => page.evaluate(line => window.post({method:'ui/notifications/tool-result',
-    params:{structuredContent:{total:32},_meta:{'obi/receipt':{line}}}}),line);
+    params:{structuredContent:{total:32},_meta:{'obi/receipt':{line,id:'0123456789abcdef01234567'}}}}),line);
   await receipt();
   await sample(false);
   assert.equal(await f.locator('.receipt').innerText(),line);
@@ -90,7 +90,7 @@ try {
   assert.equal((await msgs('tools/call')).length,0);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.evaluate(line => window.post({method:'ui/notifications/tool-result', params:{
-    content:[{}, {text:JSON.stringify({receipt:{line}})}]}}),line);
+    content:[{}, {text:JSON.stringify({receipt:{line,id:'0123456789abcdef01234567'}})}]}}),line);
   await f.locator('.receipt').waitFor();
   assert.equal(await f.locator('.receipt').innerText(),line);
   assert.equal(await f.evaluate(() => document.getAnimations().length),0);
