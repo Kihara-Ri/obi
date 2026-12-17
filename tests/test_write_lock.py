@@ -5,7 +5,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from server import routes
+from server import routes, write_control
+from server import http_ledger
 from storage import Store
 
 
@@ -22,15 +23,15 @@ class RecordWriteLockTests(unittest.TestCase):
         seen = []
         barcode = '4988013047105'
         def details(edition):
-            seen.append(('verify', routes.WRITE_LOCK.locked()))
+            seen.append(('verify', write_control.WRITE_LOCK.locked()))
             return {'barcode': barcode}
         save = self.store.save
         def locked_save(body, **kw):
-            seen.append(('save', routes.WRITE_LOCK.locked()))
+            seen.append(('save', write_control.WRITE_LOCK.locked()))
             return save(body, **kw)
         self.store.save = locked_save
         svc = SimpleNamespace(store=self.store, shops=None, artists=None, releases=SimpleNamespace(release_details=details))
-        routes.api_records(SimpleNamespace(send=Mock()), svc, complete({
+        http_ledger.api_records(SimpleNamespace(send=Mock()), svc, complete({
             'title': 'T', 'artist': 'A',
             'releaseInfo': {'barcode': barcode, 'musicBrainzReleaseId': '00000000-0000-0000-0000-000000000000'}}))
         self.assertEqual(seen, [('verify', False), ('save', True)])

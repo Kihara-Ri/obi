@@ -82,7 +82,7 @@
 <details>
 <summary>实现要点（给好奇的人）</summary>
 
-- **零依赖服务端**：HTTP、路由、SQLite、汇率与封面抓取全部用 Python 标准库；加接口只在 `server/routes.py` 表里加一行。
+- **零依赖服务端**：HTTP、路由、SQLite、汇率与封面抓取全部用 Python 标准库；HTTP 路由集中在 `server/http_endpoints.py`，MCP 按业务注册，两者复用业务查询和写入。
 - **金额用 Decimal**：服务端计算、字符串传输，前端只用于显示；运费分摊尾差保证总额不变。
 - **事务与快照**：所有写入只经 `storage.py` 的事务；每日一致性快照、发布前快照，可配 Litestream 异地复制。
 - **同一套后端跑在手机里**：本机模式用 Pyodide 在浏览器里运行与服务器完全相同的业务代码与路由表，平台差异只在 `server/local_entry.py` 抹平；安卓 APK 是这套站点的原生外壳。

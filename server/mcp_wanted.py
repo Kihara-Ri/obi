@@ -9,7 +9,7 @@ from . import wanted, mcp_wanted_flow as flow
 from .mcp_apps import CARD
 from .mcp_errors import ToolError, error
 from .mcp_schemas import READ, WRITE, obj, out
-from .wanted_refs import fields
+from .operation_refs import fields
 
 READ_SCOPE, WRITE_SCOPE = 'reserve:read', 'reserve:write'
 S, I, B = {'type': 'string'}, {'type': 'integer'}, {'type': 'boolean'}

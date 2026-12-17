@@ -44,7 +44,10 @@ const halfLife: Field = { k: 'halfLifeDays', v: '60–720，默认 180：近期�
 const id: Field = { k: 'id', v: '副本 id（32 位十六进制）', need: true };
 const money = '人民币字符串，最多两位小数';
 
+import { additionalTools } from './api-operations';
+
 export const toolGroups: ToolGroup[] = [
+  ...additionalTools,
   { id: 'mcp-library', title: '实物核版与记账', tools: [
       { name: 'show_choices', title: '点选答案', scope: '任一可用业务工具', http: '仅 MCP',
         does: '找盘时只点选作品，无需先选版本。其他问题可单选或多选。', args: [{ k: '参数', v: 'albums 或 question、options、multiple' }], ret: 'choiceId、pending' },

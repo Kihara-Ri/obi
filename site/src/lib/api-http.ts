@@ -1,5 +1,5 @@
 // 「接口」页 B 面：HTTP 鉴权与调用方式、错误码、对外接口（调用方令牌）。应用内部接口在 api-app.ts。
-// 与 server/routes.py（路由表）、server/http.py（鉴权与分发）、docs/HTTP接口一览.md 同步；改一处要改另一处。
+// 与 server/http_endpoints.py（路由表）、server/http.py（鉴权与分发）、docs/HTTP接口一览.md 同步；改一处要改另一处。
 export interface Route {
   m: 'GET' | 'POST';
   p: string;
@@ -39,6 +39,10 @@ const q = 'q*（1–200 字）· by（text · catalogNumber · barcode）· offs
 export const open: Group = {
   id: 'http-open', title: '对外接口', lead: '调用方令牌。每项标出所需权限；上架与交易另需开启二手交易。路径带 agent 的也是普通 HTTP，不需要 MCP 客户端；只有 /mcp 走 MCP。',
   routes: [
+      { m: 'POST', p: '/oauth/device/poll', auth: '设备凭据', does: '查询审批进度并领取凭据。' },
+      { m: 'POST', p: '/oauth/device/start', auth: '设备客户端', does: '发起设备授权。' },
+      { m: 'GET', p: '/.well-known/oauth-protected-resource/api', auth: '免登录', does: '发现应用 API 的授权服务器。' },
+      { m: 'GET', p: '/api/collection/cd-albums', auth: 'collection:list', does: '读取全库 CD 目录与副本数。' },
     { m: 'GET', p: '/api/health', auth: '免登录', does: '存活与版本探测，给部署脚本、监控和原生客户端。', ret: 'ok · version · schema · uptime · apiLevel；数据库不可用时 503' },
     { m: 'GET', p: '/api/collection/purchases', auth: 'collection:read', does: '查有买入依据的副本，含交易历史；不含金额。每页 20 条。',
       q: `${q} · status（held · in_transit · sale_pending · resold · removed）`, ret: 'copies[]（艺人、专辑、状态、版本与发行资料）· nextOffset' },

@@ -5,7 +5,7 @@ from domain_reservations import _text
 from . import wanted
 from .wanted_catalog import selected, identity
 from .wanted import snapshot
-from .wanted_refs import fields
+from .operation_refs import fields
 
 TEXT = ('requirement', 'note')
 META = ('albumId', 'source', 'year', 'cover')
@@ -46,13 +46,9 @@ def commit(svc, plan, label):
 def repair(h, svc, args):
     if 'plan' in args:
         fields(args, ['plan'])
-        with svc.wanted_refs.lock:
-            row = svc.wanted_refs.read(h.wanted_principal, 'repair', args['plan'])
-            if 'receipt' not in row:
-                row['receipt'] = commit(svc, row['value'], '修复委托资料')
-            else:
-                snapshot(svc.store, row['receipt']['revision'])
-            return row['receipt']
+        return svc.operation_refs.commit(h.operation_principal, 'repair', args['plan'],
+                                         lambda plan: commit(svc, plan, '修复委托资料'),
+                                         lambda receipt: snapshot(svc.store, receipt['revision']))
     fields(args, ['revision', 'items'], ['dryRun'])
     items = args['items']
     if args.get('dryRun', True) is not True or not isinstance(items, list) or not 1 <= len(items) <= 20:
@@ -80,8 +76,8 @@ def repair(h, svc, args):
             delta.update({k: album[k] for k in META if not item.get(k) and album.get(k)})
         changes.append(patch(doc, expected, delta))
     plan = dict(revision=doc['revision'], changes=changes)
-    ref = svc.wanted_refs.issue(h.wanted_principal, 'repair', plan)
-    return dict(plan, dryRun=True, plan=ref, expiresAt=svc.wanted_refs.read(h.wanted_principal, 'repair', ref)['expiresAt'])
+    ref = svc.operation_refs.issue(h.operation_principal, 'repair', plan)
+    return dict(plan, dryRun=True, plan=ref, expiresAt=svc.operation_refs.read(h.operation_principal, 'repair', ref)['expiresAt'])
 
 
 def propose(h, svc, args):
@@ -100,14 +96,14 @@ def propose(h, svc, args):
     if not changes: raise ValidationError('需要明确修改的字段')
     diff = patch(doc, args['expected'], changes)
     plan = dict(revision=doc['revision'], changes=[diff])
-    value = dict(plan=plan, actor=h.mcp_actor, principal=h.wanted_principal)
-    ref = svc.wanted_refs.issue(owner, 'edit', value)
+    value = dict(plan=plan, actor=h.mcp_actor, principal=h.operation_principal)
+    ref = svc.operation_refs.issue(owner, 'edit', value)
     return dict(pending=True, changes=[diff], confirmationUrl=svc.public_origin + '/oauth/consent#edit=' + ref)
 
 
 def review(svc, owner, ref, decision):
-    with svc.wanted_refs.lock:
-        row = svc.wanted_refs.read(owner, 'edit', ref)
+    with svc.operation_refs.lock:
+        row = svc.operation_refs.read(owner, 'edit', ref)
         value = row['value']
         kind, client, key = value['principal']
         if kind == 'grant':
@@ -121,7 +117,7 @@ def review(svc, owner, ref, decision):
         if decision is None:
             return dict(name=value['actor'], expiresAt=row['expiresAt'], diff=plan['changes'][0])
         if decision not in ('once', 'deny'): raise ValidationError('仅可确认本次修改')
-        del svc.wanted_refs.rows[ref]
+        del svc.operation_refs.rows[ref]
         if decision == 'deny': return {'decision': 'deny'}
         with acting_as(value['actor']):
             return commit(svc, plan, '手机确认修改委托')

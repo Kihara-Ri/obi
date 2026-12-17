@@ -67,12 +67,12 @@ class EditionSearch(McpCase):
 
     def test_no_digital_candidates(self):
         rows = [dict(id='itunes-1'),dict(id='deezer-2'),dict(id='discogs-3',releaseInfo={'format':'CD'})]
-        with patch('server.routes.lookup_sources', return_value=(rows, {})):
+        with patch('server.catalog_queries.lookup_sources', return_value=(rows, {})):
             hit = self.call(self.token_, 'search_editions', dict(barcode='4006381333931'))[1]
             self.assertEqual([x['id'] for x in hit['candidates']], ['discogs-3'])
 
     def test_barcode_outage_distinct_from_bad_input(self):
-        with patch('server.routes.lookup_sources', side_effect=ValidationError('发行资料库暂时不可用，请稍后重试')):
+        with patch('server.catalog_queries.lookup_sources', side_effect=ValidationError('发行资料库暂时不可用，请稍后重试')):
             err = self.call(self.token_, 'search_editions', dict(barcode='4006381333931'))[1]
             self.assertEqual(err['code'], 'catalog_unavailable')
             self.assertTrue(err['retryable'])

@@ -11,7 +11,7 @@ from audit_actor import acting_as
 from domain import ValidationError
 from . import mcp_activity, mcp_apps, mcp_errors, mcp_prompts, mcp_protocol, mcp_tools, mcp_choices
 from . import oauth_api
-from .mcp_wanted_flow import INSTRUCTIONS as WANTED, missing
+from .mcp_wanted_flow import INSTRUCTIONS as WANTED
 from .oauth_protocol import CONNECT_SCOPE
 from .agent_auth import any_enabled, caller
 from .mcp_protocol import LEGACY_VERSIONS, PROTOCOL_META, SUPPORTED_VERSIONS, RpcError
@@ -34,7 +34,7 @@ def authorize_mcp(h, svc):
     found = caller(svc, token) if scheme.lower() == 'bearer' else None
     if found:
         from .agent_clients import digest
-        h.wanted_principal = ('token', found[0], digest(token))
+        h.operation_principal = ('token', found[0], digest(token))
         h.mcp_caller, h.mcp_actor = found, f'MCP · {found[0]}'
         mcp_activity.seen('client:' + found[0])
         return True
@@ -43,7 +43,7 @@ def authorize_mcp(h, svc):
         grant = svc.oauth.access(token, root + oauth_api.RESOURCE) if scheme.lower() == 'bearer' and token else None
         if grant:
             h.native_choices = grant['redirect'] == 'https://chatgpt.com/connector_platform_oauth_redirect'
-            h.wanted_principal = ('grant', grant['client'], grant['id'])
+            h.operation_principal = ('grant', grant['client'], grant['id'])
             h.mcp_oauth = (root, grant['id'])
             h.mcp_caller = (grant['client'], frozenset(grant['scopes'].split()))
             h.mcp_actor = f"MCP · {grant['name'] or '网页授权的客户端'}"
@@ -88,14 +88,14 @@ def tool_result(data, error=False):
 
 
 def call_tool(h, svc, scopes, params):
-    from .routes import WRITE_LOCK
+    from .write_control import invoke
     name = params.get('name')
     if not isinstance(name, str):
         raise RpcError(-32602, '工具名需为字符串')
     t = mcp_tools.BY_NAME.get(name)
     if not t:
         raise RpcError(-32602, f"未知工具：{params.get('name')}")
-    if needed := missing(t, scopes):
+    if needed := mcp_tools.missing(t, scopes):
         return tool_result(mcp_errors.error('insufficient_scope', f"这个连接没有 {needed} 权限，不能调用 {t['name']}",
                                             scope=needed), True)
     args = params.get('arguments', {})
@@ -103,24 +103,15 @@ def call_tool(h, svc, scopes, params):
         raise RpcError(-32602, 'arguments 需为对象')
     try:
         with acting_as(getattr(h, 'mcp_actor', None)):
-            if t['lock']:
-                with WRITE_LOCK:
-                    call = t['run'](h, svc, args)
-            else:
-                call = t['run'](h, svc, args)
-    except mcp_tools.ToolError as e:
+            call = invoke(t['run'], t['lock'], h, svc, args)
+    except mcp_errors.ToolError as e:
         return tool_result(e.data, True)
     except Exception as e:   # noqa: BLE001 — 业务异常按类型给 code，其余记日志后报 internal
         found = mcp_errors.from_exception(e)
         if found['code'] == 'internal':
             traceback.print_exc()
         return tool_result(found, True)
-    if not isinstance(call, mcp_tools.Capture):
-        return tool_result(call)
-    if call.status != 200:
-        message = call.data.get('error') if isinstance(call.data, dict) else None
-        return tool_result(mcp_errors.from_status(call.status, message), True)
-    return tool_result(call.data)
+    return tool_result(call)
 
 
 def get_prompt(scopes, params):
@@ -185,7 +176,7 @@ def api_mcp(h, svc, body):
         if h.mcp_oauth and method == 'tools/call':
             name = params.get('name')
             t = mcp_tools.BY_NAME.get(name) if isinstance(name, str) else None
-            if t and (needed := missing(t, h.mcp_caller[1])):
+            if t and (needed := mcp_tools.missing(t, h.mcp_caller[1])):
                 headers = oauth_api.challenge(h.mcp_oauth[0], 'insufficient_scope', needed)
                 return h.send({'error': 'insufficient_scope'}, 403, headers=headers)
         result = dispatch(h, svc, method, params, modern)

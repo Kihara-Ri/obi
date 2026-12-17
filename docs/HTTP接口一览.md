@@ -1,6 +1,6 @@
 # Obi HTTP 接口一览
 
-> 对应代码：`server/routes.py` · 最后核对：2026-12-16
+> 对应代码：`server/http_endpoints.py` · 最后核对：2026-12-17
 
 本页列出服务器版的 HTTP 路由。已授权的外部客户端可使用有独立契约的接口。应用与管理路由使用 `album_session` 登录会话，启用应用 OAuth 后也可用应用访问令牌调用账本接口。服务器对请求的 Host 和 Origin 仍做正常校验。表中的「读」指读取业务数据，标有缓存的路径可以更新服务端缓存。按任务串起调用顺序见[接口场景指南](接口场景指南.md)。介绍站「接口」页的路由数据（`site/src/lib/api-http.ts`、`site/src/lib/api-app.ts`）照本页逐条列出，路由增减时一并改。
 
@@ -21,6 +21,8 @@
 | GET | `/api/insight/releases` | `insight:read` | 读 | 按单个候选的字段查询，返回内容同 `evaluate` 的一条。 |
 | POST | `/mcp` | OAuth 或兼容调用方令牌 | 按工具 | 按权限列出工具与场景模板。副本标题与版号更正使用 `record:correct`。实物核版、上架文案和账本操作分别授权。`GET /mcp` 返回 405。 [MCP 接入](MCP接入.md) |
 | GET | `/.well-known/oauth-protected-resource/mcp`、`/.well-known/oauth-protected-resource/api`、`/.well-known/oauth-authorization-server` | 免登录 | 读 | 发现资源和授权服务器。 |
+| POST | `/oauth/device/start` | 设备客户端 | 写认证 | 发起设备授权，返回待确认请求。 |
+| POST | `/oauth/device/poll` | 设备凭据 | 读写认证 | 轮询审批，获准后领取凭据。 |
 | POST | `/oauth/register` | 免登录 | 写认证 | 为 OAuth 客户端登记回调及认证方式。 |
 | GET | `/oauth/authorize` | 免登录 | 写认证 | 验证请求并进入 Obi 审批页。必须显式提供 `resource`，缺失或不可用时返回 `invalid_target`。 |
 | POST | `/oauth/token` | OAuth 客户端与相应凭据 | 写认证 | 授权码兑换与轮换续期。表单编码，必须显式提供 `resource`，缺失或不可用时返回 `invalid_target`。 |
@@ -59,6 +61,8 @@
 | POST | `/api/logout` | 登录会话 | 写会话 | 注销当前会话。 |
 | GET | `/api/clients` | 服务器版登录会话 | 读 | 列出 MCP 地址、手工令牌、网页授权、权限目录及三档等级。 |
 | POST | `/api/clients/issue`、`/api/clients/rotate`、`/api/clients/scopes`、`/api/clients/revoke` | 服务器版登录会话 | 写凭据 | 签发、轮换、改权限或撤销。仅签发和轮换响应返回明文令牌。网页连接用 grantId 撤销或调整，调整同时提交 previous 和 scopes，仅对含 mcp:connect 的 MCP 授权开放。 |
+| POST | `/api/oauth/device` | HTTPS 同源所有者会话 | 审批 | 查看、同意或拒绝设备授权。 |
+| GET、POST | `/api/settings/discogs` | 登录会话 | 读写设置 | 查询配置状态，验证并保存或清除 Discogs 令牌。 |
 | POST | `/api/oauth/wanted-edit` | HTTPS 同源所有者会话 | 审批 | 读取具体字段差异，确认或拒绝本次编辑。决策需会话 CSRF，确认时复查授权和版本。 |
 | GET、POST | `/api/oauth/consent` | 服务器版登录会话 | 审批 | 读取申请、允许或拒绝。提交需同源与当前页面的校验值。仅申请 mcp:connect 时可带 scopes 数组选择权限。 |
 | GET | `/api/oauth/grants` | 服务器版登录会话 | 读 | 查看有效的 MCP 和应用 OAuth 授权，返回资源 `resource`、权限、客户端名称及最近使用时间。 |
@@ -95,6 +99,9 @@
 | POST | `/api/covers/search`、`/api/covers/fallback` | 读和缓存 | 搜索封面或按版本和专辑查找备用封面。`fallback` 可带 `medium`，借同专辑封面时优先同介质版本。 |
 | POST | `/api/covers/download` | 读，可缓存封面 | 下载已选封面，`stash: true` 时保存封面文件。 |
 | POST | `/api/catalog/barcode`、`/api/catalog/barcode/verify`、`/api/catalog/number` | 读和缓存 | 精确查找条码或唱片编号，核对选择的发行版是否对应条码。查找可带 `medium`（`auto` 跨介质，或 `cd` / `vinyl` / `other`，缺省 `cd`），见 D-053。 |
+| POST | `/api/reservations` | 写账本 | 按版本更新委托。 |
+| POST | `/api/purchase-drafts/discard` | 写草稿 | 丢弃待确认的买入草稿。 |
+| POST | `/api/catalog/about` | 读和缓存 | 按来源和作品编号查询风格、评分和简介。 |
 | POST | `/api/catalog/search`、`/api/catalog/versions` | 读和缓存 | 从公开目录查找专辑及其发行版本。`versions` 可带 `medium`，`auto` 查各介质，缺省只列 CD 版本。 |
 | POST | `/api/catalog/artists`、`/api/catalog/artist-works` | 读和缓存 | 找专辑按艺人找：`artists` 按名字搜 MusicBrainz 艺人，`exact` 是名字或别名完全一致（忽略大小写与开头 The）的那位；`artist-works` 按艺人编号 `mbid` 和 `offset` 分页读作品，与艺人目录共用页缓存。不要求艺人在库里。 |
 | GET | `/api/release-details` | 读和缓存 | 读取指定发行版的元数据与曲目资料。带 `medium` 时核对这一版有该介质。 |
@@ -132,4 +139,4 @@
 - 旧版上架 `copies`、`materials`、`photos`、`draft` 路由及内置售卖草稿与模型入口已退役。D-047 以资料包和交易回执接替它们。 [上架接口](Agent上架接口.md)
 - 具体实例的凭据、模块和插件状态以已部署版本与实例配置为准。公开介绍站、登录页和 PWA 壳是页面或静态资源。
 
-路由和访问方式由 [路由表](../server/routes.py) 与 [HTTP 请求分发](../server/http.py) 定义。
+路由和访问方式由 [路由表](../server/http_endpoints.py) 与 [HTTP 请求分发](../server/http.py) 定义。

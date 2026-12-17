@@ -1,7 +1,7 @@
-"""Schemas, scope intersections and handlers shared by HTTP, cards and stdio."""
+"""Schemas and handlers shared by HTTP, cards and stdio."""
 from . import wanted, wanted_catalog as catalog, wanted_edits as edits, wanted_plans as plans
 from .mcp_schemas import READ, WRITE, obj, out
-from .wanted_refs import fields
+from .operation_refs import fields
 
 S, I, B = {'type': 'string'}, {'type': 'integer'}, {'type': 'boolean'}
 REF = obj({'candidate': S}, ['candidate'])
@@ -14,29 +14,6 @@ INSTRUCTIONS = ('找专辑和委托只认作品，默认不限版本，不要问
                 '单纯找货不登记、不追问客户。需要登记时先 list_wanted 查重、list_wanted_targets 核对归属。批量 resolve_albums，matched 自动采用，'
                 'ambiguous 只让用户点选作品，有 show_choices 就传该行 choiceRequest，否则用原生作品选项框。选继续找时换关键词查，不写入。未找到或暂不可用不写。仅用户要求登记时，prepare_wanted 后仅传 plan 给 add_wanted，回读核对。'
                 '仅用户明确指定全新、首版、日版等要求时才写 requirement。用户明确指定的附加字段另用 edit_wanted，手机确认前未写入。冲突先核对，不自动重试。')
-EXTRA = {
-    'prepare_xianyu_sync': ('listing:sync',), 'commit_xianyu_sync': ('listing:read',),
-    'manage_shipment': ('ledger:read',), 'manage_sale': ('ledger:read',),
-    'manage_customer': ('reserve:read',), 'customer_orders': ('reserve:read',),
-    'save_listing_copy': ('listing:read',),
-    'list_wanted_targets': ('reserve:add',),
-    'prepare_wanted': ('reserve:read', 'catalog:read'),
-    'choose_wanted_target': ('reserve:read', 'catalog:read'),
-    'add_wanted': ('reserve:read', 'catalog:read'),
-    'edit_wanted': ('reserve:read',),
-    'repair_wanted_metadata': ('reserve:read',),
-}
-
-
-def missing(tool, scopes):
-    if tool['name'] == 'get_xianyu_sync_status' and set(scopes) & {'inventory:read','ledger:read'}:
-        return None
-    if tool['name'] == 'show_choices':
-        from .mcp_tools import TOOLS
-        return None if any(t['scope'] and not missing(t, scopes) for t in TOOLS) else 'mcp:connect'
-    return next((s for s in (tool['scope'], *EXTRA.get(tool['name'], ())) if s not in scopes), None)
-
-
 def batch(item):
     return {'type': 'array', 'items': item, 'minItems': 1, 'maxItems': 20}
 
@@ -67,23 +44,23 @@ def tools(tool, guarded, target, ui, items):
              obj({'candidate': S, 'medium': {'enum': ['auto', 'cd', 'vinyl']}}, ['candidate']),
              out({'album': out({}), 'versions': out({}), 'about': out({})}, ['album', 'versions', 'about']),
              guarded(catalog.detail), public),
-        tool('list_wanted_targets', '列出委托归属', 'reserve:read', '列出客户和各次委托，必须按用户指定的归属选择。',
+        tool('list_wanted_targets', '列出委托归属', ('reserve:read', 'reserve:add'), '列出客户和各次委托，必须按用户指定的归属选择。',
              obj({}), out({'people': {'type': 'array'}, 'revision': I}, ['people', 'revision']), guarded(targets), READ),
-        tool('choose_wanted_target', '让用户选这张算谁的', 'reserve:add', '未指定归属时展示卡片，不能显示时优先用客户端原生选项框。',
+        tool('choose_wanted_target', '让用户选这张算谁的', ('reserve:add', 'reserve:read', 'catalog:read'), '未指定归属时展示卡片，不能显示时优先用客户端原生选项框。',
              REF, out({'view': S, 'candidate': S, 'matches': items, 'people': {'type': 'array'}, 'revision': I},
                       ['matches', 'people', 'revision', 'candidate']), guarded(choose), READ, meta=ui()),
-        tool('prepare_wanted', '预览委托新增', 'reserve:add', INSTRUCTIONS,
+        tool('prepare_wanted', '预览委托新增', ('reserve:add', 'reserve:read', 'catalog:read'), INSTRUCTIONS,
              obj({'revision': I, 'target': target, 'candidates': batch(S)}, ['revision', 'target', 'candidates']),
              out({'plan': S, 'expiresAt': I, 'adding': {'type': 'array'}, 'existing': {'type': 'array'}},
                  ['plan', 'adding', 'existing']), guarded(plans.prepare), READ),
-        tool('add_wanted', '提交已核对的委托计划', 'reserve:add', '仅传 prepare_wanted 的 plan。版本要求、备注为空，定金未定。',
+        tool('add_wanted', '提交已核对的委托计划', ('reserve:add', 'reserve:read', 'catalog:read'), '仅传 prepare_wanted 的 plan。版本要求、备注为空，定金未定。',
              PLAN, out({'added': items, 'existing': items, 'revision': I}, ['added', 'existing', 'revision']),
              guarded(plans.add), WRITE, lock=True),
-        tool('edit_wanted', '请求手机确认修改', 'reserve:edit', '仅用户明确指定才提交原文。返回确认链接，需本人登录确认后再回读。',
+        tool('edit_wanted', '请求手机确认修改', ('reserve:edit', 'reserve:read'), '仅用户明确指定才提交原文。返回确认链接，需本人登录确认后再回读。',
              obj({'expected': EXPECTED, 'revision': I, 'changes': obj({k: S for k in edits.TEXT})},
                  ['expected', 'revision', 'changes']), out({'pending': B, 'confirmationUrl': S}, ['pending', 'confirmationUrl']),
              guarded(edits.propose), {**WRITE, 'idempotentHint': False}),
-        tool('repair_wanted_metadata', '原地修复委托', 'reserve:repair',
+        tool('repair_wanted_metadata', '原地修复委托', ('reserve:repair', 'reserve:read'),
              '先以 revision 和 items 预览。仅补缺失目录字段，clear 仅清理已核对的 Agent 误填旧值。确认差异后仅传 plan。',
              obj({'revision': I, 'items': batch(REPAIR), 'dryRun': B, 'plan': S}),
              out({'changes': {'type': 'array'}, 'revision': I}, ['changes', 'revision']),

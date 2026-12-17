@@ -4,7 +4,7 @@ from domain_reservations import ME, find_order, find_person, _text
 from . import wanted
 from .lookup_cache import text_key
 from .wanted_catalog import identity, selected
-from .wanted_refs import fields
+from .operation_refs import fields
 
 
 def same_work(left, right):
@@ -63,20 +63,16 @@ def prepare(h, svc, args):
             albums.append(album)
     existing, fresh = partition(doc, args['target'], albums)
     plan = dict(revision=doc['revision'], target=args['target'], albums=albums)
-    ref = svc.wanted_refs.issue(h.wanted_principal, 'add', plan)
+    ref = svc.operation_refs.issue(h.operation_principal, 'add', plan)
     return dict(plan=ref, revision=doc['revision'], target=plan['target'], existing=existing, adding=fresh,
-                expiresAt=svc.wanted_refs.read(h.wanted_principal, 'add', ref)['expiresAt'])
+                expiresAt=svc.operation_refs.read(h.operation_principal, 'add', ref)['expiresAt'])
 
 
 def add(h, svc, args):
     fields(args, ['plan'])
-    refs = svc.wanted_refs
-    with refs.lock:
-        row = refs.read(h.wanted_principal, 'add', args['plan'])
-        if 'receipt' in row:
-            wanted.snapshot(svc.store, row['receipt']['revision'])
-            return row['receipt']
-        plan = row['value']
+    refs = svc.operation_refs
+
+    def execute(plan):
         target = plan['target']
         kind = target['kind']
         ids, existing = [], []
@@ -104,16 +100,18 @@ def add(h, svc, args):
         warm(svc, [rows[i] for i in ids])
         first = rows[(ids + existing)[0]]
         created = dict(person=bool(ids) and kind == 'new_customer', order=bool(ids) and kind.startswith('new_'))
-        row['receipt'] = dict(view='added', added=[rows[i] for i in ids], existing=[rows[i] for i in existing],
+        return dict(view='added', added=[rows[i] for i in ids], existing=[rows[i] for i in existing],
                               target=dict(first['owner'], orderId=first['orderId']), created=created,
                               revision=doc['revision'], undo=args['plan'] if ids and 'reserve:write' in h.mcp_caller[1] else None)
-        return row['receipt']
+
+    return refs.commit(h.operation_principal, 'add', args['plan'], execute,
+                       lambda receipt: wanted.snapshot(svc.store, receipt['revision']))
 
 
 def withdraw(h, svc, args):
     fields(args, ['plan'])
-    with svc.wanted_refs.lock:
-        row = svc.wanted_refs.read(h.wanted_principal, 'add', args['plan'])
+    with svc.operation_refs.lock:
+        row = svc.operation_refs.read(h.operation_principal, 'add', args['plan'])
         done = row.get('receipt')
         if not done or not done['undo']: raise ValidationError('只能撤销本连接刚完成的新增')
         if 'undone' in row: return row['undone']

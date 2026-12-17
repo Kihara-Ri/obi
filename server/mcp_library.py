@@ -62,7 +62,7 @@ def tools(tool):
         write('update_edition','补充实物资料','edition:write',
               '用 inspect_copies 的 id、revision。changes 仅填已核实字段，绑定发行版用 candidate，封面用 coverCandidate。'+EVIDENCE,
               obj(dict(id=S,revision=I,changes=ALBUM),['id','revision','changes'])),
-        write('save_listing_copy','保存副本上架文案','copy:write',
+        write('save_listing_copy','保存副本上架文案',('copy:write', 'listing:read'),
               '发行地区优先读取 countryOverride。先取 get_listing_package，核实版本和实物后保存公开标题与正文，不含私人信息、成本、未证实品相。'
               '不会发布或标记上架。保存后逐件回读 salesCopy 核对标题和正文，needsReview 为真须重新核对。' + LISTING_STYLE,
               obj(dict(id=S,revision=I,title=dict(S,maxLength=120),body=dict(S,maxLength=5000)),['id','revision','title','body'])),
@@ -77,14 +77,14 @@ def tools(tool):
              'from/to 含首尾。shipments 按发货日，sales 按售出日，profit 按到账或退款日。整单金额每行重复，'
              '合计只用 item，knownProfit 排除未知利润，汇总跨全部页。'+PAGING,
              obj({'kind':dict(S,enum=['shipments','sales','profit']),'from':DAY,'to':DAY,'id':S,'offset':I,'status':S},['kind']),reads.ledger),
-        write('manage_shipment','管理包裹','shipment:write',
+        write('manage_shipment','管理包裹',('shipment:write', 'ledger:read'),
               'create 用 ids、method、date、cost、currency；update 用 id 和变更字段，add/remove 调整成员；arrive 用 id、date。',SHIP),
-        write('manage_sale','销售与退款','sale:write',
+        write('manage_sale','销售与退款',('sale:write', 'ledger:read'),
               'sell 用 ids、date、channel、currency、gross 或逐张 prices；交付另传 reservation 客户ID。'
               'update 用 id 改费用或逐张价；receive 用 id、date；refund 另传人民币 refund，退货 returned，未发货 unshipped。',SALE),
-        read('customer_orders','客户委托与定金','customer:write','按称呼查客户、委托、定金及交付。'+PAGING,
+        read('customer_orders','客户委托与定金',('customer:write', 'reserve:read'),'按称呼查客户、委托、定金及交付。'+PAGING,
              obj(dict(q=S,offset=I)),reads.customers),
-        write('manage_customer','新增客户或修改逐张定金','customer:write',
+        write('manage_customer','新增客户或修改逐张定金',('customer:write', 'reserve:read'),
               '用 customer_orders 的 revision。新增只给 name；定金用 personId、orderId、itemId、deposit，须用户明确指定。',
               obj(dict(name=S,revision=I,personId=S,orderId=S,itemId=S,deposit=MONEY),['revision'])),
     ]

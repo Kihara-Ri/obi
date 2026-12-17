@@ -184,7 +184,7 @@ class XianyuTests(McpCase):
 
     def test_expired_plan_and_order_during_review(self):
         args = self.report()
-        with patch('server.wanted_refs.time.time',return_value=4102444800):
+        with patch('server.operation_refs.time.time',return_value=4102444800):
             self.assertTrue(self.call(self.t,SAVE,args)[0]['isError'])
         self.ok('record_paid_order',orderId='DEMO-ORDER-SYNC',itemId=self.item,date='2026-10-01',gross='68.00')
         out = self.ok(SAVE,**args)

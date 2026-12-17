@@ -5,7 +5,7 @@ import re
 
 from domain import ConflictError, ValidationError
 import op_receipt
-from . import routes
+from . import write_control
 
 # 只有业务事务能登记回执的接口才接受请求头。
 SUPPORTED = frozenset({
@@ -33,11 +33,7 @@ class _BufferedHandler:
 
 
 def _invoke(h, svc, fn, needs_lock, body):
-    if needs_lock:
-        with routes.WRITE_LOCK:
-            fn(h, svc, body)
-    else:
-        fn(h, svc, body)
+    write_control.invoke(fn, needs_lock, h, svc, body)
 
 
 def send_post_error(h, error):
@@ -60,7 +56,7 @@ def _replay(operation, receipt):
 
 
 def _execute(h, svc, operation, fn, needs_lock, body):
-    routes.recover(svc)
+    write_control.recover(svc)
     receipt = svc.store.operation_receipt(operation.key)
     if receipt is not None:
         return _replay(operation, receipt)
@@ -95,7 +91,7 @@ def _execute(h, svc, operation, fn, needs_lock, body):
 def dispatch(h, svc, path, raw, body, fn, needs_lock, *, session_json):
     key = h.headers.get('Idempotency-Key') if session_json else None
     if key is None:
-        routes.recover(svc)
+        write_control.recover(svc)
         return _invoke(h, svc, fn, needs_lock, body)
     if not KEY.fullmatch(key) or len(h.headers.get_all('Idempotency-Key')) != 1:
         return h.send({'error': '操作标识必须是 UUID'}, 400)

@@ -72,7 +72,8 @@ def photo_archive(store, rid, order, revision):
 
 
 def api_photo_archive(h, svc):
-    from .routes import WRITE_LOCK, query
+    from .write_control import WRITE_LOCK
+    from .http_params import query
     values = query(h)
     try:
         order = [int(i) for i in values.get('order', '').split(',') if i]

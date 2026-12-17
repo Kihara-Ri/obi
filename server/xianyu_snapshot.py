@@ -7,11 +7,15 @@ import json
 
 import domain_trade_sync as trade
 from domain import ValidationError
+from .agent_auth import missing_scope
 from .listing_state import STATE_PREFIX
-from .wanted_refs import fields
+from .operation_refs import fields
 
 KEY = 'xianyu-sync-v1'
 FRESH_SECONDS = 900
+
+
+SYNC_SCOPES = ('listing:read', 'listing:sync')
 
 
 def now():
@@ -82,7 +86,7 @@ def status(h, svc, args):
         raise ValidationError('details 须为布尔值')
     doc, rows = read(svc.store)
     result = summary(doc, rows)
-    if {'listing:read', 'listing:sync'} <= set(h.mcp_caller[1]):
+    if not missing_scope(SYNC_SCOPES, h.mcp_caller[1]):
         if args.get('details'):
             result['issues'] = issues_for_client(doc)
             result['items'] = list(rows.values())
@@ -104,6 +108,6 @@ def prepare(h, svc, args):
     if info['fresh'] and not force:
         return dict(**info, action='reuse')
     snapshot = dict(rows=rows, generation=doc.get('generation', 0), startedAt=now())
-    ref = svc.wanted_refs.issue(h.wanted_principal, 'xianyu-sync', snapshot)
+    ref = svc.operation_refs.issue(h.operation_principal, 'xianyu-sync', snapshot)
     return dict(**info, action='check', plan=ref, expiresIn=600, items=list(rows.values()),
                 issues=issues_for_client(doc), startedAt=snapshot['startedAt'])

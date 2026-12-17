@@ -22,7 +22,7 @@ from urllib import error, request
 from urllib.parse import urlsplit
 
 from domain import ConflictError, ValidationError
-from . import routes
+from . import routes, write_control
 
 
 class _Headers(dict):
@@ -78,7 +78,7 @@ def build_local(data_dir):
     mb = MusicBrainzClient()
     covers = CoverService(data / 'cover-cache.sqlite3', mb=mb)
     plugins = PluginManager(store, None, mb)   # 本机模式不带 plugins/ 目录：引擎显示为不可用
-    artists = ArtistService(store, mb, covers, write_lock=routes.WRITE_LOCK)
+    artists = ArtistService(store, mb, covers, write_lock=write_control.WRITE_LOCK)
     artists.prewarm_enabled = False
     releases = ReleaseCatalog(mb=mb, discogs=DiscogsCatalog(token=load_token(data)), itunes=ItunesCatalog())
     # Deezer 不返回 CORS 头，浏览器里的同步 XHR 取不到，本机模式只接 MusicBrainz、Discogs 与 iTunes（iTunes 回 `*`）；国会图书馆（NDL）同样不回 CORS 头，不接。
@@ -101,7 +101,7 @@ class Engine:
             raise ValidationError('报价同步内容无效')
         self.svc.rates.accept_quotes(quotes)
         from financial_rates import settle
-        settle(self.svc.store, routes.WRITE_LOCK, fetch=False)
+        settle(self.svc.store, write_control.WRITE_LOCK, fetch=False)
         return json.dumps([self.svc.rates.quote(q.get('requestedDate')) for q in quotes])
 
     def dispatch(self, method, target, headers, body):
@@ -109,7 +109,7 @@ class Engine:
         path = urlsplit(target).path
         if not path.startswith('/api/'): h.send({'error': '接口不存在'}, 404); return h
         try:
-            routes.recover(self.svc)
+            write_control.recover(self.svc)
             if method == 'GET':
                 fn, access = routes.resolve_get(path) or (None, True)
                 if not fn: h.send({'error': '接口不存在'}, 404)
@@ -120,7 +120,7 @@ class Engine:
                 if not body or len(body) > limit: raise ValidationError('文件为空或过大')
                 with tempfile.NamedTemporaryFile(prefix='.upload-', suffix='.zip', dir=self.svc.store.path.parent) as f:
                     f.write(body); f.flush()
-                    with routes.WRITE_LOCK: fn(h, self.svc, f.name)
+                    with write_control.WRITE_LOCK: fn(h, self.svc, f.name)
             else:
                 payload = json.loads(body or b'{}')
                 if not isinstance(payload, dict): raise ValidationError('请求格式不正确')
@@ -128,9 +128,7 @@ class Engine:
                 if not found: h.send({'error': '接口不存在'}, 404); return h
                 fn, access, needs_lock = found
                 if not routes.authorize(h, self.svc, access): return h
-                if needs_lock:
-                    with routes.WRITE_LOCK: fn(h, self.svc, payload)
-                else: fn(h, self.svc, payload)
+                write_control.invoke(fn, needs_lock, h, self.svc, payload)
         except ConflictError as e:
             h.send({'error': str(e)}, 409)
         except (ValidationError, ValueError, TypeError, KeyError) as e:   # JSONDecodeError 是 ValueError

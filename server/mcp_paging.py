@@ -1,17 +1,12 @@
 """MCP 列表工具统一翻页：参数 cursor，结果 total + nextCursor（null 为最后一页）。
 
 游标是不透明字符串，只在同一个工具里有效。底层 HTTP 接口仍用 offset；兼容旧调用，offset 也照收。
-副本类列表补齐同一套基础字段：id、revision、status（held/in_transit/sale_pending/resold/removed）、
-location（domestic/overseas/null）、catalogNumber、barcode。
 """
 import base64
-from contextlib import closing
-import json
-
 from domain import ValidationError
-from .agent_reads import copy_view
 
-BASE = ('id', 'revision', 'status', 'location', 'catalogNumber', 'barcode')
+PAGING = '翻页：结果带 total 和 nextCursor，把 nextCursor 作为 cursor 传回取下一页，null 表示没有了。'
+COPY_FIELDS = '每条副本都有 id、revision、status（held/in_transit/sale_pending/resold/removed）、location、catalogNumber、barcode。'
 
 
 class CursorError(ValidationError):
@@ -43,17 +38,7 @@ def _start(tool, args):
     return offset or 0
 
 
-def with_base(svc, items):
-    ids = [item['id'] for item in items if isinstance(item.get('id'), str)]
-    if not ids:
-        return items
-    with closing(svc.store.connect()) as db:
-        rows = db.execute(f"SELECT id, data FROM records WHERE id IN ({','.join('?' * len(ids))})", ids).fetchall()
-    found = {row['id']: copy_view(json.loads(row['data'])) for row in rows}
-    return [{**item, **{k: found[item['id']][k] for k in BASE}} if item.get('id') in found else item for item in items]
-
-
-def paged(tool, key, run, page=None, copies=True):
+def paged(tool, key, run, page=None):
     """包一层：cursor → offset 交给 run；结果统一为 {key: [...], total, nextCursor, …其余字段}。
     page 给定时 run 一次返回全部，这里切页（全库 CD 目录）。"""
     def wrapped(h, svc, args):
@@ -61,11 +46,7 @@ def paged(tool, key, run, page=None, copies=True):
         start = _start(tool, args)
         if page is None and start:
             args['offset'] = start
-        call = run(h, svc, args)
-        data = getattr(call, 'data', call)
-        if getattr(call, 'status', 200) != 200 or not isinstance(data, dict):
-            return call
-        data = dict(data)
+        data = dict(run(svc, args))
         items = data.pop(key)
         total = data.pop('total', None)
         if total is None and page is None:
@@ -74,7 +55,5 @@ def paged(tool, key, run, page=None, copies=True):
         if page is not None:
             total, following = len(items), (start + page if start + page < len(items) else None)
             items = items[start:start + page]
-        if copies:
-            items = with_base(svc, items)
         return {key: items, 'total': total, 'nextCursor': None if following is None else encode(tool, following), **data}
     return wrapped

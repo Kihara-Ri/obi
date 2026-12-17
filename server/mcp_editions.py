@@ -11,23 +11,22 @@ from .listing_photos import listing_record
 from .mcp_ledger_reads import pick, page
 from .record_release import prepare_release_update, release_catalog, release_identity
 from .record_requirements import OBI_CHOICES, check_save, metadata_needs
-from .wanted_refs import fields
+from .operation_refs import fields
 
 COPY = 'artist title releaseYear version pressing obi condition manufacturedIn'
 INFO = 'barcode catalogNumber country countryOverride releaseDate edition label format discCount matrix packaging extras observations'
 
 
 def issue(h, svc, kind, value):
-    return svc.wanted_refs.issue(h.wanted_principal, kind, value)
+    return svc.operation_refs.issue(h.operation_principal, kind, value)
 
 
 def resolve(h, svc, kind, ref):
-    return svc.wanted_refs.read(h.wanted_principal, kind, ref)['value']
+    return svc.operation_refs.read(h.operation_principal, kind, ref)['value']
 
 
 def search(h, svc, a):
-    from .routes import api_catalog_number_lookup, lookup_sources
-    from .mcp_tools import Capture
+    from . import catalog_queries
     from twins import clean_barcode
     medium = a.get('medium', 'cd')
     if 'barcode' in a:
@@ -35,13 +34,12 @@ def search(h, svc, a):
         code = clean_barcode(a['barcode'])
         if not code:
             raise ValidationError('请输入完整条码')
-        rows, sources = lookup_sources(svc, code, '', lambda rows: [r for r in rows if r['identifierMatch']],
+        rows, sources = catalog_queries.lookup_sources(svc, code, '', lambda rows: [r for r in rows if r['identifierMatch']],
                                        medium=medium)
     elif 'catalogNumber' in a:
         fields(a, ['catalogNumber'], ['medium'])
-        call = Capture('', {})
-        api_catalog_number_lookup(call, svc, a)
-        rows, sources = call.data['candidates'], call.data['sources']
+        found = catalog_queries.catalog_number_lookup(svc, a)
+        rows, sources = found['candidates'], found['sources']
     else:
         fields(a, ['artist', 'title'], ['medium'])
         from .mcp_catalog_search import by_title

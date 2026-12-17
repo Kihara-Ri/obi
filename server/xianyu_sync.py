@@ -5,7 +5,7 @@ import json
 from domain import ConflictError, ValidationError
 import domain_trade_sync as trade
 from .listing_state import apply_verified
-from .wanted_refs import fields
+from .operation_refs import fields
 from .xianyu_snapshot import KEY, digest, inventory, issues_for_client, now, seconds
 
 REASONS = ('no_browser', 'login_required', 'skipped', 'verification', 'network', 'incomplete',
@@ -134,7 +134,7 @@ def run(store, db, snapshot, doc, args, at):
 
 def commit(h, svc, args):
     ref = args.get('plan')
-    snapshot = svc.wanted_refs.read(h.wanted_principal, 'xianyu-sync', ref)['value']
+    snapshot = svc.operation_refs.read(h.operation_principal, 'xianyu-sync', ref)['value']
     store = svc.store
     with closing(store.connect()) as db, db:
         db.execute('BEGIN IMMEDIATE')

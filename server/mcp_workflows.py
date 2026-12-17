@@ -9,7 +9,7 @@ from domain import ConflictError, NotFoundError, ValidationError, day, sale_pric
 from .listing_context import copy_basis
 from .listing_photos import listing_record
 from . import mcp_editions as editions, mcp_ledger_reads as reads
-from .wanted_refs import fields
+from .operation_refs import fields
 
 COPY_WRITES = frozenset(('update_edition', 'save_listing_copy'))
 
@@ -161,9 +161,9 @@ def handler(name, schema, read=None):
         if read:
             validate(args, schema)
             return read(h, svc, args)
-        from .routes import WRITE_LOCK
-        refs = svc.wanted_refs
-        principal = (h.wanted_principal, tuple(sorted(h.mcp_caller[1])))
+        from .write_control import WRITE_LOCK
+        refs = svc.operation_refs
+        principal = (h.operation_principal, tuple(sorted(h.mcp_caller[1])))
         store = svc.store
         if 'plan' not in args:
             fields(args, ['input'])
@@ -189,12 +189,11 @@ def handler(name, schema, read=None):
                             return row['receipt']
                         check_snapshot(store, name, data, stamp)
                     item['cover'] = svc.covers.download(token)['cover']
-        with WRITE_LOCK, refs.lock:
-            row = refs.read(principal,name,args['plan'])
-            if 'receipt' in row:
-                return row['receipt']
+        def execute(_plan):
             check_snapshot(store, name, data, stamp)
-            result = getattr(store,method)(data, **options)
-            row['receipt'] = dict(committed=True, **reads.pick(result,'id ids revision ok'))
-            return row['receipt']
+            result = getattr(store, method)(data, **options)
+            return dict(committed=True, **reads.pick(result, 'id ids revision ok'))
+
+        with WRITE_LOCK:
+            return refs.commit(principal, name, args['plan'], execute)
     return run

@@ -204,9 +204,9 @@ class StateCacheTests(unittest.TestCase):
     def tearDown(self): self.tmp.cleanup()
 
     def pull(self, etag=''):
-        from server import routes
+        from server import http_system
         h = Exchange(etag)
-        routes.api_state(h, self.svc)
+        http_system.api_state(h, self.svc)
         return h
 
     def buy(self, day='2026-09-07'):

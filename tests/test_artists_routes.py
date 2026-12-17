@@ -11,7 +11,7 @@ from domain import ValidationError
 from musicbrainz import MusicBrainzClient
 from server import Services, make_handler
 from server.artists import ArtistService
-from server.routes import WRITE_LOCK
+from server.write_control import WRITE_LOCK
 from auth_fixture import current_code, enroll_test_owner
 from security import Auth
 from storage import Store

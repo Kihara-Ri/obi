@@ -30,6 +30,16 @@ class References:
                 raise ValidationError('引用无效或已过期，请重新查询并核对')
             return row
 
+    def commit(self, principal, kind, ref, apply, check_replay=None):
+        """调用方先持账本写锁。提交前复核引用，仅缓存成功回执。"""
+        with self.lock:
+            row = self.read(principal, kind, ref)
+            if 'receipt' not in row:
+                row['receipt'] = apply(row['value'])
+            elif check_replay:
+                check_replay(row['receipt'])
+            return row['receipt']
+
 
 def fields(data, required, optional=()):
     if not isinstance(data, dict) or not set(required) <= data.keys() <= set(required) | set(optional):

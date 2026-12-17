@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from domain import ConflictError, ValidationError
-from server import routes
+from server import http_ledger
 from tools.seed_samples import seed_listing_photos, open_store
 
 
@@ -38,7 +38,7 @@ class RecordMetadataTests(unittest.TestCase):
 
     def save(self, key='lift-fists', **patch):
         row = self.row(key)
-        routes.api_record_metadata(self.h, self.svc,
+        http_ledger.api_record_metadata(self.h, self.svc,
             {'id': row['id'], 'revision': row['revision'], **metadata_fill(row), **patch})
         return self.h.send.call_args.args[0]
 
@@ -81,7 +81,7 @@ class RecordMetadataTests(unittest.TestCase):
             self.save(note='不能保存', photos=[99])
         self.assertEqual(self.row('lift-fists'), old)
         with self.assertRaises(ValidationError):
-            routes.api_record_metadata(self.h, self.svc,
+            http_ledger.api_record_metadata(self.h, self.svc,
                 {'id': old['id'], 'revision': old['revision'] - 1, 'note': '旧表单'})
         self.assertEqual(self.row('lift-fists'), old)
 
@@ -91,7 +91,7 @@ class RecordMetadataTests(unittest.TestCase):
                 self.store.save(body, metadata_only=True)
 
     def correct(self, row, **patch):
-        routes.api_record_correction(self.h, self.svc, {'id': row['id'], 'revision': row['revision'], **patch})
+        http_ledger.api_record_correction(self.h, self.svc, {'id': row['id'], 'revision': row['revision'], **patch})
         return self.h.send.call_args.args[0]
 
     def test_copy_correction_preserves_all_other_fields_and_associations(self):

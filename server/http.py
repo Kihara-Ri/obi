@@ -1,6 +1,6 @@
 """请求管线：安全响应头、Host/Origin 校验、登录检查与路由分发。
 
-路由本身在 routes.py 的表里；本文件不出现任何具体接口。
+路由本身在 http_endpoints.py 的表里；本文件不出现任何具体接口。
 """
 import gzip
 import json
@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from audit_actor import acting_as
 from domain import ValidationError, ConflictError
-from . import idempotency, routes, static_files
+from . import idempotency, routes, static_files, write_control
 from .http_guard import RequestGuard
 
 # img-src 含 blob:：详情页实物照片缩略图用本地 blob 地址显示，与保存预取共用一份下载（2026-12-09）
@@ -91,7 +91,7 @@ def make_handler(svc):
                 fn, access = found
                 if not routes.authorize(self, svc, access): return
                 try:
-                    routes.recover(svc)
+                    write_control.recover(svc)
                     with acting_as(self.app_actor):
                         return fn(self, svc)
                 except ConflictError as e:
@@ -127,8 +127,8 @@ def make_handler(svc):
                     f.write(block); left -= len(block)
                 f.flush()
                 try:
-                    routes.recover(svc)
-                    with acting_as(self.app_actor), routes.WRITE_LOCK:
+                    write_control.recover(svc)
+                    with acting_as(self.app_actor), write_control.WRITE_LOCK:
                         fn(self, svc, f.name)
                 except ConflictError as e:
                     self.send({'error': str(e)}, 409)

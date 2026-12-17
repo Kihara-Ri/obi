@@ -45,7 +45,11 @@ def cd_catalog(store):
 
 
 def api_cd_catalog(h, svc):
-    from .routes import query
-    if query(h):
+    from .http_params import query
+    h.send(album_list(svc, query(h)))
+
+
+def album_list(svc, params):
+    if params:
         raise ValidationError('全库 CD 目录不接受筛选参数')
-    h.send(cd_catalog(svc.store))
+    return cd_catalog(svc.store)

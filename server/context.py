@@ -5,7 +5,7 @@ from typing import Any, Optional
 
 from .state_sync import StateCache
 from .sync_feed import SyncFeed
-from .wanted_refs import References
+from .operation_refs import References
 
 
 class PendingWrites:
@@ -48,7 +48,7 @@ class Services:
     lookup_cache: Optional[Any] = None  # lookup_cache.LookupCache —— 搜索过的资料存盘（首次用时建）
     wanted_review_all: bool = False
     wanted_allow_edits: bool = True
-    wanted_refs: References = field(default_factory=References)
+    operation_refs: References = field(default_factory=References)
     pending_writes: PendingWrites = field(default_factory=PendingWrites)
     sync_feed: SyncFeed = field(init=False)  # 派生状态的持久游标，与账本同目录
 

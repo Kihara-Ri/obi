@@ -3,6 +3,7 @@ import json
 from uuid import UUID
 
 from server import Services, idempotency, routes
+from server import http_system
 from tools import seed_samples
 from tools.ios_fixture_support import Response
 
@@ -108,7 +109,7 @@ def build_flow(data_dir):
     bulk('restore', 'restore', 'life-continues')
 
     rate = Response(path='/api/rate?date=2026-09-26')
-    routes.api_rate(rate, svc)
+    http_system.api_rate(rate, svc)
     assert rate.status == 200 and rate.body['rate'] == '4.70'
     return {'cases': cases, 'rate': rate.body, 'ids': ids,
             'initial': {key: initial[key] for key in ('records', 'sales', 'shipments', 'settings', 'modules')}}

@@ -63,7 +63,8 @@ def open_access(h, svc):
 def api_mcp_package(h, svc):
     from .listing_agent import _package
     from .oauth_api import RESOURCE, origin
-    from .routes import WRITE_LOCK, query
+    from .write_control import WRITE_LOCK
+    from .http_params import query
     try:
         rid, revision, order, photo_revision, grant = verify(query(h).get('t'))
     except (ValidationError, ValueError, TypeError) as error:

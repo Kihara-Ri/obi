@@ -4,17 +4,18 @@ from collections import Counter
 from domain import ValidationError
 from domain_reservations import _text, clean_item, picked_album
 from .lookup_cache import text_key
-from .wanted_refs import fields
+from .operation_refs import fields
 
 
 def query(svc, name, **params):
-    from . import routes
-    from .mcp_tools import Capture
-    response = Capture('', {})
-    getattr(routes, 'api_' + name)(response, svc, params)
-    if response.status != 200:
-        raise ValidationError('资料库暂时不可用')
-    return response.data
+    from . import catalog_queries
+    from .artists import SourceUnavailableError
+    if name not in {'album_search', 'album_about', 'album_versions', 'catalog_artists', 'catalog_artist_works'}:
+        raise ValidationError('不支持的目录查询')
+    try:
+        return getattr(catalog_queries, name)(svc, params)
+    except SourceUnavailableError as exc:
+        raise ValidationError('资料库暂时不可用') from exc
 
 
 def identity(album):
@@ -32,12 +33,12 @@ def pick(hit):
 
 def choice(h, svc, hit):
     album = pick(hit)
-    ref = svc.wanted_refs.issue(h.wanted_principal, 'album', album)
+    ref = svc.operation_refs.issue(h.operation_principal, 'album', album)
     return dict(album, candidate=ref, kind=hit.get('kind'))
 
 
 def selected(h, svc, ref):
-    return svc.wanted_refs.read(h.wanted_principal, 'album', ref)['value']
+    return svc.operation_refs.read(h.operation_principal, 'album', ref)['value']
 
 
 def search(h, svc, args):

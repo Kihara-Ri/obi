@@ -1,5 +1,5 @@
 // 「接口」页 B 面：应用内部接口，按功能分组。默认凭据为登录会话（album_session）。
-// 与 server/routes.py 的 GET / GET_PREFIX / POST / UPLOAD 表逐项对应；路由增删时同步这里与 docs/HTTP接口一览.md。
+// 与 server/http_endpoints.py 的 GET / GET_PREFIX / POST / UPLOAD 表逐项对应；路由增删时同步这里与 docs/HTTP接口一览.md。
 import type { Group } from './api-http';
 
 const bulk = '/api/bulk';
@@ -23,6 +23,9 @@ export const app: Group[] = [
   {
     id: 'app-catalog', title: '发行资料', lead: '录入时查版本：只做精确匹配，不按标题猜。',
     routes: [
+      { m: 'POST', p: '/api/catalog/about', does: '读取作品简介、评分和风格。' },
+      { m: 'POST', p: '/api/catalog/artist-works', does: '分页读取艺人作品。' },
+      { m: 'POST', p: '/api/catalog/artists', does: '搜索艺人。' },
       { m: 'POST', p: '/api/catalog/barcode', does: '条码精确查找，MusicBrainz / Discogs / Deezer / iTunes 并发，20 秒内答复；查黑胶时只问 MusicBrainz / Discogs。', body: 'barcode* · medium（auto / cd / vinyl / other，缺省 cd）', ret: 'barcode · candidates[] · sources' },
       { m: 'POST', p: '/api/catalog/barcode/verify', does: '核对条码是否属于所选发行版。', body: 'barcode* · releaseId*', ret: 'barcode · releaseId · valid' },
       { m: 'POST', p: '/api/catalog/number', does: '唱片编号精确查找，auto 跨介质查询。', body: 'catalogNumber*（2–80 字） · medium', ret: 'catalogNumber · candidates[] · sources' },
@@ -35,6 +38,7 @@ export const app: Group[] = [
   {
     id: 'app-covers', title: '封面',
     routes: [
+      { m: 'GET', p: '/api/covers/artwork', does: '读取缓存的封面图片。' },
       { m: 'POST', p: '/api/covers/search', does: '搜索封面候选。', body: 'title · artist · country（默认 AUTO）· releaseId' },
       { m: 'POST', p: '/api/covers/fallback', does: '版本没有封面时的退路：同专辑封面 → iTunes 数字封面。', body: 'title · artist · releaseId · medium', ret: 'candidate' },
       { m: 'POST', p: '/api/covers/download', does: '下载选中的封面。', body: 'token* · stash（true 落盘只回引用）', ret: 'cover' },
@@ -58,6 +62,7 @@ export const app: Group[] = [
   {
     id: 'app-acquisition', title: '购入', lead: '汇率与购买渠道。',
     routes: [
+      { m: 'POST', p: '/api/purchase-drafts/discard', does: '丢弃待确认买入。' },
       { m: 'GET', p: '/api/rate', does: '某天的日元参考汇率，需要时补取。', q: 'date', ret: 'date · rate · status' },
       { m: 'POST', p: '/api/rates/prepare', does: '批量准备报价。', body: 'dates*（≤500）', ret: 'quotes[] · status' },
       { m: 'GET', p: '/api/shop-brands', does: '购买渠道图标与图标服务状态。', ret: 'brands · provider' },
@@ -68,6 +73,7 @@ export const app: Group[] = [
   {
     id: 'app-trading', title: '交易', lead: '需开启二手交易。',
     routes: [
+      { m: 'POST', p: '/api/reservations', does: '按版本更新委托。' },
       { m: 'POST', p: bulk, does: '标记上架、下架。', body: 'ids* · action*（list + listing · unlist）', ret: 'count' },
       { m: 'POST', p: '/api/listing/details', does: '标记上架或编辑上架平台与链接。', body: 'mode*（list · edit）· entries*（id · revision · channel · url）', ret: 'count' },
       { m: 'POST', p: '/api/sales', does: '登记销售单，进入售出中。',
@@ -110,6 +116,14 @@ export const app: Group[] = [
   {
     id: 'app-system', title: '设置与系统',
     routes: [
+      { m: 'POST', p: '/api/settings/discogs', does: '验证并保存或清除 Discogs 令牌。' },
+      { m: 'GET', p: '/api/settings/discogs', does: '读取 Discogs 配置状态。' },
+      { m: 'POST', p: '/api/oauth/grants/revoke', does: '撤销授权。' },
+      { m: 'GET', p: '/api/oauth/grants', does: '读取有效授权。' },
+      { m: 'POST', p: '/api/oauth/wanted-edit', does: '核对和审批委托修改。' },
+      { m: 'POST', p: '/api/oauth/device', does: '核对和审批设备授权。' },
+      { m: 'POST', p: '/api/oauth/consent', does: '同意或拒绝授权。' },
+      { m: 'GET', p: '/api/oauth/consent', does: '读取授权申请。' },
       { m: 'POST', p: '/api/setup', auth: '私有安装凭据', does: '新公网实例首次绑定。先获取设置密钥，再提交动态码确认。', body: 'token* · code' },
       { m: 'POST', p: '/api/login', auth: '6 位动态码', does: '验证 Google Authenticator 动态码，下发 album_session Cookie。', body: 'code*' },
       { m: 'POST', p: '/api/logout', does: '注销当前会话。' },

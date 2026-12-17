@@ -38,8 +38,8 @@ def dispatch(client, request):
         return {'result': {}}
     if method == 'tools/list':
         # Discovery works before mobile approval. Every call reads the latest credential under lock.
-        from server.mcp_tools import BY_NAME
-        return {'result': {'tools': [{k: v for k, v in BY_NAME[name].items() if k not in ('run', 'lock', 'scope', '_meta')}
+        from server.mcp_tools import BY_NAME, describe
+        return {'result': {'tools': [{k: v for k, v in describe(BY_NAME[name]).items() if k != '_meta'}
                                      for name in allowed]}}
     if method == 'tools/call' and request['params'].get('name') in allowed:
         params = request['params']

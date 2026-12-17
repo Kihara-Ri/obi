@@ -4,6 +4,7 @@ import json
 from uuid import UUID
 
 from server import Services, idempotency, routes
+from server import http_ledger
 from tools import seed_samples
 from tools.ios_fixture_support import Response
 
@@ -37,7 +38,7 @@ def build_detail(data_dir):
     token = '23' * 16
     photo = store.photos_dir / rid / '0.png'
     upload = Response(path='/api/photos/stage?token=' + token)
-    routes.api_stage_photo(upload, svc, photo)
+    http_ledger.api_stage_photo(upload, svc, photo)
     cover_data = base64.b64encode(photo.read_bytes()).decode()
     post('photos', metadata, {'photos': [1, {'upload': upload.body['ref']}],
                               'packaging': {'structure': 'jewel', 'photos': {'disc': 0}, 'photoRegions': {}}})

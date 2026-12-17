@@ -5,6 +5,15 @@
 from .agent_clients import SCOPES
 
 
+def missing_scope(required, scopes):
+    """单项用字符串，全部需要用元组，满足其一用列表。返回首个缺失权限。"""
+    if isinstance(required, str):
+        return None if required in scopes else required
+    if isinstance(required, list):
+        return None if any(s in scopes for s in required) else required[0]
+    return next((s for s in required if s not in scopes), None)
+
+
 def authorize_scope(h, svc, scope, label):
     """404 未开通 → 401 令牌无效 → 403 调用方缺少此权限。"""
     registry = getattr(svc, 'agent_clients', None)
@@ -15,7 +24,7 @@ def authorize_scope(h, svc, scope, label):
     if scheme.lower() == 'bearer' and token:
         client = registry.lookup(token)
         if client:
-            if scope in client[1]:
+            if not missing_scope(scope, client[1]):
                 return True
             h.send({'error': f'调用方「{client[0]}」没有 {scope} 权限'}, 403)
             return False

@@ -133,7 +133,7 @@ class ReleaseCatalog:
             return result
 
     def backups(self, barcode='', catno='', medium='cd'):
-        """MusicBrainz 之外要同时查的来源：[(来源名, 无参检索函数)]，由 routes.lookup_sources 并发执行。
+        """MusicBrainz 之外要同时查的来源：[(来源名, 无参检索函数)]，由 catalog_queries.lookup_sources 并发执行。
         条码查 Discogs、Deezer、iTunes：它们都按登记原样精确索引，12 位 UPC-A 与补零的 13 位 EAN 查不到对方，
         所以原样查不到时再用另一种写法查一次（扫码枪 / 手机常把美国盘的 UPC-A 读成补零的 EAN-13）。
         编号查 Discogs、NDL（Deezer / iTunes 没有编号索引，NDL 不登记条码）。未配置的来源不列出。

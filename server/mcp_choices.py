@@ -4,7 +4,7 @@ import secrets
 from domain import ValidationError
 from .mcp_apps import CARD
 from .mcp_schemas import READ, obj, out
-from .wanted_refs import fields
+from .operation_refs import fields
 
 NATIVE = ('凡需用户做选择，用客户端原生选项框（如 request_user_input_async 或 request_user_input）提供可点击的具体选项，'
           '不要让用户打字、回复编号或重复已说明的决定。选项不足时分页。取消、未选或超时均不操作。')

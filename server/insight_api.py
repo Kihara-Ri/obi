@@ -117,14 +117,21 @@ def profile(m):
 
 
 def api_insight_profile(h, svc):
-    from .routes import query
-    params = query(h)
+    from .http_params import query
+    h.send(purchase_profile(svc, query(h)))
+
+
+def purchase_profile(svc, params):
     if params.keys() - {'halfLifeDays'}:
         raise ValidationError('仅接受 halfLifeDays')
-    h.send(profile(model(svc, half_life(params.get('halfLifeDays')))))
+    return profile(model(svc, half_life(params.get('halfLifeDays'))))
 
 
 def api_insight_evaluate(h, svc, body):
+    h.send(evaluate_candidates(svc, body))
+
+
+def evaluate_candidates(svc, body):
     if body.keys() - {'candidates', 'halfLifeDays'}:
         raise ValidationError('仅接受 candidates 和 halfLifeDays')
     raw = body.get('candidates')
@@ -134,12 +141,12 @@ def api_insight_evaluate(h, svc, body):
     if len({c['ref'] for c in candidates}) != len(candidates):
         raise ValidationError('候选的 ref 不能重复')
     m = model(svc, half_life(body.get('halfLifeDays')))
-    h.send({'asOf': m.as_of.isoformat(), 'weighting': m.weighting(),
+    return ({'asOf': m.as_of.isoformat(), 'weighting': m.weighting(),
             'results': [m.evaluate(c) for c in candidates]})
 
 
 def api_insight_release(h, svc):
-    from .routes import query
+    from .http_params import query
     params = query(h)
     days = half_life(params.pop('halfLifeDays', None))
     h.send(model(svc, days).evaluate(clean_candidate(params, need_ref=False)))

@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 from storage import Store
 from server.shop_brands import ShopBrandService, infer_domain, normalize
-from server.routes import api_records
+from server.http_ledger import api_records
 
 
 PNG = b'\x89PNG\r\n\x1a\n' + b'x' * 20
@@ -32,7 +32,7 @@ class ShopBrandTests(unittest.TestCase):
         send = Mock()
         svc = SimpleNamespace(store=self.store, shops=self.shops, artists=None)
         # Stub prewarm to avoid background catalog network.
-        with patch('server.routes.prewarm'):
+        with patch('server.http_ledger.prewarm'):
             api_records(SimpleNamespace(send=send), svc, complete({'title': 'Sample', 'artist': 'Artist',
                 'location': ' HMV Japan ', 'currency': 'JPY'}))
         self.shops.executor.shutdown(wait=True)
@@ -55,7 +55,7 @@ class ShopBrandTests(unittest.TestCase):
 
     def test_provider_failure_does_not_break_shop_save(self):
         self.infer.side_effect = RuntimeError('usage limit')
-        with patch('server.routes.prewarm'):
+        with patch('server.http_ledger.prewarm'):
             api_records(SimpleNamespace(send=Mock()), SimpleNamespace(store=self.store,
                 shops=self.shops, artists=None), complete({'title': 'Sample', 'artist': 'Artist', 'location': 'Some Shop'}))
         self.shops.executor.shutdown(wait=True)
@@ -64,7 +64,7 @@ class ShopBrandTests(unittest.TestCase):
 
     def test_existing_channel_skips_model_call(self):
         self.store.save({'title': 'Saved Album', 'artist': 'Artist', 'location': 'Old Store'})
-        with patch('server.routes.prewarm'):
+        with patch('server.http_ledger.prewarm'):
             api_records(SimpleNamespace(send=Mock()), SimpleNamespace(store=self.store,
                 shops=self.shops), complete({'title': 'Second', 'artist': 'Artist', 'location': 'Old Store'}))
         self.shops.executor.shutdown(wait=True)

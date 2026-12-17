@@ -24,6 +24,11 @@ def copy_view(record):
             'label': record.get('label') or None}   # 运输批次编号（如 261209-07），编号上线前运回的为 null
 
 
+def copy_identity(record):
+    view = copy_view(record)
+    return {k: view[k] for k in ('id', 'revision', 'status', 'location', 'catalogNumber', 'barcode')}
+
+
 def find_copies(svc, args):
     """按 id，或按名称 / 唱片编号 / 条码，返回副本的当前标题、编号与 revision。"""
     if args.keys() - {'id', 'q', 'by', 'offset'}:

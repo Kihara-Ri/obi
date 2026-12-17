@@ -25,7 +25,7 @@ from security import Auth
 from server import Server, Services, make_handler
 from server.artists import ArtistService
 from server.auth_setup import AuthSetup
-from server.routes import WRITE_LOCK
+from server.write_control import WRITE_LOCK
 from server.version import version
 from server.release_catalog import ReleaseCatalog
 from server.engine_plugins import PluginManager

@@ -17,7 +17,6 @@ HINTS = {
     'needs_choice': (False, '把返回的选项交给用户选（能显示卡片的客户端调用 choose_wanted_target），按用户的选择重新调用'),
     'internal': (True, '稍后原样重试'),
 }
-STATUS_CODES = {400: 'invalid_argument', 403: 'insufficient_scope', 404: 'not_found', 409: 'conflict'}
 
 
 class ToolError(Exception):
@@ -49,8 +48,3 @@ def from_exception(exc):
     if isinstance(exc, (ValidationError, ValueError, TypeError, KeyError)):
         return error('invalid_argument', message)
     return error('internal', 'Obi 处理失败，请稍后重试')
-
-
-def from_status(status, message):
-    code = STATUS_CODES.get(status, 'internal')
-    return error(code, message or f'请求失败（{status}）')

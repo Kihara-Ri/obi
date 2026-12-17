@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from domain import ValidationError, day, money
 from .record_requirements import metadata_needs
-from .wanted_refs import fields
+from .operation_refs import fields
 
 
 def pick(row, names):

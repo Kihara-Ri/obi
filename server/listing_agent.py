@@ -4,6 +4,7 @@ import io
 import json
 from zipfile import ZipFile
 
+from .agent_reads import copy_identity
 from domain import ConflictError, ValidationError
 from domain_trade_sync import listing_item_id
 from domain_listing import photo_order, text
@@ -26,7 +27,7 @@ def _candidate(record):
             'listed': bool(record.get('listed'))}
 
 
-def _candidates(store, params):
+def listing_candidates(store, params, *, identity=False):
     if params.keys() - {'q', 'by', 'offset'}:
         raise ValidationError('查找模式只接受 q、by 和 offset')
     by = params.get('by', 'text')
@@ -41,7 +42,7 @@ def _candidates(store, params):
                   and matches_copy(r, by, value)]
     copies.sort(key=lambda r: (r['artist'].casefold(), r['title'].casefold(), r['id']))
     end = offset + PAGE_SIZE
-    return {'copies': [_candidate(r) for r in copies[offset:end]], 'total': len(copies),
+    return {'copies': [{**_candidate(r), **(copy_identity(r) if identity else {})} for r in copies[offset:end]], 'total': len(copies),
             'nextOffset': end if end < len(copies) else None}
 
 
@@ -113,11 +114,12 @@ def _package(store, params, *, expected_revision=None):
 
 
 def api_agent_package(h, svc):
-    from .routes import WRITE_LOCK, query
+    from .write_control import WRITE_LOCK
+    from .http_params import query
     params = query(h)
     if 'id' in params:
         with WRITE_LOCK:
             package = _package(svc.store, params)
         h.send(package, mime='application/zip', filename='obi-listing-package.zip')
     else:
-        h.send(_candidates(svc.store, params))
+        h.send(listing_candidates(svc.store, params))

@@ -128,23 +128,25 @@ class RateBoundaryTests(unittest.TestCase):
 
     def test_financial_http_route_prepares_outside_global_write_lock(self):
         from types import SimpleNamespace
-        from server import routes
+        from server import write_control
+        from server import http_ledger, http_system
         def fetch(start, end):
-            self.assertFalse(routes.WRITE_LOCK.locked())
+            self.assertFalse(write_control.WRITE_LOCK.locked())
             return {end: '4.7'}
         self.store.rates = RateService(fetch=fetch)
         replies = []
         handler = SimpleNamespace(send=lambda body: replies.append(body))
-        routes.api_shipments(handler, SimpleNamespace(store=self.store),
+        http_ledger.api_shipments(handler, SimpleNamespace(store=self.store),
                              {'ids': [self.ids['spiderland']], 'method': 'EMS', 'currency': 'JPY',
                               'cost': '1000', 'date': '2026-10-01'})
         self.assertIn('id', replies[0])
 
     def test_cold_csv_export_does_not_fetch(self):
         from types import SimpleNamespace
-        from server import routes
+        from server import write_control
+        from server import http_ledger, http_system
         self.store.rates = RateService(fetch=lambda s,e:self.fail('CSV must not fetch'))
         replies = []
         handler = SimpleNamespace(path='/api/export', send=lambda body, **kwargs: replies.append(body))
-        routes.api_export(handler, SimpleNamespace(store=self.store))
+        http_system.api_export(handler, SimpleNamespace(store=self.store))
         self.assertIn('The Dark Side of the Moon', replies[0].decode() if isinstance(replies[0], bytes) else replies[0])
