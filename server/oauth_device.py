@@ -7,7 +7,7 @@ from .oauth_tokens import _issue
 
 SCOPE = 'reserve:read catalog:read reserve:add reserve:edit'
 REPAIR = 'reserve:read catalog:read reserve:repair'
-LIBRARY = ('collection:read collection:list inventory:read insight:read listing:read trading:write record:correct '
+LIBRARY = ('collection:read collection:list inventory:read insight:read listing:read listing:sync trading:write record:correct '
            'purchase:draft reserve:read reserve:write catalog:read reserve:add reserve:edit edition:write copy:write '
            'ledger:read purchase:write shipment:write sale:write customer:write')
 PENDING = {'pending-library': LIBRARY, 'pending-v2': SCOPE, 'pending-repair': REPAIR}

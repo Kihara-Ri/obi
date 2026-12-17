@@ -11,7 +11,21 @@
 .consent-card .inline-actions{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
 .consent-card .inline-actions button{margin:0}
 #consent-error{color:var(--red);min-height:1.4em;margin-block:.5rem}
-#consent-bundles{margin:-.25rem 0 .5rem;color:var(--muted);font-size:.9rem}
+fieldset.access-levels{display:grid;gap:.375rem;margin-block:.75rem}
+.consent-card .access-levels label{display:flex;gap:.625rem;align-items:baseline;margin:0;padding:.625rem;
+  border:1px solid var(--border);border-radius:.75rem;cursor:pointer;
+  transition:border-color var(--dur-fast),background-color var(--dur-fast)}
+.consent-card .access-levels label:has(:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.access-levels small{display:block;line-height:1.5;font-size:.8125rem}
+.access-options{max-height:36svh;overflow:auto}
+.consent-card .access-options label{border:0}
+.consent-card .identity-toggle{background:none;padding:0;margin:0;min-height:2rem;
+  color:var(--muted);font-size:.825rem;border:0;text-align:start}
+.consent-card:has(.access-levels) dl:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);gap:.25rem .6rem;
+  font-size:.8rem;margin:.75rem 0}
+.consent-card:has(.access-levels) dd{margin:0}
+#consent-scopes:empty{display:none}
+@media(prefers-reduced-motion:reduce){.consent-card .access-levels label{transition:none}}
 .consent-write{font-style:normal;font-size:.75rem;font-weight:600;padding:.05rem .45rem;border-radius:99px;
   color:var(--orange);background:color-mix(in srgb,var(--orange) 16%,transparent);vertical-align:.1em}
 .consent-card fieldset input{width:auto;min-height:0;margin:0 .45rem 0 0;vertical-align:-.1em}

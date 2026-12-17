@@ -1,4 +1,4 @@
-// 与 scopes.ts 保持授权类型及顺序一致。列表模型不接收一次性令牌。
+// 从服务端读取权限等级和选项。列表模型不接收一次性令牌。
 import Foundation
 import SwiftUI
 
@@ -6,51 +6,53 @@ struct MCPAccess: Decodable, Equatable {
     var available: Bool
     var reason: String?
     var path: String?
-    var scopes: [String]?
     struct Bundle: Decodable, Equatable, Identifiable {
-        let id: String
-        let label: String
+        let id, label, summary: String
         let scopes: [String]
     }
-    var bundles: [Bundle]?
-    var presets: [Bundle] {
-        (bundles ?? []).filter { !$0.scopes.isEmpty && Set($0.scopes).isSubset(of: allowed) }
+    struct Permission: Decodable, Equatable, Identifiable {
+        let id, label, effect: String
+        let write: Bool
     }
+    var permissions: [Permission]?
+    var bundles: [Bundle]?
+    var allowed: [String] { (permissions ?? []).map(\.id) }
+    var presets: [Bundle] { bundles ?? [] }
     var clients: [Connection]?
+    struct Grant: Decodable, Equatable {
+        let id: String
+        let name: String?
+        let scopes: [String]
+        let createdAt: Double
+        let lastUsed: Double?
+        let redirectUri: String
+        let expiresAt: Double?
+    }
+    var grants: [Grant]?
     struct Connection: Decodable, Equatable, Identifiable {
         let name: String
         let scopes: [String]
         let createdAt: String?
         let lastUsed: Double?
-        var id: String { "client:" + name }
+        var grant: Grant?
+        var id: String { grant.map { "grant:" + $0.id } ?? "client:" + name }
+        var editable: Bool { grant?.scopes.contains("mcp:connect") ?? true }
         var created: Double {
+            if let grant { return grant.createdAt }
             guard let createdAt else { return 0 }
             return ISO8601DateFormatter().date(from: createdAt)?.timeIntervalSince1970 ?? 0
         }
     }
-
-    static let labels = [
-        "edition:write": "核对实物版本",
-        "copy:write": "保存上架文案",
-        "ledger:read": "账本分析",
-        "purchase:write": "买入入账",
-        "shipment:write": "管理包裹",
-        "sale:write": "管理销售",
-        "customer:write": "客户与定金",
-        "app:ledger": "完整使用账本", "insight:read": "采购评估", "collection:read": "查已购",
-        "collection:list": "全库 CD 目录", "inventory:read": "国内实物库存", "listing:read": "上架资料",
-        "trading:write": "交易入账", "record:correct": "更正副本标题和版号", "purchase:draft": "记待确认买入",
-        "reserve:read": "查委托", "reserve:write": "改委托",
-        "catalog:read": "查公开目录", "reserve:add": "添加委托专辑",
-        "reserve:edit": "提交委托修改建议", "reserve:repair": "修复委托资料"
-    ]
-    static let order = ["insight:read", "collection:read", "collection:list", "inventory:read", "listing:read",
-                        "trading:write", "record:correct", "purchase:draft", "reserve:read", "reserve:write",
-                        "catalog:read", "reserve:add", "reserve:edit", "reserve:repair",
-                        "edition:write", "copy:write", "ledger:read", "purchase:write", "shipment:write", "sale:write", "customer:write"]
-    var allowed: [String] { Self.order.filter { scopes?.contains($0) == true } }
+    func level(_ scopes: [String]) -> String {
+        if scopes.contains("app:ledger") { return "完整使用账本" }
+        return presets.first { Set($0.scopes) == Set(scopes) }?.label ?? (scopes.isEmpty ? "仅连接" : "自定义权限")
+    }
     func connections() -> [Connection] {
-        (clients ?? []).sorted { ($0.lastUsed ?? $0.created) > ($1.lastUsed ?? $1.created) }
+        let web = (grants ?? []).map { grant in
+            Connection(name: grant.name ?? "未署名的客户端", scopes: grant.scopes.filter { $0 != "mcp:connect" },
+                       createdAt: nil, lastUsed: grant.lastUsed, grant: grant)
+        }
+        return ((clients ?? []) + web).sorted { ($0.lastUsed ?? $0.created) > ($1.lastUsed ?? $1.created) }
     }
     static func ago(_ seconds: Double, now: Double = Date().timeIntervalSince1970) -> String {
         let delta = max(0, now - seconds)
@@ -70,38 +72,51 @@ struct MCPForm: View {
     @State private var name = ""
     @State private var selected = Set<String>()
 
+    @State private var custom = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if existing == nil {
                 TextField("调用方名称", text: $name).autocorrectionDisabled().textInputAutocapitalization(.never)
                     .padding(10).background(ObiInk.track, in: RoundedRectangle(cornerRadius: 10))
             }
-            if !access.presets.isEmpty {
-                Text("按场景选").bold()
-                ForEach(access.presets) { preset in
-                    let covered = Set(preset.scopes).isSubset(of: selected)
-                    Button {
-                        if covered { selected.subtract(preset.scopes) }
-                        else { selected.formUnion(preset.scopes) }
-                    } label: {
-                        Label(preset.label, systemImage: covered ? "checkmark.circle.fill" : "circle")
-                            .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
-                            .foregroundStyle(covered ? ObiInk.link : ObiInk.muted)
-                    }
-                }
+            ForEach(access.presets) { preset in
+                let checked = !custom && Set(preset.scopes) == selected
+                Button {
+                    selected = Set(preset.scopes)
+                    custom = false
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(preset.label + (preset.id == "assist" ? " · 推荐" : ""))
+                            Text(preset.summary).font(.caption).foregroundStyle(ObiInk.muted)
+                        }
+                    } icon: { Image(systemName: checked ? "checkmark.circle.fill" : "circle") }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .foregroundStyle(checked ? ObiInk.link : ObiInk.muted)
+                }.accessibilityAddTraits(checked ? .isSelected : [])
             }
-            ForEach(allowed, id: \.self) { key in
-                Toggle(isOn: Binding(get: { selected.contains(key) }, set: { on in
-                    if on { selected.insert(key) } else { selected.remove(key) }
-                })) {
-                    Text(MCPAccess.labels[key] ?? key)
-                    if !key.hasSuffix(":read") && key != "collection:list" { Text("可写").foregroundStyle(ObiInk.warning) }
-                }.tint(ObiInk.green).frame(minHeight: 38)
+            Button { custom = true } label: {
+                Label("自定义权限", systemImage: custom ? "checkmark.circle.fill" : "circle")
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }.foregroundStyle(ObiInk.link)
+            if custom {
+                ForEach(access.permissions ?? []) { item in
+                    Toggle(isOn: Binding(get: { selected.contains(item.id) }, set: { on in
+                        if on { selected.insert(item.id) } else { selected.remove(item.id) }
+                    })) {
+                        Text(item.label + (item.write ? " · 可写" : ""))
+                        Text(item.effect).font(.caption).foregroundStyle(ObiInk.muted)
+                    }.tint(ObiInk.green).frame(minHeight: 44)
+                }
             }
             let title = existing?.name ?? name.trimmingCharacters(in: .whitespacesAndNewlines)
             Button(existing == nil ? "签发令牌" : "保存权限") { save(title, allowed.filter(selected.contains)) }
                 .buttonStyle(ObiActionStyle(primary: true))
                 .disabled(title.isEmpty || title.count > 40 || selected.isEmpty || !selected.isSubset(of: allowed) || selected == Set(existing?.scopes ?? []))
-        }.ledgerAnimation(value: selected).onAppear { selected = Set(existing?.scopes ?? []) }
+        }.ledgerAnimation(value: selected).ledgerAnimation(value: custom).onAppear {
+            selected = Set(existing?.scopes ?? access.presets.first { $0.id == "assist" }?.scopes ?? [])
+            custom = !access.presets.contains { Set($0.scopes) == selected }
+        }
     }
 }

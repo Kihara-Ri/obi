@@ -32,6 +32,46 @@ function message(text) {
   });
 }
 
+function chooseAccess({levels, options}) {
+  const field = document.createElement('fieldset');
+  field.className = 'access-levels';
+  const legend = document.createElement('legend');
+  legend.textContent = '访问权限';
+  field.append(legend);
+  const custom = document.createElement('div');
+  custom.className = 'access-options';
+  custom.hidden = true;
+  const submit = form.querySelector('[type=submit]');
+  const row = (type, option, parent) => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = type;
+    input.name = type === 'radio' ? 'level' : 'scope';
+    input.autocomplete = 'off';
+    input.value = option.id;
+    const copy = document.createElement('span');
+    const note = document.createElement('small');
+    note.textContent = option.summary || option.effect || '';
+    copy.append(option.label + (option.id === 'assist' ? ' · 推荐' : option.write ? ' · 可写' : ''), note);
+    label.append(input, copy);
+    parent.append(label);
+    return input;
+  };
+  const boxes = options.map(option => row('checkbox', option, custom));
+  for (const level of [...levels, {id:'custom', label:'自定义权限'}]) {
+    const input = row('radio', level, field);
+    const select = () => {
+      if (level.scopes) boxes.forEach(box => { box.checked = level.scopes.includes(box.value); });
+      change(() => { custom.hidden = !!level.scopes; });
+    };
+    input.addEventListener('change', select);
+    if (level.id === 'assist') { input.checked = true; select(); }
+  }
+  field.append(custom);
+  form.prepend(field);
+  form.addEventListener('change', () => { submit.disabled = !boxes.some(box => box.checked); });
+}
+
 async function load() {
   if (!/^[A-Za-z0-9_-]{43}$/.test(id)) throw new Error('授权申请已失效，请回客户端重新连接。');
   const response = editing || device ? await fetch(endpoint, {method: 'POST',
@@ -76,11 +116,28 @@ async function load() {
   el('remember').disabled = !detail.renewable;
   if (!detail.renewable) el('remember').parentElement.append(' · 此客户端不支持续期');
   if (detail.suggestRemember) el('remember').checked = true;
-  if (detail.bundles?.length) {   // 申请完整覆盖的常用场景；底下仍逐项列出
-    el('bundles').textContent = '涵盖场景：' + detail.bundles.join(' · ');
-    el('bundles').hidden = false;
+  if (detail.levels?.length) {
+    el('title').textContent = '允许访问 Obi？';
+    const info = el('request').querySelector('dl');
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'identity-toggle';
+    toggle.textContent = '查看连接详情';
+    toggle.setAttribute('aria-expanded', 'false');
+    const client = document.createElement('p');
+    client.textContent = (detail.name || '未署名客户端') + ' · ' + new URL(detail.redirectUri).host;
+    info.before(client, toggle);
+    info.hidden = true;
+    toggle.onclick = () => change(() => {
+      info.hidden = !info.hidden;
+      toggle.textContent = info.hidden ? '查看连接详情' : '收起连接详情';
+      toggle.setAttribute('aria-expanded', String(!info.hidden));
+    });
+    el('request').querySelector('h2').hidden = true;
+    form.querySelector('[type=submit]').textContent = '允许连接';
+    chooseAccess(detail);
   }
-  for (const scope of detail.scopes) {
+  for (const scope of detail.levels?.length ? [] : detail.scopes) {
     const item = document.createElement('li');
     const name = document.createElement('strong');
     const effect = document.createElement('small');
@@ -96,37 +153,9 @@ async function load() {
     item.append(effect);
     el('scopes').append(item);
   }
-  if (detail.groups?.length) {
-    const field = document.createElement('fieldset');
-    const legend = document.createElement('legend');
-    legend.textContent = '选择要开放的工具';
-    const hint = document.createElement('small');
-    hint.textContent = '不勾选只建立连接，客户端将显示“没有可用的工具”。';
-    field.append(legend, hint);
-    for (const group of detail.groups) {
-      const label = document.createElement('label');
-      const box = document.createElement('input');
-      box.type = 'checkbox';
-      box.name = 'group';
-      box.value = group.id;
-      box.autocomplete = 'off';
-      label.append(box, group.label);
-      if (group.write) {
-        const badge = document.createElement('em');
-        badge.className = 'consent-write';
-        badge.textContent = '可写';
-        label.append(' ', badge);
-      }
-      const effect = document.createElement('small');
-      effect.textContent = group.effects.join(' ');
-      label.append(document.createElement('br'), effect);
-      field.append(label);
-    }
-    form.prepend(field);
-  }
   const decide = async decision => {
-    const extra = detail.groups?.length && decision !== 'deny' ? {groups: new FormData(form).getAll('group')} : {};
-    const controls = [...form.querySelectorAll('button, input[name=group]')];
+    const extra = detail.levels?.length && decision !== 'deny' ? {scopes: new FormData(form).getAll('scope')} : {};
+    const controls = [...form.querySelectorAll('button, input[name=scope], input[name=level]')];
     controls.forEach(control => { control.disabled = true; });
     if (el('error').textContent) change(() => { el('error').textContent = ''; });
     try {
@@ -144,6 +173,7 @@ async function load() {
     } catch (error) {
       change(() => { el('error').textContent = error.message; });
       controls.forEach(control => { control.disabled = false; });
+      form.dispatchEvent(new Event('change'));
     }
   };
   form.addEventListener('submit', event => {

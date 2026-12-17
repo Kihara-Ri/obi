@@ -1,44 +1,18 @@
-// MCP 权限的中文名、只读 / 可写之分，连接列表的数据形状与时间文字。
-// 手工令牌可签发的权限顺序沿用服务端 SCOPES（D-050）。
-export const SCOPE_LABELS: Record<string, string> = {
-  'edition:write': '核对实物版本',
-  'copy:write': '保存上架文案',
-  'ledger:read': '账本分析',
-  'purchase:write': '买入入账',
-  'shipment:write': '管理包裹',
-  'sale:write': '管理销售',
-  'customer:write': '客户与定金',
-  'mcp:connect': '连接 Obi',
-  'app:ledger': '完整使用账本',
-  'insight:read': '采购评估',
-  'collection:read': '查已购',
-  'collection:list': '全库 CD 目录',
-  'inventory:read': '国内实物库存',
-  'listing:read': '上架资料',
-  'trading:write': '交易入账',
-  'record:correct': '更正副本标题和版号',
-  'purchase:draft': '记待确认买入',
-  'catalog:read': '查公开目录',
-  'reserve:add': '添加委托专辑',
-  'reserve:edit': '提交委托修改建议',
-  'reserve:repair': '修复委托资料',
-  'reserve:read': '查委托',
-  'reserve:write': '改委托',
-};
-
-/** 连接卡片上的短标签 */
-const SHORT: Record<string, string> = {'inventory:read': '国内库存', 'record:correct': '更正副本', 'collection:list': 'CD 目录', 'purchase:draft': '买入草稿', 'reserve:read': '查委托', 'reserve:write': '改委托'};
-export const WRITE_SCOPES = new Set(['app:ledger', 'trading:write', 'record:correct', 'purchase:draft', 'reserve:write', 'reserve:add', 'reserve:edit', 'reserve:repair',
-  'edition:write', 'copy:write', 'purchase:write', 'shipment:write', 'sale:write', 'customer:write']);
-export const SCOPE_ORDER = ['insight:read', 'collection:read', 'collection:list', 'inventory:read', 'listing:read', 'trading:write',
-  'record:correct', 'purchase:draft', 'reserve:read', 'reserve:write', 'catalog:read', 'reserve:add', 'reserve:edit', 'reserve:repair',
-  'edition:write', 'copy:write', 'ledger:read', 'purchase:write', 'shipment:write', 'sale:write', 'customer:write'];
-
-export type Bundle = {id: string; label: string; scopes: string[]};
+// 等级和权限目录由服务端统一提供。等级必须与实际授予的集合完全一致。
+export type Bundle = {id: string; label: string; summary: string; scopes: string[]};
+export type Permission = {id: string; label: string; effect: string; write: boolean};
+export type Catalog = {bundles: Bundle[]; permissions: Permission[]};
+export function levelFor(scopes: string[], levels: Bundle[]) {
+  return levels.find(b => b.scopes.length === scopes.length && b.scopes.every(key => scopes.includes(key)));
+}
+export function accessLabel(scopes: string[], levels: Bundle[]) {
+  if (scopes.includes('app:ledger')) return '完整使用账本';
+  return levelFor(scopes, levels)?.label ?? (scopes.length ? '自定义权限' : '仅连接');
+}
 export type McpClient = {name: string; scopes: string[]; createdAt?: string; lastUsed?: number | null};
 export type McpState =
   | {available: false; reason: string}
-  | {available: true; path: string; scopes: string[]; clients: McpClient[]; bundles?: Bundle[]};
+  | (Catalog & {available: true; path: string; grants: Grant[]; clients: McpClient[]});
 export type Issued = McpState & {token: string; name: string};
 export type Grant = {id: string; clientId: string; name: string | null; redirectUri: string; resource?: string;
   scopes: string[]; createdAt: number; expiresAt: number | null; lastUsed?: number | null};
@@ -58,8 +32,6 @@ export function connections(grants: Grant[], clients: McpClient[]): Connection[]
   return list.sort((a, b) => (b.lastUsed ?? b.createdAt) - (a.lastUsed ?? a.createdAt));
 }
 
-export const scopeLabel = (s: string) => SCOPE_LABELS[s] ?? s;
-export const scopeShort = (s: string) => SHORT[s] ?? scopeLabel(s);
 export const grantSource = (grant: Pick<Grant, 'resource'>) => grant.resource?.endsWith('/api') ? 'iOS 应用' : '网页授权';
 
 /** 「刚刚 / 5 分钟前 / 3 小时前 / 2 天前 / 11-20」 */

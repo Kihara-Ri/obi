@@ -30,7 +30,7 @@ XIANYU_BROWSER = (
 )
 
 PROMPTS = [
-    {'name':'xianyu_sync', 'title':'按需同步闲鱼', 'scopes':{'listing:read','trading:write'},
+    {'name':'xianyu_sync', 'title':'按需同步闲鱼', 'scopes':{'listing:read','listing:sync'},
      'description':'核对闲鱼与 Obi，能力不足时保留账本并说明时效。', 'arguments':[],
      'text':'请同步闲鱼。' + GUIDE + RULES},
     {'name': 'xianyu_listing', 'title': '闲鱼上架到入账', 'scopes': {'listing:read', 'trading:write'},

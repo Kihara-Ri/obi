@@ -4,11 +4,11 @@ import json
 import unittest
 
 from server import client_scope_storage as storage, mcp_tools
-from server.oauth_protocol import bundles_of
+from server.oauth_protocol import LEVELS, WRITE_SCOPES
 from tools.seed_samples import open_store
 from mcp_fixture import McpCase
 
-EVERY = ['listing:read', 'trading:write', 'collection:read', 'insight:read', 'collection:list', 'inventory:read',
+EVERY = ['listing:read', 'listing:sync', 'trading:write', 'collection:read', 'insight:read', 'collection:list', 'inventory:read',
          'record:correct', 'purchase:draft', 'reserve:read', 'reserve:write', 'catalog:read', 'reserve:add', 'reserve:edit', 'reserve:repair',
          'edition:write', 'copy:write', 'ledger:read', 'purchase:write', 'shipment:write', 'sale:write', 'customer:write']
 TYPES = {'string': str, 'integer': int, 'boolean': bool, 'object': dict, 'array': list, 'null': type(None)}
@@ -145,15 +145,13 @@ class ScopeStorageTests(unittest.TestCase):
         self.assertEqual(stored['laterScopes'], {'a': ['purchase:draft']})
         self.assertEqual([c['name'] for c in stored['laterClients']], ['b'])
         self.assertEqual(storage.decode_clients(json.loads(json.dumps(stored))), clients)
-        self.assertEqual([b['label'] for b in bundles_of(['insight:read', 'collection:read'])], [])
-        self.assertEqual([b['label'] for b in bundles_of(['insight:read', 'collection:read', 'purchase:draft'])], ['采购'])
-        self.assertEqual([b['label'] for b in bundles_of(['insight:read', 'purchase:draft', 'reserve:read', 'reserve:write', 'catalog:read', 'reserve:add', 'reserve:edit', 'reserve:repair'])],
-                         ['找唱片'])
-
-    def test_bundles_cover_requested_scopes(self):
-        self.assertEqual([b['label'] for b in bundles_of(['mcp:connect', 'listing:read', 'trading:write', 'record:correct'])],
-                         ['上架卖货', '校对资料'])
-        self.assertEqual(bundles_of(['listing:read']), [])
+    def test_levels(self):
+        view, assist, full = [set(b['scopes']) for b in LEVELS]
+        self.assertTrue(view < assist < full)
+        self.assertEqual(full, set(storage.SCOPES))
+        self.assertTrue(view.isdisjoint(WRITE_SCOPES))
+        self.assertTrue(assist.isdisjoint({'trading:write','customer:write','purchase:write','sale:write','shipment:write'}))
+        self.assertIn('listing:sync', assist)
 
 
 if __name__ == '__main__':

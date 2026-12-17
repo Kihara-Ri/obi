@@ -133,7 +133,7 @@ class McpTests(McpCase):
         self.assertIn('1–50', text['message'])
 
     def test_listing_package_link_and_trading_writes(self):
-        token = self.token('上架Agent', 'listing:read', 'trading:write')
+        token = self.token('上架Agent', 'listing:read', 'listing:sync', 'trading:write')
         rid = self.ids['lift-fists']
         with closing(open_store(self.root).connect()) as db:
             record = open_store(self.root).get(db, 'records', rid)

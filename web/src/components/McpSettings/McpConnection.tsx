@@ -6,7 +6,7 @@ import {useEffect, useId, useState} from 'react';
 import {Chevron} from '../ui/Chevron';
 import {Collapse} from '../ui/Collapse';
 import {McpIssueForm} from './McpIssueForm';
-import {type Bundle, type Connection, WRITE_SCOPES, ago, day, grantSource, remaining, scopeLabel, scopeShort} from './scopes';
+import {type Catalog, type Connection, ago, day, grantSource, remaining, accessLabel} from './scopes';
 
 const LEAVE_MS = 320;
 
@@ -17,7 +17,7 @@ export type ConnActions = {
   scopes?: (scopes: string[]) => Promise<boolean>;
 };
 
-export function McpConnection({conn, busy, act, bundles}: {conn: Connection; busy: boolean; act: ConnActions; bundles?: Bundle[]}) {
+export function McpConnection({conn, busy, act, catalog}: {conn: Connection; busy: boolean; act: ConnActions; catalog: Catalog}) {
   const [shown, setShown] = useState(false);
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -26,6 +26,8 @@ export function McpConnection({conn, busy, act, bundles}: {conn: Connection; bus
   const id = useId();
   useEffect(() => { const f = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(f); }, []);
 
+  const permission = (id: string) => catalog.permissions.find(p => p.id === id);
+  const canWrite = (id: string) => id === 'app:ledger' || permission(id)?.write;
   const once = conn.kind === 'oauth' && conn.grant.expiresAt !== null;
   const source = conn.kind === 'oauth' ? `${grantSource(conn.grant)} · ${once ? remaining(conn.grant.expiresAt!) : '长期'}`
     : `手工令牌 · 签发于 ${day(conn.createdAt)}`;
@@ -46,16 +48,16 @@ export function McpConnection({conn, busy, act, bundles}: {conn: Connection; bus
         <span className="mcp-conn-text">
           <strong><bdi>{conn.name}</bdi></strong>
           <small>{source}{seen ? ` · ${seen}` : ''}</small>
-          <span className="mcp-chips">{conn.scopes.map(s =>
-            <i key={s} className={WRITE_SCOPES.has(s) ? 'is-write' : ''}>{scopeShort(s)}</i>)}</span>
+          <span className="mcp-chips"><i className={conn.scopes.some(canWrite) ? 'is-write' : ''}>
+            {accessLabel(conn.scopes, catalog.bundles)}</i></span>
         </span>
         <Chevron dir="right" open={open}/>
       </button>
       <Collapse open={open} id={id}>
         <div className="mcp-conn-body">
           <dl className="mcp-kv">
-            {conn.scopes.map(s => <div key={s}><dt>{scopeLabel(s)}</dt>
-              <dd className={WRITE_SCOPES.has(s) ? 'is-write' : ''}>{WRITE_SCOPES.has(s) ? '可写' : '只读'}</dd></div>)}
+            {conn.scopes.map(s => <div key={s}><dt>{permission(s)?.label ?? (s === 'app:ledger' ? '完整使用账本' : s)}</dt>
+              <dd className={canWrite(s) ? 'is-write' : ''}>{canWrite(s) ? '可写' : '只读'}</dd></div>)}
           </dl>
           <dl className="mcp-kv">
             <div><dt>{conn.kind === 'oauth' ? '批准于' : '签发于'}</dt><dd>{conn.createdAt ? stamp(conn.createdAt) : '—'}</dd></div>
@@ -66,7 +68,7 @@ export function McpConnection({conn, busy, act, bundles}: {conn: Connection; bus
             </> : null}
           </dl>
           <Collapse open={editing}>
-            {act.scopes ? <McpIssueForm key={formKey} busy={busy} bundles={bundles} submit="保存权限" initial={{name: conn.name, scopes: conn.scopes}}
+            {act.scopes ? <McpIssueForm key={formKey} busy={busy} catalog={catalog} submit="保存权限" initial={{name: conn.name, scopes: conn.scopes}}
               onCancel={() => setEditing(false)} onSubmit={(_, scopes) => void act.scopes!(scopes).then(ok => { if (ok) setEditing(false); })}/> : null}
           </Collapse>
           <div className="mcp-conn-actions">

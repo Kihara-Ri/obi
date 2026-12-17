@@ -82,7 +82,7 @@ def status(h, svc, args):
         raise ValidationError('details 须为布尔值')
     doc, rows = read(svc.store)
     result = summary(doc, rows)
-    if {'listing:read', 'trading:write'} <= set(h.mcp_caller[1]):
+    if {'listing:read', 'listing:sync'} <= set(h.mcp_caller[1]):
         if args.get('details'):
             result['issues'] = issues_for_client(doc)
             result['items'] = list(rows.values())

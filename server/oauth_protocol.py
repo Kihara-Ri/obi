@@ -25,6 +25,7 @@ SCOPE_INFO = {
     'inventory:read': ('国内实物库存', '逐件读国内实物、上架标记与照片数量，不含原图。'),
     'listing:read': ('上架资料', '查国内和海外库存，读取单件资料和实物原图。'),
     'insight:read': ('采购评估', '读取成本、利润和周转的统计与候选评估。'),
+    'listing:sync': ('同步闲鱼商品', '更新已关联商品的价格和上下架状态，不能登记交易。'),
     'trading:write': ('交易入账', '可登记上架、付款、确认收货和到账，改变账本；可列出还没到账的闲鱼订单。'),
     DRAFT_SCOPE: ('记待确认买入', '把决定买的唱片写成「待确认买入」草稿，由你在 Obi 里核对后入账或丢弃；不直接改账本。'),
     RESERVE_READ: ('查委托', '读「我自己想要的」和客户委托里的专辑、状态和客户称呼，不含定金与交付。'),
@@ -36,39 +37,34 @@ SCOPE_INFO = {
     CORRECTION_SCOPE: ('更正副本标题和版号', '可查副本当前的专辑名、唱片编号和版本，并修改指定副本的这两项。发行版匹配、照片、库存和交易保持原样。'),
 }
 MCP_SCOPES = (CONNECT_SCOPE, *SCOPES)
-WRITE_SCOPES = (APP_SCOPE, 'trading:write', CORRECTION_SCOPE, DRAFT_SCOPE, RESERVE_WRITE, 'reserve:add', 'reserve:edit', 'reserve:repair',
+WRITE_SCOPES = (APP_SCOPE, 'listing:sync', 'trading:write', CORRECTION_SCOPE, DRAFT_SCOPE, RESERVE_WRITE, 'reserve:add', 'reserve:edit', 'reserve:repair',
                 *(scope for scope in LIBRARY_SCOPES if scope.endswith(':write')))
-# 按场景打包（审批页、签发表单）：底下仍是细分权限，场景只是常用组合
-BUNDLES = (
-    ('inventory', '盘点', ('inventory:read', 'collection:list')),
-    ('purchasing', '采购', ('insight:read', 'collection:read', DRAFT_SCOPE)),
-    ('selling', '上架卖货', ('listing:read', 'trading:write')),
-    ('correcting', '校对资料', (CORRECTION_SCOPE,)),
-    ('finding', '找唱片', (RESERVE_READ, RESERVE_WRITE, 'insight:read', DRAFT_SCOPE, 'catalog:read', 'reserve:add')),
+# 权限等级的唯一来源。新增权限必须显式决定是否进入低等级。
+VIEW = ('collection:list', 'collection:read', 'inventory:read', 'insight:read', 'catalog:read', 'ledger:read')
+ASSIST = (*VIEW, 'listing:read', 'listing:sync', 'copy:write', 'edition:write', 'record:correct',
+          'reserve:read', 'reserve:add', 'reserve:edit', 'reserve:write', 'purchase:draft')
+LEVELS = (
+    dict(id='view', label='仅查看', summary='查看收藏、库存、成本、销售和利润。', scopes=VIEW),
+    dict(id='assist', label='协助管理', summary='还能看实拍、改资料和文案、整理委托、写买入草稿、同步闲鱼。不能入账。', scopes=ASSIST),
+    dict(id='full', label='完整管理', summary='还可记账、管理库存和包裹、处理退款、客户定金及历史委托。', scopes=SCOPES),
 )
 
 
-CONNECT_GROUPS = {
-    'wanted': ('委托管理', (RESERVE_READ, 'catalog:read', 'reserve:add', 'reserve:edit')),
-    'inventory': ('库存管理', ('inventory:read', 'collection:list')),
-    'analysis': ('采购分析', ('insight:read', 'collection:read')),
-    'trading': ('交易管理', ('listing:read', 'trading:write')),
-    'edition': ('实物核版', ('catalog:read', 'edition:write')),
-    'copy': ('上架文案', ('listing:read', 'copy:write')),
-    'ledger': ('账本分析', ('ledger:read',)),
-    'buy': ('买入入账', ('purchase:draft', 'purchase:write', 'catalog:read')),
-    'shipment': ('包裹管理', ('ledger:read', 'shipment:write')),
-    'sales': ('销售管理', ('ledger:read', 'sale:write')),
-    'customer': ('客户与定金', ('reserve:read', 'reserve:write', 'customer:write')),
-    'correct': ('副本校正', ('record:correct',)),
-    'repair': ('历史委托修复', (RESERVE_READ, 'catalog:read', 'reserve:repair')),
-}
+def permissions(scopes):
+    return [dict(id=s, label=SCOPE_INFO[s][0], effect=SCOPE_INFO[s][1], write=s in WRITE_SCOPES) for s in scopes]
 
 
-def bundles_of(scopes):
-    """申请里完整包含的场景。"""
-    held = set(scopes)
-    return [{'id': key, 'label': label, 'scopes': list(members)} for key, label, members in BUNDLES if held >= set(members)]
+def selection(request, selected):
+    if selected is None:
+        return request['scope']
+    if (request['scope'] != CONNECT_SCOPE or not request['resource'].endswith('/mcp')
+            or not isinstance(selected, list) or not selected or len(selected) > len(SCOPES)
+            or any(not isinstance(s, str) or s not in SCOPES for s in selected)
+            or len(set(selected)) != len(selected)):
+        raise OAuthError('invalid_scope')
+    return ' '.join([CONNECT_SCOPE, *(s for s in SCOPES if s in selected)])
+
+
 VERIFIER = re.compile(r'[A-Za-z0-9._~-]{43,128}')
 CHALLENGE = re.compile(r'[A-Za-z0-9_-]{43}')
 HANDLE = re.compile(r'[A-Za-z0-9_-]{43}')

@@ -14,7 +14,7 @@ from server import make_handler
 from server import client_admin
 from tools.seed_samples import seed_listing_photos
 
-ALL = ['listing:read', 'trading:write', 'collection:read', 'insight:read']
+ALL = ['listing:read', 'listing:sync', 'trading:write', 'collection:read', 'insight:read']
 
 
 class McpCase(unittest.TestCase):

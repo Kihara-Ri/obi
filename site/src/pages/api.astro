@@ -39,7 +39,7 @@ const tools = toolGroups.reduce((n, g) => n + g.tools.length, 0);
             <h3 id="mcp-connect-t">接入与权限</h3>
             <ol class="steps">
               <li>
-                <p><b>连接</b>　在客户端添加 <code>https://your.domain/mcp</code>，按需申请权限。回到 Obi 审批，可仅本次或允许至撤销。</p>
+                <p><b>连接</b>　在客户端添加 <code>https://your.domain/mcp</code>。通用连接可选仅查看、协助管理、完整管理，也可自定义。默认的协助管理可同步闲鱼商品，不能记账。</p>
                 <ul class="scopes">
                   {scopes.map((s) => <li><code>{s.name}</code><span>{s.can}</span>{s.needs && <small>需开启{s.needs}</small>}</li>)}
                 </ul>

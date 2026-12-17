@@ -1,4 +1,4 @@
-"""MCP 只请求建立连接时，由所有者明确选择业务组。"""
+"""MCP 只请求建立连接时，由所有者选择等级或自定义权限。"""
 import unittest
 from urllib.parse import parse_qs, urlsplit
 
@@ -10,18 +10,17 @@ class ConnectGroups(OAuthFixture, unittest.TestCase):
         self.handle = self.start(scope)[2]['Location'].split('#request=')[1]
         detail = self.http('/api/oauth/consent?request=' + self.handle, owner=True)[1]
         self.csrf = detail['csrf']
-        return detail['groups']
+        return detail['levels']
 
-    def decide(self, groups):
+    def decide(self, scopes):
         return self.http('/api/oauth/consent', dict(request=self.handle, csrf=self.csrf,
-                         decision='remember', groups=groups), owner=True, origin=self.origin)
+                         decision='remember', scopes=scopes), owner=True, origin=self.origin)
 
     def test_groups(self):
-        self.assertEqual([g['id'] for g in self.pending()], ['wanted', 'inventory', 'analysis', 'trading',
-            'edition', 'copy', 'ledger', 'buy', 'shipment', 'sales', 'customer', 'correct', 'repair'])
-        for invalid in [['reserve:write'], ['wanted', 'wanted'], 'wanted', [{}]]:
+        self.assertEqual([g['id'] for g in self.pending()], ['view','assist','full'])
+        for invalid in [['app:ledger'], ['catalog:read'] * 2, 'wanted', [{}], []]:
             self.assertEqual(self.decide(invalid)[0], 400)
-        result = self.decide(['wanted'])[1]
+        result = self.decide(['reserve:read','catalog:read','reserve:add','reserve:edit'])[1]
         code = parse_qs(urlsplit(result['redirect']).query)['code'][0]
         tokens = self.exchange(code)[1]
         for t in [tokens, self.refresh(tokens['refresh_token'])[1]]:
@@ -38,8 +37,7 @@ class ConnectGroups(OAuthFixture, unittest.TestCase):
         from server.mcp_tools import BY_NAME
         for repair in (False, True):
             offered = self.pending()
-            self.assertTrue(next(g for g in offered if g['id'] == 'repair')['write'])
-            chosen = [g['id'] for g in offered if repair or g['id'] != 'repair']
+            chosen = [s for s in offered[2]['scopes'] if repair or s != 'reserve:repair']
             result = self.decide(chosen)[1]
             code = parse_qs(urlsplit(result['redirect']).query)['code'][0]
             tokens = self.exchange(code)[1]
@@ -47,6 +45,31 @@ class ConnectGroups(OAuthFixture, unittest.TestCase):
             for grant in [tokens, self.refresh(tokens['refresh_token'])[1]]:
                 tools = self.mcp(grant['access_token'])[1]['result']['tools']
                 self.assertEqual({t['name'] for t in tools}, expected)
+
+    def test_live_levels(self):
+        levels = self.pending()
+        assist = levels[1]['scopes']
+        url = self.decide(assist)[1]['redirect']
+        tokens = self.exchange(parse_qs(urlsplit(url).query)['code'][0])[1]
+        token = tokens['access_token']
+        names = lambda: {t['name'] for t in self.mcp(token)[1]['result']['tools']}
+        self.assertIn('commit_xianyu_sync', names())
+        for tool in ['record_paid_order','record_settlement','manage_sale','record_purchases','manage_customer']:
+            self.assertNotIn(tool, names())
+            self.assertEqual(self.mcp(token,'tools/call',name=tool)[0],403)
+        grant = self.http('/api/clients',owner=True)[1]['grants'][0]
+        def change(before, after):
+            return self.http('/api/clients/scopes',dict(grantId=grant['id'],previous=before,scopes=after),
+                             owner=True,origin=self.origin)[0]
+        self.assertEqual(change(assist, ['app:ledger']),400)
+        view = levels[0]['scopes']
+        self.assertEqual(change(assist, view),200)
+        self.assertNotIn('commit_xianyu_sync', names())
+        self.assertEqual(change(assist, assist),400)
+        self.assertEqual(change(view, levels[2]['scopes']),200)
+        self.assertIn('record_paid_order', names())
+        self.assertEqual(self.http('/api/clients/revoke',dict(grantId=grant['id']),owner=True,origin=self.origin)[0],200)
+        self.assertEqual(self.mcp(token)[0],401)
 
     def test_boundaries(self):
         self.assertEqual(self.pending(INVENTORY), [])

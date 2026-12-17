@@ -57,10 +57,10 @@
 | POST | `/api/setup` | 私有安装凭据 | 写认证 | 仅全新公网实例可用。提交 `token` 获取设置密钥，再提交 `token` 与 6 位 `code` 完成绑定。 |
 | POST | `/api/login` | Google Authenticator 动态码 | 写会话 | 提交字符串 `code`（6 位数字），成功后返回会话 Cookie；尝试过多时返回 429。 |
 | POST | `/api/logout` | 登录会话 | 写会话 | 注销当前会话。 |
-| GET | `/api/clients` | 服务器版登录会话 | 读 | 列出 MCP 地址、调用方名称、权限和签发时间。 |
-| POST | `/api/clients/issue`、`/api/clients/rotate`、`/api/clients/scopes`、`/api/clients/revoke` | 服务器版登录会话 | 写凭据 | 签发、轮换、改权限或撤销。仅签发和轮换响应返回明文令牌。 |
+| GET | `/api/clients` | 服务器版登录会话 | 读 | 列出 MCP 地址、手工令牌、网页授权、权限目录及三档等级。 |
+| POST | `/api/clients/issue`、`/api/clients/rotate`、`/api/clients/scopes`、`/api/clients/revoke` | 服务器版登录会话 | 写凭据 | 签发、轮换、改权限或撤销。仅签发和轮换响应返回明文令牌。网页连接用 grantId 撤销或调整，调整同时提交 previous 和 scopes，仅对含 mcp:connect 的 MCP 授权开放。 |
 | POST | `/api/oauth/wanted-edit` | HTTPS 同源所有者会话 | 审批 | 读取具体字段差异，确认或拒绝本次编辑。决策需会话 CSRF，确认时复查授权和版本。 |
-| GET、POST | `/api/oauth/consent` | 服务器版登录会话 | 审批 | 读取申请、允许或拒绝。提交需同源与当前页面的校验值。 |
+| GET、POST | `/api/oauth/consent` | 服务器版登录会话 | 审批 | 读取申请、允许或拒绝。提交需同源与当前页面的校验值。仅申请 mcp:connect 时可带 scopes 数组选择权限。 |
 | GET | `/api/oauth/grants` | 服务器版登录会话 | 读 | 查看有效的 MCP 和应用 OAuth 授权，返回资源 `resource`、权限、客户端名称及最近使用时间。 |
 | POST | `/api/oauth/grants/revoke` | 服务器版登录会话 | 写认证 | 撤销指定授权及其凭据。 |
 | GET | `/api/backup` | 登录会话 | 读 | 下载包含账本和业务资产的完整 ZIP。 |

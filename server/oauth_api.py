@@ -120,16 +120,12 @@ def consent_request(h, svc, root):
     h.send({'clientId': request['client_id'], 'redirectUri': request['redirect_uri'],
             'name': meta['client_name'], 'purpose': meta['client_purpose'], 'csrf': csrf,
             'onceSeconds': ACCESS_TTL,
-            'groups': [{'id': key, 'label': label, 'write': any(s in protocol.WRITE_SCOPES for s in items),
-                        'effects': [protocol.SCOPE_INFO[s][1] for s in items]}
-                       for key, (label, items) in protocol.CONNECT_GROUPS.items()]
-                      if request['resource'] == root + RESOURCE and request['scope'] == protocol.CONNECT_SCOPE else [],
+            'levels': protocol.LEVELS if request['scope'] == protocol.CONNECT_SCOPE else [],
+            'options': protocol.permissions(protocol.SCOPES) if request['scope'] == protocol.CONNECT_SCOPE else [],
             'renewable': request['renewable'],
             # iOS 应用每次打开都要同步：可续期时预选「允许至撤销」，MCP 客户端仍默认仅本次
             'suggestRemember': request['renewable'] and request['resource'] == root + APP_RESOURCE,
-            'bundles': [b['label'] for b in protocol.bundles_of(request['scope'].split())],
-            'scopes': [{'id': item, 'label': protocol.SCOPE_INFO[item][0], 'effect': protocol.SCOPE_INFO[item][1],
-                        'write': item in protocol.WRITE_SCOPES} for item in request['scope'].split()]}, headers=NO_REFERRER)
+            'scopes': protocol.permissions(request['scope'].split())}, headers=NO_REFERRER)
 
 
 def _same_origin(h, root):
@@ -151,7 +147,7 @@ def _decision(h, svc, root, body):
 @_endpoint
 def consent_decision(h, svc, root, body):
     cookie, choice = _decision(h, svc, root, body)
-    request, code = svc.oauth.decide(body['request'], available_resources(svc, root), cookie, choice, body.get("groups", []))
+    request, code = svc.oauth.decide(body['request'], available_resources(svc, root), cookie, choice, body.get('scopes'))
     response = {'code': code} if code else {'error': 'access_denied'}
     h.send({'redirect': protocol.response_uri(request['redirect_uri'], root, request['state'], **response)}, headers=NO_REFERRER)
 

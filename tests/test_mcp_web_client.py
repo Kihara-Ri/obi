@@ -7,7 +7,7 @@ from domain import ValidationError
 from mcp_fixture import McpCase
 from oauth_fixture import OAuthFixture
 from server import mcp_tools
-from server.oauth_protocol import CONNECT_GROUPS
+from server.oauth_protocol import SCOPES
 
 
 class WebClient(OAuthFixture, unittest.TestCase):
@@ -17,7 +17,7 @@ class WebClient(OAuthFixture, unittest.TestCase):
         handle = self.start('mcp:connect')[2]['Location'].split('#request=')[1]
         detail = self.http('/api/oauth/consent?request=' + handle, owner=True)[1]
         result = self.http('/api/oauth/consent', dict(request=handle, csrf=detail['csrf'],
-                           decision='remember', groups=list(CONNECT_GROUPS)), owner=True, origin=self.origin)[1]
+                           decision='remember', scopes=list(SCOPES)), owner=True, origin=self.origin)[1]
         token = self.exchange(parse_qs(urlsplit(result['redirect']).query)['code'][0])[1]['access_token']
         desc = self.mcp(token, 'initialize')[1]['result']
         self.assertIn('原生选项框', desc['instructions'])

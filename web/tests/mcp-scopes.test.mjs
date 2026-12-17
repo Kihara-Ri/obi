@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {join} from 'node:path';
 
 const {output, require} = compiledSources();
-const {ago, remaining, connections, grantSource, scopeLabel, scopeShort, SCOPE_ORDER, WRITE_SCOPES} =
+const {ago, remaining, connections, grantSource, accessLabel} =
   require(join(output, 'components/McpSettings/scopes.js'));
 
 test('ago and remaining read like the settings page', () => {
@@ -26,20 +26,19 @@ test('connections merge web grants and manual tokens, most recently active first
 
 test('app grants show their full write permission in the connection list', () => {
   const scope = 'app:ledger';
-  assert.equal(scopeLabel(scope), '完整使用账本');
-  assert.equal(scopeShort(scope), '完整使用账本');
-  assert.equal(WRITE_SCOPES.has(scope), true);
-  assert.equal(SCOPE_ORDER.includes(scope), false);
+  assert.equal(accessLabel([scope], []), '完整使用账本');
+  const levels = [{label: '仅查看', scopes: ['a','b']}];
+  assert.equal(accessLabel(['b','a'], levels), '仅查看');
+  assert.equal(accessLabel(['a','b','c'], levels), '自定义权限');
+  assert.equal(accessLabel(['a'], levels), '自定义权限');
   assert.equal(grantSource({resource: 'https://example.test/api'}), 'iOS 应用');
   assert.equal(grantSource({resource: 'https://example.test/mcp'}), '网页授权');
   assert.equal(grantSource({}), '网页授权');
 });
 
-test('copy and ledger permissions stay distinct from existing grants', () => {
-  const keys = ['edition:write', 'copy:write', 'ledger:read', 'purchase:write', 'shipment:write', 'sale:write', 'customer:write'];
-  assert.deepEqual(SCOPE_ORDER.slice(-7), keys);
-  for (const key of keys) {
-    assert.notEqual(scopeLabel(key), key);
-    assert.equal(WRITE_SCOPES.has(key), key !== 'ledger:read');
-  }
+test('sync and accounting grants never share a label just because they overlap', () => {
+  const levels = [{label: '协助管理', scopes: ['listing:read','listing:sync']}];
+  assert.equal(accessLabel(['listing:read','trading:write'], levels), '自定义权限');
+  assert.equal(accessLabel(['listing:read','listing:sync'], levels), '协助管理');
+  assert.equal(accessLabel([], levels), '仅连接');
 });

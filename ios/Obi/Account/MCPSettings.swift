@@ -59,7 +59,7 @@ struct MCPSettings: View {
             .confirmationDialog(rotate ? "更换令牌？旧令牌将立即失效。" : "撤销连接？该客户端将失去访问权限。",
                                 isPresented: $confirm, titleVisibility: .visible, presenting: pending) { item in
                 Button(rotate ? "更换令牌" : "撤销连接", role: .destructive) {
-                    change(rotate ? "rotate" : "revoke", name: item.name)
+                    change(rotate ? "rotate" : "revoke", name: item.name, item: item)
                 }
             } message: { Text($0.name) }
             .sheet(isPresented: Binding(get: { !token.isEmpty }, set: { if !$0 { token = "" } })) {
@@ -98,16 +98,28 @@ struct MCPSettings: View {
                 HStack {
                     Text(item.name).bold()
                     Spacer()
-                    Text("手工令牌")
+                    Text(access.level(item.scopes)).font(.caption)
                     Image(systemName: "chevron.right").rotationEffect(.degrees(opened == item.id ? 90 : 0))
                 }.frame(minHeight: 36).contentShape(Rectangle())
             }
-            Text(item.scopes.map { MCPAccess.labels[$0] ?? $0 }.joined(separator: " · ")).font(.caption)
+            if let used = item.lastUsed { Text("最近使用 · " + MCPAccess.ago(used)).font(.caption) }
             if opened == item.id {
-                if let used = item.lastUsed { Text("最近使用 · " + MCPAccess.ago(used)) }
+                if let grant = item.grant {
+                    Text(grant.redirectUri).font(.caption)
+                    Text(grant.expiresAt.map { Date(timeIntervalSince1970: $0).formatted() + " 到期" } ?? "允许至撤销")
+                }
+                Text(item.scopes.compactMap { key in
+                    access.permissions?.first { $0.id == key }?.label
+                }.joined(separator: " · ")).font(.caption)
                 if item.created > 0 { Text("创建于 " + Date(timeIntervalSince1970: item.created).formatted()) }
-                MCPForm(access: access, existing: item) { name, scopes in change("scopes", name: name, scopes: scopes) }
-                Button("更换令牌") { pending = item; rotate = true; confirm = true }.foregroundStyle(ObiInk.link)
+                if item.editable {
+                    MCPForm(access: access, existing: item) { name, scopes in
+                        change("scopes", name: name, scopes: scopes, item: item)
+                    }
+                }
+                if item.grant == nil {
+                    Button("更换令牌") { pending = item; rotate = true; confirm = true }.foregroundStyle(ObiInk.link)
+                }
                 Button("撤销连接") { pending = item; rotate = false; confirm = true }.foregroundStyle(ObiInk.red)
             }
         }.padding(10).obiPanel(10)
@@ -125,14 +137,19 @@ struct MCPSettings: View {
         } catch { if !Task.isCancelled { failed = true } }
     }
 
-    private func change(_ action: String, name: String, scopes: [String]? = nil) {
+    private func change(_ action: String, name: String, scopes: [String]? = nil, item: MCPAccess.Connection? = nil) {
         guard !busy, let session = model.apiClient else { return }
         busy = true
         Task {
             defer { busy = false }
             do {
-                struct Payload: Encodable { let name: String; let scopes: [String]? }
-                let body = try JSONEncoder().encode(Payload(name: name, scopes: scopes))
+                struct Payload: Encodable {
+                    let name, grantId: String?
+                    let scopes, previous: [String]?
+                }
+                let id = item?.grant?.id
+                let body = try JSONEncoder().encode(Payload(name: id == nil ? name : nil, grantId: id,
+                                                            scopes: scopes, previous: item?.scopes))
                 let result = try await model.setting("/api/clients/" + action, body: body, session: session)
                 access = try JSONDecoder().decode(MCPAccess.self, from: result.encoded())
                 copied = ""

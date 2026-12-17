@@ -31,7 +31,7 @@ class LibraryTests(McpCase):
 
     def test_browser_listing_requires_authorization_and_online_verification(self):
         from server.mcp_prompts import XIANYU_BROWSER
-        token = self.token('browser', 'listing:read', 'trading:write')
+        token = self.token('browser', 'listing:read', 'listing:sync', 'trading:write')
         tools = self.rpc(token, 'tools/list')['result']['tools']
         receipt = next(t for t in tools if t['name'] == 'record_listing_receipt')
         prompt = self.rpc(token, 'prompts/get', {'name': 'xianyu_listing', 'arguments': {'record': self.rid}})

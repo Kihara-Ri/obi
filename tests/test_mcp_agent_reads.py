@@ -16,7 +16,7 @@ def last_audit(store, action):
 
 class OpenOrdersTests(McpCase):
     def test_open_orders_track_missing_facts_and_writes_name_the_caller(self):
-        token = self.token('上架Agent', 'listing:read', 'trading:write')
+        token = self.token('上架Agent', 'listing:read', 'listing:sync', 'trading:write')
         rid = self.ids['lift-fists']
         self.assertEqual(self.call(token, 'list_open_orders', {})[1], {'orders': [], 'count': 0})
         result, text = self.call(token, 'list_open_orders', {'status': 'x'})
@@ -39,7 +39,7 @@ class OpenOrdersTests(McpCase):
 
         from server import client_api, mcp_activity
         self.assertIsNotNone(mcp_activity.last('client:上架Agent'))
-        listed = client_api._listing(None, self.root)['clients']
+        listed = client_api.manual_clients(self.root)
         self.assertIsNotNone(next(c for c in listed if c['name'] == '上架Agent')['lastUsed'])
         store = open_store(self.root)
         self.assertEqual(last_audit(store, '登记闲鱼上架回执')['via'], 'MCP · 上架Agent')

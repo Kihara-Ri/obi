@@ -36,13 +36,13 @@ STATUS = {**RESULT, 'items':ARRAY, 'total':INT, 'fresh':BOOL, 'reuseSeconds':INT
 def tools(tool):
     return [
         tool('get_xianyu_sync_status', '读闲鱼同步状态', 'listing:read',
-             '读取跨客户端共享的上次完整时间、最近尝试与异常数。库存、账本或上架只读仅见时效。上架读和交易写齐全时传 details=true 查看逐件标价、时间及异常。' + GUIDE,
+             '读取跨客户端共享的上次完整时间、最近尝试与异常数。库存、账本或上架只读仅见时效。上架读和商品同步齐全时传 details=true 查看逐件标价、时间及异常。' + GUIDE,
              obj({'details':BOOL}), out(STATUS), snapshot.status, READ),
         tool('prepare_xianyu_sync', '准备闲鱼核对清单', 'listing:read',
-             '需交易写权限。不访问闲鱼。action=reuse 复用，check 返回本连接10分钟有效的 plan 和 items。' + RULES,
+             '需商品同步权限。不访问闲鱼。action=reuse 复用，check 返回本连接10分钟有效的 plan 和 items。' + RULES,
              obj({'force':BOOL}), out({**STATUS, 'plan':STR, 'expiresIn':INT, 'startedAt':STR, 'action':STR}),
              snapshot.prepare, READ),
-        tool('commit_xianyu_sync', '登记闲鱼核对结果', 'trading:write',
+        tool('commit_xianyu_sync', '登记闲鱼核对结果', 'listing:sync',
              '需上架资料权限。提交本轮 plan，sellerVerified 表示核实卖家，listComplete 表示已查完整列表。'
              'observations 逐条传清单 id、itemId、status，核实时间默认提交时间。未检查不填。原样重试，冲突先回读。' + RULES,
              COMMIT, out({**RESULT, 'changes':ARRAY}), sync.commit, WRITE, lock=True),

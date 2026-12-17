@@ -17,7 +17,7 @@ LIBRARY_SCOPES = {
 }
 BASE_SCOPES = ('listing:read', 'trading:write', 'collection:read', 'insight:read')
 FUTURE_SCOPES = ('record:correct',)
-LATER_SCOPES = ('purchase:draft', 'reserve:read', 'reserve:write', 'catalog:read', 'reserve:add', 'reserve:edit', 'reserve:repair',
+LATER_SCOPES = ('purchase:draft', 'reserve:read', 'reserve:write', 'catalog:read', 'reserve:add', 'reserve:edit', 'reserve:repair', 'listing:sync',
                 *LIBRARY_SCOPES)
 SCOPES = (*BASE_SCOPES, 'collection:list', 'inventory:read', *FUTURE_SCOPES, *LATER_SCOPES)
 

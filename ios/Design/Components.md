@@ -4,6 +4,8 @@
 
 网页 | SwiftUI | 复用方式与回归重点
 ---|---|---
+[components/McpSettings/McpIssueForm.tsx](../../web/src/components/McpSettings/McpIssueForm.tsx) | [Account/MCPAccess.swift](../Obi/Account/MCPAccess.swift) | 服务端三档权限、自定义展开与收起
+[components/McpSettings/McpConnection.tsx](../../web/src/components/McpSettings/McpConnection.tsx) | [Account/MCPSettings.swift](../Obi/Account/MCPSettings.swift) | 连接等级、活动、权限调整和撤销
 [styles/tokens.css](../../web/src/styles/tokens.css) | [Components/WebDesign.swift](../Obi/Components/WebDesign.swift) | 双主题、圆角、阴影及动效参数生成。系统主题和手动切换
 [styles/layout.css](../../web/src/styles/layout.css) | [Components/ObiChrome.swift](../Obi/Components/ObiChrome.swift) | 玻璃、边框和分段。检查浅色与深色
 [components/PageHead.tsx](../../web/src/components/PageHead.tsx) | [Shelf/ShelfHeader.swift](../Obi/Shelf/ShelfHeader.swift) | 前导按钮、标题、导出和新增。窄屏和大字避让

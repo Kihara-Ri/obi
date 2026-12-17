@@ -12,7 +12,7 @@ SAVE = 'commit_xianyu_sync'
 class XianyuTests(McpCase):
     def setUp(self):
         super().setUp()
-        self.t = self.token('sync','listing:read','trading:write')
+        self.t = self.token('sync','listing:read','listing:sync','trading:write')
         self.rid = self.ids['lift-fists']
         self.item = '100000000010'
         copy = self.ok('get_listing_package', id=self.rid, photos=False)
@@ -125,7 +125,7 @@ class XianyuTests(McpCase):
 
     def test_bad_inputs_and_other_connection(self):
         args = self.report()
-        other = self.token('other','listing:read','trading:write')
+        other = self.token('other','listing:read','listing:sync','trading:write')
         self.assertTrue(self.call(other,SAVE,args)[0]['isError'])
         self.assertTrue(self.call(self.t,SAVE,dict(args,sellerVerified=False))[0]['isError'])
         for patch_ in [dict(itemId='7'),dict(price=12),dict(price='0'),dict(status='sold'),
@@ -155,7 +155,7 @@ class XianyuTests(McpCase):
         self.assertIsNone(result['lastCompleteAt'])
 
     def test_two_clients_share_summary_and_backup_tracks_sync(self):
-        other = self.token('second','listing:read','trading:write')
+        other = self.token('second','listing:read','listing:sync','trading:write')
         done = self.ok(SAVE,**self.report())
         result = self.call(other,GET,dict(details=True))[1]
         self.assertEqual(result['lastCompleteAt'],done['lastCompleteAt'])

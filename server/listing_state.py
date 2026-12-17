@@ -1,4 +1,4 @@
-"""闲鱼商品上架后的状态同步（MCP update_listing_status，trading:write）：改价、下架、重新上架。
+"""闲鱼商品上架后的状态同步（MCP update_listing_status，listing:sync）：改价、下架、重新上架。
 
 前提是这件商品已用 record_listing_receipt 登记过回执，回执里的副本与 id 一致；回执本身不改，
 最近一次同步存在 meta「xianyu-listing-state:<商品号>」。同一请求重放返回同一结果，可原样重试。

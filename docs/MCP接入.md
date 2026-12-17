@@ -11,11 +11,15 @@
 配置 HTTPS 公网地址后，握手与服务发现通过 serverInfo.icons 提供同源的 192 像素 PNG。/favicon.ico 和 /favicon.png 也公开返回该 PNG。客户端自行决定图标展示和缓存。
 
 1. 展开「设置 → 高级 → MCP 服务」：选「Claude Code」复制现成的 `claude mcp add` 命令，或选「其他客户端」复制地址 `https://your.domain/mcp`，在客户端添加远程 HTTP 连接。
-2. 由客户端申请要调用的权限，例如国内盘点只需 `inventory:read`。常用组合：盘点 `inventory:read collection:list`、采购 `insight:read collection:read`、上架卖货 `listing:read trading:write`、校对资料 `record:correct`；审批页会标出申请涵盖哪些场景、哪些权限可写。只请求 `mcp:connect` 的客户端会在 Obi 审批页显示可选权限组，默认全不选且没有业务工具。Claude 等客户端可勾选「委托管理」并选择「允许至撤销」。旧连接需在客户端断开后重新连接，刷新不会改变授权。无需移除连接器。
+2. 通用连接只申请 `mcp:connect`。Obi 提供三个等级，默认选「协助管理」。点击允许前不会授予权限。也可选择「自定义权限」逐项调整。
 
-   委托管理开放查委托、查目录、按计划新增、提交修改建议。该组不含改状态和直接修复。「历史委托修复」单独授权，包含查委托、查公开目录和直接修复，默认不选。需先备份并核实原始记录，按下文流程操作。库存管理与采购分析只读，交易管理包括上架资料和交易写入。申请具体权限的客户端保持原有范围。
+   - 仅查看可读收藏、库存、成本、销售及利润。
+   - 协助管理另含实拍、核版、文案、委托查询和整理、买入草稿及闲鱼商品同步。不能登记交易。
+   - 完整管理包含全部 MCP 业务权限，可直接记账、处理包裹、退款、定金及历史委托修复。系统配置和备份不属于这个等级。
+
+   客户端明确申请固定权限时直接核对所申请的权限，不额外扩权。手工令牌使用同一组等级。审批页的「连接详情」可核对完整回调地址、注册编号和用途。
 3. 在客户端打开的 Obi 页面登录，核对注册编号、登记回调地址和每项权限的影响。客户端名称和用途为自报。可拒绝、仅本次（15 分钟且无法续期）或允许至撤销（客户端须支持保存及轮换续期凭据）。
-4. 使用同一客户端连接及其已有授权开启新对话，可继续使用有效权限。重新注册、新增权限或失去客户端凭据时重新审批。在 Obi 设置的「已连接」列表里点开一个连接，可看权限、最近活动，随时撤销授权。
+4. 使用同一客户端连接及其已有授权开启新对话，可继续使用有效权限。通用连接可在「已连接」中改权限。客户端缓存工具时需刷新工具列表。固定范围连接变更权限、重新注册或失去凭据时重新审批。在 Obi 设置的「已连接」列表里点开一个连接，可看权限、最近活动，随时撤销授权。
 
 OAuth 使用授权码、S256 PKCE、`resource=https://your.domain/mcp` 与回调 `iss`。当前提供标准动态注册（DCR），支持公用客户端或客户端密钥认证，注册的 HTTPS 回调须匹配，原生客户端支持 HTTP 回环回调。仅支持客户端元数据文档（CIMD）的客户端需使用兼容方式。连接复用取决于客户端是否保存注册与续期凭据。Codex CLI 已在本机样本环境验证钥匙串存储、跨对话复用与续期。Dot 的连接复用仍待验证。
 
@@ -99,7 +103,7 @@ codex mcp add obi --url https://your.domain/mcp --bearer-token-env-var OBI_MCP_T
 
 使用 `xianyu_sync` 模板或直接要求同步。服务器不会启动浏览器或轮询。客户端根据初始化说明，在用户要求同步、上架、查询国内库存或销售利润时先看状态。单纯找盘、核版和委托不触发。只读任务不提交。用户跳过登录后，本会话由客户端记住，不反复询问。无权限或无能力时继续账本任务，说明数据时效。发布、付款和到账必须有实时事实或可靠凭证。
 
-1. `get_xianyu_sync_status` 返回 lastCompleteAt、lastAttempt 和 fresh，时间均为 UTC，null 表示尚无记录。上架读与交易写齐全时可传 details=true 查看每个已关联库存副本最近核实的价格、状态、时间及未解决异常。新登记的回执也是单件核实依据，不代表完成全量同步。
+1. `get_xianyu_sync_status` 返回 lastCompleteAt、lastAttempt 和 fresh，时间均为 UTC，null 表示尚无记录。上架读与商品同步权限齐全时可传 details=true 查看每个已关联库存副本最近核实的价格、状态、时间及未解决异常。新登记的回执也是单件核实依据，不代表完成全量同步。
 2. `prepare_xianyu_sync` 在完整核对后 15 分钟内且清单未变时返回 action=reuse。force=true 强制刷新。action=check 时返回 items、issues、startedAt 和绑定当前调用方的 10 分钟 plan。核对范围涵盖在库且有可解析闲鱼商品号的副本，含已下架的旧链接。先核对订单再核对商品。完成订单变更后重新准备清单。
 3. 核实卖家和完整的在售列表，复查变化项的详情。调用 `commit_xianyu_sync` 时给 plan、sellerVerified、listComplete、observations 和未关联唱片的 newItemIds。每条观察给 id、itemId、status，时间 verifiedAt 可省略，默认本轮提交时间。online 只取活动价，没有活动价时取当前在售价，传数字字符串，保留小数。忽略原价、划线价及行情价。仅活动价无法确认时用 promotion 且省略价格。兼容带价格的 promotion，按核实在售处理。仅在列表已完整、明确下架且排除成交时用 offline，两轮至少相隔 5 分钟。deleted、missing、review、conflict、unknown、sold 只列异常。不得按列表消失推断售出。新商品核实实拍后另行登记回执。
 4. 无浏览器、未登录、跳过、账号不符时，仅给 plan 和 reason（no_browser、login_required、skipped、account_mismatch）。验证码、网络问题、分页不全用 verification、network、incomplete，可以只给已确认的部分。禁止提交密码、Cookie、验证码、买家资料或页面原文。
@@ -117,8 +121,8 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `evaluate_candidates` | `insight:read` | `POST /api/insight/evaluate`（单条查询也用它） | 只读 |
 | `list_cd_albums` | `collection:list` | `GET /api/collection/cd-albums`（HTTP 一次全量，MCP 每页 200） | 只读，分页 |
 | `get_xianyu_sync_status` | `listing:read`、`inventory:read`、`ledger:read` 任一 | 仅 MCP | 只读，明细另需上架卖货两项权限 |
-| `prepare_xianyu_sync` | `listing:read trading:write` | 仅 MCP | 只读，生成核对清单 |
-| `commit_xianyu_sync` | `listing:read trading:write` | 仅 MCP | 写，核对结果及异常 |
+| `prepare_xianyu_sync` | `listing:read listing:sync` | 仅 MCP | 只读，生成核对清单 |
+| `commit_xianyu_sync` | `listing:read listing:sync` | 仅 MCP | 写，核对结果及异常 |
 | `list_domestic_inventory` | `inventory:read` | `GET /api/inventory/domestic` | 只读，逐件分页 |
 | `find_copies` | `record:correct` | 无（仅 MCP） | 只读，按 id 或名称、编号、条码查副本的当前资料与 `revision` |
 | `correct_record_metadata` | `record:correct` | `POST /api/records/correction`（账本会话鉴权） | 写单张副本的标题、版号 |
@@ -126,7 +130,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `find_listing_copies` | `listing:read` | `GET /api/listing/agent/package?q=…` | 只读，分页 |
 | `get_listing_package` | `listing:read` | `GET /api/listing/agent/package?id=…`（见下） | 只读 |
 | `record_listing_receipt` | `trading:write` | `POST /api/listing/agent/receipts` | 写，可重试 |
-| `update_listing_status` | `trading:write` | 无（仅 MCP） | 写，可重试：已登记商品的改价、下架、重新上架 |
+| `update_listing_status` | `listing:sync` | 无（仅 MCP） | 写，可重试：已登记商品的改价、下架、重新上架 |
 | `record_paid_order` | `trading:write` | `POST /api/trading/agent/orders` | 写，可重试 |
 | `record_settlement` | `trading:write` | `POST /api/trading/agent/settlements` | 写，可重试 |
 | `list_open_orders` | `trading:write` | 无（仅 MCP） | 只读，售出中的闲鱼订单及还差的收货 / 到账 |
@@ -243,7 +247,7 @@ MCP 会话说明、闲鱼模板、取资料和保存文案两个工具共用同�
 
 - 草稿出现在库存页顶部「待确认买入」。点「核对入账」打开添加专辑表单：带入艺人、专辑名、金额、店铺，按条码或唱片编号自动查发行版，品相、理由和商品链接写进备注。保存后才入账，并在同一事务里清掉草稿，所以不会重复入账；草稿已经入账或丢弃时，保存会被拒绝。「丢弃」需要点两下。
 - Agent 碰不到账本和金额：这项权限只能写草稿，草稿要你在 Obi 里核对后才变成买入记录。操作记录分别写「记录买入草稿」和「记录买入」（带草稿来源）。
-- 网页授权时，「采购」一组权限会带上 `purchase:draft`；手工令牌在签发或改权限时勾选「记待确认买入」。回滚到旧版本时，这项权限自动失效，其余令牌照常可用。
+- 网页授权时，「协助管理」「完整管理」都包含 `purchase:draft`；手工令牌在签发或改权限时勾选「记待确认买入」。回滚到旧版本时，这项权限自动失效，其余令牌照常可用。
 
 ### 帮我找专辑（委托）
 
@@ -275,7 +279,7 @@ MCP 会话说明、闲鱼模板、取资料和保存文案两个工具共用同�
 
 | 模板 | 需要的权限 | 参数 |
 | --- | --- | --- |
-| `xianyu_sync` 按需同步闲鱼 | `listing:read` + `trading:write` | 无参数，按客户端能力核对、记录异常并回读 |
+| `xianyu_sync` 按需同步闲鱼 | `listing:read` + `listing:sync` | 无参数，按客户端能力核对、记录异常并回读 |
 | `xianyu_listing` 闲鱼上架到入账 | `listing:read` + `trading:write` | `record`：单件或批量副本及价格、运费。具备浏览器能力的客户端经明确授权后逐件查重、发布，核实在线再登记。仅准备时不发布。 |
 | `check_before_buying` 买前查重复 | `collection:read` | `record`：一张或多张唱片 |
 | `purchase_scouting` 采购时挑出值得买的 | `insight:read` | `source`：网站或页面；`budget`（可选）。有 `purchase:draft` 时，选中的几张可记成待确认买入 |

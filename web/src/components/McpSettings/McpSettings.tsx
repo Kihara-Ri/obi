@@ -22,7 +22,7 @@ type Issued = {name: string; token: string};
 export function McpSettings() {
   const app = useApp();
   const local = isLocalSite();
-  const {state, grants, error, setError, client, revokeGrant} = useMcp(!local);
+  const {state, error, setError, client} = useMcp(!local);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
   const [issued, setIssued] = useState<Issued | null>(null);
@@ -46,7 +46,7 @@ export function McpSettings() {
 
   const ready = state?.available ? state : null;
   const url = ready ? window.location.origin + ready.path : '';
-  const list = ready ? connections(grants, ready.clients) : [];
+  const list = ready ? connections(ready.grants, ready.clients) : [];
   const latest = Math.max(0, ...list.map(c => c.lastUsed ?? 0));
   const sub = !ready ? '让 Agent 调用 Obi'
     : list.length ? `${list.length} 个连接${latest ? ` · ${ago(latest)}活动` : ''}` : '还没有连接';
@@ -72,15 +72,19 @@ export function McpSettings() {
         }}/> : null}
       </Collapse>
       <div className="mcp-conns">
-        {list.map(c => <McpConnection key={c.key} conn={c} busy={busy} bundles={ready.bundles} act={c.kind === 'oauth'
-          ? {revoke: () => guard(() => revokeGrant(c.grant.id), `已撤销「${c.name}」的授权`)}
+        {list.map(c => <McpConnection key={c.key} conn={c} busy={busy} catalog={ready} act={c.kind === 'oauth'
+          ? {revoke: () => tokenOp('revoke', {grantId: c.grant.id}, `已撤销「${c.name}」的授权`),
+            scopes: c.grant.scopes.includes('mcp:connect') ? async scopes => {
+              const apply = await tokenOp('scopes', {grantId: c.grant.id, previous: c.scopes, scopes}, '已更新权限');
+              apply?.(); return !!apply;
+            } : undefined}
           : {revoke: () => tokenOp('revoke', {name: c.name}, `已撤销「${c.name}」`),
             rotate: async () => { const a = await tokenOp('rotate', {name: c.name}, `已为「${c.name}」换新令牌，旧令牌立即失效`); a?.(); return !!a; },
             scopes: async scopes => { const a = await tokenOp('scopes', {name: c.name, scopes}, `已更新「${c.name}」的权限`); a?.(); return !!a; }}}/>)}
       </div>
 
       <Collapse open={adding} className="mcp-adding">
-        <McpIssueForm key={formKey} busy={busy} bundles={ready.bundles} onCancel={() => setAdding(false)} onSubmit={(name, scopes) =>
+        <McpIssueForm key={formKey} busy={busy} catalog={ready} onCancel={() => setAdding(false)} onSubmit={(name, scopes) =>
           void tokenOp('issue', {name, scopes}, `已签发「${name}」`).then(a => { if (a) { a(); setAdding(false); } })}/>
       </Collapse>
       <div className="mcp-foot">

@@ -97,8 +97,51 @@ try {
     headers: {Authorization: `Bearer ${tokens.access_token}`}, data: {jsonrpc: '2.0', id: 1, method: 'tools/list'},
   });
   assert.deepEqual((await (await list()).json()).result.tools.map(tool => tool.name),
-    ['list_domestic_inventory', 'find_copies', 'correct_record_metadata', 'show_choices']);
+    ['list_domestic_inventory', 'find_copies', 'correct_record_metadata', 'get_xianyu_sync_status', 'show_choices']);
 
+  await start('mcp:connect');
+  const choice = label => page.getByRole('radio', {name: label});
+  await choice(/协助管理/).waitFor();
+  await settle(page, ['.consent-card']);
+  assert.ok(await choice(/协助管理/).isChecked());
+  await page.screenshot({path:join(out,'obi-levels.png'), fullPage:true});
+  await heightTransition(page, '.consent-card', true, () => page.getByText('查看连接详情').click());
+  await heightTransition(page, '.consent-card', false, () => page.getByText('收起连接详情').click());
+  assert.ok(!await page.locator('.access-options').isVisible());
+  await heightTransition(page, '.consent-card', true, () => choice(/自定义权限/).check());
+  assert.ok(await page.getByRole('checkbox', {name: /同步闲鱼商品/}).isChecked());
+  assert.ok(!await page.getByRole('checkbox', {name: /交易入账/}).isChecked());
+  await heightTransition(page, '.consent-card', false, () => choice(/仅查看/).check());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByRole('button', {name:'拒绝'}).click();
+  await page.waitForURL(callback + '?**');
+  await start('mcp:connect');
+  await choice(/协助管理/).waitFor();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await choice(/自定义权限/).check();
+  assert.equal(await page.locator('.consent-card').evaluate(el => el.getAnimations().length), 0);
+  await choice(/协助管理/).check();
+  await page.getByRole('button',{name:'允许连接'}).click();
+  await page.waitForURL(callback + '?**');
+  const grants = async () => (await (await context.request.get(base+'/api/clients')).json()).grants;
+  const managed = (await grants()).find(g => g.scopes.includes('listing:sync'));
+  assert.ok(managed && !managed.scopes.includes('trading:write'));
+  await page.goto(base + '/#settings');
+  await page.getByRole('button', {name:'高级',exact:true}).click();
+  const panel = page.getByRole('region',{name:'MCP 服务'});
+  await panel.locator(':scope > .sg-row').click();
+  const member = panel.locator('.mcp-conn').filter({has:page.locator('.mcp-chips',{hasText:'协助管理'})});
+  await member.locator('.mcp-conn-head').click();
+  await member.getByRole('button',{name:'改权限'}).click();
+  await member.getByRole('button',{name:/仅查看/}).click();
+  await member.getByRole('button',{name:'保存权限'}).click();
+  const downgraded = panel.locator('.mcp-conn').filter({has:page.locator('.mcp-chips',{hasText:'仅查看'})});
+  await downgraded.waitFor();
+  assert.ok(!(await grants()).find(g => g.id === managed.id).scopes.includes('listing:sync'));
+  await downgraded.getByRole('button',{name:'撤销授权'}).click();
+  await downgraded.getByRole('button',{name:'确认撤销'}).click();
+  await downgraded.waitFor({state:'detached'});
+  await page.emulateMedia({reducedMotion:'no-preference'});
   const denyState = await start('inventory:read record:correct trading:write');
   await page.getByText('交易入账', {exact: true}).waitFor(); // Existing owner session, new permission decision.
   await page.getByRole('button', {name: '拒绝'}).click();
@@ -114,7 +157,7 @@ try {
   await section.locator(':scope > .sg-row').click(); // MCP 是「扩展」组里的一行，点开在原地展开
   await section.getByText('已连接 · 1').waitFor();
   await section.getByText('claude mcp add --transport http obi', {exact: false}).waitFor();
-  assert.ok(await section.locator('.mcp-chips i.is-write', {hasText: '更正副本'}).isVisible());
+  assert.ok(await section.locator('.mcp-chips i.is-write', {hasText: '自定义权限'}).isVisible());
   const connection = section.locator('.mcp-conn').first();
   await heightTransition(page, '.mcp-conn > .collapse', true, () => connection.locator('.mcp-conn-head').click());
   assert.ok(await connection.getByText('更正副本标题和版号').isVisible());
@@ -122,10 +165,12 @@ try {
   const add = section.getByRole('button', {name: '+ 签发手工令牌'});
   await heightTransition(page, '.mcp-adding', true, () => add.click());
   await section.getByRole('button', {name: '签发令牌'}).waitFor();
+  await heightTransition(page, '.mcp-adding .mcp-custom', true, () => section.getByRole('button', {name:'自定义权限',exact:true}).click());
   for (const label of ['核对实物版本', '保存上架文案', '账本分析', '买入入账', '管理包裹', '管理销售', '客户与定金']) {
     assert.ok(await section.getByRole('switch', {name: label, exact: true}).isVisible());
   }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await heightTransition(page, '.mcp-adding .mcp-custom', false, () => section.getByRole('button',{name:/仅查看/}).click());
   await heightTransition(page, '.mcp-adding', false, () => section.getByRole('button', {name: '取消'}).click());
   await connection.getByRole('button', {name: '撤销授权'}).click();
   await heightTransition(page, '.mcp-conn-wrap', false, () => connection.getByRole('button', {name: '确认撤销'}).click());
