@@ -101,7 +101,7 @@ codex mcp add obi --url https://your.domain/mcp --bearer-token-env-var OBI_MCP_T
 
 1. `get_xianyu_sync_status` 返回 lastCompleteAt、lastAttempt 和 fresh，时间均为 UTC，null 表示尚无记录。上架读与交易写齐全时可传 details=true 查看每个已关联库存副本最近核实的价格、状态、时间及未解决异常。新登记的回执也是单件核实依据，不代表完成全量同步。
 2. `prepare_xianyu_sync` 在完整核对后 15 分钟内且清单未变时返回 action=reuse。force=true 强制刷新。action=check 时返回 items、issues、startedAt 和绑定当前调用方的 10 分钟 plan。核对范围涵盖在库且有可解析闲鱼商品号的副本，含已下架的旧链接。先核对订单再核对商品。完成订单变更后重新准备清单。
-3. 核实卖家和完整的在售列表，复查变化项的详情。调用 `commit_xianyu_sync` 时给 plan、sellerVerified、listComplete、observations 和未关联唱片的 newItemIds。每条观察给 id、itemId、status，时间 verifiedAt 可省略，默认本轮提交时间。online 必须给正常标价字符串；活动价不明用 promotion。仅在列表已完整、明确下架且排除成交时用 offline，两轮至少相隔 5 分钟。deleted、missing、review、conflict、unknown、sold 只列异常。不得按列表消失推断售出。新商品核实实拍后另行登记回执。
+3. 核实卖家和完整的在售列表，复查变化项的详情。调用 `commit_xianyu_sync` 时给 plan、sellerVerified、listComplete、observations 和未关联唱片的 newItemIds。每条观察给 id、itemId、status，时间 verifiedAt 可省略，默认本轮提交时间。online 只取活动价，没有活动价时取当前在售价，传数字字符串，保留小数。忽略原价、划线价及行情价。仅活动价无法确认时用 promotion 且省略价格。兼容带价格的 promotion，按核实在售处理。仅在列表已完整、明确下架且排除成交时用 offline，两轮至少相隔 5 分钟。deleted、missing、review、conflict、unknown、sold 只列异常。不得按列表消失推断售出。新商品核实实拍后另行登记回执。
 4. 无浏览器、未登录、跳过、账号不符时，仅给 plan 和 reason（no_browser、login_required、skipped、account_mismatch）。验证码、网络问题、分页不全用 verification、network、incomplete，可以只给已确认的部分。禁止提交密码、Cookie、验证码、买家资料或页面原文。
 5. 服务端比较清单与交易回执，在同一事务中保存有效观察、核对时间和异常。缺回执、冲突及未查明的项目不改标记。complete 仅表示清单核对完整，不保证交易已入账。partial、failed、skipped 均不推进上次完整时间。最近一次相同请求可在计划有效期内原样重试，过期或并发冲突先回读。没有会话 ID 的客户端自行处理跳过与复用，不向其他客户端传播登录选择。
 

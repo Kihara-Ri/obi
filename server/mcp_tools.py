@@ -156,7 +156,7 @@ TOOLS = [
          post(api_listing_receipt), WRITE, lock=True),
     tool('update_listing_status', '同步商品状态', 'trading:write',
          '已登记回执的闲鱼商品之后改价、下架或重新上架时，回读确认后同步：status=offline 去掉 Obi 上架标记（保留链接）；'
-         'online 带 price 记改价，原本已下架则重新标为上架。revision 用副本当前值（find_listing_copies 或 '
+         '' + mcp_xianyu.PRICE + 'online 带 price 记改价，原本已下架则重新标为上架。revision 用副本当前值（find_listing_copies 或 '
          'get_listing_package）。不给 price 时沿用上次价格。可原样重试。',
          obj({'id': {'type': 'string', 'pattern': '^[0-9a-f]{32}$'}, 'revision': {'type': 'integer'},
               'itemId': {'type': 'string', 'description': '闲鱼商品号'},

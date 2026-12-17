@@ -48,6 +48,20 @@ class XianyuTests(McpCase):
             for name in [PREP,SAVE]:
                 self.assertEqual(self.call(token,name,{})[1]['code'],'insufficient_scope')
 
+    def test_activity_price_and_end(self):
+        info = self.rpc(self.t,'initialize',{})['result']
+        self.assertIn('只取活动价',info['instructions'])
+        self.ok(SAVE,**self.report('promotion'))
+        args = self.report('promotion')
+        args['observations'][0]['price'] = '97.50'
+        result = self.ok(SAVE,**args)
+        self.assertEqual(result['issues'],[])
+        self.assertEqual(result['lastAttempt']['result'],'complete')
+        self.assertEqual(self.record()['price'],'97.50')
+        self.assertEqual(self.record()['status'],'online')
+        self.ok(SAVE,**self.report())
+        self.assertEqual(self.record()['price'],'68.90')
+
     def test_complete_price_reuse_and_replay(self):
         args = self.report()
         out = self.ok(SAVE,**args)

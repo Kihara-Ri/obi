@@ -45,12 +45,14 @@ def validate(args, snapshot, at):
         state = row['status']
         if state not in OBSERVED:
             raise ValidationError('未知的观察状态')
+        if state == 'promotion' and 'price' in row:
+            state = 'online'
         if ('price' in row) != (state == 'online'):
-            raise ValidationError('只有核实在售的商品须填正常标价')
+            raise ValidationError('只有核实在售的商品须填实际在售价')
         stamp = trade._verified_at(row.get('verifiedAt', at))
         if seconds(stamp, snapshot['startedAt']) < 0 or seconds(at, stamp) < 0:
             raise ValidationError('核实时间须在本轮开始和提交之间')
-        found[rid] = dict(row, verifiedAt=stamp)
+        found[rid] = dict(row, status=state, verifiedAt=stamp)
         if state == 'online':
             found[rid]['price'] = trade._amount(row['price'], '标价')
             if found[rid]['price'] == '0.00':

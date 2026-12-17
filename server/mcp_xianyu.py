@@ -2,7 +2,8 @@
 from . import xianyu_snapshot as snapshot, xianyu_sync as sync
 from .mcp_schemas import BOOL, INT, MAYBE_STR, MONEY, OBJ, READ, STR, VERIFIED_AT, WRITE, obj, out
 
-GUIDE = (
+PRICE = '有活动价就只取活动价，否则取当前在售价。保留小数，不用原价、划线价或行情价。'
+GUIDE = (PRICE +
     '闲鱼只按需同步，不常驻。用户要求同步、准备上架、查国内库存或销售利润时先查 get_xianyu_sync_status。'
     '找盘、核版、委托不触发。完整核对15分钟内可复用，明确强制刷新则 prepare_xianyu_sync(force=true)。'
     '先确认客户端有无浏览器或电脑操作能力，无能力不尝试调用。无浏览器或缺权限直接用账本，说明未实时核实和上次完整时间。未登录可登录或跳过，跳过后本会话不重复询问。'
@@ -13,7 +14,7 @@ RULES = (
     '客户端在已登录的闲鱼网页先核实卖家身份，按商品号关联实物，翻完在售列表并核对总数。先核付款再判断下架。'
     '已付款须有订单号、商品号、付款日、实付与已核实费用，按授权用 record_paid_order，收货及到账用 record_settlement。'
     '先完成订单处理再重新准备清单。卖掉了、合并专拍、退款、取消等证据不足时只列异常，不推算收入。'
-    '逐件确认，变化需复查详情。online 带正常标价字符串，活动价不明报 promotion。offline 仅限明确已下架且列表不在售，'
+    '逐件确认，变化需复查详情。' + PRICE + 'online 带实际价格字符串。仅活动价无法核实时用 promotion 且不填价格。offline 仅限明确已下架且列表不在售，'
     '两轮完整列表相隔至少5分钟才取消上架。已删除、列表缺失、审核、冲突分别报 deleted、missing、review、conflict。'
     '未关联的在售唱片用 newItemIds 报告，先核对实拍，禁止自动绑定。'
     '无浏览器 no_browser、未登录 login_required、主动跳过 skipped、账号不符 account_mismatch 仅提交原因。'
@@ -22,7 +23,7 @@ RULES = (
 )
 ITEM = {'type':'string', 'pattern':r'^[0-9]{1,32}$'}
 OBS = obj({'id':STR, 'itemId':ITEM, 'status':{'type':'string', 'enum':list(sync.OBSERVED)},
-           'price':MONEY, 'verifiedAt':VERIFIED_AT}, ['id','itemId','status'])
+           'price':{**MONEY, 'description':PRICE}, 'verifiedAt':VERIFIED_AT}, ['id','itemId','status'])
 COMMIT = obj({'plan':STR, 'reason':{'type':'string','enum':list(sync.REASONS)},
               'sellerVerified':BOOL, 'listComplete':BOOL,
               'observations':{'type':'array', 'items': OBS},
