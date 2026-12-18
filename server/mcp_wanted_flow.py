@@ -8,7 +8,7 @@ REF = obj({'candidate': S}, ['candidate'])
 PLAN = obj({'plan': S}, ['plan'])
 QUERY = obj({'artist': S, 'title': S}, ['artist', 'title'])
 EXPECTED = obj({**{k: S for k in edits.BASE}, **{k: {'type': ['string', 'null']} for k in edits.META}}, edits.BASE)
-REPAIR = obj({'expected': EXPECTED, 'candidate': S, 'clear': {'type': 'array', 'items': {'enum': list(edits.TEXT)}}},
+REPAIR = obj({'expected': EXPECTED, 'coverOnly': B, 'candidate': S, 'clear': {'type': 'array', 'items': {'enum': list(edits.TEXT)}}},
              ['expected'])
 INSTRUCTIONS = ('找专辑和委托只认作品，默认不限版本，不要问选哪一版，也不用确认是否不限版本。用户没有限定时，版次未知的货源也要保留。照片、侧标、JAN、编号、商品和版本信息仅供识别，不代表购买要求或备注。'
                 '单纯找货不登记、不追问客户。需要登记时先 list_wanted 查重、list_wanted_targets 核对归属。批量 resolve_albums，matched 自动采用，'
@@ -61,7 +61,7 @@ def tools(tool, guarded, target, ui, items):
                  ['expected', 'revision', 'changes']), out({'pending': B, 'confirmationUrl': S}, ['pending', 'confirmationUrl']),
              guarded(edits.propose), {**WRITE, 'idempotentHint': False}),
         tool('repair_wanted_metadata', '原地修复委托', ('reserve:repair', 'reserve:read'),
-             '先以 revision 和 items 预览。携带同一作品的 candidate 可补缺失封面与目录字段，clear 仅清理已核对的 Agent 误填旧值。确认差异后仅传 plan。',
+             '先以 revision 和 items 预览。已有目录编号时传 expected 和 coverOnly=true 仅补缺失封面，不重选作品。其他目录字段用同一作品的 candidate 补缺，clear 仅清理已核对的 Agent 误填旧值。确认差异后仅传 plan。',
              obj({'revision': I, 'items': batch(REPAIR), 'dryRun': B, 'plan': S}),
              out({'changes': {'type': 'array'}, 'revision': I}, ['changes', 'revision']),
              guarded(edits.repair), {**WRITE, 'destructiveHint': True, 'openWorldHint': True}, lock=False),

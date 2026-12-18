@@ -71,6 +71,21 @@ class Artwork(WantedFixture):
         enrich(self.svc, [dict(PICK, cover=URL)])
         self.svc.covers.search.assert_not_called()
 
+    def test_existing_catalogue_without_reselection(self):
+        self.svc.covers.search.return_value = dict(candidates=[])
+        row, = self.add()['added']
+        self.svc.covers.search.return_value = dict(candidates=[MATCH])
+        expected = {k: dict(row, personId=row['owner']['personId'])[k] for k in BASE}
+        req = dict(expected=expected, coverOnly=True)
+        tool = 'repair_wanted_metadata'
+        self.call(tool, 'invalid_argument', revision=1, items=[dict(req, clear=['note'])])
+        plan = self.call(tool, revision=1, items=[req])
+        self.assertEqual(plan['changes'][0]['after'], dict(cover=URL))
+        self.call(tool, plan=plan['plan'])
+        self.assertEqual(self.call('list_wanted')['items'], [dict(row, cover=URL)])
+        again = self.call(tool, revision=2, items=[req])
+        self.assertEqual(again['changes'][0]['after'], {})
+
     def test_timeout(self):
         from threading import Event
         gate = Event()

@@ -60,7 +60,7 @@ def repair(h, svc, args):
     doc = snapshot(svc.store, args['revision'])
     changes, seen, lookup = [], set(), []
     for request in items:
-        fields(request, ['expected'], ['candidate', 'clear'])
+        fields(request, ['expected'], ['candidate', 'clear', 'coverOnly'])
         expected = request['expected']
         _, _, item = locate(doc, expected)
         if item['id'] in seen: raise ValidationError('重复的修复目标')
@@ -79,7 +79,12 @@ def repair(h, svc, args):
                 raise ValidationError('作品或现有资料不一致，不能自动补全')
             delta.update({k: album[k] for k in META if not item.get(k) and album.get(k)})
         changes.append(patch(doc, expected, delta))
-        if 'candidate' in request and not item.get('cover') and not delta.get('cover'):
+        if 'coverOnly' in request:
+            if request['coverOnly'] is not True or clear or 'candidate' in request:
+                raise ValidationError('仅补封面时只传 expected 和 coverOnly=true')
+            if 'catalog:read' not in h.mcp_caller[1] or not item.get('albumId'):
+                raise ValidationError('补封面需要已有目录编号和 catalog:read')
+        if ('candidate' in request or request.get('coverOnly')) and not item.get('cover') and not delta.get('cover'):
             lookup.append((changes[-1], {**item, **delta}))
     from .wanted_artwork import enrich
     enrich(svc, [row for _, row in lookup])
