@@ -320,3 +320,9 @@ MCP 会话说明、闲鱼模板、取资料和保存文案两个工具共用同�
 `python3 tools/run_tests.py test_mcp test_client_api test_mcp_oauth` 用固定样本和回环 HTTP 验证授权、续期、撤销、权限隔离、兼容令牌与库存分页。
 
 跨设备回归用 `python3 tools/run_tests.py test_oauth_device`。已安装 Codex 时可另跑 `python3 tests/codex_device_smoke.py`，它使用临时 HOME、临时 Codex 配置和固定样本，实际启动 app-server 调用目录、计划与委托工具。手机审批和 HTTPS 传输在测试内模拟，不连接真实实例。
+
+### 委托封面完整性
+
+人工新增与 prepare_wanted 共用目录图补全。已有封面优先，MusicBrainz 缺图沿用作品组正面地址。Discogs 缺图时仅按艺人、作品名和已有年份匹配，候选须由目录服务标为精确匹配并通过图片缓存校验。取图在写锁外，批量最多等 12 秒。未匹配或超时仍保存用户委托，add_wanted 的 missingCovers 列出本次新增后封面字段仍为空的条目编号。地址存在不保证外部服务永久可用。
+
+回读逐项核对归属、专辑、艺人、年份、来源、目录编号、封面和状态。缺图需明确报告。用同一作品的 candidate 与旧值预览 repair_wanted_metadata，仅在差异符合意图时提交 plan，回读确认。预览不改账本，不接受任意图片地址。不得用删除重建或改状态的方式补图。

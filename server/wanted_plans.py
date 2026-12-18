@@ -60,8 +60,10 @@ def prepare(h, svc, args):
     for ref in refs:
         album = selected(h, svc, ref)
         if not any(same_work(a, album) for a in albums):
-            albums.append(album)
+            albums.append(dict(album))
     existing, fresh = partition(doc, args['target'], albums)
+    from .wanted_artwork import enrich
+    enrich(svc, fresh)
     plan = dict(revision=doc['revision'], target=args['target'], albums=albums)
     ref = svc.operation_refs.issue(h.operation_principal, 'add', plan)
     return dict(plan=ref, revision=doc['revision'], target=plan['target'], existing=existing, adding=fresh,
@@ -100,7 +102,8 @@ def add(h, svc, args):
         warm(svc, [rows[i] for i in ids])
         first = rows[(ids + existing)[0]]
         created = dict(person=bool(ids) and kind == 'new_customer', order=bool(ids) and kind.startswith('new_'))
-        return dict(view='added', added=[rows[i] for i in ids], existing=[rows[i] for i in existing],
+        return dict(view='added', missingCovers=[i for i in ids if not rows[i].get('cover')],
+                    added=[rows[i] for i in ids], existing=[rows[i] for i in existing],
                               target=dict(first['owner'], orderId=first['orderId']), created=created,
                               revision=doc['revision'], undo=args['plan'] if ids and 'reserve:write' in h.mcp_caller[1] else None)
 

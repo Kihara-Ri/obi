@@ -110,9 +110,13 @@ def api_showcase_groups(h, svc, body): h.send(svc.store.change_showcase_groups(b
 
 
 def api_reservations(h, svc, body):
-    doc = svc.store.change_reservations(body)
-    if body.get('action') in ('add_items', 'new_order'):
-        cover_store.warm(svc, body.get('items', []))
+    from .wanted_artwork import incoming, enrich
+    added = incoming(body)
+    enrich(svc, added)
+    with WRITE_LOCK:
+        doc = svc.store.change_reservations(body)
+    if added:
+        cover_store.warm(svc, added)
     h.send(doc)
 
 

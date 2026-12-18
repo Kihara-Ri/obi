@@ -39,6 +39,8 @@ def commit(svc, plan, label):
             item.update(diff['after'])
         return (label if any(d['after'] for d in plan['changes']) else None), plan
     doc = svc.store.change_reservations({'expectedRevision': plan['revision']}, planned=change)
+    from .cover_store import warm
+    warm(svc, [d['after'] for d in plan['changes'] if d['after'].get('cover')])
     return dict(revision=doc['revision'], changes=plan['changes'],
                 items=[wanted.view(*wanted.find(doc, d['id'])) for d in plan['changes']])
 
@@ -46,15 +48,17 @@ def commit(svc, plan, label):
 def repair(h, svc, args):
     if 'plan' in args:
         fields(args, ['plan'])
-        return svc.operation_refs.commit(h.operation_principal, 'repair', args['plan'],
-                                         lambda plan: commit(svc, plan, '修复委托资料'),
-                                         lambda receipt: snapshot(svc.store, receipt['revision']))
+        from .write_control import WRITE_LOCK
+        with WRITE_LOCK:
+            return svc.operation_refs.commit(h.operation_principal, 'repair', args['plan'],
+                                             lambda plan: commit(svc, plan, '修复委托资料'),
+                                             lambda receipt: snapshot(svc.store, receipt['revision']))
     fields(args, ['revision', 'items'], ['dryRun'])
     items = args['items']
     if args.get('dryRun', True) is not True or not isinstance(items, list) or not 1 <= len(items) <= 20:
         raise ValidationError('先预览 1–20 张，再仅传 plan 提交')
     doc = snapshot(svc.store, args['revision'])
-    changes, seen = [], set()
+    changes, seen, lookup = [], set(), []
     for request in items:
         fields(request, ['expected'], ['candidate', 'clear'])
         expected = request['expected']
@@ -75,6 +79,14 @@ def repair(h, svc, args):
                 raise ValidationError('作品或现有资料不一致，不能自动补全')
             delta.update({k: album[k] for k in META if not item.get(k) and album.get(k)})
         changes.append(patch(doc, expected, delta))
+        if 'candidate' in request and not item.get('cover') and not delta.get('cover'):
+            lookup.append((changes[-1], {**item, **delta}))
+    from .wanted_artwork import enrich
+    enrich(svc, [row for _, row in lookup])
+    for diff, row in lookup:
+        if row.get('cover'):
+            diff['before']['cover'] = None
+            diff['after']['cover'] = row['cover']
     plan = dict(revision=doc['revision'], changes=changes)
     ref = svc.operation_refs.issue(h.operation_principal, 'repair', plan)
     return dict(plan, dryRun=True, plan=ref, expiresAt=svc.operation_refs.read(h.operation_principal, 'repair', ref)['expiresAt'])
