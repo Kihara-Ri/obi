@@ -64,9 +64,10 @@ def details(h, svc, a):
 
 
 def covers(h, svc, a):
-    rows = svc.covers.search(a['title'], a['artist']).get('candidates', [])
-    return dict(candidates=[dict(pick(r, 'title artist year thumbnail provider'),
-                                 coverCandidate=issue(h, svc, 'art', r['token'])) for r in rows[:10]])
+    region = a.get('country', 'AUTO')
+    rows = svc.covers.search(a['title'], a['artist'], region).get('candidates', [])
+    return dict(candidates=[dict(pick(r, 'title artist year thumbnail provider exact'),
+                                 coverCandidate=issue(h, svc, 'art', dict(r))) for r in rows[:10]])
 
 
 def copies(_h, svc, a):
@@ -116,7 +117,7 @@ def edition(h, svc, a, old):
     if 'obi' in a and a['obi'] not in OBI_CHOICES:
         raise ValidationError('请按实物填写带侧标或无侧标')
     if 'coverCandidate' in a:
-        token = resolve(h, svc, 'art', a['coverCandidate'])
+        token = resolve(h, svc, 'art', a['coverCandidate'])['token']
         item['coverToken'] = token
     previous = old.get('releaseInfo') or {}
     base = previous

@@ -45,6 +45,8 @@ def make(h, event, result, error, blocked):
         message = REASONS.get(code, '') if isinstance(code, str) else ''
         if status == '已拦截':
             message = blocked
+    elif name == 'add_wanted' and result.get('coverFollowUp'):
+        message = f"有 {len(result['coverFollowUp']['items'])} 张封面待补查，需核图并说明结果"
     elif name == 'get_operation_receipts':
         message = f"查到 {len(result['receipts'])} 项，{len(result['unavailable'])} 项不可用"
     elif name == 'prepare_xianyu_sync' and result.get('action') == 'reuse':

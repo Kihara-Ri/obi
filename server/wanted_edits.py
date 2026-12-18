@@ -60,11 +60,16 @@ def repair(h, svc, args):
     doc = snapshot(svc.store, args['revision'])
     changes, seen, lookup = [], set(), []
     for request in items:
-        fields(request, ['expected'], ['candidate', 'clear', 'coverOnly'])
+        fields(request, ['expected'], ['candidate', 'clear', 'coverOnly', 'coverCandidate', 'coverEvidence'])
         expected = request['expected']
         _, _, item = locate(doc, expected)
         if item['id'] in seen: raise ValidationError('重复的修复目标')
         seen.add(item['id'])
+        if 'coverCandidate' in request or 'coverEvidence' in request:
+            from .wanted_cover_review import reviewed
+            url, proof = reviewed(h, svc, item, request)
+            changes.append(dict(patch(doc, expected, {'cover': url}), coverProof=proof))
+            continue
         clear = request.get('clear', [])
         if not isinstance(clear, list) or any(k not in TEXT for k in clear):
             raise ValidationError('只能清空版本要求和备注')

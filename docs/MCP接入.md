@@ -326,3 +326,11 @@ MCP 会话说明、闲鱼模板、取资料和保存文案两个工具共用同�
 人工新增与 prepare_wanted 共用目录图补全。已有封面优先，MusicBrainz 缺图沿用作品组正面地址。Discogs 缺图时仅按艺人、作品名和已有年份匹配，候选须由目录服务标为精确匹配并通过图片缓存校验。取图在写锁外，批量最多等 12 秒。未匹配或超时仍保存用户委托，add_wanted 的 missingCovers 列出本次新增后封面字段仍为空的条目编号。地址存在不保证外部服务永久可用。
 
 回读逐项核对归属、专辑、艺人、年份、来源、目录编号、封面和状态。缺图需明确报告。仅缺图且已有目录编号时，每行用 expected 和 coverOnly=true 预览 repair_wanted_metadata，需 catalog:read。直接使用原作品，不随搜索排序换源，不与 candidate 或 clear 合用。其他目录缺项用同一作品的 candidate 与旧值预览，仅在差异符合意图时提交 plan，回读确认。预览不改账本，不接受任意图片地址。不得用删除重建或改状态的方式补图。
+
+### Agent 主动补图
+
+prepare_wanted 在写锁外检查新增与重复命中的图片。add_wanted 的 coverFollowUp 为空表示本轮没有待查项。非空时按 items 逐条处理。missing 表示无地址，not_found 表示当前缓存或图源明确无图，unverified 表示暂未验证，须先复查。回执本身不会启动独立后台 Agent。
+
+1. 在已授权的登记或补图任务中，Agent 主动调用 search_covers，先按原文、别名查找，可指定 country 为 JP 或 US。必要时查艺人或唱片公司官网、MusicBrainz、Discogs。仅使用公开作品信息，客户资料不进入查询。
+2. 查看实际图片并和原图、艺人、作品及年份对照。核实年份差异的原因，不混用现场版、翻唱或不同封面。仅对可靠结果，以 expected、coverCandidate、coverEvidence 预览 repair_wanted_metadata。候选限当前连接签发的引用，不接受任意外链。已有好图与暂时加载失败的图受保护。只有确认无图的默认 MusicBrainz 作品组地址可被替换。
+3. 确认差异仅涉及原记录封面后提交 plan，回读核实。告知用户自动取图问题、补查来源、匹配依据与实际保存结果。若仅有站外图片、权限不足或无法可靠核实，说明原因，提供已核实的候选链接。核图依据随修复审计保留，不写进委托备注。

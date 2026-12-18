@@ -64,7 +64,9 @@ def prepare(h, svc, args):
     existing, fresh = partition(doc, args['target'], albums)
     from .wanted_artwork import enrich
     enrich(svc, fresh)
-    plan = dict(revision=doc['revision'], target=args['target'], albums=albums)
+    from .wanted_cover_review import check_urls
+    checks = check_urls(svc, fresh + [wanted.find(doc, key)[2] for key in existing])
+    plan = dict(revision=doc['revision'], target=args['target'], albums=albums, artChecks=checks)
     ref = svc.operation_refs.issue(h.operation_principal, 'add', plan)
     return dict(plan=ref, revision=doc['revision'], target=plan['target'], existing=existing, adding=fresh,
                 expiresAt=svc.operation_refs.read(h.operation_principal, 'add', ref)['expiresAt'])
@@ -102,7 +104,9 @@ def add(h, svc, args):
         warm(svc, [rows[i] for i in ids])
         first = rows[(ids + existing)[0]]
         created = dict(person=bool(ids) and kind == 'new_customer', order=bool(ids) and kind.startswith('new_'))
-        return dict(view='added', missingCovers=[i for i in ids if not rows[i].get('cover')],
+        from .wanted_cover_review import follow_up
+        review = follow_up(plan, [rows[i] for i in ids + existing])
+        return dict(view='added', coverFollowUp=review, missingCovers=[i for i in ids if not rows[i].get('cover')],
                     added=[rows[i] for i in ids], existing=[rows[i] for i in existing],
                               target=dict(first['owner'], orderId=first['orderId']), created=created,
                               revision=doc['revision'], undo=args['plan'] if ids and 'reserve:write' in h.mcp_caller[1] else None)

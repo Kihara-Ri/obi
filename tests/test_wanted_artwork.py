@@ -94,3 +94,62 @@ class Artwork(WantedFixture):
         try: enrich(self.svc, [item], timeout=0)
         finally: gate.set()
         self.assertNotIn('cover', item)
+
+    def select(self, row, **overrides):
+        art = dict(MATCH, token='sample', **overrides)
+        self.svc.covers.search.return_value = dict(candidates=[art])
+        hit, = self.call('search_covers', **ALBUM, country='JP')['candidates']
+        self.svc.covers.search.assert_called_with(ALBUM['title'], ALBUM['artist'], 'JP')
+        expected = {k: dict(row, personId=row['owner']['personId'])[k] for k in (*BASE, 'cover')}
+        return dict(expected=expected, coverCandidate=hit['coverCandidate'], coverEvidence='已对照样本原图及封面标题')
+
+    def test_agent_follow_up(self):
+        self.svc.covers.search.return_value = dict(candidates=[])
+        result = self.add()
+        row, = result['added']
+        task, = result['coverFollowUp']['items']
+        self.assertEqual((task['id'], task['reason']), (row['id'], 'missing'))
+        self.assertIn('search_covers', result['coverFollowUp']['instructions'])
+        repair = 'repair_wanted_metadata'
+        req = self.select(row, year='2012')
+        plan = self.call(repair, revision=1, items=[req])
+        diff, = plan['changes']
+        self.assertEqual(diff['after'], {'cover': URL})
+        self.assertEqual(diff['coverProof']['year'], '2012')
+        self.assertEqual(diff['coverProof']['evidence'], req['coverEvidence'])
+        self.assertEqual(self.call('list_wanted')['items'], [row])
+        self.call(repair, plan=plan['plan'])
+        self.assertEqual(self.call('list_wanted')['items'], [dict(row, cover=URL)])
+        req['expected']['cover'] = URL
+        self.call(repair, 'invalid_argument', revision=2, items=[req])
+
+    def test_untrusted_or_wrong_art(self):
+        self.svc.covers.search.return_value = dict(candidates=[])
+        row, = self.add()['added']
+        def reject(req):
+            self.call('repair_wanted_metadata', 'invalid_argument', revision=1, items=[req])
+        for change in [dict(artist='Other'), dict(title=MATCH['title'] + ' Live'),
+                       dict(exact=False), dict(thumbnail='https://example.org/bad')]:
+            reject(self.select(row, **change))
+        req = self.select(row)
+        reject(dict(req, clear=['note']))
+        reject(dict(req, coverEvidence=' '))
+        reject(dict(req, coverCandidate=URL))
+        self.svc.cover_store.get.return_value = None
+        reject(req)
+        self.assertEqual(self.doc()['revision'], 1)
+
+    def test_group_front_404_and_transient(self):
+        cache = self.svc.cover_store
+        cache.get.return_value = None
+        result = self.call('add_wanted', plan=self.plan())
+        row, = result['added']
+        self.assertTrue(row['cover'])
+        self.assertEqual(result['coverFollowUp']['items'][0]['reason'], 'not_found')
+        req = self.select(row)
+        cache.get.side_effect = OSError('offline')
+        self.call('repair_wanted_metadata', 'invalid_argument', revision=1, items=[req])
+        cache.get.side_effect = lambda url: None if url == row['cover'] else True
+        plan = self.call('repair_wanted_metadata', revision=1, items=[req])
+        self.call('repair_wanted_metadata', plan=plan['plan'])
+        self.assertEqual(self.call('list_wanted')['items'], [dict(row, cover=URL)])
