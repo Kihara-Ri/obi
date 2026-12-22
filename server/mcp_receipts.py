@@ -123,7 +123,7 @@ def lookup(h, svc, args):
 
 def register(tool):
     return tool('get_operation_receipts', '核对操作回执', None,
-                '按原编号查询当前连接、当前授权范围内的回执。counts 按执行状态统计。未找到或已轮换的记录列入 unavailable，不能推断成功。',
+                '按原编号查询当前连接、当前授权范围内的回执。counts 按执行状态统计。未找到或已轮换的记录列入 unavailable，不能推断成功。' + GUIDE,
                 obj({'ids':dict(type='array', items=dict(STR, pattern='^[0-9a-f]{24}$'), minItems=1, maxItems=50,
                                 uniqueItems=True)}, ['ids']),
                 out(dict(receipts=dict(type='array', items={'type':'object'}), counts={'type':'object'},

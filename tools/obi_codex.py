@@ -23,14 +23,15 @@ def dispatch(client, request):
                    ('withdraw_wanted', 'choose_wanted_target', 'show_find', 'show_choices')]
     method = request['method']
     if method == 'initialize':
-        from server.mcp_server import BASE_INSTRUCTIONS, initialize
+        from server.mcp_server import initialize
         info = initialize(request['params'], client.root)
         info['capabilities'] = {'tools': {}}
         from server.mcp_wanted_flow import INSTRUCTIONS
         from server.mcp_choices import NATIVE
         from server.mcp_receipts import GUIDE
         if library:
-            info['instructions'] = BASE_INSTRUCTIONS + INSTRUCTIONS + NATIVE
+            from server.mcp_instructions import NATIVE_INSTRUCTIONS
+            info['instructions'] = NATIVE_INSTRUCTIONS
             return {'result': info}
         info['instructions'] = ('只修复用户逐条指定的历史条目，先按原值 dry-run，确认差异后才传 plan。'
                                 if client.repair else INSTRUCTIONS) + NATIVE + GUIDE

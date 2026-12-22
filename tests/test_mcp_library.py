@@ -23,8 +23,7 @@ class LibraryTests(McpCase):
         tools = self.rpc(token, 'tools/list')['result']['tools']
         descriptions = {t['name']: t['description'] for t in tools}
         prompt = self.rpc(token, 'prompts/get', {'name': 'xianyu_listing', 'arguments': {'record': self.rid}})
-        for entry in (self.rpc(token, 'initialize')['result']['instructions'],
-                      descriptions['get_listing_package'], descriptions['save_listing_copy'],
+        for entry in (descriptions['get_listing_package'], descriptions['save_listing_copy'],
                       prompt['result']['messages'][0]['content']['text']):
             self.assertIn(LISTING_STYLE, entry)
         for rule in ('个人卖家', '收藏价值', '原发行无侧标', '首压', '不逐图描述', '定价建议另列'):

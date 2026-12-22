@@ -36,8 +36,11 @@ class XianyuTests(McpCase):
 
     def test_scope_and_discovery(self):
         instructions = self.rpc(self.t,'initialize',{})['result']['instructions']
-        for s in (GET, PREP, SAVE, '本会话不重复询问', '强制刷新'):
+        for s in (GET, '只按需同步', '本会话不重复询问'):
             self.assertIn(s,instructions)
+        tools = {t['name']:t['description'] for t in self.rpc(self.t,'tools/list')['result']['tools']}
+        for s in (PREP, SAVE, '强制刷新', '本会话不重复询问'):
+            self.assertIn(s,tools[GET])
         self.assertIn('offline',str(self.rpc(self.t,'prompts/get',{'name':'xianyu_sync'})))
         for scope in ['inventory:read','ledger:read','listing:read']:
             token = self.token(scope,scope)

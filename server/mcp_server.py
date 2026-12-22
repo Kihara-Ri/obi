@@ -9,24 +9,14 @@ import traceback
 
 from audit_actor import acting_as
 from domain import ValidationError
-from . import mcp_activity, mcp_apps, mcp_errors, mcp_prompts, mcp_protocol, mcp_tools, mcp_choices
-from . import oauth_api, mcp_receipts
-from .mcp_wanted_flow import INSTRUCTIONS as WANTED
+from . import mcp_activity, mcp_apps, mcp_errors, mcp_prompts, mcp_protocol, mcp_tools
+from . import oauth_api
+from .mcp_instructions import INSTRUCTIONS, NATIVE_INSTRUCTIONS
 from .oauth_protocol import CONNECT_SCOPE
 from .agent_auth import any_enabled, caller
 from .mcp_protocol import LEGACY_VERSIONS, PROTOCOL_META, SUPPORTED_VERSIONS, RpcError
 from .version import version
 
-BASE_INSTRUCTIONS = (
-    'Obi 提供唱片收藏和二手交易的业务工具。按本次任务的目标和范围，自主选择、组合已授权的工具，'
-    '复用已核实的结果。场景模板是可选的任务起点。' + mcp_prompts.GUIDE +
-    mcp_receipts.GUIDE + '完成时交付结果、待确认项及实际写入。只准备上架资料时，以交付草稿和选图为终点。' + mcp_prompts.LISTING_STYLE +
-    '结果带 approvalRequired 时，须等本人在 Obi 设置 → 高级 → MCP 服务 → 全部活动 允许本次提交。不得代点或改用别的入口。'
-    '写入须在本次任务要求的范围内。交易写入只提交已核实的事实，可原样重试。'
-    '副本更正使用当前副本版本。有多个副本而证据不足时请用户确认，遇到版本冲突先核对。'
-    '收到截图先由你识别可见文字。委托只认作品，到货才调用 search_editions 核版，逐字段记录依据。核实后可用 save_listing_copy 保存文案，不发布。金额按指定币种传字符串，日期 YYYY-MM-DD。')
-INSTRUCTIONS = (BASE_INSTRUCTIONS + mcp_choices.GUIDE + WANTED + '单纯找货不登记。仅在要求加入清单且归属不明时，调用 choose_wanted_target 弹出选项让用户点选；'
-    '为委托找到货时调用 show_find 让用户点选确认，不替用户选择。')
 
 def authorize_mcp(h, svc):
     scheme, _, token = h.headers.get('Authorization', '').partition(' ')
@@ -138,7 +128,7 @@ def dispatch(h, svc, method, params, modern):
         info = ({'supportedVersions': list(SUPPORTED_VERSIONS), **describe_server()}
                 if modern else initialize(params, svc.public_origin))
         if native:
-            info['instructions'] = BASE_INSTRUCTIONS + WANTED + mcp_choices.NATIVE
+            info['instructions'] = NATIVE_INSTRUCTIONS
         return info
     if method == 'ping': return {}
     if method == 'tools/list':
