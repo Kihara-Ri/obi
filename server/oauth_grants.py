@@ -2,6 +2,7 @@
 from domain import ValidationError
 from .oauth_protocol import CONNECT_SCOPE
 from .oauth_resources import RESOURCE
+from .oauth_store import OAuthError
 
 
 def change_scopes(store, cookie, base, grant, before, scopes):
@@ -22,3 +23,14 @@ def change_scopes(store, cookie, base, grant, before, scopes):
             current = token['scopes']
             allowed = updated if current == previous else ' '.join(s for s in current.split() if s in updated.split())
             db.execute('UPDATE oauth_access SET scopes=? WHERE digest=?', (allowed, token['digest']))
+
+
+def revoke_many(store, cookie, resources, grants):
+    """同一事务撤销多组授权，令牌随外键一并删除。"""
+    slots = ','.join('?' for _ in resources)
+    with store.database(write=True) as db:
+        owner = store.auth.oauth_owner(db, cookie)
+        if not owner:
+            raise OAuthError('access_denied', '请先登录 Obi', 401)
+        db.executemany(f'DELETE FROM oauth_grants WHERE id=? AND owner=? AND resource IN ({slots})',
+                       [(grant, owner, *resources) for grant in grants])

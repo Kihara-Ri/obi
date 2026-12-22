@@ -1,4 +1,5 @@
 // Drive the real login and consent pages from an isolated client origin.
+import {checkIdle} from './mcp-idle.mjs';
 import {checkActivity, checkApproval} from './activity-acceptance.mjs';
 import assert from 'node:assert/strict';
 import {createHash, createHmac, randomBytes} from 'node:crypto';
@@ -131,6 +132,7 @@ try {
   const panel = page.getByRole('region',{name:'MCP 服务'});
   await panel.locator(':scope > .sg-row').click();
   const member = panel.locator('.mcp-conn').filter({has:page.locator('.mcp-chips',{hasText:'协助管理'})});
+  await panel.getByRole('button',{name:/2 个授权/}).click(); // 同一客户端的两次授权收在一组
   await member.locator('.mcp-conn-head').click();
   await member.getByRole('button',{name:'改权限'}).click();
   await member.getByRole('button',{name:/仅查看/}).click();
@@ -156,14 +158,21 @@ try {
   const section = page.getByRole('region', {name: 'MCP 服务'});
   await section.locator(':scope > .sg-row').click(); // MCP 是「扩展」组里的一行，点开在原地展开
   await section.getByText('已连接 · 1').waitFor();
-  await section.getByText('claude mcp add --transport http obi', {exact: false}).waitFor();
+  const guide = section.getByRole('button', {name: '连接方式'});
+  await heightTransition(page, '.mcp-guide', true, () => guide.click());
+  assert.ok(await section.getByText('claude mcp add --transport http obi', {exact: false}).isVisible());
+  await heightTransition(page, '.mcp-guide', false, () => guide.click());
   assert.ok(await section.locator('.mcp-chips i.is-write', {hasText: '自定义权限'}).isVisible());
   const connection = section.locator('.mcp-conn').first();
   await heightTransition(page, '.mcp-conn > .collapse', true, () => connection.locator('.mcp-conn-head').click());
+  await heightTransition(page, '.mcp-perms .collapse', true, () => connection.getByRole('button', {name: /^可写/}).click());
   assert.ok(await connection.getByText('更正副本标题和版号').isVisible());
+  await connection.getByRole('button', {name: 'localhost'}).or(connection.getByRole('button', {name: '本机'})).click();
+  await connection.getByText(callback).waitFor();
   assert.ok(await connection.getByText('允许至撤销').isVisible());
   await checkActivity(page, connection, heightTransition);
   await checkApproval(page, base, section, out);
+  await checkIdle(page, base, section, heightTransition, out);
   const add = section.getByRole('button', {name: '+ 签发手工令牌'});
   await heightTransition(page, '.mcp-adding', true, () => add.click());
   await section.getByRole('button', {name: '签发令牌',exact:true}).waitFor();

@@ -38,7 +38,7 @@ def authorize_mcp(h, svc):
         h.operation_principal = ('token', found[0], digest(token))
         h.mcp_caller, h.mcp_actor = found, f'MCP · {found[0]}'
         h.actor, h.connection = found[0], 'client:' + found[0]
-        mcp_activity.seen('client:' + found[0])
+        mcp_activity.seen('client:' + found[0], store=svc.oauth)
         return True
     root = oauth_api.ready(h, svc)
     if root:
@@ -50,7 +50,7 @@ def authorize_mcp(h, svc):
             h.mcp_caller = (grant['client'], frozenset(grant['scopes'].split()))
             h.mcp_actor = f"MCP · {grant['name'] or '网页授权的客户端'}"
             h.actor, h.connection = grant['name'] or '网页授权', 'grant:' + grant['id']
-            mcp_activity.seen('grant:' + grant['id'])
+            mcp_activity.seen('grant:' + grant['id'], store=svc.oauth)
             return True
         auth = oauth_api.challenge(root, 'invalid_token' if token else None, CONNECT_SCOPE)
     elif any_enabled(svc):

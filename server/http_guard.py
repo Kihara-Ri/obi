@@ -65,7 +65,7 @@ class RequestGuard:
         if grant and APP_SCOPE in grant['scopes'].split():
             self.app_actor = f"iPhone · {grant['name'] or '未命名客户端'}"
             self.source, self.actor, self.connection = '原生应用', grant['name'] or 'iPhone', 'grant:' + grant['id']
-            mcp_activity.seen('grant:' + grant['id'], clock=svc.oauth.clock)
+            mcp_activity.seen('grant:' + grant['id'], clock=svc.oauth.clock, store=svc.oauth)
             return True
         self.send({'error': '需要有效的应用访问令牌'}, 401,
                   headers=challenge(root, 'invalid_token', metadata=APP_METADATA))

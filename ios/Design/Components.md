@@ -5,8 +5,11 @@
 网页 | SwiftUI | 复用方式与回归重点
 ---|---|---
 [components/McpSettings/Activity.tsx](../../web/src/components/McpSettings/Activity.tsx) | [Account/OperationActivity.swift](../Obi/Account/OperationActivity.swift) | 全局与按连接活动、审批及回执
-[components/McpSettings/McpIssueForm.tsx](../../web/src/components/McpSettings/McpIssueForm.tsx) | [Account/MCPAccess.swift](../Obi/Account/MCPAccess.swift) | 服务端三档权限、自定义展开与收起
-[components/McpSettings/McpConnection.tsx](../../web/src/components/McpSettings/McpConnection.tsx) | [Account/MCPSettings.swift](../Obi/Account/MCPSettings.swift) | 连接等级、活动、权限调整和撤销
+[components/McpSettings/McpIssueForm.tsx](../../web/src/components/McpSettings/McpIssueForm.tsx) | [Account/MCPForm.swift](../Obi/Account/MCPForm.swift) | 服务端三档权限、自定义展开与收起
+[components/McpSettings/McpConnection.tsx](../../web/src/components/McpSettings/McpConnection.tsx) | [Account/MCPConnectionRow.swift](../Obi/Account/MCPConnectionRow.swift) | 连接等级、活动、权限调整、补齐和撤销
+[components/McpSettings/McpConnectionList.tsx](../../web/src/components/McpSettings/McpConnectionList.tsx) | [Account/MCPConnectionList.swift](../Obi/Account/MCPConnectionList.swift) | 客户端分组、闲置区与批量撤销
+[components/McpSettings/McpScopes.tsx](../../web/src/components/McpSettings/McpScopes.tsx) | [Account/MCPConnectionRow.swift](../Obi/Account/MCPConnectionRow.swift) | 可写与只读权限分行收起
+[components/McpSettings/McpSettings.tsx](../../web/src/components/McpSettings/McpSettings.tsx) | [Account/MCPSettings.swift](../Obi/Account/MCPSettings.swift) | 概况、连接方式、签发与确认
 [styles/tokens.css](../../web/src/styles/tokens.css) | [Components/WebDesign.swift](../Obi/Components/WebDesign.swift) | 双主题、圆角、阴影及动效参数生成。系统主题和手动切换
 [styles/layout.css](../../web/src/styles/layout.css) | [Components/ObiChrome.swift](../Obi/Components/ObiChrome.swift) | 玻璃、边框和分段。检查浅色与深色
 [components/PageHead.tsx](../../web/src/components/PageHead.tsx) | [Shelf/ShelfHeader.swift](../Obi/Shelf/ShelfHeader.swift) | 前导按钮、标题、导出和新增。窄屏和大字避让

@@ -37,6 +37,7 @@ from storage import Store
 from server.legacy_tokens import migrate as migrate_legacy_tokens
 from server.agent_clients import ClientRegistry
 from server.oauth_store import OAuthStore
+from server import mcp_activity
 
 ROOT = Path(__file__).resolve().parent
 
@@ -98,6 +99,7 @@ def main():
         if u.scheme != 'https' or not u.netloc or u.path or u.query or u.fragment:
             raise SystemExit('--public-origin 必须是 HTTPS 根地址')
     svc = build(args.data_dir, args.public_origin)
+    mcp_activity.backfill(svc.oauth, svc.journal)
     needs_setup = not svc.auth.configured()
     if needs_setup and not args.public_origin:
         svc.auth = None

@@ -59,6 +59,14 @@ class Journal:
                             break
         return found
 
+    def last_used(self):
+        found = {}
+        with self.lock:
+            for row in self._rows():
+                if row.get('connection') and row['at'] > found.get(row['connection'], 0):
+                    found[row['connection']] = row['at']
+        return found
+
     def page(self, connection='', before=''):
         rows = []
         with self.lock:

@@ -6,6 +6,8 @@ import sqlite3
 import time
 from contextlib import closing, contextmanager
 
+from . import mcp_activity
+
 ACCESS_TTL = 900
 REQUEST_TTL = 600
 CODE_TTL = 90
@@ -62,6 +64,7 @@ class OAuthStore:
         self.auth, self.clock = auth, clock
         with self.database() as db:
             db.executescript(SCHEMA)
+            self.used = mcp_activity.load(db)
 
     @contextmanager
     def database(self, *, write=False):
@@ -148,7 +151,7 @@ class OAuthStore:
                      'name': json.loads(row['metadata']).get('client_name'), 'scopes': row['scopes'].split(),
                      'resource': row['resource'],
                      'createdAt': row['created'], 'expiresAt': row['expires'],
-                     'lastUsed': _last_used(row['id'], row['issued'])} for row in rows]
+                     'lastUsed': _last_used(self, row['id'], row['issued'])} for row in rows]
 
     def access(self, token, resource):
         with self.database() as db:
@@ -165,8 +168,7 @@ class OAuthStore:
             return bool(row and scope in row['scopes'].split())
 
 
-def _last_used(grant, issued):
-    """最近活动：本进程见到的最近一次已授权请求，或最近一次签发访问令牌（到期时间减有效期）。"""
-    from .mcp_activity import last
-    times = [t for t in (last('grant:' + grant), issued - ACCESS_TTL if issued else None) if t]
+def _last_used(store, grant, issued):
+    """最近活动：最近一次已授权请求（见 mcp_activity），或最近一次签发访问令牌（到期时间减有效期）。"""
+    times = [t for t in (mcp_activity.last('grant:' + grant, store), issued - ACCESS_TTL if issued else None) if t]
     return max(times) if times else None

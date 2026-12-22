@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {join} from 'node:path';
 
 const {output, require} = compiledSources();
-const {ago, remaining, connections, grantSource, accessLabel} =
+const {ago, remaining, connections, grantSource, accessLabel, levelGap, grouped} =
   require(join(output, 'components/McpSettings/scopes.js'));
 
 test('ago and remaining read like the settings page', () => {
@@ -41,4 +41,20 @@ test('sync and accounting grants never share a label just because they overlap',
   assert.equal(accessLabel(['listing:read','trading:write'], levels), '自定义权限');
   assert.equal(accessLabel(['listing:read','listing:sync'], levels), '协助管理');
   assert.equal(accessLabel([], levels), '仅连接');
+});
+
+test('a grant missing a few newer permissions keeps its level name, never understating access', () => {
+  const levels = [{label: '仅查看', scopes: ['a', 'b']}, {label: '完整管理', scopes: ['a', 'b', 'c', 'd', 'e']}];
+  assert.equal(accessLabel(['a', 'b', 'c', 'd'], levels), '完整管理 · 少 1 项');
+  assert.deepEqual(levelGap(['a', 'b', 'c', 'd'], levels).missing, ['e']);
+  assert.equal(accessLabel(['a', 'b', 'c', 'x'], levels), '自定义权限');   // 多出一项就不套等级名
+  assert.equal(levelGap(['a', 'b'], levels), null);
+  assert.equal(levelGap([], levels), null);
+});
+
+test('grants of one client share a group and manual tokens stay on their own', () => {
+  const grant = (id, lastUsed, group) => ({id, clientId: id, name: 'A', redirectUri: 'x', scopes: [], createdAt: 1, expiresAt: null, lastUsed, group, mark: 'GPT'});
+  const list = connections([grant('1', 9, 'g'), grant('2', 7, 'h'), grant('3', 5, 'g')], [{name: 'a', scopes: [], lastUsed: 8}]);
+  assert.deepEqual(grouped(list).map(g => g.conns.map(c => c.key)), [['grant:1', 'grant:3'], ['client:a'], ['grant:2']]);
+  assert.deepEqual(list.map(c => c.mark), ['GPT', 'A', 'GPT', 'GPT']);
 });

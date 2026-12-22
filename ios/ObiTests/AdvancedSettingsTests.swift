@@ -18,6 +18,25 @@ import Testing
     #expect(AdvancedSettings.issues("dev&x=y").query?.contains("&x=") == false)
 }
 
+@MainActor @Test func connectionsGroupAndSeparateIdle() throws {
+    let grant = { (id: String, group: String, used: Int, idle: String) in """
+        {"id":"\(id)","name":"ChatGPT","scopes":["mcp:connect","a","b","c"],"createdAt":1,"lastUsed":\(used),"redirectUri":"x",
+         "group":"\(group)","mark":"GPT","source":"chatgpt.com","idle":"\(idle)"}
+        """ }
+    let state = try JSONDecoder().decode(MCPAccess.self, from: Data("""
+    {"available":true,"permissions":[],"bundles":[{"id":"full","label":"完整管理","summary":"","scopes":["a","b","c","d"]}],
+     "clients":[{"name":"old","scopes":["a"],"lastUsed":8}],
+     "grants":[\(grant("1", "g", 9, "")),\(grant("2", "h", 7, "superseded")),\(grant("3", "g", 5, ""))]}
+    """.utf8))
+    let list = state.connections()
+    #expect(MCPAccess.grouped(list.filter(\.idleReason.isEmpty)).map { $0.members.map(\.id) } == [["grant:1", "grant:3"], ["client:old"]])
+    #expect(list.filter { !$0.idleReason.isEmpty }.map(\.id) == ["grant:2"])
+    #expect(list.map(\.mark) == ["GPT", "O", "GPT", "GPT"])
+    #expect(state.level(["a", "b", "c"]) == "完整管理 · 少 1 项")
+    #expect(state.gap(["a", "b", "c"])?.missing == ["d"])
+    #expect(state.level(["a", "b", "x"]) == "自定义权限")
+}
+
 @MainActor @Test func operationActivityDecodesReviewAndReceipt() throws {
     let page = try JSONDecoder().decode(OperationActivity.Page.self, from: Data("""
     {"next":null,"incomplete":false,"pending":[{"id":"r","title":"保存文案","actor":"A","summary":"标题","expiresAt":1800}],

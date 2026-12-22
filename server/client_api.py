@@ -5,12 +5,14 @@
 令牌只在签发和轮换的响应里出现一次；列表只返回名称、权限和签发时间。
 """
 from pathlib import Path
+import time
 
 from domain import ValidationError
 from . import agent_clients as ac
+from .connection_list import annotate
 from .mcp_activity import last
 from .oauth_protocol import LEVELS, permissions
-from .oauth_grants import change_scopes
+from .oauth_grants import change_scopes, revoke_many
 from .oauth_resources import origin, available_resources
 
 
@@ -35,13 +37,20 @@ def _owner_cookie(h):
     return None if getattr(h, 'app_actor', None) else h.headers.get('Cookie', '')
 
 
-def _grant_change(h, svc, body, *, revoke=False):
+def _grant_origin(h, svc):
     base = origin(h, svc)
-    grant = body.get('grantId')
-    if not base or not isinstance(grant, str) or 'name' in body:
+    if not base:
         raise ValidationError('请核对连接')
     if getattr(h, 'app_actor', None) is None and h.headers.get('Origin') != base:
         raise ValidationError('请从 Obi 设置操作')
+    return base
+
+
+def _grant_change(h, svc, body, *, revoke=False):
+    grant = body.get('grantId')
+    if not isinstance(grant, str) or 'name' in body:
+        raise ValidationError('请核对连接')
+    base = _grant_origin(h, svc)
     cookie = _owner_cookie(h)
     if revoke:
         svc.oauth.grants(available_resources(svc, base), cookie, revoke=grant)
@@ -50,8 +59,27 @@ def _grant_change(h, svc, body, *, revoke=False):
     change_scopes(svc.oauth, cookie, base, grant, body.get('previous'), scopes)
 
 
-def manual_clients(root):
-    clients = [{**{k: c.get(k) for k in ('name', 'scopes', 'createdAt', 'mcpOnly')}, 'lastUsed': last('client:' + c['name'])}
+def _revoke_many(h, svc, root, keys):
+    """一次撤销多个连接。已经不在的跳过，重试同一批不会报错。"""
+    if not isinstance(keys, list) or not 1 <= len(keys) <= 100 or any(not isinstance(k, str) for k in keys):
+        raise ValidationError('请选择要撤销的连接')
+    split = [k.partition(':') for k in keys]
+    if any(kind not in ('grant', 'client') or not ident for kind, _, ident in split):
+        raise ValidationError('请核对连接')
+    grants = [ident for kind, _, ident in split if kind == 'grant']
+    names = {ident for kind, _, ident in split if kind == 'client'}
+    if grants:
+        base = _grant_origin(h, svc)
+        revoke_many(svc.oauth, _owner_cookie(h), available_resources(svc, base), grants)
+    if names:
+        with ac.edit_lock(root):
+            data = ac.read(root)
+            data['clients'] = [c for c in data['clients'] if c['name'] not in names]
+            ac.write(root, data)
+
+
+def manual_clients(root, store=None):
+    clients = [{**{k: c.get(k) for k in ('name', 'scopes', 'createdAt', 'mcpOnly')}, 'lastUsed': last('client:' + c['name'], store)}
                for c in ac.read(root)['clients']]
     return clients
 
@@ -59,7 +87,9 @@ def manual_clients(root):
 def _listing(h, svc, root):
     base = origin(h, svc)
     grants = svc.oauth.grants(available_resources(svc, base), _owner_cookie(h)) if base else []
-    return {'available': True, 'path': '/mcp', 'scopes': list(ac.SCOPES), 'clients': manual_clients(root),
+    clients = manual_clients(root, svc.oauth)
+    annotate(grants, clients, svc.oauth.clock() if svc.oauth else time.time())
+    return {'available': True, 'path': '/mcp', 'scopes': list(ac.SCOPES), 'clients': clients,
             'grants': grants, 'bundles': LEVELS, 'permissions': permissions(ac.SCOPES)}
 
 
@@ -105,7 +135,9 @@ def api_client_scopes(h, svc, body):
 
 def api_client_revoke(h, svc, body):
     root = _root_or_fail(svc)
-    if 'grantId' in body:
+    if 'connections' in body:
+        _revoke_many(h, svc, root, body['connections'])
+    elif 'grantId' in body:
         _grant_change(h, svc, body, revoke=True)
     else:
         ac.revoke(root, _name(body))
