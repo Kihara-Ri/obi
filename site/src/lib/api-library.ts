@@ -17,7 +17,7 @@ export const libraryTools: ToolGroup = { id: 'mcp-library', title: '实物核版
       { name: 'update_edition', title: '补充实物资料', scope: 'edition:write', write: true, http: '仅 MCP',
         does: '用 inspect_copies 的 id、revision。changes 仅填已核实字段，绑定发行版用 candidate，封面用 coverCandidate。', args: [{ k: 'input 或 plan', v: 'id、revision、changes' }], ret: '预览返回 plan，提交返回 committed' },
       { name: 'save_listing_copy', title: '保存副本上架文案', scope: 'copy:write listing:read', write: true, http: '仅 MCP',
-        does: '先取 get_listing_package，发行地区优先读取 countryOverride。仅保存公开标题和正文，定价建议、核版证据和疑点另列。不会发布或标记上架。回读 salesCopy 核对全文，needsReview 为真须重新核对。', args: [{ k: 'input 或 plan', v: 'id、revision、title、body' }], ret: '预览返回 plan，提交返回 committed' },
+        does: '先取 get_listing_package，发行地区优先读取 countryOverride。仅保存公开标题和正文，定价建议、核版证据和疑点另列。不会发布或标记上架。多份可放进 items 一次提交，整批一起成功或都不保存。回执 needsReview 为真须重新核对。', args: [{ k: 'input 或 plan', v: 'id、revision、title、body，或 items（1–20 份）' }], ret: '预览返回 plan，提交返回 committed' },
       { name: 'record_purchases', title: '批量买入入账', scope: 'purchase:write', write: true, http: '仅 MCP',
         does: '按票逐张录入，先查重。album 需标题艺人、实体介质 format、地区、包装、侧标和 candidate 或手动类型。待核对用 pendingRelease=1 与 countryOverride。缺必填项先用 draft_purchase。', args: [{ k: 'input 或 plan', v: 'items' }], ret: '预览返回 plan，提交返回 committed' },
       { name: 'list_purchase_drafts', title: '列出待确认买入', scope: 'purchase:draft', write: false, http: '仅 MCP',

@@ -7,8 +7,6 @@ from twins import UUID
 from domain import ConflictError, ValidationError, clean_record, digital_release, region_code
 from .catalog_numbers import catalog_number_keys
 from .edition_conflicts import compare, require_settled
-from .listing_context import copy_basis, sales_copy
-from .listing_photos import listing_record
 from .mcp_ledger_reads import pick, page
 from .record_release import prepare_release_update, release_catalog, release_identity
 from .record_requirements import OBI_CHOICES, check_save, metadata_needs
@@ -163,17 +161,12 @@ def edition(h, svc, a, old):
     return item
 
 
-def prepare(h, svc, a, writing=False):
+def prepare(h, svc, a):
     with closing(svc.store.connect()) as db:
         old = svc.store.get(db, 'records', a['id'])
     if old['revision'] != a['revision'] or old['status'] == 'trash':
         raise ConflictError('副本已变更，请重新核对')
     patch = pick(a, 'id revision')
-    if writing:
-        listing_record(svc.store, a['id'], expected_revision=a['revision'])
-        # 落库会先经 clean_record 补齐旧记录缺的字段，指纹须按补齐后的资料算，否则刚保存就误标待复核（D-069）
-        patch['salesCopy'] = dict(title=a['title'], body=a['body'], basis=copy_basis(clean_record(old)))
-        return patch, dict(targets=[pick(old, 'artist title label')], before=sales_copy(old), after=pick(a, 'title body'))
     patch.update(edition(h, svc, a['changes'], old))
     check_save(patch, old, None, metadata_only=True)   # 与编辑表单同一套必填口径
     clean_record({**old, **patch})

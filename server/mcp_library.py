@@ -3,6 +3,7 @@ from . import mcp_editions as editions, mcp_ledger_reads as reads, mcp_stock as 
 from .mcp_schemas import READ, WRITE, DAY, obj, out
 from .mcp_workflows import COPY_WRITES, handler
 from .mcp_choices import UI
+from .copy_writes import LIMIT as COPY_LIMIT
 from .mcp_prompts import LISTING_STYLE
 from .record_requirements import OBI_CHOICES
 
@@ -19,6 +20,7 @@ ALBUM = obj({**dict.fromkeys((editions.COPY+' '+editions.INFO).split(), S),
              'releaseYear':dict(S,pattern='[0-9]{4}'), 'releaseDate':dict(S,pattern=r'[0-9]{4}(-[0-9]{2}){0,2}'),
              'candidate':S, 'coverCandidate':S, 'manualRelease':dict(S,enum=['1']),
              'pendingRelease':dict(S,enum=['1']), 'evidence':PROOF}, ['evidence'])
+LISTING_COPY = dict(id=S, revision=I, title=dict(S,maxLength=120), body=dict(S,maxLength=5000))
 PURCHASE = obj(dict(album=ALBUM, currency=UNIT, date=DAY, location=S, price=MONEY, fees=MONEY,
                     buyPostage=MONEY, coupon=MONEY, actual=MONEY, purchaseDraft=S, status=dict(S,enum=['domestic','overseas'])),
                ['album','currency','date','location','price','status'])
@@ -49,7 +51,7 @@ def tools(tool):
         parallel = ('不同副本可并行预览，确认后可并行提交。同一副本须串行，回读最新 revision 再预览。'
                     if name in COPY_WRITES else '禁止并行提交。')
         return tool(name,title,scope,description+STEPS+parallel,obj(dict(input=schema,plan=S)),
-                    out(dict(committed=B,approvalRequired=B,verified=B,needsReview=B,revision=I,plan=S,view=S,operation=S,input=schema,preview={'type':'object'},ids=IDS,id=S),['committed']),
+                    out(dict(committed=B,approvalRequired=B,verified=B,needsReview=B,revision=I,plan=S,view=S,operation=S,input=schema,preview={'type':'object'},ids=IDS,id=S,total=I,items={'type':'array'}),['committed']),
                     handler(name,schema),{**WRITE,'destructiveHint':True,'openWorldHint':True},meta=UI)
 
     return [
@@ -64,12 +66,14 @@ def tools(tool):
         read('inspect_copies','核对副本资料','edition:write','按 q 搜索，指定 id 取完整发行资料、历史证据和用户备注 note、noteAlbum。备注是私人信息，只供核对。'+PAGING,
              obj(dict(id=S,q=S,offset=I)),editions.copies),
         write('update_edition','补充实物资料','edition:write',
-              '用 inspect_copies 的 id、revision。changes 仅填已核实字段，保存后副本的必填资料须齐全，缺项会逐一列出。绑定发行版用 candidate，封面用 coverCandidate。'+EVIDENCE,
+              '用 inspect_copies 的 id、revision。changes 仅填已核实字段，保存后副本的必填资料须齐全，缺项会逐一列出。绑定发行版用 candidate，封面用 coverCandidate。预览的 before、after 只列有变化的字段，空串表示会清空。'+EVIDENCE,
               obj(dict(id=S,revision=I,changes=ALBUM),['id','revision','changes'])),
         write('save_listing_copy','保存副本上架文案',('copy:write', 'listing:read'),
               '发行地区优先读取 countryOverride。预览前 10 分钟内须用当前连接取同一副本当前版本的 get_listing_package，核实版本和实物后保存公开标题与正文，不含私人信息、成本、未证实品相。'
+              f'多份文案一次提交：input 只给 items（1–{COPY_LIMIT} 份，每份含 id、revision、title、body），整批一起成功或都不保存，出错时列全有问题的副本。'
+              '预览的 replaces 是会被覆盖的旧标题，与 targets 同序，没有则为 null。'
               '不会发布或标记上架。回执 verified=true 即标题和正文已核对，needsReview 为真须重新核对，两项正常时不必再回读。' + LISTING_STYLE,
-              obj(dict(id=S,revision=I,title=dict(S,maxLength=120),body=dict(S,maxLength=5000)),['id','revision','title','body'])),
+              obj(dict(LISTING_COPY,items=dict(type='array',minItems=1,maxItems=COPY_LIMIT,items=obj(LISTING_COPY,list(LISTING_COPY)))))),
         write('record_purchases','批量买入入账','purchase:write',
               '按票逐张录入，先查重。album 需标题艺人、实体介质 format、地区、包装、侧标和 candidate 或手动类型。location 是购买渠道，status 是库存所在地。'
               '待核对用 pendingRelease="1" 与 countryOverride，album.evidence 也须包含 pendingRelease 和 countryOverride 两项依据。缺必填项先用 draft_purchase。为待确认草稿入账时传 purchaseDraft（见 list_purchase_drafts），草稿与关联委托一并处理。'+EVIDENCE,

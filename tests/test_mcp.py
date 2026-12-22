@@ -140,7 +140,7 @@ class McpTests(McpCase):
         _, found = self.call(token, 'find_listing_copies', {'q': record['title']})
         self.assertIn(rid, [c['id'] for c in found['copies']])
         _, package = self.call(token, 'get_listing_package', {'id': rid})
-        self.assertEqual(len(package['photos']), record['photoCount'])
+        self.assertEqual(len(package['photoOrder']), record['photoCount'])
         url = urlsplit(package['download']['url'])
         status, raw, headers = self.http('GET', f'{url.path}?{url.query}')            # no token needed
         self.assertEqual((status, headers['Content-Type']), (200, 'application/zip'))

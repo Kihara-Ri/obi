@@ -3,7 +3,7 @@ from contextlib import closing
 import re
 
 from domain import ValidationError, day
-from .listing_context import sales_copy
+from . import copy_writes
 from .operation_refs import fields
 from .mcp_ledger_reads import pick
 
@@ -46,14 +46,13 @@ def receipt(store, name, data, result):
     receipt = dict(committed=True, **pick(result, 'id ids revision ok'))
     if name in ('save_listing_copy', 'update_edition'):
         try:
+            if name == 'save_listing_copy':
+                return dict(receipt, **copy_writes.receipt(store, data, result))
             with closing(store.connect()) as db:
                 saved = store.get(db, 'records', data['id'])
         except Exception:
             # The transaction is already committed. Preserve its receipt and never ask for another write.
             return dict(receipt, verified=False)
         verified = saved['revision'] == data['revision'] + 1 and saved['id'] in result['ids']
-        if name == 'save_listing_copy':
-            verified = verified and saved.get('salesCopy') == data['salesCopy']
-            receipt['needsReview'] = sales_copy(saved)['salesCopy']['needsReview']
         receipt.update(revision=saved['revision'], verified=verified)
     return receipt

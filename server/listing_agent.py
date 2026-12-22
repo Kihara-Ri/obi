@@ -85,11 +85,17 @@ def _manifest(record, order):
 
 
 def package_preview(store, params):
-    """资料包清单（不读原图）：MCP 先给清单和下载链接，原图由调用方按需下载。"""
+    """资料包清单（不读原图）：MCP 先给清单和下载链接，原图由调用方按需下载。
+
+    照片只给 photoOrder；曲目有分碟资料时不再附平铺的 tracklist。只精简这份返回，ZIP 清单和文案指纹仍用完整资料。
+    """
     record, order = _prepare(store, params)
     manifest = _manifest(record, order)
     manifest['xianyuItemId'] = listing_item_id(record)
-    manifest['photos'] = [{'index': index, 'position': position} for position, index in enumerate(order, 1)]
+    del manifest['photos']
+    release = manifest['facts']['release']
+    if sum(len(disc.get('tracks') or []) for disc in release.get('media') or []) >= len(release.get('tracklist') or []):
+        release.pop('tracklist', None)
     return manifest
 
 

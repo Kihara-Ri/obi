@@ -105,6 +105,10 @@ try {
   await f.getByText('核验异常，请回读核对').waitFor();
   assert.equal(await f.locator('.tick').innerText(),'⚠︎');
   assert.deepEqual((await msgs('tools/call')).map(m => m.params),[{name:'save_listing_copy',arguments:{plan:'bound'}}]);
+  await send({...review,preview:{targets:[{artist:'甲'},{artist:'乙'}]},
+    input:{items:[{title:'标题一',body:'正文一'},{title:'标题二',body:'正文二'}]}});
+  await f.getByText('正文二').waitFor();
+  assert.deepEqual(await f.locator('dd').allInnerTexts(),['甲','标题一','正文一','乙','标题二','正文二']);
   await send({...review,plan:'expired'});
   await f.locator('[data-ok]').click();
   await f.getByText('预览已过期').waitFor();

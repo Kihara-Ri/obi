@@ -5,7 +5,7 @@ from copy import deepcopy
 from domain import ConflictError, NotFoundError
 from .agent_auth import full_access
 from .listing_context import copy_basis
-from .listing_photos import listing_record
+from . import copy_writes, preview_diff
 from . import mcp_editions as editions, mcp_stock as stock
 from . import mcp_collection as collection, mcp_customers as customers
 from .mcp_transactions import transaction
@@ -17,9 +17,12 @@ COPY_WRITES = frozenset(('update_edition', 'save_listing_copy'))
 
 
 def prepare(h, svc, name, a):
-    if name in ('update_edition','save_listing_copy','record_purchases'):
+    if name == 'save_listing_copy':
+        data, preview = copy_writes.prepare(svc.store,a)
+        return 'save', data, dict(agent_fields=True), preview
+    if name in ('update_edition','record_purchases'):
         data, preview = (editions.purchases(h,svc,a) if name == 'record_purchases'
-                         else editions.prepare(h,svc,a,name == 'save_listing_copy'))
+                         else editions.prepare(h,svc,a))
         return 'save', data, dict(agent_fields=True), preview
     if name == 'manage_customer':
         data, preview = customers.command(svc.store,a)
@@ -38,12 +41,11 @@ def prepare(h, svc, name, a):
 def snapshot(store, name, data):
     if name not in COPY_WRITES:
         return store.fingerprint()
+    if name == 'save_listing_copy':
+        return copy_writes.snapshot(store, data)
     try:
-        if name == 'save_listing_copy':
-            record = listing_record(store, data['id'], expected_revision=data['revision'])
-        else:
-            with closing(store.connect()) as db:
-                record = store.get(db, 'records', data['id'])
+        with closing(store.connect()) as db:
+            record = store.get(db, 'records', data['id'])
     except NotFoundError as error:
         raise ConflictError('副本已不存在，请重新核对') from error
     if record['revision'] != data['revision'] or record['status'] == 'trash':
@@ -69,7 +71,7 @@ def handler(name, schema, read=None):
             fields(args, ['input'])
             validate(args['input'],schema)
             if name == 'save_listing_copy':
-                refs.package(h.operation_principal, args['input'], require=True)
+                copy_writes.require_packages(refs, h.operation_principal, args['input'])
             stamp = snapshot(store, name, args['input'])
             method, data, options, preview = prepare(h,svc,name,deepcopy(args['input']))
             check_snapshot(store, name, data, stamp)
@@ -79,6 +81,8 @@ def handler(name, schema, read=None):
             ask = not full_access(h.mcp_caller[1])
             if ask:
                 refs.review(row, h, args['input'], preview)
+            if name == 'update_edition':
+                preview = preview_diff.edition(preview, args['input']['changes'])
             return dict(view='review', operation=name, input=args['input'], plan=ref, preview=preview,
                         approvalRequired=ask, committed=False, expiresAt=row['expiresAt'])
         fields(args,['plan'])

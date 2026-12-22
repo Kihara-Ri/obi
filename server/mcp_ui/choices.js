@@ -93,12 +93,14 @@ function renderChoices(d, {root, esc, paint, request, act, call, tell, clear}) {
     }).join('');
   }
   const preview = d.preview || {};
-  const details = (preview.targets || []).map(target => rows(target)).join('');
+  // 多份文案：每份正文紧跟它所属的专辑
+  const batch = d.operation === 'save_listing_copy' && d.input.items;
+  const details = (preview.targets || []).map((target, i) => rows(target) + (batch ? rows(batch[i]) : '')).join('');
   const after = preview.after?.releaseInfo;
   const edition = after && d.input.changes?.candidate ? rows(Object.fromEntries(
     ['releaseDate','country','catalogNumber','label','edition','barcode'].filter(k => after[k]).map(k => [k,after[k]]))) : '';
   paint(`<p class="eyebrow">Obi · 尚未写入</p>${title(operation)}
-    <dl class="facts options">${details}${edition}${rows(d.input)}</dl>
+    <dl class="facts options">${details}${edition}${batch ? '' : rows(d.input)}</dl>
     ${d.approvalRequired ? '<p>请先在 Obi 设置 → 高级 → MCP 服务 → 全部活动 中允许本次提交。</p>' : ''}
     <div class="actions"><button class="btn primary" data-ok>${d.approvalRequired ? '已在 Obi 允许，提交' : '确认' + esc(operation)}</button>${cancel}</div>`);
   on('[data-cancel]', () => {
