@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 
 from app import build
 from auth_fixture import current_code, enroll_test_owner
+from quiesce_fixture import quiesce
 from server import make_handler
 from tools.obi_device import Client
 from tools.seed_samples import seed
@@ -41,6 +42,7 @@ class DeviceFixture:
         self.root = Path(tmp.name)
         seed(self.root)
         self.svc = build(self.root, public_origin=self.origin)
+        self.addCleanup(quiesce, self.svc)
         enroll_test_owner(self.svc.auth)
         self.now = int(self.svc.oauth.clock())
         self.svc.oauth.clock = lambda: self.now

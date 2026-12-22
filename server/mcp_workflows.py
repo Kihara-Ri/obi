@@ -11,6 +11,7 @@ from . import mcp_collection as collection, mcp_customers as customers
 from .mcp_transactions import transaction
 from .record_followup import find_shops, known_shops, prewarm
 from .operation_refs import fields
+from .plan_stamp import ledger_stamp
 from .operation_checks import receipt, validate
 
 COPY_WRITES = frozenset(('update_edition', 'save_listing_copy'))
@@ -40,7 +41,7 @@ def prepare(h, svc, name, a):
 
 def snapshot(store, name, data):
     if name not in COPY_WRITES:
-        return store.fingerprint()
+        return ledger_stamp(store)
     if name == 'save_listing_copy':
         return copy_writes.snapshot(store, data)
     try:

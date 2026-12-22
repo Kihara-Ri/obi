@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 from app import build
 from auth_fixture import current_code, enroll_test_owner
+from quiesce_fixture import quiesce
 from server import make_handler
 from server.oauth_protocol import code_challenge
 from tools.seed_samples import seed_listing_photos
@@ -29,6 +30,7 @@ class OAuthFixture:
         self.root = Path(tmp.name)
         self.ids = seed_listing_photos(self.root, copy_key='wywh')
         self.svc = build(self.root, public_origin=self.public_origin)
+        self.addCleanup(quiesce, self.svc)
         enroll_test_owner(self.svc.auth)
         self.now = int(self.svc.oauth.clock())
         self.svc.oauth.clock = lambda: self.now

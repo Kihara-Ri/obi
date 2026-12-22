@@ -10,6 +10,7 @@ import threading
 import unittest
 
 from app import build
+from quiesce_fixture import quiesce
 from server import make_handler
 from server import client_admin
 from tools.seed_samples import seed_listing_photos
@@ -24,6 +25,7 @@ class McpCase(unittest.TestCase):
         self.root = Path(directory.name)
         self.ids = seed_listing_photos(self.root)
         self.server = ThreadingHTTPServer(('127.0.0.1', 0), make_handler(build(self.root)))
+        self.addCleanup(quiesce, self.server.RequestHandlerClass.services)
         threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.04}, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
