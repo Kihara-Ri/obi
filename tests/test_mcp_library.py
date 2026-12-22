@@ -1,5 +1,6 @@
 """Cross-client library workflows over real JSON-RPC and disposable ledgers."""
 import unittest
+from contextlib import closing
 from unittest.mock import patch
 
 from device_fixture import DeviceFixture
@@ -79,6 +80,23 @@ class LibraryTests(McpCase):
             condition='有划痕',evidence={'condition':'盘面照片'}))
         self.assertTrue(get()['salesCopy']['needsReview'])
 
+    def test_copy_saved_on_legacy_record_needs_no_review(self):
+        # 旧记录缺少后来新增的发行字段，保存时会补齐；补齐不算资料变更
+        store = open_store(self.root)
+        with closing(store.connect()) as db, db:
+            row = store.get(db, 'records', self.rid)
+            for key in ('pendingRelease', 'catalogKind', 'barcodeConfirmedByUser'):
+                row['releaseInfo'].pop(key, None)
+            store.put(db, 'records', row)
+        get = lambda: self.ok('get_listing_package', id=self.rid, photos=False)
+        saved = self.write('save_listing_copy', id=self.rid, revision=get()['revision'], title='测试', body='旧记录')
+        self.assertEqual((saved['verified'], saved['needsReview']), (True, False))
+        current = get()
+        self.assertFalse(current['salesCopy']['needsReview'])
+        self.write('update_edition', id=self.rid, revision=current['revision'], changes=dict(
+            condition='有划痕', evidence={'condition': '盘面照片'}))
+        self.assertTrue(get()['salesCopy']['needsReview'])
+
     def test_evidence_and_stale(self):
         args = dict(id=self.rid,revision=self.copy()['revision'])
         for changes in [dict(manufacturedIn='JP',evidence={'manufacturedIn':'日文'}),
@@ -145,6 +163,36 @@ class LibraryTests(McpCase):
                        changes=dict(coverCandidate=art,evidence={'coverCandidate':'封面与实物一致'}))
             download.assert_called_once_with('verified')
         self.assertTrue(self.copy()['hasCover'])
+
+    def test_rebinding_number_spelling_and_full_error(self):
+        store = open_store(self.root)
+        def legacy(**info):
+            with closing(store.connect()) as db, db:
+                row = store.get(db, 'records', self.rid)
+                row['releaseInfo'].update(info)
+                row['obi'] = ''
+                store.put(db, 'records', row)
+        self.rid = self.buy()[0]
+        ident = '12345678-1234-1234-1234-123456789abc'
+        info = dict(catalogNumber='cst003', barcode='', format='Vinyl', country='CA', releaseDate='1998', label='Sample',
+                    tracklist=['Track 1'])
+        album = dict(title='Test album', artist='Test artist')
+        with patch('server.release_catalog.ReleaseCatalog.catalog', return_value=[dict(album, id=ident, releaseInfo=info)]), \
+                patch('server.release_catalog.ReleaseCatalog.release_details', return_value=info):
+            ref = self.ok('search_editions', **album)['candidates'][0]['candidate']
+            def bind(**extra):
+                changes = dict(candidate=ref, **extra)
+                return dict(id=self.rid, revision=self.copy()['revision'],
+                            changes=dict(changes, evidence=dict.fromkeys(changes, '实物核对')))
+            legacy(catalogNumber='CST999', barcode='4988000000001')
+            result, data = self.call(self.t, 'update_edition', dict(input=bind()))
+            self.assertTrue(result['isError'])
+            for part in ('catalogNumber', 'CST999', 'cst003', 'barcode', '4988000000001', '还差：包装、侧标'):
+                self.assertIn(part, str(data))
+            legacy(catalogNumber='CST 003', barcode='')
+            self.write('update_edition', **bind(obi='无侧标', packaging='Gatefold'))
+        saved = self.copy()['releaseInfo']
+        self.assertEqual((saved['musicBrainzReleaseId'], saved['catalogNumber']), (ident, 'CST 003'))
 
     def test_permissions_and_refund(self):
         narrow = self.token('narrow','copy:write','sale:write','shipment:write','customer:write')

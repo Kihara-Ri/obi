@@ -25,7 +25,7 @@ class OAuthTests(OAuthFixture, unittest.TestCase):
         result = self.mcp(token, 'tools/call', name='list_domestic_inventory', arguments=args)[1]['result']['structuredContent']
         copies = result['copies']
         fields = {'id', 'title', 'artist', 'catalogNumber', 'format', 'status', 'listed', 'photoCount', 'photoRevision',
-                  'revision', 'location', 'barcode'}
+                  'revision', 'location', 'barcode', 'medium', 'label', 'hasSalesCopy'}
         source = [r for r in self.svc.store.state()['records'] if r['status'] == 'domestic']
         self.assertEqual({r['id'] for r in copies}, {r['id'] for r in source})
         self.assertEqual((result['total'], result['nextCursor']), (len(source), None))

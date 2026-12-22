@@ -131,7 +131,7 @@ codex mcp add obi --url https://your.domain/mcp --bearer-token-env-var OBI_MCP_T
 
 使用 `xianyu_sync` 模板或直接要求同步。服务器不会启动浏览器或轮询。客户端根据初始化说明，在用户要求同步、上架、查询国内库存或销售利润时先看状态。单纯找盘、核版和委托不触发。只读任务不提交。用户跳过登录后，本会话由客户端记住，不反复询问。无权限或无能力时继续账本任务，说明数据时效。发布、付款和到账必须有实时事实或可靠凭证。
 
-盘点直接调用 `list_domestic_inventory`，先看同一快照内的 `xianyuSync`，无需再取一次状态。该字段与当前权限下的同步状态摘要一致，关闭交易模块时为 null。仍按原规则判断是否需要核对，实际提交变化后重新读取库存。每页最多 200 件，全库国内统计包括 total、unlistedCopies、withPhotos 和 unlistedWithPhotos。只问统计传 `summaryOnly=true`，不传翻页参数，copies 为空且 nextCursor 为 null。HTTP 仍为每页 50 件。
+盘点直接调用 `list_domestic_inventory`，先看同一快照内的 `xianyuSync`，无需再取一次状态。该字段与当前权限下的同步状态摘要一致，关闭交易模块时为 null。仍按原规则判断是否需要核对，实际提交变化后重新读取库存。每页最多 200 件，全库国内统计包括 total、unlistedCopies、withPhotos 和 unlistedWithPhotos。可传 `medium`（cd、vinyl、other）、`label`（运输批次编号，完全一致）和 `hasSalesCopy` 筛选，统计随之只算符合条件的副本，翻页须带相同筛选。每件附这三个字段，不含文案正文。只问统计传 `summaryOnly=true`，不传翻页参数，copies 为空且 nextCursor 为 null。HTTP 仍为每页 50 件。
 
 1. `get_xianyu_sync_status` 返回 lastCompleteAt、lastAttempt 和 fresh，时间均为 UTC，null 表示尚无记录。上架读与商品同步权限齐全时可传 details=true 查看每个已关联库存副本最近核实的价格、状态、时间及未解决异常。新登记的回执也是单件核实依据，不代表完成全量同步。
 2. `prepare_xianyu_sync` 在完整核对后 15 分钟内且清单未变时返回 action=reuse。force=true 强制刷新。action=check 时返回 items、issues、startedAt 和绑定当前调用方的 10 分钟 plan。核对范围涵盖在库且有可解析闲鱼商品号的副本，含已下架的旧链接。先核对订单再核对商品。完成订单变更后重新准备清单。
@@ -153,7 +153,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `get_xianyu_sync_status` | `listing:read`、`inventory:read`、`ledger:read` 任一 | 仅 MCP | 只读，明细另需上架卖货两项权限 |
 | `prepare_xianyu_sync` | `listing:read listing:sync` | 仅 MCP | 只读，生成核对清单 |
 | `commit_xianyu_sync` | `listing:read listing:sync` | 仅 MCP | 写，核对结果及异常 |
-| `list_domestic_inventory` | `inventory:read` | `GET /api/inventory/domestic` | 每页 200 件，可只取统计，附闲鱼同步时效 |
+| `list_domestic_inventory` | `inventory:read` | `GET /api/inventory/domestic` | 每页 200 件，可按介质、运输批次、有无文案筛选，可只取统计，附闲鱼同步时效 |
 | `find_copies` | `record:correct` | 无（仅 MCP） | 只读，按 id 或名称、编号、条码查副本的当前资料与 `revision` |
 | `correct_record_metadata` | `record:correct` | `POST /api/records/correction`（账本会话鉴权） | 写单张副本的标题、版号 |
 | `find_purchases` | `collection:read` | `GET /api/collection/purchases` | 只读，分页 |
@@ -243,13 +243,13 @@ ChatGPT 网页连接按已批准的 OAuth 回调识别，预览和候选保留�
 
 1. 封面只认作品。用下文委托流程查重、选归属、预览和新增。默认不限版本。仅明确要求另用 edit_wanted 提交，返回 pending=true 时待本人批准。
 2. 到货后用 inspect_copies 查副本，传 id 看完整版本、缺失项和历史 evidence。分别用条码、编号、艺人加标题查 search_editions，再用 get_edition 核对曲序、厂牌、日期。MusicBrainz 详情沿用查询候选的发行版 ID，已有其他绑定时不会覆盖。条码相同仍可能有不同压片。冲突时询问或索取盘面、背面、内圈等补图。
-3. update_edition 的 input 包含 id、revision、changes。每个变更都在 changes.evidence 中附同名依据。releaseYear 是作品年份，releaseDate 是本版日期，country 是发行地区，manufacturedIn 是制造地。两位地区代码分开填，制造地需明确产地标识。可传已确认的 candidate 或 search_covers 的 coverCandidate。证据为 Agent 转述，服务端不鉴定原图真伪。未核实的值省略。例子如下。
+3. update_edition 的 input 包含 id、revision、changes。每个变更都在 changes.evidence 中附同名依据。releaseYear 是作品年份，releaseDate 是本版日期，country 是发行地区，manufacturedIn 是制造地。两位地区代码分开填，制造地需明确产地标识。可传已确认的 candidate 或 search_covers 的 coverCandidate。换绑 candidate 时，唱片编号只差大小写、空格或连字符视为相同并保留原写法，其余不同会连同缺少的必填项一次列出。证据为 Agent 转述，服务端不鉴定原图真伪。未核实的值省略。例子如下。
 
 ```json
 {"input":{"id":"副本ID","revision":2,"changes":{"manufacturedIn":"JP","matrix":"ABC-01","evidence":{"manufacturedIn":"盘面 Made in Japan","matrix":"内圈 ABC-01"}}}}
 ```
 
-4. 同一连接须在预览前十分钟内读取当前副本版本的 get_listing_package，核对实物后用 save_listing_copy 保存 id、revision、title、body。仅保存可公开文字，所有获上架资料权限的连接都能读取。再次取资料包可用 salesCopy。needsReview 为真时请重核实物再更新。没有发布或改上架状态的副作用。
+4. 同一连接须在预览前十分钟内读取当前副本版本的 get_listing_package，核对实物后用 save_listing_copy 保存 id、revision、title、body。仅保存可公开文字，所有获上架资料权限的连接都能读取。再次取资料包可用 salesCopy。needsReview 为真时请重核实物再更新。动笔前先用 inspect_copies 看用户备注 note、noteAlbum，只作核对线索，不写进公开文案。保存回执带 verified 和 needsReview，两项正常时不必再回读。没有发布或改上架状态的副作用。
 5. record_purchases 一批 1–50 张，items 每项传 album（与 changes 同格式）、date、location、price、currency 和 status。复用新增必填校验。证据不足用草稿。inventory_report 可查海外、国内、在途、疑似重复、缺成本及缺资料。manage_shipment 用 create、update、arrive。manage_sale 用 sell、update、receive、refund。customer_orders 读委托定金，manage_customer 新增客户或单独改逐张定金。交付前先用 update_wanted_status 关联副本，再在 sell 指定 reservation 客户 ID，需客户与查委托授权。ledger_report 按 shipments、sales、profit 取明细，利润以到账或退款日计，排除未知利润。
 6. 本节所有新增写工具先仅传 input，检查 preview 后等待本人在 Obi 允许，再向同一工具仅传 plan。计划绑定连接和权限，有效期最多十分钟。同一有效计划重复提交取原回执。冲突或服务重启后需重读，超时先查重。预览没有入账，提交时仍校验业务条件。读列表按 nextOffset 继续。旧连接需重新批准新增权限。
 7. `update_edition` 和 `save_listing_copy` 按实物副本 ID、revision、库存状态和该副本的资料与照片版本校验。不同副本可并行预览，逐项确认后可并行提交。即使是同一作品的两份库存，计划也相互独立。同一副本先核版再写文案时，先回读新 revision 和实物资料，再预览文案。买入、运输、销售和客户计划仍校验整本账快照，应串行处理。

@@ -40,8 +40,12 @@ def tools(tool):
              paged('list_cd_albums', 'albums', album_list, page=200), READ),
         tool('list_domestic_inventory', '列出国内实物库存', INVENTORY_SCOPE,
              '按副本分页读取国内实物、发行编号、格式、照片数量及 Obi 上架标记。上架标记来自账本，直接看 xianyuSync 判断同步时效，null 表示交易模块关闭。'
+             '可按 medium、label（运输批次编号）、hasSalesCopy 筛选，如找还没写文案的黑胶。筛选后各项统计只算符合条件的副本，翻页时带上相同筛选。'
              '每页 200 件，只问数量用 summaryOnly=true。另给未上架数、有照片数和未上架有照片数。' + COPY_FIELDS + PAGING,
-             obj({'cursor': CURSOR, 'summaryOnly': {'type':'boolean', 'description':'仅取全库国内统计和同步时效，copies 为空'}}),
+             obj({'cursor': CURSOR, 'summaryOnly': {'type':'boolean', 'description':'仅取国内统计和同步时效，copies 为空'},
+                  'medium': {'type': 'string', 'enum': ['cd', 'vinyl', 'other']},
+                  'label': {'type': 'string', 'minLength': 1, 'description': '运输批次编号，须完全一致'},
+                  'hasSalesCopy': {'type': 'boolean', 'description': '是否已保存上架文案'}}),
              INVENTORY, inventory, READ),
         tool('find_copies', '查副本当前资料', CORRECTION_SCOPE,
              '更正前定位副本：按 id，或按艺人/专辑名、唱片编号、条码查，返回 id、revision、当前专辑名与唱片编号、条码、介质和'

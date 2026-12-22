@@ -10,7 +10,7 @@
 
 `GET /api/inventory/domestic`（MCP 工具 `list_domestic_inventory`）独立需要 `inventory:read`，无需启用二手交易。只读 `status=domestic`，同一作品的每个实物副本独立一行，无需关键词。
 
-MCP 每页 200 件，使用 `cursor` 翻页。只需统计时传 `summaryOnly=true`。同步时效见 [MCP 接入](MCP接入.md)。
+MCP 每页 200 件，使用 `cursor` 翻页。只需统计时传 `summaryOnly=true`。MCP 另给 medium、label、hasSalesCopy 并可据此筛选，HTTP 不含这些字段。同步时效见 [MCP 接入](MCP接入.md)。
 
 HTTP 默认 `offset=0`，每页 50 件，按艺人、标题（均忽略大小写）及实物 ID 升序。响应含 `totalCopies`、`unlistedCopies`、`copies` 与 `nextOffset`，末页的 `nextOffset` 为 `null`。每页统计取自同一次读取。盘点期间有账本编辑时，重新从第一页读取可避免跨页错位。
 

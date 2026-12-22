@@ -6,6 +6,7 @@ import re
 from twins import UUID
 from domain import ConflictError, ValidationError, clean_record, digital_release, region_code
 from .catalog_numbers import catalog_number_keys
+from .edition_conflicts import compare, require_settled
 from .listing_context import copy_basis, sales_copy
 from .listing_photos import listing_record
 from .mcp_ledger_reads import pick, page
@@ -123,6 +124,7 @@ def edition(h, svc, a, old):
         item['coverToken'] = token
     previous = old.get('releaseInfo') or {}
     base = previous
+    conflicts = []
     modes = a.keys() & {'candidate', 'manualRelease', 'pendingRelease'}
     if len(modes) > 1:
         raise ValidationError('发行版选择冲突')
@@ -141,9 +143,7 @@ def edition(h, svc, a, old):
         raise ValidationError('实物编号与发行版不符')
     if 'candidate' in a:
         if old and release_identity(previous) != candidate['id']:
-            for k in ('catalogNumber','barcode'):
-                if previous.get(k) and previous[k] != base.get(k) and k not in a:
-                    raise ValidationError('旧编号或条码不同，请核实后明确提交实物值')
+            base, conflicts = compare(previous, base, a)
     elif modes:
         if release_identity(previous):
             raise ValidationError('不能以手工信息解除已有绑定')
@@ -152,6 +152,7 @@ def edition(h, svc, a, old):
         item['releaseInfo'] = prepare_release_update(svc, {**base, **info}, previous)
         if 'country' in info and info['country'] not in (item['releaseInfo']['country'], item['releaseInfo']['countryOverride']):
             raise ValidationError('发行地区与目录不符，请核对后使用 countryOverride')
+    require_settled(conflicts, {**old, **item})
     proof = dict(old.get('editionEvidence') or {})
     if modes:
         proof = {k:v for k,v in proof.items() if k in COPY.split() or k in ('matrix','extras','observations','coverCandidate')}
@@ -170,7 +171,8 @@ def prepare(h, svc, a, writing=False):
     patch = pick(a, 'id revision')
     if writing:
         listing_record(svc.store, a['id'], expected_revision=a['revision'])
-        patch['salesCopy'] = dict(title=a['title'], body=a['body'], basis=copy_basis(old))
+        # 落库会先经 clean_record 补齐旧记录缺的字段，指纹须按补齐后的资料算，否则刚保存就误标待复核（D-069）
+        patch['salesCopy'] = dict(title=a['title'], body=a['body'], basis=copy_basis(clean_record(old)))
         return patch, dict(targets=[pick(old, 'artist title label')], before=sales_copy(old), after=pick(a, 'title body'))
     patch.update(edition(h, svc, a['changes'], old))
     check_save(patch, old, None, metadata_only=True)   # 与编辑表单同一套必填口径

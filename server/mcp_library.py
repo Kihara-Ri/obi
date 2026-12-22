@@ -49,7 +49,7 @@ def tools(tool):
         parallel = ('不同副本可并行预览，确认后可并行提交。同一副本须串行，回读最新 revision 再预览。'
                     if name in COPY_WRITES else '禁止并行提交。')
         return tool(name,title,scope,description+STEPS+parallel,obj(dict(input=schema,plan=S)),
-                    out(dict(committed=B,approvalRequired=B,verified=B,revision=I,plan=S,view=S,operation=S,input=schema,preview={'type':'object'},ids=IDS,id=S),['committed']),
+                    out(dict(committed=B,approvalRequired=B,verified=B,needsReview=B,revision=I,plan=S,view=S,operation=S,input=schema,preview={'type':'object'},ids=IDS,id=S),['committed']),
                     handler(name,schema),{**WRITE,'destructiveHint':True,'openWorldHint':True},meta=UI)
 
     return [
@@ -61,14 +61,14 @@ def tools(tool):
              obj(dict(candidate=S),['candidate']),editions.details,out(dict(releaseInfo={'type':'object'}))),
         read('search_covers','查找封面','catalog:read','缺图时主动搜索，默认 AUTO，可改用 JP 或 US。看图核对后用 coverCandidate，委托补图另传 coverEvidence。',
              obj(dict(artist=S,title=S,country=dict(S,enum=['AUTO','JP','US'])),['artist','title']),editions.covers,out(dict(candidates={'type':'array'}))),
-        read('inspect_copies','核对副本资料','edition:write','按 q 搜索，指定 id 取完整发行资料和历史证据。'+PAGING,
+        read('inspect_copies','核对副本资料','edition:write','按 q 搜索，指定 id 取完整发行资料、历史证据和用户备注 note、noteAlbum。备注是私人信息，只供核对。'+PAGING,
              obj(dict(id=S,q=S,offset=I)),editions.copies),
         write('update_edition','补充实物资料','edition:write',
               '用 inspect_copies 的 id、revision。changes 仅填已核实字段，保存后副本的必填资料须齐全，缺项会逐一列出。绑定发行版用 candidate，封面用 coverCandidate。'+EVIDENCE,
               obj(dict(id=S,revision=I,changes=ALBUM),['id','revision','changes'])),
         write('save_listing_copy','保存副本上架文案',('copy:write', 'listing:read'),
               '发行地区优先读取 countryOverride。预览前 10 分钟内须用当前连接取同一副本当前版本的 get_listing_package，核实版本和实物后保存公开标题与正文，不含私人信息、成本、未证实品相。'
-              '不会发布或标记上架。保存后逐件回读 salesCopy 核对标题和正文，needsReview 为真须重新核对。' + LISTING_STYLE,
+              '不会发布或标记上架。回执 verified=true 即标题和正文已核对，needsReview 为真须重新核对，两项正常时不必再回读。' + LISTING_STYLE,
               obj(dict(id=S,revision=I,title=dict(S,maxLength=120),body=dict(S,maxLength=5000)),['id','revision','title','body'])),
         write('record_purchases','批量买入入账','purchase:write',
               '按票逐张录入，先查重。album 需标题艺人、实体介质 format、地区、包装、侧标和 candidate 或手动类型。location 是购买渠道，status 是库存所在地。'

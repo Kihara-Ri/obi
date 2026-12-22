@@ -55,7 +55,9 @@ ALBUMS = page('albums', out({'id': STR, 'artist': STR, 'title': STR, 'copies': I
                              'catalogNumbers': {'type': 'array', 'items': STR},
                              'barcodes': {'type': 'array', 'items': STR}}, ['id', 'artist', 'title', 'copies']),
               totalCopies=INT)
-INVENTORY = page('copies', COPY, unlistedCopies=INT, withPhotos=INT, unlistedWithPhotos=INT,
+INVENTORY = page('copies', out({**COPY['properties'], 'hasSalesCopy': BOOL,
+                                'medium': {'type': ['string', 'null'], 'enum': ['cd', 'vinyl', 'other', None]}}, COPY['required']),
+                 unlistedCopies=INT, withPhotos=INT, unlistedWithPhotos=INT,
                  xianyuSync={'type':['object','null']})
 ORDERS = out({'orders': {'type': 'array', 'items': out(
     {'orderId': MAYBE_STR, 'saleId': STR, 'paidDate': STR, 'items': {'type': 'array', 'items': STR},

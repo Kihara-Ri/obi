@@ -48,6 +48,32 @@ class InventoryTests(McpCase):
                     self.assertIsNone(last['nextCursor'])
                     self.assertEqual([r['id'] for r in last['copies']], [records[-1]['id']])
 
+    def test_filters(self):
+        store = self.server.RequestHandlerClass.services.store
+        token = self.token('filters', 'inventory:read')
+        base = next(r for r in store.state()['records'] if r['status'] == 'domestic')
+        copy = dict(title='标题', body='正文', basis='')
+        rows = [dict(base, id=f'{n:032x}', label=label, listed=False, photoCount=n % 2,
+                     releaseInfo=dict(base['releaseInfo'], format=kind), salesCopy=text)
+                for n, (kind, label, text) in enumerate([('Vinyl', '261209-07', None), ('12" Vinyl', '261209-08', copy),
+                                                         ('CD', '261209-07', None), ('CD', None, copy)])]
+        ids = lambda **args: [int(r['id'], 16) for r in self.call(token, NAME, args)[1]['copies']]
+        with patch.object(store, 'rows', return_value=rows):
+            self.assertEqual(ids(medium='vinyl'), [0, 1])
+            self.assertEqual(ids(label='261209-07'), [0, 2])
+            self.assertEqual(ids(hasSalesCopy=False), [0, 2])
+            self.assertEqual(ids(medium='vinyl', hasSalesCopy=False), [0])
+            page = self.call(token, NAME, dict(medium='vinyl'))[1]
+            self.assertEqual((page['total'], page['unlistedCopies'], page['withPhotos']), (2, 2, 1))
+            self.assertNotIn('salesCopy', page['copies'][1])      # 正文不随盘点权限给出
+            self.assertEqual(self.call(token, NAME, dict(medium='vinyl', summaryOnly=True))[1], dict(page, copies=[]))
+            with patch('server.domestic_inventory.MCP_PAGE_SIZE', 1):
+                first = self.call(token, NAME, dict(medium='vinyl'))[1]
+                self.assertEqual(ids(medium='vinyl', cursor=first['nextCursor']), [1])
+            for bad in (dict(medium='tape'), dict(medium=['cd']), dict(label=''), dict(label=1), dict(hasSalesCopy='true')):
+                with self.subTest(bad=bad):
+                    self.assertTrue(self.call(token, NAME, bad)[0]['isError'])
+
 
 class TransportTests(TestCase):
     @patch('tools.obi_device.time.sleep')
