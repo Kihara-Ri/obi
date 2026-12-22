@@ -9,7 +9,8 @@ from pathlib import Path
 
 from .mcp_protocol import RpcError
 
-CARD = 'ui://obi/choices-v2.html'
+CARD = 'ui://obi/card-v3.html'   # 卡片改动后换地址，免得客户端继续用缓存的旧页面
+OLD_CARDS = ('ui://obi/choices-v2.html', 'ui://obi/wanted-card.html')
 MIME = 'text/html;profile=mcp-app'
 HERE = Path(__file__).with_name('mcp_ui')
 RESOURCE = {'uri': CARD, 'name': 'obi-wanted-card', 'title': 'Obi 选项卡片',
@@ -29,7 +30,7 @@ def list_resources():
 
 
 def read_resource(params):
-    if params.get('uri') not in (CARD, 'ui://obi/wanted-card.html'):
+    if params.get('uri') not in (CARD, *OLD_CARDS):
         raise RpcError(-32002, f"未知资源：{params.get('uri')}")
     return {'contents': [{'uri': params['uri'], 'mimeType': MIME, 'text': card_html(),
                           '_meta': {'ui': {'prefersBorder': True}}}]}

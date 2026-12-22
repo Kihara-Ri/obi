@@ -125,3 +125,30 @@ function receiptMarkup(response, esc) {
   }
   return r?.line ? `<p class="receipt">${esc(r.line)}</p>` : '';
 }
+
+// 调用摘要：左边唱片，右边做了什么，下面分栏列要点。宿主可能不转 _meta，所以也从第二段文字里取。
+function summaryMarkup(response, esc) {
+  let r = response?._meta?.['obi/receipt'], s = response?._meta?.['obi/summary'];
+  if (!r || !s) {
+    try { ({receipt: r, summary: s} = JSON.parse(response.content[1].text)); } catch { return ''; }
+  }
+  if (!r?.action || !s) return '';
+  const plain = ['success', 'committed', 'preview'].includes(r.status);   // 说明里已写清结果的，不再重复状态
+  const state = !s.subject ? r.outcome : plain ? r.action : `${r.action}，${r.outcome}`;
+  const fields = (s.fields || []).map(f => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('');
+  return `<div class="summary"><p class="album">${esc(s.subject || r.action)}</p>
+    <p class="state"><span aria-hidden="true">${esc(r.icon)}</span> ${esc(state)}</p></div>
+    ${fields ? `<dl class="fields">${fields}</dl>` : ''}${s.note ? `<p class="need">${esc(s.note)}</p>` : ''}`;
+}
+
+// 与宿主握手，完成后才上报尺寸。
+// 规范的类型定义要 appInfo，正文示例写 clientInfo，两个都给；缺 appInfo 时严格的宿主会拒绝显示卡片。
+function connectHost({request, notify, theme}) {
+  const page = document.documentElement, app = {name: 'obi-wanted-card', version: '3'};
+  const size = () => notify('ui/notifications/size-changed',
+    {width: Math.ceil(page.scrollWidth), height: Math.ceil(page.scrollHeight)});
+  request('ui/initialize', {protocolVersion: '2026-01-26', appCapabilities: {availableDisplayModes: ['inline']},
+    appInfo: app, clientInfo: app})
+    .then(r => theme(r?.hostContext)).catch(() => {})
+    .then(() => { notify('ui/notifications/initialized', {}); new ResizeObserver(size).observe(document.body); });
+}

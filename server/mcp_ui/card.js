@@ -3,7 +3,7 @@
 (() => {
   const root = document.getElementById('root');
   const pending = new Map();
-  let seq = 0, data = null, receipt = '';
+  let seq = 0, data = null, receipt = '', summary = '';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const send = msg => window.parent.postMessage({jsonrpc: '2.0', ...msg}, '*');
   const request = (method, params) => new Promise((resolve, reject) => {
@@ -23,7 +23,7 @@
       const p = pending.get(m.id); pending.delete(m.id); if (p.timer) clearTimeout(p.timer);
       return m.error ? p.reject(new Error(m.error.message || '请求失败')) : p.resolve(m.result);
     }
-    if (m.method === 'ui/notifications/tool-result') { receipt = receiptMarkup(m.params, esc); show(m.params?.structuredContent); }
+    if (m.method === 'ui/notifications/tool-result') { receipt = receiptMarkup(m.params, esc); summary = summaryMarkup(m.params, esc); show(m.params?.structuredContent); }
     if (m.method === 'ui/notifications/tool-cancelled') { receipt = ''; paint('<p class="muted">↷ 已取消。</p>'); }
     if (m.method === 'ui/notifications/host-context-changed') theme(m.params);
     if (m.method === 'ui/resource-teardown' && m.id !== undefined) send({id: m.id, result: {}});
@@ -81,6 +81,8 @@
   const initial = name => esc([...(name || '?')][0]);
 
   function show(d) {
+    // 只是告知结果的调用：说清哪张唱片、结果如何，代替一行回执
+    if (summary && !d?.view && d?.verified !== false) { receipt = ''; return paint(summary); }
     if (receipt && !d?.view) return paint('');
     if (d?.view === 'choices' || d?.view === 'review' || d?.committed) {
       return renderChoices(d, {root, esc, paint, request, act, call, tell, clear: () => { receipt = ''; }});
@@ -191,10 +193,5 @@
     });
   }
 
-  new ResizeObserver(() => notify('ui/notifications/size-changed',
-    {width: Math.ceil(document.documentElement.scrollWidth), height: Math.ceil(document.documentElement.scrollHeight)})).observe(document.body);
-  request('ui/initialize', {protocolVersion: '2026-01-26', appCapabilities: {availableDisplayModes: ['inline']},
-    clientInfo: {name: 'obi-wanted-card', version: '2'}})
-    .then(r => { theme(r?.hostContext); notify('ui/notifications/initialized', {}); })
-    .catch(() => notify('ui/notifications/initialized', {}));
+  connectHost({request, notify, theme});
 })();

@@ -109,6 +109,17 @@ try {
     input:{items:[{title:'标题一',body:'正文一'},{title:'标题二',body:'正文二'}]}});
   await f.getByText('正文二').waitFor();
   assert.deepEqual(await f.locator('dd').allInnerTexts(),['甲','标题一','正文一','乙','标题二','正文二']);
+  const shown = {_meta:{'obi/receipt':{icon:'✓',status:'success',action:'取上架资料',outcome:'成功',line},
+    'obi/summary':{subject:'《<b>海边》 样本乐团',fields:[{label:'版本',value:'日版黑胶'},{label:'照片',value:'4 张'},{label:'文案',value:'已写好'},{label:'上架',value:'未上架'}],note:''}},structuredContent:{id:'a'.repeat(32)}};
+  await page.evaluate(params => window.post({method:'ui/notifications/tool-result',params}),shown);
+  await f.locator('.summary').waitFor();
+  assert.equal(await f.locator('.summary .album').innerText(),'《<b>海边》 样本乐团');
+  assert.equal(await f.locator('.state').innerText(),'✓ 取上架资料');
+  assert.deepEqual(await f.locator('.fields dd').allInnerTexts(),['日版黑胶','4 张','已写好','未上架']);
+  assert.equal(await f.evaluate(() => document.documentElement.scrollWidth),390);
+  assert.equal(await f.locator('.receipt').count(),0);
+  assert.ok((await msgs('ui/initialize'))[0].params.appInfo.name);
+  if (process.env.OBI_PREVIEW_SCREENSHOTS) await f.locator('#root').screenshot({path:join(process.env.OBI_PREVIEW_SCREENSHOTS,'mcp-summary.png')});
   await send({...review,plan:'expired'});
   await f.locator('[data-ok]').click();
   await f.getByText('预览已过期').waitFor();

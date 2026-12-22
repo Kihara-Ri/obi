@@ -8,6 +8,7 @@ from domain import ValidationError
 from .mcp_schemas import READ, STR, obj, out
 
 KEY = 'obi/receipt'
+SUMMARY = 'obi/summary'
 GUIDE = (
     '对话中主动汇报接口使用。调用前简述来源、对象和目的。每次调用后立即用普通文字展示回执的 line，'
     '格式为「图标 Obi MCP · 操作 · 状态 · 耗时」，保留行首单色图标和状态文字，不用彩色圆点。'
@@ -94,7 +95,7 @@ def public(row):
     return r
 
 
-def attach(data, row, event):
+def attach(data, row, event, summary=None):
     if row:
         receipt = public(row)
     else:
@@ -103,7 +104,10 @@ def attach(data, row, event):
     envelope = data.get('result')
     if isinstance(envelope, dict) and isinstance(envelope.get('content'), list):
         envelope.setdefault('_meta', {})[KEY] = receipt
-        envelope['content'].append(dict(type='text', text=json.dumps(dict(receipt=receipt), ensure_ascii=False)))
+        extra = dict(receipt=receipt)
+        if summary:
+            envelope['_meta'][SUMMARY] = extra['summary'] = summary
+        envelope['content'].append(dict(type='text', text=json.dumps(extra, ensure_ascii=False)))
     elif row:
         # 协议错误和 OAuth 403 保留原响应结构。
         return row['id']

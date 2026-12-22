@@ -4,7 +4,7 @@ import re
 import time
 from urllib.parse import urlsplit
 
-from . import mcp_tools, mcp_receipts
+from . import mcp_tools, mcp_receipts, mcp_summary
 
 TITLES = {
     '/api/clients/review': '审批操作计划',
@@ -122,5 +122,9 @@ def finish(h, svc, data, status):
     if is_mcp and method == 'tools/call' and h.operation_principal and isinstance(data, dict):
         event['receiptOwner'] = mcp_receipts.owner(h)
         event['receipt'] = mcp_receipts.make(h, event, result, error, blocked)
-        return mcp_receipts.attach(data, svc.journal.append(event), event)
+        try:
+            shown = mcp_summary.build(h, svc, obj(args.get('input', args)), result, error)
+        except Exception:   # noqa: BLE001 — 摘要只供查看，出错不能影响已完成的操作
+            shown = None
+        return mcp_receipts.attach(data, svc.journal.append(event), event, shown)
     svc.journal.append(event)
