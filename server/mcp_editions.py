@@ -12,6 +12,7 @@ from .mcp_ledger_reads import pick, page
 from .record_release import prepare_release_update, release_catalog, release_identity
 from .record_requirements import OBI_CHOICES, check_save, metadata_needs
 from .operation_refs import fields
+from .purchase_drafts import pending
 
 COPY = 'artist title releaseYear version pressing obi condition manufacturedIn'
 INFO = 'barcode catalogNumber country countryOverride releaseDate edition label format discCount matrix packaging extras observations'
@@ -86,7 +87,8 @@ def copies(_h, svc, a):
         row['unverified'] = [k for k in ('releaseYear','releaseDate','catalogNumber','label','matrix','edition','manufacturedIn')
                              if not (r.get(k) or info.get(k))]
         if 'id' in a:
-            row.update(releaseInfo=info, evidence=r.get('editionEvidence', {}))
+            row.update(pick(r, 'note noteAlbum storage vinyl packaging photoRevision'), releaseInfo=info,
+                       evidence=r.get('editionEvidence', {}))
         rows.append(row)
     return page(rows, a)
 
@@ -171,6 +173,7 @@ def prepare(h, svc, a, writing=False):
         patch['salesCopy'] = dict(title=a['title'], body=a['body'], basis=copy_basis(old))
         return patch, dict(targets=[pick(old, 'artist title label')], before=sales_copy(old), after=pick(a, 'title body'))
     patch.update(edition(h, svc, a['changes'], old))
+    check_save(patch, old, None, metadata_only=True)   # 与编辑表单同一套必填口径
     clean_record({**old, **patch})
     return patch, dict(targets=[pick(old, 'artist title label')], before=pick(old, COPY+' releaseInfo'), after=pick(patch, COPY+' releaseInfo'),
                        evidence=patch['editionEvidence'], coverChanged='coverToken' in patch)
@@ -181,10 +184,13 @@ def purchases(h, svc, a):
     rows = []
     with closing(svc.store.connect()) as db:
         modules = svc.store.meta_get(db, 'modules-v1')
+        waiting = {d['id'] for d in pending(svc.store, db)}
     for raw in a['items']:
         row = {k:v for k,v in raw.items() if k != 'album'}
         if modules is not None and not modules['circulation'] and (row['currency'] != 'CNY' or row['status'] != 'domestic'):
             raise ValidationError('海外周转未启用，只能录入国内人民币买入')
+        if 'purchaseDraft' in row and row['purchaseDraft'] not in waiting:
+            raise ValidationError('这张买入草稿已经入账或被丢弃')
         row.update(edition(h, svc, raw['album'], {}))
         check_save(row, None, modules)
         clean_record(row)

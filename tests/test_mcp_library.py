@@ -16,6 +16,7 @@ class LibraryTests(McpCase):
         self.enable_reviews()
         self.t = self.token('library', *LIBRARY.split())
         self.rid = self.ids['lift-fists']
+        self.complete(self.rid)
 
     def test_listing_style_reaches_drafting_and_saving(self):
         from server.mcp_prompts import LISTING_STYLE
@@ -134,7 +135,8 @@ class LibraryTests(McpCase):
                 self.assertTrue(self.call(self.t, 'update_edition', dict(input=args))[0]['isError'])
             revision = self.copy()['revision']
             self.write('update_edition',id=self.rid,revision=revision,
-                       changes=dict(candidate=ref,evidence={'candidate':'背标 XYZ-123 和曲序一致'}))
+                       changes=dict(candidate=ref,packaging='Jewel Case',
+                                    evidence={'candidate':'背标 XYZ-123 和曲序一致','packaging':'实物外盒'}))
         self.assertEqual(self.copy()['releaseInfo']['musicBrainzReleaseId'],ident)
         with patch('covers.CoverService.search', return_value=dict(candidates=[dict(album,token='verified')])):
             art = self.ok('search_covers',**album)['candidates'][0]['coverCandidate']

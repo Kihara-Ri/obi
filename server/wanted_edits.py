@@ -5,6 +5,7 @@ from domain_reservations import _text
 from . import wanted
 from .wanted_catalog import selected, identity
 from .wanted import snapshot
+from .agent_auth import full_access
 from .operation_refs import fields
 
 TEXT = ('requirement', 'note')
@@ -102,13 +103,20 @@ def repair(h, svc, args):
     return dict(plan, dryRun=True, plan=ref, expiresAt=svc.operation_refs.read(h.operation_principal, 'repair', ref)['expiresAt'])
 
 
-def propose(h, svc, args):
-    fields(args, ['expected', 'revision', 'changes'])
+def _confirmer(svc):
     if not svc.wanted_allow_edits or not svc.oauth or not (svc.public_origin or '').startswith('https://'):
         raise ValidationError('未开启手机确认，请由所有者在 Obi 内编辑')
     with svc.oauth.database() as db:
         owner = svc.auth.oauth_owner(db)
     if not owner: raise ValidationError('请先绑定所有者')
+    return owner
+
+
+def propose(h, svc, args):
+    fields(args, ['expected', 'revision', 'changes'])
+    direct = full_access(h.mcp_caller[1])
+    if not direct:
+        owner = _confirmer(svc)
     doc = snapshot(svc.store, args['revision'])
     fields(args['changes'], [], TEXT)
     changes = {}
@@ -118,6 +126,10 @@ def propose(h, svc, args):
     if not changes: raise ValidationError('需要明确修改的字段')
     diff = patch(doc, args['expected'], changes)
     plan = dict(revision=doc['revision'], changes=[diff])
+    if direct:   # 完整管理直接生效（D-070），旧值与清单版本仍在提交时复核
+        from .write_control import WRITE_LOCK
+        with WRITE_LOCK:
+            return dict(commit(svc, plan, '直接修改委托'), pending=False, committed=True)
     value = dict(plan=plan, actor=h.mcp_actor, principal=h.operation_principal)
     ref = svc.operation_refs.issue(owner, 'edit', value)
     return dict(pending=True, changes=[diff], confirmationUrl=svc.public_origin + '/oauth/consent#edit=' + ref)

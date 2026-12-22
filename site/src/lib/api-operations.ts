@@ -45,8 +45,8 @@ export const additionalTools: ToolGroup[] = [
     { name: 'list_wanted_targets', title: '列出委托归属', scope: 'reserve:read reserve:add', write: false, http: '仅 MCP',
       does: '核对委托归属。', ret: '客户与委托单', args: [
       ] },
-    { name: 'edit_wanted', title: '请求手机确认修改', scope: 'reserve:edit reserve:read', write: true, http: '仅 MCP',
-      does: '提交委托修改申请，由本人在手机审批。', ret: '审批请求', args: [
+    { name: 'edit_wanted', title: '改委托要求或备注', scope: 'reserve:edit reserve:read', write: true, http: '仅 MCP',
+      does: '修改版本要求或备注。完整管理直接写入，其他连接由本人在手机审批。', ret: '审批请求', args: [
         { k: 'expected', v: '预期原值', need: true },
         { k: 'revision', v: '版本号', need: true },
         { k: 'changes', v: '修改内容', need: true },

@@ -42,6 +42,15 @@ class McpCase(unittest.TestCase):
         status, _, _ = self.http('POST', '/api/clients/review', dict(id=review['id'], decision='allow'), headers=self.owner)
         self.assertEqual(status, 200)
 
+    def complete(self, *ids):
+        """示例副本缺必填资料；补齐后才能像编辑表单那样保存。"""
+        store = self.server.RequestHandlerClass.services.store
+        for rid in ids:
+            with closing(store.connect()) as db:
+                old = store.get(db, 'records', rid)
+            info = {**(old.get('releaseInfo') or {}), 'manualRelease': '1', 'format': 'CD', 'country': 'JP', 'packaging': 'Jewel Case'}
+            store.save(dict(id=rid, revision=old['revision'], releaseInfo=info, obi='无侧标'))
+
     def token(self, name, *scopes):
         out = io.StringIO()
         with redirect_stdout(out):

@@ -16,11 +16,15 @@ def validate(value, schema, path='input'):
     if kind == 'object':
         props = schema.get('properties', {})
         extra = schema.get('additionalProperties')
+        if extra is True:   # 结构由下游契约校验（如 3D 配件）
+            return
         if not extra or not value:
             fields(value, schema.get('required', []), props)
         for k, v in value.items():
             validate(v, props.get(k, extra), path+'.'+k)
     elif kind == 'string':
+        if not value and schema.get('minLength') == 0:
+            return
         if not value.strip() or len(value)>schema.get('maxLength', 500) or not re.fullmatch(schema.get('pattern',r'[\s\S]+'),value):
             raise ValidationError(f'{path} 内容无效')
         if schema.get('format') == 'date':
@@ -28,8 +32,9 @@ def validate(value, schema, path='input'):
     elif kind == 'integer' and value < 0:
         raise ValidationError(f'{path} 不能为负数')
     elif kind == 'array':
-        if not 1 <= len(value) <= 50:
-            raise ValidationError('一次处理 1–50 项')
+        low, high = schema.get('minItems', 1), schema.get('maxItems', 50)
+        if not low <= len(value) <= high:
+            raise ValidationError(f'一次处理 {low}–{high} 项')
         for v in value:
             validate(v, schema['items'], path+'[]')
         if schema['items']['type'] == 'string' and len(value) != len(set(value)):

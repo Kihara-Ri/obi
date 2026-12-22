@@ -17,7 +17,7 @@ TITLES = {
     '/api/collection/purchases': '查询已购', '/api/collection/cd-albums': '查询 CD 目录',
     '/api/insight/profile': '读取采购画像', '/api/insight/evaluate': '评估采购候选',
     '/api/backup': '下载备份', '/api/export': '导出账本', '/api/restore': '恢复账本',
-    '/api/restore-archive': '恢复备份', '/api/mcp/package': '下载上架资料', '/api/bulk': '批量处理',
+    '/api/restore-archive': '恢复备份', '/api/mcp/package': '下载上架资料', '/api/mcp/photo': '上传实物照片', '/api/bulk': '批量处理',
     '/api/state': '读取账本', '/api/sync/changes': '同步账本', '/api/clients': '查看连接',
 }
 PROTOCOL = {'initialize', 'server/discover', 'tools/list', 'tools/call', 'prompts/list', 'prompts/get',

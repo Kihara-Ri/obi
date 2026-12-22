@@ -53,3 +53,9 @@ def caller(svc, token):
 def any_enabled(svc):
     registry = getattr(svc, 'agent_clients', None)
     return bool(registry and any(registry.grants(scope) for scope in SCOPES))
+
+
+def full_access(scopes):
+    """「完整管理」：持有全部 MCP 业务权限。写入免逐次允许（D-070）；少任何一项都不算。"""
+    from .client_scope_storage import SCOPES
+    return set(SCOPES) <= set(scopes)

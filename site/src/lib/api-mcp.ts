@@ -10,9 +10,11 @@ export const scopes = [
   { name: 'copy:write', can: '保存上架文案', needs: '二手交易' },
   { name: 'ledger:read', can: '账本分析', needs: '' },
   { name: 'purchase:write', can: '买入入账', needs: '收藏成本' },
+  { name: 'stock:write', can: '管理库存、上架、笔记与照片', needs: '' },
   { name: 'shipment:write', can: '管理包裹', needs: '海外周转' },
   { name: 'sale:write', can: '管理销售', needs: '二手交易' },
-  { name: 'customer:write', can: '客户与定金', needs: '二手交易' },
+  { name: 'customer:write', can: '客户、委托与定金', needs: '二手交易' },
+  { name: 'library:write', can: '艺人、展示组、模块与 3D', needs: '' },
   { name: 'listing:read', can: '查库存、取资料包', needs: '二手交易' },
   { name: 'listing:sync', can: '商品改价和上下架状态', needs: '二手交易' },
   { name: 'trading:write', can: '回执、订单、到账', needs: '二手交易' },
@@ -25,7 +27,7 @@ export const scopes = [
   { name: 'reserve:read', can: '查委托（含客户称呼）', needs: '二手交易' },
   { name: 'catalog:read', can: '查公开专辑、艺人作品和版本', needs: '' },
   { name: 'reserve:add', can: '预览和添加作品', needs: '二手交易' },
-  { name: 'reserve:edit', can: '提议修改，需本人确认', needs: '二手交易' },
+  { name: 'reserve:edit', can: '修改要求或备注，完整管理以外需本人确认', needs: '二手交易' },
   { name: 'reserve:repair', can: '按旧值清理误填与补缺', needs: '二手交易' },
   { name: 'reserve:write', can: '标记找到、撤回待找或撤销本次新增', needs: '二手交易' },
 ];
@@ -44,42 +46,12 @@ const halfLife: Field = { k: 'halfLifeDays', v: '60–720，默认 180：近期�
 const id: Field = { k: 'id', v: '副本 id（32 位十六进制）', need: true };
 const money = '人民币字符串，最多两位小数';
 
+import { libraryTools } from './api-library';
 import { additionalTools } from './api-operations';
 
 export const toolGroups: ToolGroup[] = [
   ...additionalTools,
-  { id: 'mcp-library', title: '实物核版与记账', tools: [
-      { name: 'get_operation_receipts', title: '核对操作回执', scope: '任一可用业务工具', http: '仅 MCP',
-        does: '核对同一连接与授权范围内的操作并按状态汇总。', args: [{ k: 'ids', v: '1–50 个回执编号，不含 #', need: true }], ret: 'receipts、counts、unavailable' },
-      { name: 'show_choices', title: '点选答案', scope: '任一可用业务工具', http: '仅 MCP',
-        does: '找盘时只点选作品，无需先选版本。其他问题可单选或多选。', args: [{ k: '参数', v: 'albums 或 question、options、multiple' }], ret: 'choiceId、pending' },
-      { name: 'search_editions', title: '查实体发行版', scope: 'catalog:read', write: false, http: '仅 MCP',
-        does: '分别按 barcode、catalogNumber 或 artist+title 搜索，比较多个来源，禁止把数字版当实物。', args: [{ k: '参数', v: 'barcode、catalogNumber、artist、title、medium' }], ret: 'candidates、sources' },
-      { name: 'get_edition', title: '查看发行版详情', scope: 'catalog:read', write: false, http: '仅 MCP',
-        does: '传 search_editions 返回的 candidate 核对实体版本。', args: [{ k: '参数', v: 'candidate' }], ret: 'releaseInfo' },
-      { name: 'search_covers', title: '查找封面', scope: 'catalog:read', write: false, http: '仅 MCP',
-        does: '核对艺人、作品与图片后才使用 coverCandidate。', args: [{ k: '参数', v: 'artist、title' }], ret: 'candidates' },
-      { name: 'inspect_copies', title: '核对副本资料', scope: 'edition:write', write: false, http: '仅 MCP',
-        does: '按 q 搜索，指定 id 取完整发行资料和历史证据。', args: [{ k: '参数', v: 'id、q、offset' }], ret: 'items、total、nextOffset' },
-      { name: 'update_edition', title: '补充实物资料', scope: 'edition:write', write: true, http: '仅 MCP',
-        does: '用 inspect_copies 的 id、revision。changes 仅填已核实字段，绑定发行版用 candidate，封面用 coverCandidate。', args: [{ k: 'input 或 plan', v: 'id、revision、changes' }], ret: '预览返回 plan，提交返回 committed' },
-      { name: 'save_listing_copy', title: '保存副本上架文案', scope: 'copy:write listing:read', write: true, http: '仅 MCP',
-        does: '先取 get_listing_package，发行地区优先读取 countryOverride。仅保存公开标题和正文，定价建议、核版证据和疑点另列。不会发布或标记上架。回读 salesCopy 核对全文，needsReview 为真须重新核对。', args: [{ k: 'input 或 plan', v: 'id、revision、title、body' }], ret: '预览返回 plan，提交返回 committed' },
-      { name: 'record_purchases', title: '批量买入入账', scope: 'purchase:write', write: true, http: '仅 MCP',
-        does: '按票逐张录入，先查重。album 需标题艺人、实体介质 format、地区、包装、侧标和 candidate 或手动类型。待核对用 pendingRelease=1 与 countryOverride。缺必填项先用 draft_purchase。', args: [{ k: 'input 或 plan', v: 'items' }], ret: '预览返回 plan，提交返回 committed' },
-      { name: 'inventory_report', title: '库存与数据质量', scope: 'ledger:read', write: false, http: '仅 MCP',
-        does: 'status 按 domestic/overseas/transit 等筛选，minDays 按持有天数筛库存。duplicate 仅为同艺人同名候选。', args: [{ k: '参数', v: 'id、status、q、offset、minDays、issue' }], ret: 'items、total、nextOffset' },
-      { name: 'ledger_report', title: '包裹、销售与利润', scope: 'ledger:read', write: false, http: '仅 MCP',
-        does: 'from/to 含首尾。shipments 按发货日，sales 按售出日，profit 按到账或退款日。整单金额每行重复，合计只用 item，knownProfit 排除未知利润，汇总跨全部页。', args: [{ k: '参数', v: 'kind、from、to、id、offset、status' }], ret: 'items、total、nextOffset' },
-      { name: 'manage_shipment', title: '管理包裹', scope: 'shipment:write ledger:read', write: true, http: '仅 MCP',
-        does: 'create 用 ids、method、date、cost、currency；update 用 id 和变更字段，add/remove 调整成员；arrive 用 id、date。', args: [{ k: 'input 或 plan', v: 'action、ids、add、remove、id、date、method、cost、currency、packing、packingCurrency、duty、dutyCurrency' }], ret: '预览返回 plan，提交返回 committed' },
-      { name: 'manage_sale', title: '销售与退款', scope: 'sale:write ledger:read', write: true, http: '仅 MCP',
-        does: 'sell 用 ids、date、channel、currency、gross 或逐张 prices；交付另传 reservation 客户ID。update 用 id 改费用或逐张价；receive 用 id、date；refund 另传人民币 refund，退货 returned，未发货 unshipped。', args: [{ k: 'input 或 plan', v: 'action、ids、id、channel、orderId、date、prices、gross、currency、fees、postage、packing、reservation、refund、returned、unshipped、returnPostage' }], ret: '预览返回 plan，提交返回 committed' },
-      { name: 'customer_orders', title: '客户委托与定金', scope: 'customer:write reserve:read', write: false, http: '仅 MCP',
-        does: '按称呼查客户、委托、定金及交付。', args: [{ k: '参数', v: 'q、offset' }], ret: 'items、total、nextOffset' },
-      { name: 'manage_customer', title: '新增客户或修改逐张定金', scope: 'customer:write reserve:read', write: true, http: '仅 MCP',
-        does: '用 customer_orders 的 revision。新增只给 name；定金用 personId、orderId、itemId、deposit，须用户明确指定。', args: [{ k: 'input 或 plan', v: 'name、revision、personId、orderId、itemId、deposit' }], ret: '预览返回 plan，提交返回 committed' },
-  ] },
+  libraryTools,
   {
     id: 'mcp-insight', title: '采购评估',
     tools: [

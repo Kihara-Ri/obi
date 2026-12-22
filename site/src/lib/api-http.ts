@@ -70,5 +70,6 @@ export const open: Group = {
     { m: 'POST', p: '/oauth/token', auth: 'OAuth 客户端', does: '兑换授权码或轮换续期凭据。' },
     { m: 'POST', p: '/oauth/revoke', auth: 'OAuth 客户端', does: '撤销相应授权。' },
     { m: 'GET', p: '/api/mcp/package', auth: '链接签名', does: 'MCP 工具 get_listing_package 给出的 10 分钟下载链接；本身是普通 HTTP 下载，不走 MCP。', q: 't*（签名）', ret: 'ZIP；签名无效 403，副本或照片变了 409' },
+    { m: 'POST', p: '/api/mcp/photo', auth: '限时地址', does: 'MCP 工具 start_photo_upload 给出的 10 分钟上传地址，每次一张照片（octet-stream，≤8 MB），只写暂存区。', q: 't*', ret: 'upload、bytes；地址无效 403' },
   ],
 };

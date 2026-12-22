@@ -1,6 +1,7 @@
 """账本写入、资料修订、交易、运输与导入。"""
 from . import archive, cover_store
 from .http_params import query
+from .record_followup import find_shops, known_shops, prewarm
 from .record_release import prepare_release_update
 from .write_control import WRITE_LOCK
 from contextlib import closing
@@ -13,15 +14,6 @@ def financial_command(h, svc, body, kind):
     prepared = svc.store.prepare_financial(kind, body)
     with WRITE_LOCK:
         h.send(getattr(svc.store, kind)(body, prepared=prepared))
-
-
-def prewarm(svc):
-    """账本写入后台预取新艺人：同步扫描入队、异步取数，失败静默（不影响写请求）。"""
-    if svc.artists is None: return
-    try:
-        svc.artists.enqueue_prewarm()
-    except Exception:
-        pass
 
 
 def api_record_metadata(h, svc, body):
@@ -37,18 +29,11 @@ def api_records(h, svc, body, *, metadata_only=False):
     from .record_requirements import check_save
     # 路由表不替它加 WRITE_LOCK：发行版核对要联网，放在锁外；只有落库那一步持锁。
     # 核对用的旧资料若在此期间被改，Store.save 的 revision 复核会拒绝这次保存。
-    # Discover only newly recorded purchase channels, after the ledger write commits.
-    # The model can only suggest a favicon; it never overwrites the entered location.
     incoming = body.get('items') if isinstance(body, dict) and 'items' in body else [body]
     if not isinstance(incoming, list): incoming = []
-    proposed = {str(item.get('location', '')).strip() for item in incoming if isinstance(item, dict)}
-    proposed.discard('')
-    from .shop_brands import normalize
-    recorded = set()
+    known = set() if metadata_only else known_shops(svc)
     with closing(svc.store.connect()) as db, db:
         modules = svc.store.meta_get(db, 'modules-v1')
-        if not metadata_only:
-            recorded = {normalize(r.get('location', '')) for r in svc.store.rows(db, 'records')}
     for item in incoming:
         if not isinstance(item, dict): continue
         previous = None
@@ -62,11 +47,7 @@ def api_records(h, svc, body, *, metadata_only=False):
         check_save(item, previous, modules, metadata_only=metadata_only)
     with WRITE_LOCK:
         h.send(svc.store.save(body, metadata_only=True) if metadata_only else svc.store.save(body))
-    if svc.shops and not metadata_only:
-        for name in proposed:
-            if normalize(name) not in recorded:
-                try: svc.shops.schedule(name)
-                except Exception: pass  # Icon discovery is best-effort, never part of the ledger transaction.
+    if not metadata_only: find_shops(svc, incoming, known)
     prewarm(svc)
 
 

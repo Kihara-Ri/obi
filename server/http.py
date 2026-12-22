@@ -112,10 +112,10 @@ def make_handler(svc):
                 return self.redirect_login()
             return static_files.serve(self, path, svc)
 
-        def upload(self, fn, limit, length):
+        def upload(self, fn, limit, access, length):
             """整文件上传（routes.UPLOAD）：先验来源与登录，再把请求体分块写进数据目录里的临时文件，交给处理函数。"""
             self.close_connection = True   # 出错时可能没读完请求体，不复用连接
-            if not self.trusted() or not self.authorized(): return
+            if not self.trusted() or not routes.authorize(self, svc, access): return
             # 只收非「简单请求」类型：跨站表单发不出来，和 JSON 接口同一道防线
             if self.headers.get('Content-Type', '').split(';')[0] not in ('application/zip', 'application/octet-stream'):
                 return self.send({'error': '请使用二进制文件上传'}, 415)

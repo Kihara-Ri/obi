@@ -10,7 +10,7 @@ from mcp_fixture import McpCase
 
 EVERY = ['listing:read', 'listing:sync', 'trading:write', 'collection:read', 'insight:read', 'collection:list', 'inventory:read',
          'record:correct', 'purchase:draft', 'reserve:read', 'reserve:write', 'catalog:read', 'reserve:add', 'reserve:edit', 'reserve:repair',
-         'edition:write', 'copy:write', 'ledger:read', 'purchase:write', 'shipment:write', 'sale:write', 'customer:write']
+         'edition:write', 'copy:write', 'ledger:read', 'purchase:write', 'stock:write', 'shipment:write', 'sale:write', 'customer:write', 'library:write']
 TYPES = {'string': str, 'integer': int, 'boolean': bool, 'object': dict, 'array': list, 'null': type(None)}
 
 
@@ -64,6 +64,7 @@ class ContractTests(McpCase):
         self.ok('find_purchases', q='Pink')
         self.ok('find_listing_copies', q='Lift')
         self.ok('list_open_orders')
+        self.ok('list_purchase_drafts')
         self.ok('draft_purchase', items=[{'artist': 'Pink Floyd', 'title': 'Animals', 'price': '2400'}])
         copy = self.ok('find_copies', id=self.rid)['copies'][0]
         saved = self.ok('correct_record_metadata', id=self.rid, revision=copy['revision'], title='示例更正')
@@ -150,7 +151,7 @@ class ScopeStorageTests(unittest.TestCase):
         self.assertTrue(view < assist < full)
         self.assertEqual(full, set(storage.SCOPES))
         self.assertTrue(view.isdisjoint(WRITE_SCOPES))
-        self.assertTrue(assist.isdisjoint({'trading:write','customer:write','purchase:write','sale:write','shipment:write'}))
+        self.assertTrue(assist.isdisjoint({'library:write','trading:write','customer:write','purchase:write','stock:write','sale:write','shipment:write'}))
         self.assertIn('listing:sync', assist)
 
 

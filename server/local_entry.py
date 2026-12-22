@@ -116,7 +116,8 @@ class Engine:
                 elif routes.authorize(h, self.svc, access): fn(h, self.svc)
             elif path in routes.UPLOAD:
                 # 整文件上传：请求体已在内存里，落到数据目录内的临时文件再交给同一个处理函数
-                fn, limit = routes.UPLOAD[path]
+                fn, limit, access = routes.UPLOAD[path]
+                if not routes.authorize(h, self.svc, access): return h
                 if not body or len(body) > limit: raise ValidationError('文件为空或过大')
                 with tempfile.NamedTemporaryFile(prefix='.upload-', suffix='.zip', dir=self.svc.store.path.parent) as f:
                     f.write(body); f.flush()

@@ -35,9 +35,9 @@ def customers(_h, svc, args):
             continue
         orders = []
         for order in person['orders']:
-            items = [pick(i, 'id artist title status recordId deposit saleId requirement') for i in order['items']]
-            orders.append(dict(pick(order, 'id due deposit depositSaleId'), items=items))
-        rows.append(dict(id=person['id'], name=person['name'], orders=orders))
+            items = [pick(i, 'id artist title status recordId deposit saleId requirement note') for i in order['items']]
+            orders.append(dict(pick(order, 'id createdAt due note deposit depositSaleId'), items=items))
+        rows.append(dict(id=person['id'], name=person['name'], note=person.get('note', ''), orders=orders))
     return dict(page(rows, args), revision=doc['revision'])
 
 
@@ -47,7 +47,7 @@ def key(r):
 
 def inventory(_h, svc, args):
     fields(args, [], ['q', 'id', 'status', 'offset', 'minDays', 'issue'])
-    records = [r for r in svc.store.state()['records'] if r['status'] != 'trash']
+    records = [r for r in svc.store.state()['records'] if (r['status'] == 'trash') == (args.get('status') == 'trash')]
     counts = Counter(map(key, records))
     rows = []
     for r in records:
@@ -65,7 +65,8 @@ def inventory(_h, svc, args):
                                  ('metadata', missing), ('cover', not r.get('cover'))] if v]
         if args.get('issue') and args['issue'] not in issues:
             continue
-        rows.append(dict(pick(r, 'id revision title artist date status price currency cost listed shipmentId saleId label'),
+        rows.append(dict(pick(r, 'id revision title artist date status price currency cost listed shipmentId saleId label '
+                              'location fees buyPostage coupon actual askPrice listingChannel listingUrl'),
                          identifiers=identifiers, daysSincePurchase=age, issues=issues, missing=missing))
     return page(rows, args)
 

@@ -43,9 +43,8 @@ class InterfaceContracts(unittest.TestCase):
                         fn, auth, locked = routes.resolve_post(path)
                         self.assertIsInstance(locked, bool)
                     else:
-                        fn, limit = routes.UPLOAD[path]
+                        fn, limit, auth = routes.UPLOAD[path]
                         self.assertGreater(limit, 0)
-                        auth = True
                     self.assertTrue(callable(fn))
                     self.assertTrue(callable(auth) or type(auth) is bool)
 

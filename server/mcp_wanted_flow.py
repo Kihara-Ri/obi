@@ -14,7 +14,7 @@ REPAIR = obj({'expected': EXPECTED, 'coverOnly': B, 'coverCandidate': S, 'coverE
 INSTRUCTIONS = ('找专辑和委托只认作品，默认不限版本，不要问选哪一版，也不用确认是否不限版本。用户没有限定时，版次未知的货源也要保留。照片、侧标、JAN、编号、商品和版本信息仅供识别，不代表购买要求或备注。'
                 '单纯找货不登记、不追问客户。需要登记时先 list_wanted 查重、list_wanted_targets 核对归属。批量 resolve_albums，matched 自动采用，'
                 'ambiguous 只让用户点选作品，有 show_choices 就传该行 choiceRequest，否则用原生作品选项框。选继续找时换关键词查，不写入。未找到或暂不可用不写。仅用户要求登记时，prepare_wanted 后仅传 plan 给 add_wanted，回读核对。逐张检查封面、作品编号、来源和年份，缺图须告知用户并按原条目修复。'
-                '仅用户明确指定全新、首版、日版等要求时才写 requirement。用户明确指定的附加字段另用 edit_wanted，手机确认前未写入。冲突先核对，不自动重试。' + GUIDE)
+                '仅用户明确指定全新、首版、日版等要求时才写 requirement。用户明确指定的附加字段另用 edit_wanted，返回 pending=true 时须手机确认，之前未写入。冲突先核对，不自动重试。' + GUIDE)
 def batch(item):
     return {'type': 'array', 'items': item, 'minItems': 1, 'maxItems': 20}
 
@@ -57,9 +57,9 @@ def tools(tool, guarded, target, ui, items):
         tool('add_wanted', '提交已核对的委托计划', ('reserve:add', 'reserve:read', 'catalog:read'), '仅传 prepare_wanted 的 plan。版本要求、备注为空，定金未定。' + GUIDE,
              PLAN, out({'coverFollowUp': {'type': ['object','null']}, 'missingCovers': {'type': 'array', 'items': S}, 'added': items, 'existing': items, 'revision': I}, ['added', 'existing', 'revision']),
              guarded(plans.add), WRITE, lock=True),
-        tool('edit_wanted', '请求手机确认修改', ('reserve:edit', 'reserve:read'), '仅用户明确指定才提交原文。返回确认链接，需本人登录确认后再回读。',
+        tool('edit_wanted', '改委托要求或备注', ('reserve:edit', 'reserve:read'), '仅用户明确指定才提交原文。pending=true 时返回确认链接，需本人登录确认后再回读。完整管理连接直接写入，返回 committed=true。',
              obj({'expected': EXPECTED, 'revision': I, 'changes': obj({k: S for k in edits.TEXT})},
-                 ['expected', 'revision', 'changes']), out({'pending': B, 'confirmationUrl': S}, ['pending', 'confirmationUrl']),
+                 ['expected', 'revision', 'changes']), out({'pending': B, 'committed': B, 'confirmationUrl': S, 'revision': I}, ['pending']),
              guarded(edits.propose), {**WRITE, 'idempotentHint': False}),
         tool('repair_wanted_metadata', '原地修复委托', ('reserve:repair', 'reserve:read'),
              '先以 revision 和 items 预览。Agent 选图每行只传 expected、search_covers 的 coverCandidate、核图依据 coverEvidence，保留已有好图。已有目录编号时传 expected 和 coverOnly=true 仅补缺失封面，不重选作品。其他目录字段用同一作品的 candidate 补缺，clear 仅清理已核对的 Agent 误填旧值。确认差异后仅传 plan。',

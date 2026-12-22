@@ -672,7 +672,7 @@ class Store:
     def wanted_text_reviewed(self, item_id):
         """Do not let historical cleanup erase a later manual edit, even with a fresh revision."""
         with closing(self.connect()) as db:
-            for row in db.execute("SELECT data FROM audit WHERE action IN ('修改预定条目','手机确认修改委托')"):
+            for row in db.execute("SELECT data FROM audit WHERE action IN ('修改预定条目','手机确认修改委托','直接修改委托')"):
                 req = json.loads(row[0]).get('request', {})
                 if req.get('item', {}).get('id') == item_id or any(d['id'] == item_id for d in req.get('changes', [])):
                     return True

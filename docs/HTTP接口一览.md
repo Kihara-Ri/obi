@@ -28,6 +28,7 @@
 | POST | `/oauth/token` | OAuth 客户端与相应凭据 | 写认证 | 授权码兑换与轮换续期。表单编码，必须显式提供 `resource`，缺失或不可用时返回 `invalid_target`。 |
 | POST | `/oauth/revoke` | OAuth 客户端与相应凭据 | 写认证 | 表单提交 `token`，在服务端可用资源中查找该客户端的访问或续期令牌，撤销整组授权。忽略请求中的 `resource`。 |
 | GET | `/api/mcp/package` | 链接内签名（10 分钟） | 读 | 下载 `get_listing_package` 对应版本的 ZIP，副本或照片版本变化时返回 409。 |
+| POST | `/api/mcp/photo` | 限时地址（10 分钟） | 写暂存文件 | 接收 `start_photo_upload` 的一张照片，不改账本。地址无效、过期或连接已撤销返回 403。 |
 
 直接调用对外表中的独立权限接口使用相应权限的手工令牌。管理员在「设置 → 高级 → MCP 服务 → 签发手工令牌」或用 `python3 -m server.client_admin` 签发带权限的令牌，见[对外令牌](对外令牌.md)。旧令牌按固定权限识别。客户端通过 HTTPS 的 `Authorization: Bearer` 请求头认证。
 

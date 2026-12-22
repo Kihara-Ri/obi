@@ -28,6 +28,7 @@ from .insight_api import api_insight_evaluate, api_insight_profile, api_insight_
 from .listing_agent import api_agent_package, authorize_listing_agent
 from .listing_photos import api_photo_archive
 from .mcp_files import PATH as MCP_PACKAGE, api_mcp_package, open_access
+from .mcp_uploads import PATH as MCP_PHOTO, access as photo_access, api_mcp_photo
 from .mcp_server import api_mcp, authorize_mcp
 from .trading_agent import api_listing_receipt, api_order_settlement, api_paid_order, authorize_trading_agent
 from photo_uploads import MAX_BYTES
@@ -153,6 +154,8 @@ POST = {
 }
 
 UPLOAD = {
-    '/api/restore-archive': (api_restore_archive, archive.MAX_UPLOAD),
-    '/api/photos/stage': (api_stage_photo, MAX_BYTES),
+    # path: (处理函数, 大小上限, 会话登录 True 或独立鉴权函数)
+    '/api/restore-archive': (api_restore_archive, archive.MAX_UPLOAD, True),
+    '/api/photos/stage': (api_stage_photo, MAX_BYTES, True),
+    MCP_PHOTO: (api_mcp_photo, MAX_BYTES, photo_access),   # 限时地址本身即凭据
 }

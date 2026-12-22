@@ -13,6 +13,7 @@ class CopyConcurrency(McpCase):
     def setUp(self):
         super().setUp()
         self.enable_reviews()
+        self.complete(*(self.ids[k] for k in ('lift-fists', 'red', 'dsotm-jp', 'wywh')))
         self.t = self.token('library', *LIBRARY.split())
 
     def ok(self, name, **args):

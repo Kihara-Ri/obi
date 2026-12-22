@@ -31,7 +31,7 @@ SCOPE_INFO = {
     RESERVE_READ: ('查委托', '读「我自己想要的」和客户委托里的专辑、状态和客户称呼，不含定金与交付。'),
     'catalog:read': ('查公开目录', '向外部音乐资料库查询专辑、艺人作品、详情和版本。'),
     'reserve:add': ('添加委托专辑', '按已核对的目录和归属添加，不改状态、定金、版本要求或备注。'),
-    'reserve:edit': ('提交委托修改建议', '仅在你另行登录并确认后修改版本要求或备注。'),
+    'reserve:edit': ('提交委托修改建议', '修改版本要求或备注。除完整管理外，须你另行登录并确认。'),
     'reserve:repair': ('修复委托资料', '按旧值清空 Agent 误填的版本要求或备注、补缺失目录字段。可直接写入。'),
     RESERVE_WRITE: ('改委托', '标记已找到、撤回待找或撤销本连接刚加的专辑。定金、交付和删除客户仍在 Obi 里操作。'),
     CORRECTION_SCOPE: ('更正副本标题和版号', '可查副本当前的专辑名、唱片编号和版本，并修改指定副本的这两项。发行版匹配、照片、库存和交易保持原样。'),
@@ -46,7 +46,7 @@ ASSIST = (*VIEW, 'listing:read', 'listing:sync', 'copy:write', 'edition:write', 
 LEVELS = (
     dict(id='view', label='仅查看', summary='查看收藏、库存、成本、销售和利润。', scopes=VIEW),
     dict(id='assist', label='协助管理', summary='还能看实拍、改资料和文案、整理委托、写买入草稿、同步闲鱼。不能入账。', scopes=ASSIST),
-    dict(id='full', label='完整管理', summary='还可记账、管理库存和包裹、处理退款、客户定金及历史委托。', scopes=SCOPES),
+    dict(id='full', label='完整管理', summary='还可记账、管理库存和包裹、处理退款、客户定金及历史委托。写入直接生效，不再逐次请你允许。', scopes=SCOPES),
 )
 
 

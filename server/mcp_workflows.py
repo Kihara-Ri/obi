@@ -2,97 +2,18 @@
 from contextlib import closing
 from copy import deepcopy
 
-from domain_reservation_ops import deliver
-import domain_reservations as reservations
-from domain import ConflictError, NotFoundError, ValidationError, sale_prices
+from domain import ConflictError, NotFoundError
+from .agent_auth import full_access
 from .listing_context import copy_basis
 from .listing_photos import listing_record
-from . import mcp_editions as editions, mcp_ledger_reads as reads
+from . import mcp_editions as editions, mcp_stock as stock
+from . import mcp_collection as collection, mcp_customers as customers
+from .mcp_transactions import transaction
+from .record_followup import find_shops, known_shops, prewarm
 from .operation_refs import fields
 from .operation_checks import receipt, validate
 
 COPY_WRITES = frozenset(('update_edition', 'save_listing_copy'))
-
-
-def customer(store, a):
-    doc = reads.reservations(store)
-    if doc['revision'] != a['revision']:
-        raise ConflictError('委托已变更')
-    base = dict(expectedRevision=doc['revision'])
-    if 'name' in a:
-        fields(a, ['name','revision'])
-        if any(p['name'].strip() == a['name'].strip() for p in doc['people']):
-            raise ValidationError('已有同名客户，请核对')
-        return dict(base, action='save_person', person={'name':a['name']}), a
-    fields(a, ['personId','orderId','revision','itemId','deposit'])
-    person = reservations.find_person(doc,a['personId'])
-    order = reservations.find_order(person,a['orderId'])
-    if not any(i['id']==a['itemId'] and i['status']!='delivered' for i in order['items']):
-        raise ValidationError('请选择这次委托中未交付的条目')
-    data = reads.pick(order, 'id due note deposit')
-    item = next(i for i in order['items'] if i['id']==a['itemId'])
-    command = dict(base, action='save_order', personId=person['id'], order=dict(data,deposits={a['itemId']:a['deposit']}))
-    return command, dict(a, targets=[dict(reads.pick(item,'artist title'), name=person['name'])])
-
-
-def transaction(h, store, kind, a):
-    op = a.pop('action')
-    summaries = []
-    with closing(store.connect()) as db:
-        if kind == 'manage_shipment':
-            if op == 'create':
-                fields(a, ['ids','date','method','currency','cost'], ['packing','packingCurrency','duty','dutyCurrency'])
-                method = 'ship'
-            elif op == 'update':
-                fields(a,['id'],['method','date','add','remove','currency','cost','packing','packingCurrency','duty','dutyCurrency'])
-                method = 'update_shipment'
-            else:
-                fields(a,['id','date'])
-                method = 'shipment_action'
-                a['action'] = op
-            table = 'shipments'
-        else:
-            table = 'sales'
-            if op == 'sell':
-                fields(a,['ids','date','currency','channel'],['gross','prices','fees','postage','packing','reservation','orderId'])
-                if ('prices' in a) == ('gross' in a):
-                    raise ValidationError('总价与逐张成交价二选一')
-                sale_prices(a.get('prices'), a['ids'])
-                if 'reservation' in a:
-                    if 'customer:write' not in h.mcp_caller[1] or 'reserve:read' not in h.mcp_caller[1]:
-                        raise ValidationError('交付需要客户与定金及查委托权限')
-                    doc = reads.reservations(store)
-                    used = deliver(doc, a['reservation'], set(a['ids']), 'preview')
-                    summaries.append(dict(personId=a['reservation'],deposit=used))
-                method = 'sell'
-            elif op == 'update':
-                fields(a,['id'],['fees','postage','packing','prices'])
-                method = 'update_sale'
-            else:
-                if op == 'refund':
-                    fields(a,['id','date','refund'],['returned','unshipped','returnPostage'])
-                    if a.get('returned') and a.get('unshipped'):
-                        raise ValidationError('退货和未发货不可同时选择')
-                else:
-                    fields(a,['id','date'])
-                a['action'] = op
-                method = 'sale_action'
-        if op == 'update' and len(a) == 1:
-            raise ValidationError('请提供要修改的字段')
-        if 'id' in a:
-            before = store.get(db, table, a['id'])
-            if before.get('reservation') and op == 'refund' and 'customer:write' not in h.mcp_caller[1]:
-                raise ValidationError('客户交付退款需要客户与定金权限')
-            if before.get('xianyuOrder'):
-                raise ValidationError('请通过闲鱼专用工具同步订单')
-            summaries.append(reads.pick(before,'id status method date gross cost currency'))
-        for rid in a.get('ids',[])+a.get('add',[])+a.get('remove',[]):
-            r = store.get(db, 'records', rid)
-            summaries.append(reads.pick(r,'id revision title artist label status'))
-    options = {}
-    if method in ('sell','ship','update_shipment','update_sale'):
-        options['prepared'] = store.prepare_financial(method, a)
-    return method, a, options, dict(action=op, values=a, targets=summaries, quote=options.get('prepared',{}).get('quote'))
 
 
 def prepare(h, svc, name, a):
@@ -101,8 +22,16 @@ def prepare(h, svc, name, a):
                          else editions.prepare(h,svc,a,name == 'save_listing_copy'))
         return 'save', data, dict(agent_fields=True), preview
     if name == 'manage_customer':
-        data, preview = customer(svc.store,a)
+        data, preview = customers.command(svc.store,a)
         return 'change_reservations', data, {}, preview
+    if name == 'manage_copies':
+        return stock.copies(svc.store, a)
+    if name == 'manage_purchase':
+        return stock.purchase(svc.store, a)
+    if name == 'manage_copy_details':
+        return stock.details(svc.store, a)
+    if name == 'manage_collection':
+        return collection.command(svc, a)
     return transaction(h,svc.store,name,a)
 
 
@@ -146,9 +75,12 @@ def handler(name, schema, read=None):
             check_snapshot(store, name, data, stamp)
             ref = refs.issue(principal, name, (stamp, method, data, options))
             row = refs.read(principal, name, ref)
-            refs.review(row, h, args['input'], preview)
+            # 完整管理由本人授权时一并同意直接入账；其他连接逐次等本人允许（D-070）。
+            ask = not full_access(h.mcp_caller[1])
+            if ask:
+                refs.review(row, h, args['input'], preview)
             return dict(view='review', operation=name, input=args['input'], plan=ref, preview=preview,
-                        approvalRequired=True, committed=False, expiresAt=row['expiresAt'])
+                        approvalRequired=ask, committed=False, expiresAt=row['expiresAt'])
         fields(args,['plan'])
         row = refs.read(principal,name,args['plan'])
         stamp, method, data, options = row['value']
@@ -167,13 +99,21 @@ def handler(name, schema, read=None):
                             return row['receipt']
                         check_snapshot(store, name, data, stamp)
                     item['cover'] = svc.covers.download(token)['cover']
+        saved = [dict(item) for item in data.get('items', [data])] if method == 'save' else []
+        known = known_shops(svc) if saved else set()
+
         def execute(_plan):
             check_snapshot(store, name, data, stamp)
-            result = getattr(store, method)(data, **options)
+            result = method(svc, data) if callable(method) else getattr(store, method)(data, **options)
             return receipt(store, name, data, result)
 
         with WRITE_LOCK:
-            if 'receipt' in row:
+            replay = 'receipt' in row
+            if replay:
                 h.stage = '回放'
-            return refs.commit(principal, name, args['plan'], execute)
+            done = refs.commit(principal, name, args['plan'], execute)
+        if not replay and method in ('save', 'bulk'):
+            find_shops(svc, saved, known)
+            prewarm(svc)
+        return done
     return run

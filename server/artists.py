@@ -360,7 +360,21 @@ class ArtistService:
         return False
 
     # ── 人工绑定 ──
-    def bind(self, artist, artist_mbid, expected_artist_mbid):
+    def candidates(self, query):
+        """只按名称查候选，不绑定；供先看后定的调用方使用（resolve 遇到唯一候选会直接绑定）。"""
+        name = self._check_artist(query)
+        try:
+            found = self._single('search:' + strict_key(name), lambda: self.mb.get('artist', {
+                'query': 'artist:' + lucene_quote(name), 'fmt': 'json', 'limit': SEARCH_LIMIT}))
+        except (SourceUnavailable, BadSource) as exc:
+            raise SourceUnavailableError(str(exc)) from None
+        return [{'mbid': a['id'], 'name': str(a.get('name', '')), 'type': a.get('type') or None,
+                 'area': (a.get('area') or {}).get('name') or a.get('country') or None,
+                 'disambiguation': a.get('disambiguation') or None}
+                for a in found.get('artists', []) if isinstance(a, dict) and is_uuid(a.get('id'))]
+
+    def identify(self, artist, artist_mbid):
+        """联网核对编号，返回 (艺人名, 资料库名称)；不写入。"""
         name = self._check_artist(artist)
         if not is_uuid(artist_mbid): raise ValidationError('艺人编号不正确')
         try:
@@ -371,7 +385,10 @@ class ArtistService:
             raise ValidationError('资料库中不存在这个艺人编号') from None
         except (SourceUnavailable, BadSource) as exc:
             raise SourceUnavailableError(str(exc)) from None
-        source_name = str(detail.get('name') or artist_mbid)
+        return name, str(detail.get('name') or artist_mbid)
+
+    def bind(self, artist, artist_mbid, expected_artist_mbid):
+        name, source_name = self.identify(artist, artist_mbid)
         with self.write_lock:
             return self.store.bind_artist_identity(name, artist_mbid, source_name,
                                                    'manual', expected_artist_mbid)
@@ -594,15 +611,20 @@ class ArtistService:
                 'sourceState': state}
 
     # ── 副本-作品关联 ──
-    def work_link(self, artist, record_id, rg_mbid, expected_rg, record_artist, record_title):
+    def check_work(self, artist, rg_mbid):
+        """核对作品属于已确认的艺人，返回艺人编号；不写入。"""
         name = self._check_artist(artist)
         binding = self._binding(name)
         if not binding: raise ValidationError('请先确认这位艺人的身份')
         if not is_uuid(rg_mbid): raise ValidationError('作品编号不正确')
         if not self._rg_credits_artist(rg_mbid, binding['artistMbid']):
             raise ValidationError('这个作品不属于已确认的艺人，请重新核对')
+        return binding['artistMbid']
+
+    def work_link(self, artist, record_id, rg_mbid, expected_rg, record_artist, record_title):
+        artist_mbid = self.check_work(artist, rg_mbid)
         with self.write_lock:
-            return self.store.link_record_work(record_id, binding['artistMbid'], rg_mbid,
+            return self.store.link_record_work(record_id, artist_mbid, rg_mbid,
                                                expected_rg, record_artist, record_title)
 
     def work_unlink(self, record_id, expected_rg):

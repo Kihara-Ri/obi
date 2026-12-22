@@ -3,7 +3,8 @@ function renderChoices(d, {root, esc, paint, request, act, call, tell, clear}) {
   const actions = new Map([
     ['update_edition', '更新实物资料'], ['save_listing_copy', '保存上架文案'],
     ['record_purchases', '买入入账'], ['manage_shipment', '变更包裹'],
-    ['manage_sale', '变更销售单'], ['manage_customer', '修改客户或定金'],
+    ['manage_sale', '变更销售单'], ['manage_copies', '调整库存或上架'], ['manage_purchase', '修改买入记录'],
+    ['manage_copy_details', '修改副本资料'], ['manage_collection', '整理收藏与设置'], ['manage_customer', '修改客户或定金'],
   ]);
   const cancel = '<button class="btn link" data-cancel>取消</button>';
   const title = value => `<h2 class="album">${esc(value)}</h2>`;
@@ -69,9 +70,18 @@ function renderChoices(d, {root, esc, paint, request, act, call, tell, clear}) {
     ids:'副本', add:'加入', remove:'移出', refund:'退款', version:'包装版本', buyPostage:'买入运费',
     candidate:'发行版', coverCandidate:'封面', changes:'修改', items:'买入明细', album:'专辑', evidence:'依据',
     prices:'逐张成交价', reservation:'交付客户', revision:'记录版本', actual:'实际支出', coupon:'优惠',
-    returned:'退货', unshipped:'未发货', returnPostage:'寄回运费', packingCurrency:'打包费币种', dutyCurrency:'关税币种',
+    returned:'退货', unshipped:'未发货', returnPostage:'寄回运费', urls:'商品链接', draftId:'草稿', purchaseDraft:'买入草稿', askPrice:'对外售价',
+    note:'备注', noteAlbum:'专辑笔记', storage:'存放位置', photos:'照片', keep:'保留', upload:'新照片', vinyl:'黑胶规格',
+    due:'约定日期', requirement:'版本要求', liked:'喜欢', groupId:'展示组', recordId:'副本', recordIds:'副本', modules:'模块',
+    startPage:'首页', artistMbid:'艺人编号', releaseGroupMbid:'作品编号', twinId:'3D 实体', components:'配件', role:'盘面', calibration:'校准', packingCurrency:'打包费币种', dutyCurrency:'关税币种',
   };
-  const verbs = {create:'打包',update:'修改',arrive:'签收',sell:'售出',receive:'到账',refund:'退款'};
+  const verbs = {create:'打包',update:'修改',arrive:'签收',sell:'售出',receive:'到账',refund:'退款',undo_arrive:'撤销签收',cancel:'取消',undo_refund:'撤销退款',
+    return_postage:'补填寄回运费',edit:'修改买入信息',discard_draft:'丢弃草稿',list:'标记上架',edit_listing:'改上架信息',unlist:'取消上架',
+    delete:'移到回收站',restore:'恢复',to_overseas:'调回海外',undo_to_overseas:'撤销调回海外',to_domestic:'标为国内',undo_to_domestic:'撤销标为国内',
+    edit_person:'修改客户', delete_person:'删除客户', edit_order:'修改委托', delete_order:'删除委托', edit_item:'修改条目', delete_item:'删除条目',
+    set_favorite:'设置喜欢', create_group:'创建展示组', update_group:'修改展示组', delete_group:'删除展示组', set_modules:'调整功能模块',
+    bind_artist:'确认艺人身份', link_work:'关联作品', unlink_work:'取消作品关联', retry_shop_icon:'重找店铺图标',
+    set_accessories:'修改 3D 配件', set_disc_calibration:'校准 3D 盘面'};
   function rows(data, prefix='') {
     return Object.entries(data).map(([k,v]) => {
       const key = Array.isArray(data) ? String(Number(k)+1) : Object.hasOwn(names,k) ? names[k] : k;

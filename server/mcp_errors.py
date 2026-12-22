@@ -10,7 +10,7 @@ HINTS = {
     'invalid_argument': (False, '按工具的 inputSchema 修正参数后再调用'),
     'invalid_cursor': (False, '去掉 cursor 从第一页重新读取'),
     'not_found': (False, '核对 id，或先用查找类工具定位'),
-    'module_off': (False, '请用户在 Obi「设置」里启用对应模块，Agent 无法自行开启'),
+    'module_off': (False, '请用户在 Obi「设置」里启用对应模块。用户明确要求时，有权限的连接可用 manage_collection 开启'),
     'insufficient_scope': (False, '请用户在 Obi 为这个连接加上所需权限'),
     'conflict': (True, '重新读取当前状态，核对后再提交'),
     'stale_revision': (True, '用 current 里的 revision 核对后重试'),
