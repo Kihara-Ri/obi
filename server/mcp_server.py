@@ -13,7 +13,7 @@ from . import mcp_activity, mcp_apps, mcp_errors, mcp_prompts, mcp_protocol, mcp
 from . import oauth_api
 from .mcp_instructions import INSTRUCTIONS, NATIVE_INSTRUCTIONS
 from .oauth_protocol import CONNECT_SCOPE
-from .agent_auth import any_enabled, caller
+from .agent_auth import any_enabled, caller, full_access
 from .mcp_protocol import LEGACY_VERSIONS, PROTOCOL_META, SUPPORTED_VERSIONS, RpcError
 from .version import version
 
@@ -132,7 +132,7 @@ def dispatch(h, svc, method, params, modern):
         return info
     if method == 'ping': return {}
     if method == 'tools/list':
-        return {'tools': [mcp_tools.describe(t, native=native) for t in mcp_tools.visible(scopes)]}
+        return {'tools': [mcp_tools.describe(t, native=native, direct=full_access(scopes)) for t in mcp_tools.visible(scopes)]}
     if method == 'tools/call':
         return call_tool(h, svc, scopes, params)
     if method == 'prompts/list':

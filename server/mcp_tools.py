@@ -40,10 +40,17 @@ def visible(scopes):
     return [t for t in TOOLS if not missing(t, scopes)]
 
 
-def describe(t, *, native=False):
+def _confirms_only(t):
+    """只用卡片确认提交的写工具。点选类是只读工具，卡片私有操作另有 visibility。"""
+    return not t['annotations'].get('readOnlyHint') and 'visibility' not in t['_meta']['ui']
+
+
+def describe(t, *, native=False, direct=False):
+    """卡片只给要用户点选的工具：Claude 桌面端显示不出卡片，挂了每次调用都报错（I-024）。
+    direct 为完整管理连接，写入不必点确认（D-070），确认卡片也不挂。"""
     result = {k: t[k] for k in ('name', 'title', 'description', 'inputSchema', 'outputSchema', 'annotations', '_meta') if k in t}
-    if not native and '_meta' not in result:
-        result['_meta'] = mcp_choices.UI
+    if direct and not native and '_meta' in result and _confirms_only(t):
+        result.pop('_meta')
     if native and '_meta' in result:
         from .mcp_apps import native_tool
         return native_tool(result)

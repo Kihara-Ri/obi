@@ -36,6 +36,18 @@ class FullAccessTests(McpCase):
         with closing(self.store.connect()) as db:
             return self.store.get(db, table, rid)
 
+    def test_cards_only_where_a_click_is_needed(self):
+        def carded(token):
+            tools = self.rpc(token, 'tools/list')['result']['tools']
+            return {t['name'] for t in tools if '_meta' in t}
+        picks = {'choose_wanted_target', 'show_find', 'show_choices', 'withdraw_wanted'}
+        self.assertEqual(carded(self.t), picks)
+        # 少一项权限就仍要逐次确认，账本写工具保留确认卡片
+        partial = carded(self.token('partial', *(set(SCOPES) - {'stock:write'})))
+        self.assertLess(picks, partial)
+        self.assertIn('manage_sale', partial)
+        self.assertFalse({'list_wanted', 'commit_xianyu_sync', 'get_listing_package'} & partial)
+
     def buy(self, count=1, **extra):
         album = dict(artist='Test artist', title='Test album', manualRelease='1', country='JP', format='CD',
                      packaging='Jewel Case', obi='无侧标')

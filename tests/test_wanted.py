@@ -59,7 +59,8 @@ class WantedToolTests(McpCase):
         tools = {x['name']: x for x in self.rpc(finder, 'tools/list')['result']['tools']}
         self.assertEqual(tools['choose_wanted_target']['_meta']['ui']['resourceUri'], CARD)
         self.assertEqual(tools['withdraw_wanted']['_meta']['ui']['visibility'], ['app'])
-        self.assertEqual(tools['add_wanted']['_meta']['ui']['resourceUri'], CARD)
+        self.assertNotIn('_meta', tools['add_wanted'])
+        self.assertNotIn('_meta', tools['list_wanted'])
         self.assertEqual(self.rpc(reader, 'resources/list')['result']['resources'][0]['uri'], CARD)
         listed = self.rpc(finder, 'resources/list')['result']['resources']
         self.assertEqual([(r['uri'], r['mimeType']) for r in listed], [(CARD, MIME)])
