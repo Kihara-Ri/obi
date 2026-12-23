@@ -48,6 +48,18 @@ def _package(result):
     return _name(album), [dict(label=k, value=v) for k, v in fields if v]
 
 
+SHIPPING = {'free': '包邮', 'actual': '按实际运费', 'pickup': '自提'}
+
+
+def _listing(result):
+    price, shipping = result['price']['value'], result['shipping']['value']
+    post = shipping and (SHIPPING.get(shipping['mode']) or f"{shipping['amount']} 元")
+    fields = [('定价', price and f'{price} 元'), ('运费', post), ('所在地', result['location']['value']),
+              ('照片', f"{result['photoCount']} 张")]
+    return [dict(label=k, value=v or '未定') for k, v in fields], \
+        '资料已备齐' if result['ready'] else '；'.join(m['message'] for m in result['missing'])
+
+
 def build(h, svc, args, result, error):
     """subject 是唱片；fields 是分栏显示的要点；note 是一句补充，失败时是原因。"""
     subject, fields, note = '', [], ''
@@ -57,6 +69,9 @@ def build(h, svc, args, result, error):
         note = note if isinstance(note, str) else ''
     elif 'facts' in result and 'photoRevision' in result:
         subject, fields = _package(result)
+    elif 'ready' in result and 'missing' in result:
+        subject = _name(result)
+        fields, note = _listing(result)
     elif isinstance(preview, dict):
         subject, note = _names(preview.get('targets') or []), '只是预览，还没写入'
     elif result.get('committed') is True:

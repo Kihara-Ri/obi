@@ -1,11 +1,11 @@
 """上架与销售 MCP 工具。"""
-from . import agent_reads, listing_state, mcp_xianyu
+from . import agent_reads, listing_plan, listing_state, mcp_xianyu
 from .listing_agent import listing_candidates, package_preview
 from .mcp_files import link
 from .mcp_paging import COPY_FIELDS, PAGING, paged
 from .mcp_prompts import LISTING_STYLE, XIANYU_BROWSER
-from .mcp_schemas import BY, COPIES, CURSOR, DAY, LISTING_STATE, MONEY, ORDER, ORDERS, PACKAGE, READ, RECEIPT
-from .mcp_schemas import VERIFIED_AT, WRITE, obj
+from .mcp_schemas import BY, COPIES, CURSOR, DAY, LISTING_STATE, MONEY, LISTING_PLAN, ORDER, ORDERS, PACKAGE, READ, RECEIPT
+from .mcp_schemas import BOOL, SHIPPING, VERIFIED_AT, WRITE, obj
 
 
 def listing_package(h, svc, args):
@@ -36,13 +36,21 @@ def tools(tool):
              obj({'id': {'type': 'string', 'pattern': '^[0-9a-f]{32}$'}, 'photos': {'type': 'boolean', 'default': True},
                   'order': {'type': 'array', 'items': {'type': 'integer', 'minimum': 0}},
                   'photoRevision': {'type': 'integer', 'minimum': 0}}, ['id']), PACKAGE, listing_package, READ),
+        tool('prepare_listing', '准备发布', ('listing:read', 'trading:write'),
+             '发布闲鱼前一次备齐：可直接填的 description（标题、空行、正文）、存储介质 medium、照片 download 与 photoOrder、price、shipping、location、'
+             '库存里的同名副本 sameAlbum（含闲鱼商品号与标价）和缺项 missing。ready=true 只表示 Obi 里资料齐了，仍须核对闲鱼在售列表并取得用户明确授权。'
+             '给 price、shipping、location 会存到这张副本，下次直接带出。只填用户说过的值，不代为定价。'
+             '用户说以后都这样时，加 saveDefaults=true 把这次给的运费、所在地存为默认。source 为 lastListing 表示沿用上次发布的运费，须向用户说明。'
+             '只存在 Obi，不操作闲鱼。',
+             obj({'id': {'type': 'string', 'pattern': '^[0-9a-f]{32}$'}, 'price': MONEY, 'shipping': SHIPPING,
+                  'location': {'type': 'string', 'minLength': 1, 'maxLength': 40, 'description': '商品页公开显示的所在地，如城市名'},
+                  'saveDefaults': BOOL}, ['id']), LISTING_PLAN, listing_plan.prepare, WRITE, lock=True),
         tool('record_listing_receipt', '登记上架回执', 'trading:write',
              '闲鱼商品发布后、回读确认在线，再登记：副本标记为已上架并保存商品链接。revision 用 get_listing_package '
              '返回的最新值。运费 mode 为 free、fixed（带 amount）、actual 或 pickup。可原样重试，返回同一结果。' + XIANYU_BROWSER,
              obj({'id': {'type': 'string', 'pattern': '^[0-9a-f]{32}$'}, 'revision': {'type': 'integer'},
                   'itemId': {'type': 'string', 'description': '闲鱼商品号'}, 'status': {'type': 'string', 'enum': ['online']},
-                  'price': MONEY, 'shipping': obj({'mode': {'type': 'string', 'enum': ['free', 'fixed', 'actual', 'pickup']},
-                                                   'amount': MONEY}, ['mode']),
+                  'price': MONEY, 'shipping': SHIPPING,
                   'verifiedAt': VERIFIED_AT},
                  ['id', 'revision', 'itemId', 'status', 'price', 'shipping', 'verifiedAt']), RECEIPT,
              lambda h, svc, args: svc.store.record_xianyu_listing(args), WRITE, lock=True),

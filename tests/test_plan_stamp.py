@@ -31,6 +31,8 @@ class PlanStamp(McpCase):
         plan = self.plan()
         self.put(CACHE_KEY, '{"新店": {"status": "pending"}}')
         self.store.bind_artist_identity('样本艺人', '11111111-1111-4111-8111-111111111111', '样本艺人', 'single', None)
+        saved = self.call(self.t, 'prepare_listing', dict(id=self.rid, price='255'))[1]   # 存定价也不算账目变动
+        self.assertEqual(saved['price']['value'], '255.00')
         self.assertTrue(self.commit(plan).get('committed'))
 
     def test_ledger_changes_still_conflict(self):

@@ -22,7 +22,7 @@ COMMON = (
     '登记前先 list_wanted 查重、list_wanted_targets 核对归属，再 resolve_albums、prepare_wanted、add_wanted，细则见 resolve_albums。'
     '缺封面时按 add_wanted 的说明主动补查。到货才调用 search_editions 核版。\n'
     '【上架】用懂音乐和版本的个人卖家口吻，只写已核实的内容。文案规范见 get_listing_package，保存用 save_listing_copy，'
-    '实际发布前先读 record_listing_receipt 并取得用户明确授权。只准备资料时，以交付草稿和选图为终点。\n'
+    '实际发布用 prepare_listing 备齐，先读 record_listing_receipt 并取得用户明确授权。只准备资料时，以交付草稿和选图为终点。\n'
     '【闲鱼】只按需同步。要求同步、准备上架或查销售利润时先查 get_xianyu_sync_status，细则在它的说明里。'
     '查国内库存直接看 list_domestic_inventory 自带的 xianyuSync。有活动价就只取活动价。'
     '发布、成交和到账须实时核实，不能依赖缓存。无浏览器或未登录时用账本并说明时效，用户跳过后本会话不重复询问。\n'
