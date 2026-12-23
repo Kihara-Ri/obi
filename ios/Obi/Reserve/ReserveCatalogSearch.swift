@@ -22,7 +22,7 @@ struct ReserveCatalogSearch: View {
     private var service: LookupService { .init(entry: entryCatalog(ledger: model)) }
 
     var body: some View {
-        List {
+        ObiList {
             Section {
                 HStack {
                     TextField("专辑名或艺人", text: $input)
@@ -97,7 +97,7 @@ struct ReserveSelectedAlbums: View {
                               catalogSources: sources, title: pick.album.title, side: 44) {
                 HStack {
                     VStack(alignment: .leading) {
-                        Text(pick.album.title).font(.headline)
+                        Text(pick.album.title).obiType(.body, .semibold)
                         let subtitle = [grouped ? "" : pick.artist, pick.album.year].filter { !$0.isEmpty }
                         if !subtitle.isEmpty { Text(subtitle.joined(separator: " · ")).foregroundStyle(.secondary) }
                     }

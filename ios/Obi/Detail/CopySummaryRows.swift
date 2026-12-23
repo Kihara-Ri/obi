@@ -8,6 +8,7 @@ import SwiftUI
 struct CopySummaryRows: View {
     let metadata: CopyMetadata
     let model: LedgerModel
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         let record = metadata.record
@@ -15,7 +16,8 @@ struct CopySummaryRows: View {
         VStack(spacing: 0) {
             if let text = metadata.catalogPackaging ?? metadata.physicalPackaging {
                 let package = packagingDisplay(text)
-                row("包装", text == "待核对" ? "包装待核对" : package.name, term: package.term.whenFilled)
+                row("包装", text == "待核对" ? "包装待核对" : package.name, term: package.term.whenFilled,
+                    icon: text == "待核对" ? nil : .packaging(package.kind))
             }
             row("侧标", record.obi)
             if recordMedium(info?.json ?? .object([])) == .vinyl {
@@ -32,36 +34,35 @@ struct CopySummaryRows: View {
                 } else {
                     let fields = CopyDetailPresentation.purchaseFields(record, shipments: model.snapshot.shipments)
                     let price = fields.first { $0.0 == "实付" }?.1 ?? fields.first { $0.0 == "金额" }?.1
-                    row("买入", price, term: approximation, date: record.price == nil ? nil : record.date?.whenFilled)
+                    row("买入", price, term: ShelfPayment(record).converted, date: record.price == nil ? nil : record.date?.whenFilled)
                     row("渠道", record.location)
                 }
             }
         }
     }
 
-    private var approximation: String? {
-        let record = metadata.record
-        guard record.currency == .jpy, let price = record.price,
-              let rate = Money(json: record.json["rate"]), rate.decimal > 0 else { return nil }
-        let paid = price.decimal + (record.buyPostage?.decimal ?? 0) - (record.coupon?.decimal ?? 0)
-        return "≈ " + formatAmount(paid * rate.decimal / 100)
-    }
-
-    @ViewBuilder private func row(_ label: String, _ value: String?, copy: String? = nil, term: String? = nil, date: String? = nil) -> some View {
+    @ViewBuilder private func row(_ label: String, _ value: String?, copy: String? = nil, term: String? = nil, date: String? = nil,
+                                  icon: ObiGlyph? = nil) -> some View {
         if let value = value?.whenFilled {
             HStack(spacing: 5) {
-                Text(label).font(.caption).foregroundStyle(.secondary).layoutPriority(1)
+                Text(label).obiType(.caption).foregroundStyle(.secondary).layoutPriority(1)
                 Spacer(minLength: 8)
-                Text(value).font(.subheadline).multilineTextAlignment(.trailing)
-                    .contentTransition(.opacity).modifier(CopyTextMenu(value: copy))
-                if let term { Text(term).font(.caption).foregroundStyle(.secondary) }
-                if let date { Text("· " + date).font(.caption).foregroundStyle(.secondary) }
+                // 辅助功能字号下一行放不下金额、折算和日期，改为逐行。
+                let values = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0))
+                    : AnyLayout(HStackLayout(spacing: 5))
+                values {
+                    if let icon { ObiIcon(icon, 18).foregroundStyle(.secondary) }
+                    Text(value).obiType(.body).multilineTextAlignment(.trailing)
+                        .contentTransition(.opacity).modifier(CopyTextMenu(value: copy))
+                    if let term { Text(term).obiType(.detail).foregroundStyle(.secondary) }
+                    if let date { Text(size.isAccessibilitySize ? date : "· " + date).obiType(.detail).foregroundStyle(.secondary) }
+                }
                 if let copy = copy?.whenFilled {
                     Button {
                         UIPasteboard.general.string = copy
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
                     } label: {
-                        Image(systemName: "doc.on.doc").font(.caption).frame(width: 24, height: 30)
+                        ObiIcon(.web(.copy), 15).frame(width: 24, height: 30)
                     }.foregroundStyle(.secondary).accessibilityLabel("复制" + label)
                 }
             }

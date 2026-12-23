@@ -16,8 +16,8 @@ struct PhotoAddTile: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Image(systemName: "camera").font(.title3)
-            Text(empty ? "添加照片" : "添加").font(.caption).contentTransition(.opacity)
+            Image(systemName: "camera").obiType(.page)
+            Text(empty ? "添加照片" : "添加").obiType(.caption).contentTransition(.opacity)
         }
         .foregroundStyle(.secondary)
         .frame(width: side, height: side)

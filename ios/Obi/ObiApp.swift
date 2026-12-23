@@ -39,6 +39,7 @@ struct ObiApp: App {
         WindowGroup {
             if let session {
                 AccountRoot(session: session, sampleDirectory: sampleDirectory)
+                    .obiType(.body)
                     .onOpenURL { url in
                         if let action = QuickAction.parse(url) { QuickRequests.shared.pending = action }
                     }

@@ -34,7 +34,7 @@ struct OnlineSetting: View {
         }
         let name = state?["username"]?.stringValue.map { " · " + $0 } ?? ""
         let hint = "令牌 …" + (state?["hint"]?.stringValue ?? "") + name
-        return AdvancedRow("Discogs", "record.circle", active ? hint : "填访问令牌后开启 · 条码与编号", ObiInk.link, pill)
+        return AdvancedRow("Discogs", .web(.discogs), active ? hint : "填访问令牌后开启 · 条码与编号", ObiInk.link, pill)
     }
 
     var body: some View {

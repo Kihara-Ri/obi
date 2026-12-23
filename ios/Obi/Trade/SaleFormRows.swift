@@ -23,11 +23,11 @@ struct TradeAlbumName: View {
                 }
             }
             if let label = record?.label?.whenFilled {
-                Text(label).font(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
+                Text(label).obiType(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
             }
             if showsCost {
                 Text(record?.cost.map { "成本 \($0.formatted(as: .cny))" } ?? "成本待补")
-                    .font(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
+                    .obiType(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
             }
         }
         .accessibilityElement(children: copyLink == nil ? .combine : .contain)
@@ -36,7 +36,7 @@ struct TradeAlbumName: View {
     }
 
     private var albumTitle: some View {
-        Text(TradePresentation.title(record)).font(.headline).contentTransition(.opacity)
+        Text(TradePresentation.title(record)).obiType(.body, .semibold).contentTransition(.opacity)
     }
 }
 

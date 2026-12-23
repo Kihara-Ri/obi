@@ -56,7 +56,7 @@ struct ReserveItemForm: View {
                         ReserveAlbumHeading(item: target.item, grouped: false).entryTransition()
                     }
                 }
-                Label(ReservePresentation.status(target, record: record), systemImage: statusImage)
+                Label(ReservePresentation.status(target, record: record), icon: statusImage)
                     .contentTransition(.opacity)
                 if target.item.recordID != nil && record == nil {
                     Text("关联的专辑已不在库里").foregroundStyle(.secondary).entryTransition()
@@ -105,9 +105,9 @@ struct ReserveItemForm: View {
         if outcome == .addRecord { addRecord() }
     }
 
-    private var statusImage: String {
-        if target.item.isLocked { return "shippingbox" }
-        if record?.status == .transit { return "airplane" }
+    private var statusImage: ObiGlyph {
+        if target.item.isLocked { return .web(.box) }
+        if record?.status == .transit { return .web(.navTransit) }
         return target.item.canMarkFound ? "circle" : "checkmark.circle"
     }
 
@@ -115,11 +115,11 @@ struct ReserveItemForm: View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
                 if let title = ReservePresentation.pendingIntakeTitle(target) {
-                    Text(title).font(.headline)
+                    Text(title).obiType(.body, .semibold)
                     Text("到手后扫条码定版本，保存后就关联上")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .obiType(.control).foregroundStyle(.secondary)
                 }
-                Button("扫码入库", systemImage: "barcode.viewfinder") {
+                Button("扫码入库", icon: "barcode.viewfinder") {
                     if candidates.isEmpty { addRecord() } else { picker = true }
                 }
                 .buttonStyle(.borderedProminent)
@@ -161,7 +161,6 @@ struct ReserveCopyQuery: View {
     let text: String
     @State private var copied = 0
     @State private var active = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button {
@@ -173,8 +172,7 @@ struct ReserveCopyQuery: View {
             HStack {
                 Text(text).fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Image(systemName: active ? "checkmark" : "doc.on.doc")
-                    .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                ObiIcon(active ? "checkmark" : .web(.copy), 18)
             }
         }
         .accessibilityLabel("复制检索词：\(text)")

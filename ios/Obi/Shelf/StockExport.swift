@@ -88,7 +88,7 @@ struct StockExport: View {
         let valid = values.allSatisfy { $0.isEmpty || $0.wholeMatch(of: /[0-9]{1,9}/) != nil }
         VStack {
             HStack {
-                Text(order?.name ?? "导出唱片一览").font(.headline)
+                Text(order?.name ?? "导出唱片一览").obiType(.body, .semibold)
                 Spacer()
                 Button("关闭", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).frame(width: 40, height: 40)
             }.padding(.top)
@@ -101,7 +101,7 @@ struct StockExport: View {
                                                 section.id == "在途" ? ObiInk.warning : ObiInk.faint).frame(width: 7, height: 7)
                                 Text(section.id)
                                 Text(String(section.rows.count)).bold()
-                            }.font(.caption).padding(8).background(ObiInk.track, in: Capsule())
+                            }.obiType(.caption).padding(8).background(ObiInk.track, in: Capsule())
                         }
                         if sections.isEmpty { Text("没有可以列出的专辑") }
                     }
@@ -118,9 +118,9 @@ struct StockExport: View {
                     }.padding().obiPanel(14)
                     if price || cost {
                         Text("对外成本含人工费，售价优先使用单独定价。成本未补且未定价的标为「" + (order == nil ? "询价" : "待定") + "」。")
-                            .font(.caption).foregroundStyle(ObiInk.muted).entryTransition()
+                            .obiType(.caption).foregroundStyle(ObiInk.muted).entryTransition()
                     }
-                    Text("页脚说明（每页底部）").font(.caption.bold()).foregroundStyle(ObiInk.muted)
+                    Text("页脚说明（每页底部）").obiType(.caption, .semibold).foregroundStyle(ObiInk.muted)
                     TextField("如：微信 xxx，价格 12 月内有效", text: $footer).padding(10).obiPanel(10, fill: ObiInk.track)
                     if price && !priced.isEmpty {
                         IndividualPrices(records: priced, renderer: renderer(order), drafts: $drafts).entryTransition()
@@ -128,7 +128,7 @@ struct StockExport: View {
                     if let message { Text(message).foregroundStyle(ObiInk.red).entryTransition() }
                     if !valid { Text("请输入不超过 9 位的非负整数").foregroundStyle(ObiInk.red) }
                     if failed { Text("部分图片未能读取，已略过。可联网后重新生成。").foregroundStyle(ObiInk.warning) }
-                }.font(.footnote).tint(ObiInk.yellow).disabled(busy)
+                }.obiType(.control).tint(ObiInk.yellow).disabled(busy)
             }.scrollDismissesKeyboard(.interactively)
             HStack {
                 if pdf == nil { Button("取消") { dismiss() }.buttonStyle(ObiActionStyle(primary: false)) }

@@ -85,7 +85,7 @@ struct BackupRestore: View {
             selecting = true
         } label: {
             HStack {
-                Label("用备份文件恢复", systemImage: "arrow.counterclockwise")
+                Label("用备份文件恢复", icon: .web(.restore))
                 Spacer()
                 if busy { ProgressView().entryTransition() }
             }.foregroundStyle(ObiInk.red).frame(minHeight: 44).contentShape(Rectangle())
@@ -105,7 +105,7 @@ struct BackupRestore: View {
         }
         .sheet(item: $preview) { item in
             VStack(alignment: .leading, spacing: 18) {
-                Text("恢复完整备份").font(.headline)
+                Text("恢复完整备份").obiType(.body, .semibold)
                 Text(item.summary)
                 Text(item.archive ? "将替换当前账本、照片和封面。" : "旧版备份只替换账本，现有照片保留不动。")
                 Text("恢复前会自动保存当前数据。").foregroundStyle(ObiInk.muted)
@@ -123,7 +123,7 @@ struct BackupRestore: View {
                 .ledgerAnimation(value: model.phase).ledgerAnimation(value: model.pending.count)
         }
         Text(message.isEmpty ? "会替换当前账本和照片" : message)
-            .font(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity).ledgerAnimation(value: message)
+            .obiType(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity).ledgerAnimation(value: message)
     }
 
     private func restore(_ item: BackupPreview) {

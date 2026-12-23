@@ -32,7 +32,7 @@ struct TransitView: View {
                         ObiInk.line.frame(height: 1)
                     }.frame(minHeight: 19).padding(.top, 8).entryTransition()
                     if arrived.isEmpty {
-                        Text("暂无已签收包裹。").font(.caption).foregroundStyle(ObiInk.muted).entryTransition()
+                        Text("暂无已签收包裹。").obiType(.caption).foregroundStyle(ObiInk.muted).entryTransition()
                     }
                     cards(arrived)
                 }

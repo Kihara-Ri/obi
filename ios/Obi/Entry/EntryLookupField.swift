@@ -16,7 +16,7 @@ struct EntryLookupField: View {
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
         VStack(alignment: .leading) {
-            Text("发行版").font(.subheadline.weight(.semibold))
+            Text("发行版").obiType(.body, .semibold)
             layout {
                 HStack {
                     // 从规范化模型反读 Binding 会覆盖 marked text 和选区，拼音上屏时就可能吞字或重复。

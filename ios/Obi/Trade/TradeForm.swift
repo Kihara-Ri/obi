@@ -25,7 +25,7 @@ struct TradeForm<Fields: View>: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ObiForm {
                 if let message = failure ?? (validated ? issue.map(TradePresentation.issueMessage) : nil) {
                     Section {
                         Label(message, systemImage: "exclamationmark.circle")

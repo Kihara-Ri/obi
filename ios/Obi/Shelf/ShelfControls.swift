@@ -72,7 +72,7 @@ struct ShelfSearchField: View {
         HStack(spacing: 13) {
             Image(systemName: "magnifyingglass").obiType(.caption).accessibilityHidden(true).foregroundStyle(ObiInk.muted)
             TextField(prompt, text: $query, prompt: Text(prompt).foregroundColor(ObiInk.faint))
-                .focused($focused).obiType(.input).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.search)
+                .focused($focused).obiType(.body).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.search)
             if !query.isEmpty {
                 Button { query = "" } label: { Image(systemName: "xmark") }
                     .accessibilityLabel("清除搜索").buttonStyle(.plain).entryTransition()

@@ -15,7 +15,7 @@ struct RollbackSaleView: View {
         let sale = ledger.snapshot.sales.lazy.map(Sale.init).first { $0.id == id }
         let enabled = LedgerModules(ledger.snapshot).trading
         let operations = FlowQueuePresentation.operations(ledger.pending, paths: ["/api/sale-action"], id: id)
-        List {
+        ObiList {
             if enabled, let sale {
                 if let date = sale.date { LabeledContent("售出日期", value: date) }
                 if let gross = sale.gross { LabeledContent("成交", value: gross.formatted(as: .cny)) }

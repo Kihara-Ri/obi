@@ -40,7 +40,7 @@ struct OriginalPhotoShare: View {
     @State private var attempt = 0
 
     var body: some View {
-        Form {
+        ObiForm {
             if !files.isEmpty {
                 ShareLink(items: files) {
                     Label(originals.count == 1 ? "保存 / 分享原图" : "保存全部实物照片", systemImage: "square.and.arrow.up")

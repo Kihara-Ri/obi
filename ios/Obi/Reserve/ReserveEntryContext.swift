@@ -71,8 +71,8 @@ struct ReserveEntryBanner: View {
     var body: some View {
         if let context {
             VStack(alignment: .leading) {
-                Text(context.heading).font(.headline)
-                Text(context.message).font(.subheadline).foregroundStyle(.secondary)
+                Text(context.heading).obiType(.body, .semibold)
+                Text(context.message).obiType(.control).foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
             .entryTransition()

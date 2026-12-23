@@ -12,16 +12,15 @@ struct CopyPurchaseDetails: View {
         let updates = model.pending.filter {
             RecordChanges.purchaseTarget(path: $0.path, body: $0.body) == record.id && record.id != nil
         }
-        Group {
+        ObiSection("买入") {
             if updates.isEmpty {
-                DetailFields(title: "买入", fields: CopyDetailPresentation.purchaseFields(
-                    record, shipments: model.snapshot.shipments
-                )).entryTransition()
+                let fields = CopyDetailPresentation.purchaseFields(record, shipments: model.snapshot.shipments)
+                let paid = fields.contains { $0.0 == "实付" && $0.1 != nil } ? "实付" : "金额"
+                ObiFieldRows(fields: fields, strong: ["折合成本"],
+                             notes: ShelfPayment(record).converted.map { [paid: $0] } ?? [:])
+                    .entryTransition()
             } else {
-                Section("买入") {
-                    FlowQueueStatus(ledger: model, operations: updates)
-                }
-                .entryTransition()
+                FlowQueueStatus(ledger: model, operations: updates).padding(.vertical, 9)
             }
         }
         .ledgerAnimation(value: updates)

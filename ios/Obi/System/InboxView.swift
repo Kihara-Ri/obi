@@ -11,7 +11,7 @@ struct InboxView: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        List {
+        ObiList {
             if let error { Text(error).foregroundStyle(ObiInk.red).entryTransition() }
             if loaded && items.isEmpty && error == nil {
                 ContentUnavailableView("收件箱为空", systemImage: "tray",
@@ -37,7 +37,7 @@ struct InboxView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(item.text).lineLimit(3)
-                        Text(item.date, style: .date).font(.caption).foregroundStyle(ObiInk.muted)
+                        Text(item.date, style: .date).obiType(.caption).foregroundStyle(ObiInk.muted)
                     }
                 }
                 .swipeActions(allowsFullSwipe: false) {

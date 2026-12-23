@@ -23,7 +23,7 @@ export function AdvancedSettings() {
   const rate = state.rateService;
   return <>
     <SettingsGroup label="资料来源" note="添加专辑时输入条码或唱片编号，会依次查这些资料库；都不需要 AI 模型。">
-      <SettingsRow icon={SI.vinyl} tone="violet" title="MusicBrainz" sub="条码匹配 · 曲目 · 封面" pill={ON}>
+      <SettingsRow icon={SI.musicbrainz} tone="violet" title="MusicBrainz" sub="条码匹配 · 曲目 · 封面" pill={ON}>
         <p>输入实物条形码，从 MusicBrainz 搜索 CD 发行版本。确认版本后自动填写专辑名、艺人、发行日期、厂牌和曲目，并记住该版本。</p>
         <p>展示封面优先用 iTunes 的干净数字封面，没有准确匹配时用已确认发行版的 Cover Art Archive 正面图。</p>
       </SettingsRow>
@@ -38,7 +38,7 @@ export function AdvancedSettings() {
     </SettingsGroup>
 
     <SettingsGroup label="关于">
-      <SettingsRow icon={SI.tag} tone="gray" title="版本" value={<span onClick={tapVersion}>{state.service?.version || 'dev'}</span>}/>
+      <SettingsRow icon={SI.obi} tone="gray" title="版本" value={<span onClick={tapVersion}>{state.service?.version || 'dev'}</span>}/>
       {app.modules.acquisition ? <SettingsRow icon={SI.rate} tone="gray" title="汇率缓存" sub="日元成本按购买当天汇率折算"
         value={rate ? `${rate.days} 天 · ${rate.latest?.slice(5) || '—'}` : '不可用'}/> : null}
       <AppUpdateSection/>

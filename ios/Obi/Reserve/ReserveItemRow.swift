@@ -33,8 +33,8 @@ struct ReserveItemRow: View {
                     .accessibilityLabel(target.item.canMarkFound ? "找到了" : "\(target.foundLabel)，点一下退回待找")
                     .disabled(waiting)
                 } else {
-                    Image(systemName: target.item.isLocked ? "shippingbox" : record?.status == .transit ? "airplane" : "checkmark")
-                        .accessibilityLabel(ReservePresentation.status(target, record: record))
+                    ObiIcon(target.item.isLocked ? .web(.box) : record?.status == .transit ? .web(.navTransit) : "checkmark", 18,
+                            label: ReservePresentation.status(target, record: record))
                 }
             }
         }
@@ -68,7 +68,7 @@ struct ReserveAlbumHeading: View {
                 Text(details).webSize(WebMetric.artist).foregroundStyle(ObiInk.muted).entryTransition()
             }
             if item.status == .found && item.recordID == nil {
-                Text("待入库").font(.caption).foregroundStyle(.secondary).entryTransition()
+                Text("待入库").obiType(.caption).foregroundStyle(.secondary).entryTransition()
             }
         }
         .fixedSize(horizontal: false, vertical: true)

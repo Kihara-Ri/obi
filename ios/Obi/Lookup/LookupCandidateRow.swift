@@ -68,7 +68,7 @@ struct LookupCandidateRow: View {
                                     tag: tag)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: open ? "chevron.down" : "chevron.right")
-                    .font(.footnote.weight(.semibold))
+                    .obiType(.control, .semibold)
                     .foregroundStyle(.tertiary)
                     .contentTransition(.opacity)
                     .accessibilityHidden(true)
@@ -96,6 +96,7 @@ struct LookupCandidateRow: View {
                     Text("请选择").tag(nil as Medium?)
                     ForEach(Medium.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
                 }
+                .obiMenuRow("实物介质")
                 .entryTransition()
             }
             HStack(spacing: 12) {
@@ -124,7 +125,7 @@ struct LookupCandidateRow: View {
         DisclosureGroup("曲目与版本资料", isExpanded: $showDetails) {
             if showDetails {
                 if busy && details == nil { ProgressView("读取详情中…").entryTransition() }
-                if let detailError { Text(detailError).font(.footnote).entryTransition() }
+                if let detailError { Text(detailError).obiType(.control).entryTransition() }
                 let info = ReleaseInfo(current)
                 fact("包装", info.packaging)
                 fact("版次说明", info.edition)

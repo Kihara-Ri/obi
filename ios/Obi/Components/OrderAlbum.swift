@@ -61,9 +61,9 @@ struct OrderEmpty: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Text(symbol).font(.largeTitle).foregroundStyle(ObiInk.faint).accessibilityHidden(true)
-            Text(title).font(.headline).foregroundStyle(ObiInk.text)
-            Text(message).font(.subheadline).foregroundStyle(ObiInk.muted)
+            Text(symbol).webSize(40).foregroundStyle(ObiInk.faint).accessibilityHidden(true)
+            Text(title).obiType(.body, .semibold).foregroundStyle(ObiInk.text)
+            Text(message).obiType(.control).foregroundStyle(ObiInk.muted)
             Button(button, action: action).buttonStyle(ObiActionStyle(primary: false))
         }
         .multilineTextAlignment(.center).padding(22).frame(maxWidth: .infinity)

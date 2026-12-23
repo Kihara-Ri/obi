@@ -44,7 +44,7 @@ struct ShelfCard: View {
                     HStack(spacing: 4) {
                         Text(payment.paid).obiType(.control, .bold)
                         if let converted = payment.converted {
-                            Text(converted).foregroundStyle(ObiInk.muted).font(.caption2)
+                            Text(converted).foregroundStyle(ObiInk.muted).obiType(.detail)
                         }
                     }.contentTransition(.numericText())
                 }
@@ -94,7 +94,7 @@ struct ShelfListingBadge: View {
                 .accessibilityHidden(true)
             Text("已上架")
         }
-        .font(.caption)
+        .obiType(.caption)
         .foregroundStyle(.tint)
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
@@ -141,11 +141,11 @@ struct ShelfAlbumRow: View {
                         let payment = ShelfPayment(record)
                         VStack(alignment: .trailing, spacing: 2) {
                             HStack(spacing: 4) {
-                                Text("买入").font(.caption2).foregroundStyle(ObiInk.muted)
+                                Text("买入").obiType(.detail).foregroundStyle(ObiInk.muted)
                                 Text(payment.paid).obiType(.body, .bold)
                             }
                             if let converted = payment.converted {
-                                Text(converted).font(.caption2).foregroundStyle(ObiInk.muted)
+                                Text(converted).obiType(.detail).foregroundStyle(ObiInk.muted)
                             }
                         }.fixedSize(horizontal: !type.isAccessibilitySize, vertical: true).contentTransition(.numericText())
                     }

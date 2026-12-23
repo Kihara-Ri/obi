@@ -32,10 +32,10 @@ struct MCPConnectionRow: View {
                     if !inGroup { MCPMark(text: item.mark, token: item.grant == nil) }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(inGroup ? MCPConnectionRow.stamp(item.created) + " 批准" : item.name).bold()
-                        Text(subtitle).font(.caption)
+                        Text(subtitle).obiType(.caption)
                     }.multilineTextAlignment(.leading)
                     Spacer()
-                    Text(access.level(item.scopes)).font(.caption)
+                    Text(access.level(item.scopes)).obiType(.caption)
                     Image(systemName: "chevron.right").rotationEffect(.degrees(opened ? 90 : 0))
                 }.frame(minHeight: 44).contentShape(Rectangle())
             }.accessibilityValue(opened ? "已展开" : "已收起")
@@ -55,7 +55,7 @@ struct MCPConnectionRow: View {
             Button("撤销连接") { act(.revoke) }.foregroundStyle(ObiInk.red)
         }.foregroundStyle(ObiInk.link).frame(minHeight: 44)
         if item.editable, let gap = access.gap(item.scopes) {
-            Text("比\(gap.level.label)少：" + gap.missing.map(access.label).joined(separator: "、")).font(.caption)
+            Text("比\(gap.level.label)少：" + gap.missing.map(access.label).joined(separator: "、")).obiType(.caption)
         }
         if editing {
             MCPForm(access: access, existing: item) { _, scopes in act(.scopes(scopes)) }.transition(.opacity)
@@ -85,7 +85,7 @@ struct MCPConnectionRow: View {
                 Image(systemName: "chevron.down").rotationEffect(.degrees(shown == key ? 180 : 0))
             }.frame(minHeight: 44).contentShape(Rectangle())
         }.accessibilityValue(shown == key ? "已展开" : "已收起")
-        if shown == key { Text(text).font(.caption).textSelection(.enabled).transition(.opacity) }
+        if shown == key { Text(text).obiType(.caption).textSelection(.enabled).transition(.opacity) }
     }
 
     static func stamp(_ seconds: Double) -> String {
@@ -98,7 +98,7 @@ struct MCPMark: View {
     var token = false
     var body: some View {
         let ink = token ? ObiInk.green : ObiInk.violet
-        Text(text).font(.caption.bold()).foregroundStyle(ink).frame(width: 32, height: 32)
+        Text(text).obiType(.caption, .semibold).foregroundStyle(ink).frame(width: 32, height: 32)
             .background(ink.opacity(0.16), in: Circle()).accessibilityHidden(true)
     }
 }

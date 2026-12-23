@@ -36,7 +36,7 @@ struct OperationActivity: View {
             }.foregroundStyle(ObiInk.link)
             if open {
                 HStack {
-                    Text(busy ? "读取中…" : status).font(.caption)
+                    Text(busy ? "读取中…" : status).obiType(.caption)
                     Spacer()
                     Button("刷新") { Task { await load() } }.disabled(busy)
                 }
@@ -45,7 +45,7 @@ struct OperationActivity: View {
                         ForEach(page?.pending ?? []) { item in
                             row(item.id, item.title, item.actor + " · " + time(item.expiresAt) + " 前有效", "待确认")
                             if selected == item.id {
-                                Text(item.summary).font(.caption).privacySensitive()
+                                Text(item.summary).obiType(.caption).privacySensitive()
                                 HStack {
                                     Button("拒绝") { Task { await load(item: item, decision: "deny") } }
                                     Spacer()
@@ -56,7 +56,7 @@ struct OperationActivity: View {
                         ForEach(page?.items ?? []) { item in
                             row(item.id, item.title, item.source + " · " + item.actor + " · " + time(item.at), item.outcome)
                             if selected == item.id {
-                                Text("\(item.operation) · \(item.ms) ms\n\(item.detail)").font(.caption).textSelection(.enabled)
+                                Text("\(item.operation) · \(item.ms) ms\n\(item.detail)").obiType(.caption).textSelection(.enabled)
                             }
                         }
                         if let next = page?.next {
@@ -88,11 +88,11 @@ struct OperationActivity: View {
         Button { selected = selected == id ? nil : id } label: {
             HStack {
                 VStack(alignment: .leading) {
-                    Text(title).font(.subheadline)
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                    Text(title).obiType(.control)
+                    Text(subtitle).obiType(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text(outcome).font(.caption).foregroundStyle(ObiInk.link)
+                Text(outcome).obiType(.caption).foregroundStyle(ObiInk.link)
             }.contentShape(Rectangle())
         }.buttonStyle(.plain)
     }

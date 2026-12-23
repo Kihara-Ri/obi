@@ -33,7 +33,7 @@ struct ReserveRootView: View {
 
     var body: some View {
         if trading {
-            List {
+            ObiList {
                 ForEach(reserveOperations) { operation in
                     ReserveQueueRow(operation: operation) { showsPending = true }.entryTransition()
                 }
@@ -56,14 +56,14 @@ struct ReserveRootView: View {
                     }
                     HStack {
                         Button(action: back) {
-                            HStack(spacing: 4) { Image(systemName: "chevron.left"); Text("更多") }.frame(height: 44)
+                            HStack(spacing: 4) { Image(systemName: "chevron.left"); Text("更多") }.obiType(.row, .medium).frame(height: 44)
                         }
                         Spacer()
                         Button(tab.action) { open(tab == .mine ? .addMine : .newOrder(nil)) }
                             .disabled(waiting).contentTransition(.opacity)
                             .padding(.horizontal, 14).frame(height: 40).obiFloating()
                     }
-                }.buttonStyle(.plain).font(.subheadline).padding(.horizontal, 16).frame(height: 64)
+                }.buttonStyle(.plain).obiType(.body, .medium).padding(.horizontal, 16).frame(height: 64)
                     .foregroundStyle(ObiInk.text).background(ObiInk.page)
             }
             .refreshable { await model.refresh() }
@@ -103,7 +103,7 @@ struct ReserveRootView: View {
             } else {
                 if doc.wanted.isEmpty { Text("想要的都已入手。").foregroundStyle(.secondary).entryTransition() }
                 wantedRows(doc.wanted)
-                Button("添加专辑", systemImage: "plus") { open(.addMine) }.disabled(waiting)
+                Button("添加专辑", icon: .web(.plus)) { open(.addMine) }.disabled(waiting)
                 if !doc.acquired.isEmpty {
                     ReserveHistory(title: "已入手 \(doc.acquired.count) 张") { wantedRows(doc.acquired) }
                         .entryTransition()

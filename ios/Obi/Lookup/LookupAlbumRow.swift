@@ -49,14 +49,14 @@ struct LookupAlbumRow: View {
                 HStack(alignment: .top) {
                     LookupAlbumArtwork(album: album, model: context.session.ledger)
                     VStack(alignment: .leading) {
-                        Text(album.title).font(.headline).foregroundStyle(.primary)
+                        Text(album.title).obiType(.body, .semibold).foregroundStyle(.primary)
                         Text(album.artist).foregroundStyle(.secondary)
                         Text([album.year, album.kindLabel, album.sourceLabel].filter { !$0.isEmpty }.joined(separator: " · "))
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .obiType(.control).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: open ? "chevron.down" : "chevron.forward")
-                        .font(.caption).accessibilityHidden(true).contentTransition(.opacity)
+                        .obiType(.caption).accessibilityHidden(true).contentTransition(.opacity)
                 }
                 .contentShape(.rect)
             }
@@ -64,7 +64,7 @@ struct LookupAlbumRow: View {
             .accessibilityValue(open ? "已展开" : "已收起")
             if let id = match.copies.first?.id {
                 NavigationLink("库里已有", value: CopyLink(id))
-                    .font(.caption.weight(.semibold))
+                    .obiType(.caption, .semibold)
                     .buttonStyle(.borderless)
                     .entryTransition()
             }

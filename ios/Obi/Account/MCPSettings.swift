@@ -67,8 +67,8 @@ struct MCPSettings: View {
             } message: { Text(pending.map(\.name).joined(separator: "、")) }
             .sheet(isPresented: Binding(get: { !token.isEmpty }, set: { if !$0 { token = "" } })) {
                 VStack(spacing: 18) {
-                    Text("令牌只显示一次").font(.headline)
-                    Text(token).font(.footnote.monospaced()).privacySensitive().blur(radius: phase == .active ? 0 : 16)
+                    Text("令牌只显示一次").obiType(.body, .semibold)
+                    Text(token).obiType(.control).monospaced().privacySensitive().blur(radius: phase == .active ? 0 : 16)
                     Button(copied == "token" ? "已复制" : "复制令牌") {
                         UIPasteboard.general.setItems([["public.utf8-plain-text": token]],
                             options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
@@ -93,7 +93,7 @@ struct MCPSettings: View {
             if open {
             ObiSegments(values: ["Claude Code", "其他客户端"], selection: $how) { Text($0) }
             HStack {
-                Text(text).font(.caption.monospaced()).contentTransition(.opacity)
+                Text(text).obiType(.caption).monospaced().contentTransition(.opacity)
                 Spacer()
                 Button(copied == how ? "已复制" : "复制") { UIPasteboard.general.string = text; copied = how }
                     .foregroundStyle(ObiInk.link).fixedSize()

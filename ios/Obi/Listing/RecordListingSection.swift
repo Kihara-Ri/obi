@@ -29,60 +29,42 @@ struct RecordListingSection: View {
         @Bindable var actions = actions
         let details = ListingDetails(record)
         let queue = record.id.map { ListingPresentation.operations(ledger.pending, id: $0) } ?? []
-        let available = ListingAvailability(records: [record], snapshot: ledger.snapshot)
-        let action = record.id.flatMap { available[$0] }
-        return Section("上架") {
-            LabeledContent("状态", value: details.listed ? "已上架" : "未上架")
-                .contentTransition(.opacity)
-            if details.listed {
-                LabeledContent("平台", value: details.channel.whenFilled ?? "未记录")
-                    .contentTransition(.opacity)
-                    .entryTransition()
-                productRow(details.product)
+        return ObiSection("上架") {
+            ObiRows {
+                LabeledContent("状态", value: details.listed ? "已上架" : "未上架").contentTransition(.opacity)
+                if details.listed {
+                    LabeledContent("平台") {
+                        HStack(spacing: 6) {
+                            if let name = details.channel.whenFilled { OrderChannel(name: name).accessibilityHidden(true) }
+                            Text(details.channel.whenFilled ?? "未记录").contentTransition(.opacity)
+                        }
+                    }
+                    LabeledContent("链接") { productLink(details.product) }
+                }
             }
+            if !queue.isEmpty { FlowQueueStatus(ledger: ledger, operations: queue).padding(.vertical, 9) }
             if details.canEdit {
-                Button("编辑上架信息", systemImage: "pencil") { actions.form = .edit(record) }
+                ObiEntryButton("编辑上架信息") { actions.form = .edit(record) }
                     .disabled(ListingPresentation.blocksAction(queue, busy: actions.submission.busy))
                     .entryTransition()
             }
-            if let action {
-                ListingActionButton(action: action, record: record, ledger: ledger, actions: actions)
-                    .entryTransition()
-            }
-            FlowQueueStatus(ledger: ledger, operations: queue)
         }
         .sheet(item: $actions.form) { $0.content(ledger: ledger) }
         .flowFeedback(actions.submission)
         .ledgerAnimation(value: details)
-        .ledgerAnimation(value: action)
         .ledgerAnimation(value: queue)
     }
 
-    @ViewBuilder private func productRow(_ product: ListingProductLink?) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("链接").layoutPriority(1)
-            Group {
-                if let product {
-                    Button { open(product) } label: {
-                        HStack(spacing: 4) {
-                            Text("打开商品页面")
-                            Image(systemName: "arrow.up.right")
-                                .font(.caption)
-                                .fixedSize()
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .entryTransition()
-                } else {
-                    Text("未记录").foregroundStyle(.secondary).entryTransition()
+    @ViewBuilder private func productLink(_ product: ListingProductLink?) -> some View {
+        if let product {
+            Button { open(product) } label: {
+                HStack(spacing: 4) {
+                    Text("打开商品页面").underline()
+                    Image(systemName: "arrow.up.right").obiType(.caption).accessibilityHidden(true)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-        .lineLimit(1)
-        .fixedSize(horizontal: false, vertical: true)
-        .entryTransition()
+            .buttonStyle(.plain).entryTransition()
+        } else { Text("未记录").entryTransition() }
     }
 
     private func open(_ product: ListingProductLink) {

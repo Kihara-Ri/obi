@@ -9,13 +9,16 @@ struct EntryPurchaseSection: View {
     let records: [JSONValue]
     let focus: FocusState<EntryAnchor?>.Binding
     let announced: AccessibilityFocusState<EntryAnchor?>.Binding
+    /// 单独编辑时显示专辑名。
+    let title: String?
 
     @State private var location: String
     @State private var quote: EntryRate?
     @State private var quotedDay: String?
 
     init(model: RecordEntryModel, catalog: CatalogService, records: [JSONValue],
-         focus: FocusState<EntryAnchor?>.Binding, announced: AccessibilityFocusState<EntryAnchor?>.Binding) {
+         focus: FocusState<EntryAnchor?>.Binding, announced: AccessibilityFocusState<EntryAnchor?>.Binding, title: String? = nil) {
+        self.title = title
         self.model = model
         self.catalog = catalog
         self.records = records
@@ -29,7 +32,7 @@ struct EntryPurchaseSection: View {
     private var quoteDay: String? { jpy && !draft.price.isEmpty ? draft.date : nil }
 
     var body: some View {
-        Section("购买信息") {
+        Section {
             if model.modules.acquisition {
                 moneyRows
                 shop
@@ -48,7 +51,10 @@ struct EntryPurchaseSection: View {
                 }
                 .id(EntryAnchor.status)
             }
+        } header: {
+            if let title { ObiFormTitle(text: title) } else { ObiSectionTitle(text: "购买信息") }
         }
+        .obiFormRows(title != nil)
         .environment(\.exchangeDay, draft.date)
         .ledgerAnimation(value: jpy)
         .ledgerAnimation(value: paidHint)
@@ -63,13 +69,15 @@ struct EntryPurchaseSection: View {
         amount("买入运费", draft.buyPostage, model.setBuyPostage, anchor: .buyPostage)
         amount("优惠", draft.coupon, model.setCoupon, anchor: .coupon)
         if let paidHint {
-            Text(paidHint).font(.footnote).foregroundStyle(.secondary)
+            Text(paidHint).obiType(.control).foregroundStyle(.secondary)
                 .contentTransition(.opacity).entryTransition()
         }
-        DatePicker("买入日期", selection: Binding(
-            get: { EntryPurchaseDay.parse(draft.date) ?? .now },
-            set: { model.setDate(EntryPurchaseDay.style.format($0)) }
-        ), displayedComponents: .date)
+        LabeledContent {
+            DatePicker("买入日期", selection: Binding(
+                get: { EntryPurchaseDay.parse(draft.date) ?? .now },
+                set: { model.setDate(EntryPurchaseDay.style.format($0)) }
+            ), displayedComponents: .date).labelsHidden().obiCompactPicker()
+        } label: { Text("买入日期").accessibilityHidden(true) }
         .focusable()
         .focused(focus, equals: .date)
         .accessibilityFocused(announced, equals: .date)
@@ -80,7 +88,7 @@ struct EntryPurchaseSection: View {
         }
         amount("额外费用", draft.fees, model.setFees, anchor: .fees, integer: false)
         if jpy && (model.originalRecord == nil || quoteDay?.isEmpty == false) {
-            Text(model.originalRecord == nil ? costText : referenceRate).font(.footnote).foregroundStyle(.secondary)
+            Text(model.originalRecord == nil ? costText : referenceRate).obiType(.control).foregroundStyle(.secondary)
                 .contentTransition(.opacity).entryTransition()
                 .ledgerAnimation(value: costText)
         }
@@ -113,6 +121,7 @@ struct EntryPurchaseSection: View {
                         }
                     }
                 }
+                .obiType(.control)
                 .entryTransition()
             }
         }

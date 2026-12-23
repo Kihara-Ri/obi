@@ -33,10 +33,10 @@ struct ReserveEmpty: View {
     let add: () -> Void
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "rectangle.split.2x1").font(.title).foregroundStyle(ObiInk.faint)
+            Image(systemName: "rectangle.split.2x1").obiType(.amount).foregroundStyle(ObiInk.faint)
             Text(orders ? "还没有委托。客户托你找的专辑按委托记在这里，买到时会提醒你。" :
                     "还没有想要的专辑。搜专辑名或艺人加进来，买到时扫码定版本，会自动记为已入手。")
-                .font(.footnote).foregroundStyle(ObiInk.muted).multilineTextAlignment(.center)
+                .obiType(.control).foregroundStyle(ObiInk.muted).multilineTextAlignment(.center)
             Button(orders ? "新委托" : "添加专辑", action: add)
                 .buttonStyle(ObiActionStyle(primary: true)).disabled(waiting)
         }.frame(maxWidth: .infinity).padding(.top, 30)

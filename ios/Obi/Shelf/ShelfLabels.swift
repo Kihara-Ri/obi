@@ -5,7 +5,7 @@ import ObiEntry
 import SwiftUI
 
 struct ShelfLabels {
-    let region, obi, medium, packaging: String
+    let region, obi, medium, packaging, packagingKind: String
     var tags: [String] {
         [[region, obi].filter { !$0.isEmpty }.joined(separator: "·"), medium, packaging].filter { !$0.isEmpty }
     }
@@ -23,6 +23,7 @@ struct ShelfLabels {
         let release = r.json["releaseInfo"]
         medium = recordMedium(release) == .vinyl ? vinylTag(r.vinyl, release) : ""
         let raw = formatPackagingName(r.version ?? "", r.packaging)
+        packagingKind = packagingDisplay(raw).kind
         packaging = raw == "待核对" ? "包装待核对" : raw.isEmpty ? "" : packagingDisplay(raw).name
     }
 
@@ -93,7 +94,7 @@ struct ShelfFacts: View {
         if !facts.packaging.isEmpty {
             HStack(spacing: 3) {
                 if facts.packaging != "包装待核对" {
-                    Image(systemName: facts.packaging.contains("纸") ? "book" : "opticaldisc").accessibilityLabel(facts.packaging)
+                    ObiIcon(.packaging(facts.packagingKind), 13, label: iconOnly ? facts.packaging : nil)
                 }
                 if !iconOnly || facts.packaging == "包装待核对" { Text(facts.packaging) }
             }

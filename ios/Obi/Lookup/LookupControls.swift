@@ -19,7 +19,7 @@ struct LookupControls: View {
                     if !input.isEmpty {
                         Button("清空", systemImage: "xmark.circle.fill") { input = "" }.entryTransition()
                     }
-                    Button("扫描条码", systemImage: "viewfinder", action: scan).disabled(busy)
+                    Button("扫描条码", systemImage: "barcode.viewfinder", action: scan).disabled(busy)
                 }
                 .labelStyle(.iconOnly).foregroundStyle(ObiInk.muted)
                 .padding(.horizontal, 12).frame(minHeight: 45).obiPanel(10, fill: ObiInk.track)
@@ -27,12 +27,12 @@ struct LookupControls: View {
                 Button("查询", action: submit).buttonStyle(ObiActionStyle(primary: true)).disabled(busy)
             }
             HStack {
-                Text("介质").font(.caption).foregroundStyle(ObiInk.muted)
+                Text("介质").obiType(.caption).foregroundStyle(ObiInk.muted)
                 ObiSegments(values: LookupMedium.allCases, selection: $medium) { Text($0.label) }
                     .frame(maxWidth: 228).disabled(busy)
                 Spacer(minLength: 0)
                 Button("唱片店", systemImage: "barcode.viewfinder", action: openStore)
-                    .font(.footnote.weight(.semibold)).fixedSize().frame(minHeight: 44)
+                    .obiType(.control, .semibold).fixedSize().frame(minHeight: 44)
                     .foregroundStyle(ObiInk.link).disabled(busy)
             }
         }.padding(.horizontal, 16).padding(.bottom, 8).background(ObiInk.page)

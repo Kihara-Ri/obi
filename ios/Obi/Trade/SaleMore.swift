@@ -15,14 +15,14 @@ struct SaleMore: View {
         ScrollView {
             VStack(spacing: 16) {
                 HStack {
-                    Text(TradePresentation.saleTitle(card)).font(.headline).accessibilityAddTraits(.isHeader)
+                    Text(TradePresentation.saleTitle(card)).obiType(.body, .semibold).accessibilityAddTraits(.isHeader)
                     Spacer()
                     Button("关闭", systemImage: "xmark") { dismiss() }
                         .labelStyle(.iconOnly).frame(width: 42, height: 42).obiFloating()
                 }
                 VStack(spacing: 0) {
                     if actions.contains(.refund) {
-                        row(.refund, icon: "arrow.uturn.backward.circle", title: "退款 / 退货",
+                        row(.refund, icon: .web(.refund), title: "退款 / 退货",
                             hint: "买家退款，或专辑退回到国内库存")
                     }
                     if actions.contains(.cancel) {
@@ -47,13 +47,13 @@ struct SaleMore: View {
         }
     }
 
-    private func row(_ action: SaleAction, icon: String, title: String, hint: String) -> some View {
+    private func row(_ action: SaleAction, icon: ObiGlyph, title: String, hint: String) -> some View {
         Button { selection = action } label: {
             HStack(spacing: 14) {
-                Image(systemName: icon).font(.title3).foregroundStyle(action == .cancel ? ObiInk.red : ObiInk.muted)
+                ObiIcon(icon, 20).foregroundStyle(action == .cancel ? ObiInk.red : ObiInk.muted)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.subheadline.bold()).foregroundStyle(action == .cancel ? ObiInk.red : ObiInk.text)
-                    Text(hint).font(.caption).foregroundStyle(ObiInk.muted)
+                    Text(title).obiType(.body, .semibold).foregroundStyle(action == .cancel ? ObiInk.red : ObiInk.text)
+                    Text(hint).obiType(.caption).foregroundStyle(ObiInk.muted)
                 }
             }.multilineTextAlignment(.leading).padding(.horizontal, 16).padding(.vertical, 10)
                 .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading).contentShape(Rectangle())

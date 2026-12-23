@@ -18,10 +18,10 @@ struct ShipmentFacts: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 14) {
                     if let date = info.shipment.date { meta("calendar", date + " 发货").entryTransition() }
-                    meta("rectangle.stack", "\(info.count) 张")
+                    meta(.web(.stack), "\(info.count) 张")
                 }
                 if let note = info.shipment.note?.whenFilled {
-                    meta("text.quote", note).foregroundStyle(ObiInk.faint).entryTransition()
+                    meta(.web(.quote), note).foregroundStyle(ObiInk.faint).entryTransition()
                 }
             }
             ShipmentCosts(freight: info.freightLines, packing: info.packingLines, duty: info.dutyLines, perCopy: info.perCopy(copies))
@@ -32,9 +32,9 @@ struct ShipmentFacts: View {
         .ledgerAnimation(value: status)
     }
 
-    private func meta(_ symbol: String, _ text: String) -> some View {
+    private func meta(_ glyph: ObiGlyph, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Image(systemName: symbol).imageScale(.small).foregroundStyle(ObiInk.faint).accessibilityHidden(true)
+            ObiIcon(glyph, 14).foregroundStyle(ObiInk.faint)
             Text(text).monospacedDigit()
         }
         .obiType(.caption).foregroundStyle(ObiInk.muted)

@@ -13,8 +13,6 @@ struct CopyDetailView: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var edit: CopyEditRoute?
-
-    @State private var manageEdit: CopyEditRoute?
     @State private var managing = false
 
     private var record: Record? {
@@ -29,6 +27,7 @@ struct CopyDetailView: View {
                 summary(current, modules: modules)
             } else { ContentUnavailableView("记录不存在", systemImage: "opticaldisc") }
         }
+        .background(ObiInk.panel)
         .navigationTitle("专辑详情")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -39,27 +38,7 @@ struct CopyDetailView: View {
         .toolbar(.hidden, for: .tabBar)
         .copyEditor($edit, ledger: model, covers: covers)
         .navigationDestination(isPresented: $managing) {
-            List {
-                if let record {
-                    if record.revision != nil {
-                        ForEach(CopyEditKind.menu(acquisition: modules.acquisition)) { kind in
-                            Button(kind.rawValue) { manageEdit = CopyEditRoute(kind: kind, record: record) }
-                        }
-                    }
-                    CopyPhysicalFields(metadata: CopyMetadata(record))
-                    if modules.acquisition { CopyPurchaseDetails(record: record, model: model) }
-                    DetailFields(title: "状态", fields: [
-                        ("状态", statusName(record.status, circulation: modules.circulation))
-                    ])
-                    RecordTradeSection(record: record)
-                    RecordListingSection(record: record)
-                    DetailFields(title: "备注", fields: [
-                        ("这张副本", record.note), ("这张专辑（所有副本共享）", record.noteAlbum)
-                    ])
-                    RecordFlowSection(record: record).flowContext(model, covers: covers)
-                }
-            }.navigationTitle("管理").navigationBarTitleDisplayMode(.inline)
-            .copyEditor($manageEdit, ledger: model, covers: covers)
+            CopyManagePage(record: record, model: model, covers: covers)
         }
         .refreshable { await model.refresh() }
         .ledgerAnimation(value: current)
@@ -76,9 +55,11 @@ struct CopyDetailView: View {
                 .modifier(ShelfSwipeHeader(step: stepShelfCopy))
             if let id = record.id { CopyEditQueue(id: id, model: model) }
             if record.status != .domestic && record.status != .overseas {
-                Text(statusName(record.status, circulation: modules.circulation) ?? "").font(.caption)
+                Text(statusName(record.status, circulation: modules.circulation) ?? "").obiType(.caption)
             }
-            if modules.trading && ListingDetails(record).listed { Text("已上架").font(.caption) }
+            if modules.trading && ListingDetails(record).listed {
+                Label("已上架", systemImage: "checkmark").labelStyle(ListedPill()).entryTransition()
+            }
             CopySummaryRows(metadata: metadata, model: model)
             CopyDetailPhotos(record: record, model: model, covers: covers, trading: modules.trading)
             if record.note?.whenFilled != nil || record.noteAlbum?.whenFilled != nil {
@@ -87,9 +68,9 @@ struct CopyDetailView: View {
                         VStack(alignment: .leading) {
                             if let note = record.note?.whenFilled { Text("副本  " + note) }
                             if let note = record.noteAlbum?.whenFilled { Text("专辑  " + note) }
-                        }.lineLimit(2).font(.footnote).multilineTextAlignment(.leading)
+                        }.lineLimit(2).obiType(.control).multilineTextAlignment(.leading)
                         Spacer()
-                        Image(systemName: "chevron.right").font(.caption)
+                        Image(systemName: "chevron.right").obiType(.caption)
                     }.padding(12).background(DrawerPalette.surface, in: .rect(cornerRadius: 10))
                 }.accessibilityLabel("查看备注全文")
             }
@@ -100,7 +81,7 @@ struct CopyDetailView: View {
                     }
                 } else {
                     NavigationLink {
-                        List { CopyReleaseFields(metadata: metadata) }
+                        ObiList { CopyReleaseFields(metadata: metadata) }
                             .navigationTitle("发行资料").navigationBarTitleDisplayMode(.inline)
                     } label: { link("发行资料", icon: "info.circle", verify: verify) }
                 }
@@ -110,23 +91,23 @@ struct CopyDetailView: View {
                     let info = ShipmentPresentation(shipment)
                     NavigationLink {
                         ShipmentDetailView(id: id, ledger: model, covers: covers)
-                    } label: { link(info.entryTitle + "  " + (info.entryDate ?? ""), icon: "shippingbox") }
+                    } label: { link(info.entryTitle + "  " + (info.entryDate ?? ""), icon: .web(.box)) }
                     Divider()
                 }
-                Button { managing = true } label: { link("管理", icon: "slider.horizontal.3") }
+                Button { managing = true } label: { link("管理", icon: .web(.sliders)) }
             }
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 16).padding(.vertical, 12)
     }
 
-    private func link(_ title: String, icon: String, verify: Bool = false) -> some View {
+    private func link(_ title: String, icon: ObiGlyph, verify: Bool = false) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: icon).foregroundStyle(.secondary)
-            Text(title).font(.subheadline.bold())
+            ObiIcon(icon, 20).foregroundStyle(.secondary)
+            Text(title).obiType(.row, .semibold)
             Spacer()
-            if verify { Text("未核对").font(.caption).foregroundStyle(.secondary) }
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+            if verify { Text("未核对").obiType(.caption).foregroundStyle(.secondary) }
+            Image(systemName: "chevron.right").obiType(.caption).foregroundStyle(.secondary)
         }
         .frame(minHeight: 50).contentShape(Rectangle())
     }
@@ -142,6 +123,15 @@ struct CopyDetailView: View {
         case .other(let original): original
         case nil: nil
         }
+    }
+}
+
+/// 对勾加实底胶囊，对照 components.css 的 .pill.listed。
+private struct ListedPill: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) { configuration.icon; configuration.title }
+            .obiType(.detail, .semibold).foregroundStyle(ObiInk.panel)
+            .padding(.horizontal, 9).padding(.vertical, 4).background(ObiInk.green, in: .capsule)
     }
 }
 

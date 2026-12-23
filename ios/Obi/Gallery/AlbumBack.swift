@@ -93,7 +93,7 @@ struct AlbumBack: View {
                         if !facts.imprint.isEmpty { Text(facts.imprint) }
                         if facts.pending { Text((facts.vinyl ? "黑胶" : "CD") + " · " + ShelfLabels(record).packaging) }
                         Text(facts.summary)
-                    }.font(.caption2)
+                    }.obiType(.detail)
                     Spacer()
                     VStack {
                         Text(liked ? "珍藏" : "入藏").bold()
@@ -103,11 +103,11 @@ struct AlbumBack: View {
                 }
             }.padding(12)
             if !facts.vinyl { spine(90) }
-        }.font(.caption).frame(width: size, height: size).background(ObiInk.panel)
+        }.obiType(.caption).frame(width: size, height: size).background(ObiInk.panel)
     }
     private func spine(_ degrees: Double) -> some View {
         Text([record.artist, record.title].compactMap { $0 }.joined(separator: " · "))
-            .font(.caption2.bold()).lineLimit(1).frame(width: size - 14)
+            .obiType(.detail, .semibold).lineLimit(1).frame(width: size - 14)
             .rotationEffect(.degrees(degrees)).frame(width: 17, height: size).background(ObiInk.track)
     }
     private func list(_ tracks: [AlbumBackFacts.Track]) -> some View {
@@ -121,6 +121,6 @@ struct AlbumBack: View {
                     if !t.duration.isEmpty { Text(t.duration).monospacedDigit() }
                 }
             }
-        }.font(.caption2)
+        }.obiType(.detail)
     }
 }

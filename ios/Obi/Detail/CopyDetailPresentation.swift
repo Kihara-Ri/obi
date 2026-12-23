@@ -2,6 +2,7 @@
 import Foundation
 import ObiCore
 import ObiEntry
+import ObiFlow
 
 enum CopyDetailPresentation {
     static func allowsPhotoBatch(_ record: Record, trading: Bool) -> Bool {
@@ -56,6 +57,24 @@ enum CopyDetailPresentation {
         return "含国际运费 \(original.formatted(as: .jpy)) ≈ \(fee.formatted(as: .cny))"
     }
 
+    static func identityFields(_ record: Record) -> [(String, String?)] {
+        [("编号", record.label),
+         ("录入时间", record.createdAt?.whenFilled?.replacingOccurrences(of: "T", with: " ") ?? "未记录"),
+         ("存放位置", record.storage)]
+    }
+
+    static func shipmentFields(_ shipment: Shipment, copy: String?) -> [(String, String?)] {
+        let info = ShipmentPresentation(shipment)
+        let item = shipment.items?.first { $0.recordId == copy }
+        let fee = item?.fee?.formatted(as: .cny)
+        let original = shipment.currency == .jpy ? item?.feeOriginal?.formatted(as: .jpy) : nil
+        return [
+            ("包裹", [info.method, info.shipped].compactMap { $0 }.joined(separator: " · ")),
+            ("状态", shipment.arrivedDate?.whenFilled.map { "已签收 " + $0 } ?? "在途"),
+            ("运费分摊", original.map { $0 + (fee.map { "（≈" + $0 + "）" } ?? "") } ?? fee ?? "—"),
+        ]
+    }
+
     static func purchaseFields(_ record: Record, shipments: [JSONValue]) -> [(String, String?)] {
         let currency = record.currency ?? .cny
         let postage = record.buyPostage.flatMap { $0.decimal > 0 ? $0 : nil }
@@ -93,9 +112,13 @@ enum CopyEditKind: String, Identifiable {
     static func canSave(edited: Bool, busy: Bool) -> Bool { edited && !busy }
 
     static let discardPrompt = "还没有保存，确定放弃这次修改吗？"
-
-    static func menu(acquisition: Bool) -> [Self] {
-        acquisition ? [.correction, .purchase, .cover] : [.correction, .cover]
+    /// 短表单的起始高度占比，长表单直接用全高。
+    var sheetHeight: CGFloat? {
+        switch self {
+        case .correction: 0.42
+        case .purchase: 0.64
+        case .metadata, .cover: nil
+        }
     }
 }
 

@@ -53,7 +53,7 @@ struct ShipmentCardView: View {
                                      lastSynced: ledger.lastSynced, expanded: stack.expanded)
                 }
             }
-            .font(.footnote)
+            .obiType(.control)
             .padding(.horizontal, 15).padding(.vertical, 13)
             .frame(maxWidth: .infinity, alignment: .leading).obiPanel(14)
             .opacity(shipment.status == "arrived" && !detail ? 0.82 : 1)
@@ -169,11 +169,11 @@ struct ShipmentDetailView: View {
 
     var body: some View {
         let shipment = ShipmentReadModel(snapshot: ledger.snapshot).shipment(id: id)
-        List {
+        ObiList {
             if let shipment {
                 ShipmentCardView(shipment: shipment, ledger: ledger, covers: covers, expanded: true).entryTransition()
             } else {
-                ContentUnavailableView("这批运输已不存在。", systemImage: "shippingbox").entryTransition()
+                ContentUnavailableView("这批运输已不存在。", image: WebIcon.box.rawValue).entryTransition()
             }
         }
         .navigationTitle("运输批次")

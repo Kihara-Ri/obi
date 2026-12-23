@@ -43,7 +43,7 @@ struct ArtistArtworkView: View {
                 if let loaded {
                     Image(uiImage: loaded.image).resizable().scaledToFill().id(loaded.key).transition(.opacity)
                 } else {
-                    Text(String(title.prefix(1))).font(.headline).foregroundStyle(.secondary).transition(.opacity)
+                    Text(String(title.prefix(1))).obiType(.body, .semibold).foregroundStyle(.secondary).transition(.opacity)
                 }
             }
             .frame(width: side, height: side)

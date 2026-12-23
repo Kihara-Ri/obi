@@ -1,14 +1,61 @@
-// Convert the supported stroke-only JSX subset to scalable template assets.
-export function icons(source,output){
-  for(const name of ['ListViewIco','CardViewIco']){
-    const match=source.match(new RegExp('export const '+name+' = \\(\\s*(<svg[^]*?</svg>)\\s*\\);'))
-    if(!match || !match[1].includes('stroke="currentColor"') || /[{}]|<(?!svg|rect|path|\/svg)/.test(match[1]))throw Error(name)
-    const svg=match[1].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
-      .replace(/ (className|aria-hidden|focusable)="[^"]*"/g,'').replace('currentColor','#000000')
-      .replace('strokeWidth','stroke-width').replace('strokeLinecap','stroke-linecap').replace('strokeLinejoin','stroke-linejoin')
-    const path='Obi/Assets.xcassets/Web'+name+'.imageset/'
-    output(path+name+'.svg',svg+'\n')
-    output(path+'Contents.json',JSON.stringify({images:[{filename:name+'.svg',idiom:'universal'}],
-      info:{author:'xcode',version:1},properties:{'preserves-vector-representation':true,'template-rendering-intent':'template'}},null,2)+'\n')
+// 把选定的网页图标渲染成可着色的矢量资源，并生成 WebIcon 枚举。选哪些由 D-073 定，改动请先改那条决策。
+import {createRequire} from 'node:module'
+
+const entry=`
+import {renderToStaticMarkup as render} from 'react-dom/server';
+import * as shared from './src/components/icons';
+import {NavIcon} from './src/components/navIcons';
+import {ModuleIcon} from './src/components/moduleIcons';
+import {PackagingIcon} from './src/components/PackagingIcon';
+import {SI} from './src/components/SettingsList/icons';
+const out = {};
+for (const [name, key] of Object.entries({listViewIco: 'ListViewIco', cardViewIco: 'CardViewIco', sliders: 'SlidersIco', copy: 'CopyIco',
+  box: 'BoxIco', stack: 'StackIco', quote: 'QuoteIco', refund: 'RefundIco', pen: 'PenIco', bell: 'BellIco', plus: 'PlusIco'}))
+  out[name] = render(shared[key]);
+for (const name of ['gallery', 'domestic', 'transit', 'shipping', 'more']) out['nav-' + name] = render(<NavIcon name={name}/>);
+for (const name of ['disc', 'grid', 'receipt', 'tag', 'plane', 'list', 'yen', 'truck', 'chart'])
+  out['module-' + name] = render(<ModuleIcon name={name}/>);
+for (const name of ['jewel', 'slimline', 'multi', 'card-sleeve', 'mini-lp', 'gatefold', 'digisleeve', 'digipak', 'digibook',
+  'rigid-box', 'lp-single', 'lp-gatefold', 'lp-box', 'other']) out['pack-' + name] = render(<PackagingIcon kind={name}/>);
+for (const name of ['history', 'restore', 'musicbrainz', 'discogs', 'obi']) out[name] = render(SI[name]);
+module.exports = out;
+`
+// 这几个图标写在页面里，没有导出，按路径原文取。
+const inline={
+  swap:['pages/MorePage.tsx',/const SWAP = '([^']+)'/,1.8],
+  previous:['components/GalleryStageControls.tsx',/'(M19 12H5[^']*)'/,2.2],
+  next:['components/GalleryStageControls.tsx',/'(M5 12h14[^']*)'/,2.2]
+}
+const wrap=(d,width)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+width+
+  '" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
+const camel=name=>name.replace(/-(.)/g,(_,c)=>c.toUpperCase())
+
+export async function icons(root,read,output){
+  const load=createRequire(root+'web/package.json')
+  const built=await load('esbuild').build({stdin:{contents:entry,resolveDir:root+'web',loader:'tsx'},bundle:true,write:false,
+    platform:'node',format:'cjs',jsx:'automatic',external:['react','react-dom'],loader:{'.css':'empty'},logLevel:'error'})
+  const module={exports:{}}
+  new Function('module','exports','require',built.outputFiles[0].text)(module,module.exports,load)
+  const found=module.exports
+  for(const [name,[file,re,width]] of Object.entries(inline)){
+    const match=read(file).match(re)
+    if(!match)throw Error('Missing web icon '+name)
+    found[name]=wrap(match[1],width)
   }
+  const cases=[]
+  for(const [name,markup] of Object.entries(found)){
+    const box=markup?.match(/viewBox="0 0 (\d+) (\d+)"/)
+    if(!box||!markup.startsWith('<svg')||/className|style=/.test(markup))throw Error('Unsupported web icon '+name)
+    // 沿用网页写明的尺寸，没写的用画布大小。
+    const size=(key,fallback)=>markup.slice(0,markup.indexOf('>')).match(new RegExp(' '+key+'="([\\d.]+)"'))?.[1]??fallback
+    const svg=markup.replace(/ (class|aria-hidden|focusable|width|height)="[^"]*"(?=[^<]*?>)/g,(all,key,at)=>at<markup.indexOf('>')?'':all)
+      .replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="'+size('width',box[1])+'" height="'+size('height',box[2])+'"').replaceAll('currentColor','#000000')
+    const key=camel(name), asset='Web'+key[0].toUpperCase()+key.slice(1)
+    const path='Obi/Assets.xcassets/'+asset+'.imageset/', file=asset.slice(3)+'.svg'
+    output(path+file,svg+'\n')
+    output(path+'Contents.json',JSON.stringify({images:[{filename:file,idiom:'universal'}],
+      info:{author:'xcode',version:1},properties:{'preserves-vector-representation':true,'template-rendering-intent':'template'}},null,2)+'\n')
+    cases.push('    case '+key+' = "'+asset+'"')
+  }
+  output('Obi/Components/WebIcon.swift','// Generated by ios/Design/generate.mjs. Edit ios/Design/icons.mjs.\nenum WebIcon: String, CaseIterable {\n'+cases.join('\n')+'\n}\n')
 }

@@ -17,13 +17,13 @@ struct ShipmentLabelView: View {
 
     var body: some View {
         let labels = LabelSheet.labels(for: shipment, in: read)
-        List {
+        ObiList {
             Section {
                 Text(LabelSheet.instructions(count: labels.count))
-                    .font(.footnote)
+                    .obiType(.control)
                 ForEach(Array(labels.enumerated()), id: \.offset) { _, label in
                     VStack(alignment: .leading) {
-                        Text(label.code).font(.headline.monospacedDigit())
+                        Text(label.code).obiType(.body, .semibold).monospacedDigit()
                         Text("\(label.artist) — \(label.title)")
                     }
                 }

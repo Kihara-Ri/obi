@@ -60,7 +60,7 @@ struct CopyDetailFooter: View {
 
 extension View {
     func copyEditor(_ route: Binding<CopyEditRoute?>, ledger: LedgerModel, covers: CoverLoader?) -> some View {
-        navigationDestination(item: route) { selection in
+        obiEditSheet(item: route, height: \.kind.sheetHeight) { selection in
             CopyEditView(route: selection, ledger: ledger, covers: covers)
         }
     }

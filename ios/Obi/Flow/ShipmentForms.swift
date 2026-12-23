@@ -40,7 +40,7 @@ struct ShipFormView: View {
         let read = ShipmentReadModel(snapshot: ledger.snapshot)
         let records = read.records(withIDs: ids)
         let quote = ShipmentQuoteTask(date: form.rateDate, ledger: ledger)
-        return Form {
+        return ObiForm {
             Section {
                 Text(read.creationMessage(count: records.count))
                 ShipmentCopyTitles(records: records)
@@ -87,12 +87,12 @@ struct JoinShipmentView: View {
         let records = read.records(withIDs: ids)
         let parcels = read.joinCandidates
         let chosen = parcels.first { $0.id == choice }?.id
-        Form {
+        ObiForm {
             Section {
                 Text(read.joinMessage(count: records.count))
                 ShipmentCopyTitles(records: records)
             }
-            Section("选择包裹") {
+            Section(title: "选择包裹") {
                 if parcels.isEmpty { Text("当前没有在途包裹。").entryTransition() }
                 ForEach(parcels, id: \.id) { shipment in
                     JoinShipmentRow(shipment: shipment, selected: shipment.id == choice) {
@@ -103,7 +103,7 @@ struct JoinShipmentView: View {
             }
             if chosen != nil {
                 Text("运输费用总额不变，保存后重新分摊。")
-                    .font(.footnote).foregroundStyle(.secondary).entryTransition()
+                    .obiType(.control).foregroundStyle(.secondary).entryTransition()
             }
         }
         .navigationTitle("加入已有包裹")

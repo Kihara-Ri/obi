@@ -96,11 +96,11 @@ private struct GateCover: View {
     var body: some View {
         VStack(spacing: 20) {
             Image(systemName: "opticaldisc.fill").font(.system(size: 68))
-            Text("Obi").font(.largeTitle.bold())
+            Text("Obi").obiType(.profit, .bold)
             if gate.locked {
                 Button("解锁账本", systemImage: "faceid") { gate.authenticate(true) }
                     .buttonStyle(ObiActionStyle(primary: true)).disabled(gate.checking)
-                if let error = gate.error { Text(error).font(.footnote).foregroundStyle(ObiInk.muted) }
+                if let error = gate.error { Text(error).obiType(.control).foregroundStyle(ObiInk.muted) }
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(ObiInk.text).background(ObiInk.page.ignoresSafeArea())
@@ -113,10 +113,10 @@ struct DeviceLockRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Toggle(isOn: Binding(get: { gate.enabled }, set: gate.authenticate)) {
-                Label("Face ID 与设备密码", systemImage: "faceid")
+                Label("Face ID 与设备密码", icon: "faceid")
             }.disabled(gate.checking).frame(minHeight: 48)
             Text(gate.error ?? "回到前台时验证身份，后台同步照常进行。")
-                .font(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
+                .obiType(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
         }.ledgerAnimation(value: gate.error)
     }
 }

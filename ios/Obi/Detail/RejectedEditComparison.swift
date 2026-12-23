@@ -85,14 +85,14 @@ struct RejectedEditComparison: View {
             ForEach(differences) { field in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(field.id.split(separator: ".").map { Self.labels[String($0)] ?? String($0) }
-                        .joined(separator: " · ")).font(.headline)
+                        .joined(separator: " · ")).obiType(.body, .semibold)
                     Text("上次输入　\(field.original)")
                     Text("同步值　\(field.current)").foregroundStyle(.secondary)
                 }
                 .textSelection(.enabled)
             }
         } header: {
-            Text(record.title ?? operation.summary)
+            Text(record.title ?? operation.summary).obiSectionTitle()
         } footer: {
             Text("下方表单使用同步值。保存后替换原操作，取消可保留原输入。")
         }

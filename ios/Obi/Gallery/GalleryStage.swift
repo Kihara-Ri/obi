@@ -46,7 +46,7 @@ struct GalleryStage: View {
                 if mode.focus || mode == .film || mode == .isometric {
                     HStack(spacing: 0) {
                         arrow(-1)
-                        Text("\(index + 1) / \(entries.count)").font(.caption.monospacedDigit().bold())
+                        Text("\(index + 1) / \(entries.count)").obiType(.caption, .semibold).monospacedDigit()
                             .contentTransition(.numericText())
                         arrow(1)
                     }.foregroundStyle(ObiInk.text).obiFloating().entryTransition()
@@ -99,7 +99,7 @@ struct GalleryStage: View {
             ObiHaptics.selection(from: index, to: next)
             withAnimation(reduced ? nil : LedgerMotion.slide) { pick(next) }
         } label: {
-            Image(systemName: step < 0 ? "chevron.left" : "chevron.right").frame(width: 44, height: 44)
+            ObiIcon(step < 0 ? .web(.previous) : .web(.next), 20).frame(width: 44, height: 44)
         }.disabled(!loop && !entries.indices.contains(index + step)).accessibilityLabel(step < 0 ? "上一张" : "下一张")
     }
 }

@@ -45,11 +45,11 @@ struct LookupResults: View {
                     .entryTransition()
                 }
             } header: {
-                Text("库里已有 \(rows.count) 张").contentTransition(.numericText())
+                Text("库里已有 \(rows.count) 张").contentTransition(.numericText()).obiSectionTitle()
             }
             .entryTransition()
         }
-        Section(LookupPresentation.exactTitle(result.candidates)) {
+        Section(title: LookupPresentation.exactTitle(result.candidates)) {
             if !result.note.isEmpty {
                 Text(result.note + " 暂不可用，结果可能不全").foregroundStyle(.secondary)
             } else if result.candidates.isEmpty {
@@ -105,18 +105,18 @@ struct LookupTextResults<AlbumRows: View>: View {
             .entryTransition()
         }
         if !found.artists.isEmpty {
-            Section("艺人") {
+            Section(title: "艺人") {
                 ForEach(found.artists.prefix(LookupPresentation.initialArtistCount)) { person in
                     Button { artist = person } label: {
                         HStack {
                             Label {
                                 VStack(alignment: .leading) {
                                     Text(person.name).foregroundStyle(.primary)
-                                    Text(person.subtitle).font(.footnote).foregroundStyle(.secondary)
+                                    Text(person.subtitle).obiType(.control).foregroundStyle(.secondary)
                                 }
                             } icon: { Image(systemName: "person").accessibilityHidden(true) }
                             Spacer(minLength: 0)
-                            Image(systemName: "chevron.forward").font(.caption).accessibilityHidden(true)
+                            Image(systemName: "chevron.forward").obiType(.caption).accessibilityHidden(true)
                         }
                     }
                 }
@@ -127,7 +127,7 @@ struct LookupTextResults<AlbumRows: View>: View {
             if found.albums.isEmpty {
                 Text(title).foregroundStyle(.secondary).entryTransition()
             } else {
-                Section(title) { albumRows(found.albums) }
+                Section(title: title) { albumRows(found.albums) }
                     .entryTransition()
             }
         }

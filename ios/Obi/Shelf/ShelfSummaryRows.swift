@@ -41,7 +41,7 @@ struct ShelfSummaryRows: View {
                     .obiType(.caption).foregroundStyle(ObiInk.faint).entryTransition()
             }
         }
-        .font(.footnote).foregroundStyle(ObiInk.text).frame(maxWidth: .infinity, alignment: .leading)
+        .obiType(.control).foregroundStyle(ObiInk.text).frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, WebMetric.summaryX + 1).padding(.vertical, WebMetric.summaryY + 1).obiPanel(WebMetric.summaryRadius)
         .ledgerAnimation(value: results.totals)
         .ledgerAnimation(value: results.reviewCount)
@@ -89,9 +89,9 @@ struct ShelfGroupHeader: View {
         if let title = section.title {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(title).font(.footnote.bold()).foregroundStyle(ObiInk.text)
+                    Text(title).obiType(.control, .semibold).foregroundStyle(ObiInk.text)
                     Text(ShelfPresentation.count(section.totals.count))
-                        .font(.caption).foregroundStyle(ObiInk.faint)
+                        .obiType(.caption).foregroundStyle(ObiInk.faint)
                         .fixedSize(horizontal: true, vertical: false)
                         .contentTransition(.numericText())
                 }
@@ -127,8 +127,8 @@ struct ShelfEmptyRows: View {
 
     var body: some View {
         VStack(spacing: 13) {
-            Image(systemName: icon).font(.title2).foregroundStyle(ObiInk.faint).accessibilityHidden(true)
-            Text(state.title).obiType(.input, .semibold).foregroundStyle(ObiInk.text)
+            Image(systemName: icon).obiType(.page).foregroundStyle(ObiInk.faint).accessibilityHidden(true)
+            Text(state.title).obiType(.body, .semibold).foregroundStyle(ObiInk.text)
             if let title = state.resetTitle {
                 if title == "清除搜索" { Text("试试其他关键词。") }
                 if title == "看全部介质" { Text("换到另一边库存，或看全部介质。") }

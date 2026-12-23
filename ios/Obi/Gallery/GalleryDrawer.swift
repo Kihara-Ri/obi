@@ -23,7 +23,7 @@ struct GalleryDrawer: View {
     var body: some View {
         VStack {
             HStack {
-                Text(page.rawValue).font(.headline)
+                Text(page.rawValue).obiType(.body, .semibold)
                 Spacer()
                 Button("关闭", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).frame(width: 44, height: 44)
             }
@@ -40,7 +40,7 @@ struct GalleryDrawer: View {
                             } label: {
                                 VStack {
                                     preview(choice).frame(maxWidth: .infinity).frame(height: 84).clipped()
-                                    Text(choice.rawValue).font(.caption.bold())
+                                    Text(choice.rawValue).obiType(.caption, .semibold)
                                 }.frame(maxWidth: .infinity).padding(.vertical, 8)
                                     .obiPanel(12, fill: choice == mode ? ObiInk.yellow.opacity(0.3) : ObiInk.track)
                                     .overlay { if choice == mode { RoundedRectangle(cornerRadius: 12).stroke(ObiInk.link) } }
@@ -80,7 +80,7 @@ struct GalleryDrawer: View {
             }
             if mode == .tiles || mode == .table { Toggle("显示标题与艺术家", isOn: $options.titles).tint(ObiInk.yellow) }
             if mode == .waterfall { Text("瀑布流里标题随封面错落排列，始终显示。").foregroundStyle(ObiInk.muted) }
-        }.font(.footnote.bold())
+        }.obiType(.control, .semibold)
     }
 
     private func setting<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
@@ -94,7 +94,7 @@ struct GalleryDrawer: View {
         LazyVStack(alignment: .leading) {
             row(.all)
             row(.favorites)
-            Button("新建展示组", systemImage: "plus") { editing = GalleryGroup(id: "", name: "", ids: []) }
+            Button("新建展示组", icon: .web(.plus)) { editing = GalleryGroup(id: "", name: "", ids: []) }
                 .buttonStyle(ObiActionStyle(primary: true))
             ForEach(groups) { group in
                 HStack {
@@ -102,7 +102,7 @@ struct GalleryDrawer: View {
                     Button("编辑") { editing = group }.buttonStyle(ObiActionStyle(primary: false))
                 }
             }
-            Text("按艺人").font(.caption.bold()).foregroundStyle(ObiInk.muted).padding(.top)
+            Text("按艺人").obiType(.caption, .semibold).foregroundStyle(ObiInk.muted).padding(.top)
             ForEach(Set(records.compactMap { $0.artist?.whenFilled }).sorted(), id: \.self) { row(.artist($0)) }
         }.ledgerAnimation(value: groups)
     }

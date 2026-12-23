@@ -2,13 +2,9 @@
 import SwiftUI
 
 enum DrawerPalette {
-    static let accent = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 236/255, green: 216/255, blue: 74/255, alpha: 1)
-            : UIColor(red: 251/255, green: 231/255, blue: 79/255, alpha: 1)
-    })
-    static let ink = Color(red: 30/255, green: 36/255, blue: 48/255)
-    static let surface = Color(uiColor: .secondarySystemBackground)
+    static let accent = ObiInk.yellow
+    static let ink = ObiInk.black
+    static let surface = ObiInk.track
 }
 
 struct DrawerButton: ButtonStyle {
@@ -17,11 +13,11 @@ struct DrawerButton: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.labelStyle(.titleOnly)
-            .font(.footnote.weight(primary ? .semibold : .medium))
-            .foregroundStyle(primary ? DrawerPalette.ink : Color.primary)
+            .obiType(.control, primary ? .semibold : .medium)
+            .foregroundStyle(primary ? DrawerPalette.ink : configuration.role == .destructive ? ObiInk.red : ObiInk.text)
             .frame(maxWidth: .infinity, minHeight: 42)
-            .background(primary && enabled ? DrawerPalette.accent : DrawerPalette.surface, in: .rect(cornerRadius: 10))
-            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary, lineWidth: primary ? 0 : 1) }
+            .background(primary ? DrawerPalette.accent : DrawerPalette.surface, in: .rect(cornerRadius: 10))
+            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(ObiInk.strongLine, lineWidth: primary ? 0 : 1) }
             .contentShape(Rectangle())
             .opacity(!enabled ? 0.45 : configuration.isPressed ? 0.72 : 1)
             .ledgerAnimation(value: enabled)
@@ -37,7 +33,7 @@ struct DrawerBar<Content: View>: View {
         layout { content() }
             .buttonStyle(DrawerButton())
             .padding(.horizontal, 16).padding(.vertical, 10)
-            .background(.background)
+            .background(ObiInk.panel)
             .ledgerAnimation(value: size)
     }
 }

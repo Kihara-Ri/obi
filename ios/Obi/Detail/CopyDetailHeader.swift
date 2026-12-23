@@ -1,5 +1,6 @@
 // 封面就地放大、标题拷贝和喜欢入口，对照 web/src/forms/DetailDrawer.tsx。
 import ObiCore
+import ObiEntry
 import ObiSync
 import SwiftUI
 
@@ -13,14 +14,14 @@ struct CopyDetailHeader: View {
                           lastSynced: model.lastSynced) {
             VStack(alignment: .leading) {
                 let title = CopyDetailPresentation.title(record)
-                Text(title ?? "未命名专辑").font(.headline.bold())
+                Text(title ?? "未命名专辑").obiType(.page, .semibold)
                     .contentTransition(.opacity)
                     .modifier(CopyTextMenu(value: title))
                 if let artist = record.artist?.whenFilled {
-                    ArtistNameLink(name: artist).font(.subheadline.bold()).entryTransition()
+                    ArtistNameLink(name: artist).obiType(.body, .semibold).entryTransition()
                 }
                 if !subtitle.isEmpty {
-                    Text(subtitle).font(.footnote).foregroundStyle(.secondary).entryTransition()
+                    Text(subtitle).obiType(.control).foregroundStyle(.secondary).entryTransition()
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
             if let id = record.id, record.status != .trash {
@@ -33,7 +34,7 @@ struct CopyDetailHeader: View {
         let metadata = CopyMetadata(record)
         let date = metadata.isDigitalReference ? nil : metadata.info?.releaseDate
         let year = String((date?.whenFilled ?? record.json["releaseYear"]?.stringValue ?? "").prefix(4))
-        return [metadata.region, year.count == 4 && year.allSatisfy(\.isNumber) ? year : nil,
+        return [displayCopyRegion(metadata.info?.json, legacy: record.pressing).whenFilled, year.count == 4 && year.allSatisfy(\.isNumber) ? year : nil,
                 metadata.info?.unofficial == "1" ? "非官方" : nil].compactMap { $0 }.joined(separator: " · ")
     }
 }

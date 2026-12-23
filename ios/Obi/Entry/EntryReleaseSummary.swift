@@ -19,14 +19,14 @@ struct EntryReleaseSummary: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title.whenFilled ?? "未命名专辑").font(.headline)
+            Text(title.whenFilled ?? "未命名专辑").obiType(.body, .semibold)
             if !artist.isEmpty { Text(artist).foregroundStyle(.secondary) }
-            if let tag { Text(tag).font(.caption.weight(.semibold)) }
+            if let tag { Text(tag).obiType(.caption, .semibold) }
             if !facts.isEmpty {
                 Text(facts.joined(separator: " · "))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .obiType(.control).foregroundStyle(.secondary)
             }
-            if let sources { Text(sources).font(.caption).foregroundStyle(.secondary) }
+            if let sources { Text(sources).obiType(.caption).foregroundStyle(.secondary) }
         }
         .contentTransition(.opacity)
         .ledgerAnimation(value: facts)

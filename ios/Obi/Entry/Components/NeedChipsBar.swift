@@ -70,7 +70,7 @@ struct NeedChipsBar: View {
                     .contentTransition(reduceMotion ? .identity : .numericText())
                 Text("项")
             }
-            .font(.caption)
+            .obiType(.caption)
             .foregroundStyle(.secondary)
             .fixedSize()
             .accessibilityElement(children: .ignore)
@@ -81,7 +81,7 @@ struct NeedChipsBar: View {
                     ForEach(items) { item in
                         Button { onPick(item.key) } label: {
                             Text(item.label)
-                                .font(.caption)
+                                .obiType(.caption)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
                                 .background(DrawerPalette.accent.opacity(0.22), in: Capsule())

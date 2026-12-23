@@ -129,8 +129,8 @@ struct GalleryGrid: View {
                         .rotationEffect(.degrees(table ? placement.angle : 0))
                         .offset(x: table ? placement.x * size / 100 : 0, y: table ? placement.y * size / 100 : 0)
                     if waterfall || options.titles && mode != .film {
-                        Text(item.record.title ?? "").font(.caption.bold()).lineLimit(waterfall && !horizontal ? 2 : 1)
-                        Text(item.record.artist ?? "").font(.caption2).lineLimit(1)
+                        Text(item.record.title ?? "").obiType(.caption, .semibold).lineLimit(waterfall && !horizontal ? 2 : 1)
+                        Text(item.record.artist ?? "").obiType(.detail).lineLimit(1)
                     }
                 }.frame(width: side, alignment: .leading).foregroundStyle(table ? Color.white : ObiInk.text)
                     .frame(width: size, alignment: alignment)

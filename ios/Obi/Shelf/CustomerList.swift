@@ -114,7 +114,7 @@ struct IndividualPrices: View {
                             if !field.wrappedValue.isEmpty {
                                 Button("恢复自动 \(money(auto.price))") { field.wrappedValue = "" }.foregroundStyle(ObiInk.link)
                             }
-                        }.font(.caption)
+                        }.obiType(.caption)
                         Spacer()
                         ExchangeAmount(title: (row.title ?? "") + " 的售价", value: field,
                                        whole: true, placeholder: money(auto.price)).frame(width: 165)
@@ -124,7 +124,7 @@ struct IndividualPrices: View {
         } label: {
             VStack(alignment: .leading) {
                 Text("调整个别价格").bold()
-                Text("共 \(records.count) 张，导出时保存调价").font(.caption).foregroundStyle(ObiInk.muted)
+                Text("共 \(records.count) 张，导出时保存调价").obiType(.caption).foregroundStyle(ObiInk.muted)
             }
         }.tint(ObiInk.muted).padding().obiPanel(12).ledgerAnimation(value: expanded).ledgerAnimation(value: drafts)
     }

@@ -23,8 +23,8 @@ struct LookupArtistWorks<AlbumRows: View>: View {
             if let onBack { Button("其他结果", systemImage: "chevron.backward", action: onBack) }
             Label {
                 VStack(alignment: .leading) {
-                    Text(artist.name).font(.headline)
-                    Text(artist.subtitle).font(.footnote).foregroundStyle(.secondary)
+                    Text(artist.name).obiType(.body, .semibold)
+                    Text(artist.subtitle).obiType(.control).foregroundStyle(.secondary)
                 }
             } icon: { Image(systemName: "person").accessibilityHidden(true) }
             Picker("作品分类", selection: Binding(get: { category }, set: { picked = $0 })) {
@@ -33,6 +33,7 @@ struct LookupArtistWorks<AlbumRows: View>: View {
                         .tag(value)
                 }
             }
+            .obiMenuRow("作品分类")
             .contentTransition(.opacity)
         }
         Section {

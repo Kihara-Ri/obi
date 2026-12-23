@@ -23,7 +23,7 @@ struct ShipmentEditView: View {
         let candidates = form.candidates(in: ledger.snapshot.records.map(Record.init))
         let quote = ShipmentQuoteTask(date: form.rateDate, ledger: ledger)
         let current = form.shipment.id.flatMap(read.shipment(id:))
-        Form {
+        ObiForm {
             ShipmentFields(draft: $form.draft, rateLine: form.rateLine(online: quote.available))
             Section {
                 ForEach(members, id: \.id) { record in
@@ -38,7 +38,7 @@ struct ShipmentEditView: View {
                         .entryTransition()
                 }
                 Button(form.isPicking ? "收起" : "添加专辑",
-                       systemImage: form.isPicking ? "chevron.up" : "plus") { form.isPicking.toggle() }
+                       icon: form.isPicking ? "chevron.up" : .web(.plus)) { form.isPicking.toggle() }
                     .contentTransition(.opacity)
                 if form.isPicking {
                     if candidates.isEmpty { Text("海外库存里没有可加入的专辑。").entryTransition() }
@@ -51,7 +51,7 @@ struct ShipmentEditView: View {
                     }
                 }
             } header: {
-                Text("包内专辑 · \(form.count) 张").contentTransition(.numericText())
+                Text("包内专辑 · \(form.count) 张").obiSectionTitle().contentTransition(.numericText())
             } footer: {
                 Text("修改运费、打包费、关税或日元发货日期会重算成本分摊。")
             }

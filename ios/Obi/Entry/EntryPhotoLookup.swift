@@ -54,7 +54,7 @@ final class EntryPhotoLookup {
                     .buttonStyle(.borderless)
                 }
             }
-            .font(.footnote)
+            .obiType(.control)
             .entryTransition()
         }
     }

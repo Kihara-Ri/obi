@@ -27,7 +27,7 @@ struct BarcodeScanSheet: View {
                 VStack(spacing: 0) {
                     if scannerReady {
                         Text("对准封底或侧标上的条码")
-                            .font(.footnote)
+                            .obiType(.control)
                             .padding()
                             .frame(maxWidth: .infinity)
                             .background(.regularMaterial)

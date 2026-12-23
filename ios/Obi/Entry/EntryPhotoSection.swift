@@ -23,9 +23,9 @@ struct EntryPhotoSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("实物照片").font(.subheadline.bold()).accessibilityFocused(announced, equals: .photos)
+                Text("实物照片").obiType(.body, .semibold).accessibilityFocused(announced, equals: .photos)
                 Spacer()
-                Text(status).font(.caption).monospacedDigit().foregroundStyle(.secondary).contentTransition(.opacity)
+                Text(status).obiType(.caption).monospacedDigit().foregroundStyle(.secondary).contentTransition(.opacity)
             }
             .ledgerAnimation(value: status)
             PhotoStrip(photos: model.photos.map(tile), onAdd: model.addPhotos, onRemove: model.removePhoto,

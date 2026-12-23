@@ -39,7 +39,7 @@ struct CopyRowInfo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(record.title?.whenFilled ?? "未命名专辑")
-                .font(.headline)
+                .obiType(.body, .semibold)
             if let artist = record.artist?.whenFilled {
                 Text(artist)
                     .foregroundStyle(.secondary)
@@ -47,7 +47,7 @@ struct CopyRowInfo: View {
             let identifiers = [record.label?.whenFilled, CopyMetadata(record).catalogNumber].compactMap { $0 }
             if !identifiers.isEmpty {
                 Text(identifiers.joined(separator: " · "))
-                    .font(.footnote)
+                    .obiType(.control)
                     .foregroundStyle(.secondary)
             }
             if showsListingStatus && record.listed == true {
@@ -55,7 +55,7 @@ struct CopyRowInfo: View {
             }
             if let amount {
                 Text(amount)
-                    .font(.subheadline.monospacedDigit())
+                    .obiType(.control).monospacedDigit()
                     .foregroundStyle(.secondary)
                     .accessibilityLabel("\(amountLabel) \(amount == "—" ? "待补" : amount)")
                     .contentTransition(.numericText())

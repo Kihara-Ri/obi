@@ -40,7 +40,7 @@ struct ModuleChooser: View {
     @State private var expanded = false
     private let presets = [0, 1, 8, 12, 14]
     private let names = ["整理收藏", "展示收藏", "收藏与购入", "收藏与交易", "海外周转"]
-    private let icons = ["opticaldisc", "square.grid.2x2", "receipt", "tag", "airplane"]
+    private let icons: [WebIcon] = [.moduleDisc, .moduleGrid, .moduleReceipt, .moduleTag, .modulePlane]
     private let descriptions = [0:"只想把家里的 CD 登记清楚、随时查得到", 1:"想翻着封面欣赏，像逛自己的唱片墙",
         8:"想记下每张的买入价、日期和渠道", 12:"收藏之外会出手二手，要上架、成交和算利润",
         14:"从日本等地代购，要追踪海外库存和国际运费", 4:"只管卖，不问进价", 5:"边晒边卖，摆出来就是货架",
@@ -59,7 +59,7 @@ struct ModuleChooser: View {
                         draft.enabled = .init(presets[i])
                     } label: {
                         VStack(spacing: 12) {
-                            Image(systemName: icons[i]).font(.title3)
+                            ObiIcon(.web(icons[i]), 24)
                             Text(names[i]).obiType(.detail, .medium).lineLimit(1).minimumScaleFactor(0.7)
                         }.frame(maxWidth: .infinity, minHeight: 76).choiceCard(bits == presets[i])
                     }
@@ -75,7 +75,7 @@ struct ModuleChooser: View {
                 Text("打开时进入").bold()
                 Spacer()
                 ObiSegments(values: draft.enabled.showcase ? ["domestic", "gallery"] : ["domestic"], selection: home, height: 32) {
-                    Label($0 == "gallery" ? "展示" : "管理", systemImage: $0 == "gallery" ? icons[1] : "list.bullet")
+                    Label($0 == "gallery" ? "展示" : "管理", icon: .web($0 == "gallery" ? .moduleGrid : .moduleList), size: 15)
                 }.frame(width: draft.enabled.showcase ? 132 : 80)
             }
             HStack {
@@ -84,7 +84,7 @@ struct ModuleChooser: View {
                     .bold().padding(.horizontal, 16).frame(height: 38)
                     .background(ObiInk.yellow, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(ObiInk.black)
                     .disabled(saving || unchanged).opacity(unchanged ? 0.5 : 1)
-                if !message.isEmpty { Text(message).font(.caption).entryTransition() }
+                if !message.isEmpty { Text(message).obiType(.caption).entryTransition() }
                 Spacer()
             }
             preview
@@ -94,7 +94,7 @@ struct ModuleChooser: View {
                     Text("展示已关闭，将进入收藏管理；重新开启后恢复展示首页。")
                 }
             }.tint(ObiInk.muted)
-        }.buttonStyle(.plain).font(.footnote).padding(15).obiPanel(14)
+        }.buttonStyle(.plain).obiType(.control).padding(15).obiPanel(14)
         .disabled(saving).ledgerAnimation(value: draft).ledgerAnimation(value: expanded)
         .ledgerAnimation(value: message).onChange(of: draft) { message = "" }
     }
@@ -102,7 +102,7 @@ struct ModuleChooser: View {
         let on = bits & bit != 0
         return Button { ObiHaptics.tick(); draft.enabled.toggle(bit) } label: {
             HStack {
-                Image(systemName: icons[index]).font(.title3).frame(width: 34, height: 34)
+                ObiIcon(.web(icons[index]), 24).frame(width: 34, height: 34)
                     .foregroundStyle(on ? ObiInk.black : ObiInk.muted)
                     .background(on ? ObiInk.yellow : ObiInk.line, in: RoundedRectangle(cornerRadius: 9))
                 Text(name).obiType(.album, .bold).lineLimit(1).minimumScaleFactor(0.8)
@@ -119,22 +119,22 @@ struct ModuleChooser: View {
                 RoundedRectangle(cornerRadius: 6).fill(ObiInk.line).frame(width: 40, height: 40)
                 VStack(alignment: .leading) { Capsule().frame(height: 6); Capsule().frame(width: 84, height: 6) }.foregroundStyle(ObiInk.line)
             }
-            if draft.enabled.acquisition { line("买入信息与成本", "yensign") }
-            if draft.enabled.trading { line("上架与售卖草稿", "tag") }
-            if draft.enabled.circulation { line("运输与运费分摊", "truck.box") }
-            if draft.enabled.trading { line("交易历史与利润", "chart.line.uptrend.xyaxis") }
+            if draft.enabled.acquisition { line("买入信息与成本", .moduleYen) }
+            if draft.enabled.trading { line("上架与售卖草稿", .moduleTag) }
+            if draft.enabled.circulation { line("运输与运费分摊", .moduleTruck) }
+            if draft.enabled.trading { line("交易历史与利润", .moduleChart) }
             Spacer(minLength: 12)
             Divider()
             HStack {
-                Label("库存", systemImage: "tray")
-                if draft.enabled.circulation { Label("在途", systemImage: "airplane") }
-                if draft.enabled.trading { Label("售出中", systemImage: "shippingbox") }
-                Label("更多", systemImage: "ellipsis")
+                Label("库存", icon: .web(.navDomestic))
+                if draft.enabled.circulation { Label("在途", icon: .web(.navTransit)) }
+                if draft.enabled.trading { Label("售出中", icon: .web(.navShipping)) }
+                Label("更多", icon: .web(.navMore))
             }.labelStyle(.iconOnly).foregroundStyle(ObiInk.muted).frame(maxWidth: .infinity)
         }.padding(14).frame(width: 216, height: 300).obiPanel(26, fill: ObiInk.page)
     }
-    private func line(_ name: String, _ icon: String) -> some View {
-        Label(name, systemImage: icon).font(.caption2).padding(8).frame(maxWidth: .infinity, alignment: .leading)
+    private func line(_ name: String, _ icon: WebIcon) -> some View {
+        Label(name, icon: .web(icon), size: 15).obiType(.detail).padding(8).frame(maxWidth: .infinity, alignment: .leading)
             .obiPanel(7, fill: ObiInk.track).entryTransition()
     }
     private func save() {

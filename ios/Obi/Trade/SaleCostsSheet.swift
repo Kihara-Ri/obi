@@ -34,7 +34,7 @@ struct SaleCostsSheet: View {
                     Text(saleInfo).foregroundStyle(.secondary)
                     if form.sale.isAgentOrder {
                         Label("闲鱼同步的订单成交价以订单为准", systemImage: "lock")
-                            .font(.footnote)
+                            .obiType(.control)
                     }
                     SaleFeeRows(costs: form.costs, currency: form.currency, showsPlatformFee: form.showsPlatformFee,
                                 edit: { form.setFee($1, for: $0) })

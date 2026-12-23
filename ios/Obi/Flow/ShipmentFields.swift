@@ -9,10 +9,12 @@ struct FlowDateField: View {
     @Binding var text: String
 
     var body: some View {
-        DatePicker(title, selection: Binding(
-            get: { FlowDay.pickerDate(text) ?? .now },
-            set: { text = FlowDay.today(now: $0) }
-        ), displayedComponents: .date)
+        LabeledContent {
+            DatePicker(title, selection: Binding(
+                get: { FlowDay.pickerDate(text) ?? .now },
+                set: { text = FlowDay.today(now: $0) }
+            ), displayedComponents: .date).labelsHidden().obiCompactPicker()
+        } label: { Text(title).accessibilityHidden(true) }
     }
 }
 
@@ -44,12 +46,13 @@ struct ShipmentFields: View {
                     Text(method.label).tag(method.value)
                 }
             }
+            .obiMenuRow("运输方式")
             FlowDateField(title: "发货日期", text: $draft.date)
             charge("运费", .cost, draft.currency, draft.cost)
             charge("打包费", .packing, draft.packingCurrency, draft.packing)
             charge("关税", .duty, draft.dutyCurrency, draft.duty)
             if let rateLine {
-                Text(rateLine).font(.footnote).foregroundStyle(.secondary)
+                Text(rateLine).obiType(.control).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                     .entryTransition()
@@ -70,7 +73,7 @@ struct FlowCopyTitle: View {
         VStack(alignment: .leading) {
             Text(record.title?.whenFilled ?? "未命名专辑")
             if let artist = record.artist?.whenFilled {
-                Text(artist).font(.footnote).foregroundStyle(.secondary)
+                Text(artist).obiType(.control).foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)

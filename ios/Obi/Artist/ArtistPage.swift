@@ -71,7 +71,7 @@ private struct ArtistPageContent: View {
             return nil
         })
         ScrollViewReader { scroll in
-            List {
+            ObiList {
                 ArtistHero(page: page, collection: collection)
                 if showsSource {
                     ArtistSourceSection(page: page, changeArtist: { resolution = .change },
@@ -179,7 +179,7 @@ struct ArtistQueueRows: View {
                 } label: {
                     VStack(alignment: .leading) {
                         Label("待处理", systemImage: "exclamationmark.circle")
-                        Text(message).font(.footnote).foregroundStyle(.secondary)
+                        Text(message).obiType(.control).foregroundStyle(.secondary)
                     }
                 }
                 .entryTransition()

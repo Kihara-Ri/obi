@@ -47,7 +47,7 @@ struct PhotoStrip: View {
                 Group {
                     if photos.isEmpty {
                         Text("拍下侧标、背面、碟面，可多选")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .obiType(.control).foregroundStyle(.secondary)
                             .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: tileSize, alignment: .leading)
                             .overlay { PhotoOutline() }.entryTransition()
                     } else {
@@ -114,7 +114,7 @@ struct PhotoStrip: View {
         .contextMenu { photoActions(for: photo.id) }
         .overlay(alignment: .topTrailing) {
             Button { onRemove(photo.id) } label: {
-                Image(systemName: "xmark").font(.caption2.bold()).foregroundStyle(.white)
+                Image(systemName: "xmark").obiType(.detail, .semibold).foregroundStyle(.white)
                     .frame(width: 20, height: 20).background(.black.opacity(0.88), in: Circle())
                     .padding(3).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityLabel("移除这张照片")

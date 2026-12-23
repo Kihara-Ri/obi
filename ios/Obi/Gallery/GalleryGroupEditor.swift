@@ -28,11 +28,11 @@ struct GalleryGroupEditor: View {
                 Button("保存") { save(false) }.buttonStyle(ObiActionStyle(primary: true))
                     .disabled(group.name.whenFilled == nil || pending)
             }.padding(.horizontal)
-            if pending { Text("已有展示组修改待同步").font(.caption) }
+            if pending { Text("已有展示组修改待同步").obiType(.caption) }
             if let error { Text(error).foregroundStyle(ObiInk.red) }
-            List {
+            ObiList {
                 TextField("展示组名称", text: $group.name)
-                Section("已选 \(group.ids.count) 张") {
+                Section(title: "已选 \(group.ids.count) 张") {
                     ForEach(group.ids, id: \.self) { id in
                         HStack {
                             Button("移除", systemImage: "minus.circle") { group.ids.removeAll { $0 == id } }
@@ -44,11 +44,11 @@ struct GalleryGroupEditor: View {
                 if !group.id.isEmpty {
                     Button("删除展示组", role: .destructive) { deleting = true }.disabled(pending)
                 }
-                Section("添加专辑") {
+                Section(title: "添加专辑") {
                     TextField("搜索专辑或艺人", text: $query)
                     ForEach(available.compactMap(ShelfEntry.init)) { item in
                         Button { if let id = item.record.id { group.ids.append(id) } } label: {
-                            Label([item.record.title, item.record.artist].compactMap { $0 }.joined(separator: " · "), systemImage: "plus")
+                            Label([item.record.title, item.record.artist].compactMap { $0 }.joined(separator: " · "), icon: .web(.plus))
                         }
                     }
                 }

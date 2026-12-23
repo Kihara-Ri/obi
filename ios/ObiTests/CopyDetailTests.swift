@@ -7,8 +7,8 @@ import Testing
 private func copyJSON(_ text: String) throws -> JSONValue { try JSONValue(data: Data(text.utf8)) }
 
 @Test func detailActionsFollowModuleAndStockConditions() throws {
-    #expect(CopyEditKind.menu(acquisition: false) == [.correction, .cover])
-    #expect(CopyEditKind.menu(acquisition: true) == [.correction, .purchase, .cover])
+    #expect(CopyEditKind.correction.sheetHeight != nil && CopyEditKind.purchase.sheetHeight != nil)
+    #expect(CopyEditKind.metadata.sheetHeight == nil && CopyEditKind.cover.sheetHeight == nil)
     #expect(CopyEditKind.canSave(edited: true, busy: false))
     #expect(!CopyEditKind.canSave(edited: false, busy: false))
     #expect(!CopyEditKind.canSave(edited: true, busy: true))
@@ -43,6 +43,22 @@ private func copyJSON(_ text: String) throws -> JSONValue { try JSONValue(data: 
     #expect(CopyDetailPresentation.internationalPostage(record: record, shipments: []) == nil)
     let rows = CopyDetailPresentation.purchaseFields(record, shipments: [shipment])
     #expect(rows.first { $0.0 == "折合成本" }?.1 == "待补")
+}
+
+@Test func managePageRowsMatchWeb() throws {
+    let record = Record(try copyJSON(#"{"id":"copy","createdAt":"2026-07-05T09:30:00","price":"400","currency":"JPY","rate":"5","buyPostage":"100","coupon":"50","label":"","storage":"A-1"}"#))
+    let identity = CopyDetailPresentation.identityFields(record)
+    #expect(identity.first { $0.0 == "录入时间" }?.1 == "2026-07-05 09:30:00")
+    #expect(identity.first { $0.0 == "存放位置" }?.1 == "A-1")
+    #expect(ShelfPayment(record).converted == "≈ ¥22.5")
+    #expect(ShelfPayment(Record(try copyJSON(#"{"currency":"JPY","rate":"5","price":""}"#))).converted == nil)
+
+    let shipped = Shipment(try copyJSON(#"{"method":"EMS","date":"2026-08-01","currency":"JPY","items":[{"recordId":"copy","feeOriginal":"155","fee":"7.31"}]}"#))
+    let rows = CopyDetailPresentation.shipmentFields(shipped, copy: "copy")
+    #expect(rows.map(\.1) == ["EMS · 2026-08-01 发货", "在途", "155 円（≈¥7.31）"])
+    let arrived = Shipment(try copyJSON(#"{"method":"EMS","date":"2026-08-01","currency":"CNY","arrivedDate":"2026-08-09","items":[{"recordId":"copy","fee":"7.31"}]}"#))
+    #expect(CopyDetailPresentation.shipmentFields(arrived, copy: "copy").map(\.1) == ["EMS · 2026-08-01 发货", "已签收 2026-08-09", "¥7.31"])
+    #expect(CopyDetailPresentation.shipmentFields(arrived, copy: "other").last?.1 == "—")
 }
 
 @Test func favoriteStateUsesAlbumGroupingAndReadsWaitingBody() throws {

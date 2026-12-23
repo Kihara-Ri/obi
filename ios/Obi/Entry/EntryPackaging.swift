@@ -38,7 +38,7 @@ struct EntryPackaging: View {
                 }
                 Text("其他").tag("other")
             }
-            .pickerStyle(.menu)
+            .obiMenuRow("包装")
             .focusable()
             .focused(focus, equals: .packaging)
             .accessibilityFocused(announced, equals: .packaging)

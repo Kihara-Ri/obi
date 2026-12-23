@@ -31,7 +31,7 @@ struct EntryCoverPanel: View {
             summary
             HStack {
                 if busy { ProgressView().accessibilityHidden(true).entryTransition() }
-                Text(caption).font(.footnote).foregroundStyle(.secondary).contentTransition(.opacity)
+                Text(caption).obiType(.control).foregroundStyle(.secondary).contentTransition(.opacity)
                 Spacer()
                 Menu("换封面") {
                     Button("自动查找") { start(.search) }
@@ -82,14 +82,14 @@ struct EntryCoverPanel: View {
                     ArtworkView(source: draft.cover.map(ArtworkReference.cover), label: "封面",
                                 loader: covers, lastSynced: nil, side: thumbSide).entryTransition()
                 }
-                if let origin = coverOrigin { Text(origin).font(.caption).foregroundStyle(.secondary) }
+                if let origin = coverOrigin { Text(origin).obiType(.caption).foregroundStyle(.secondary) }
             }
             VStack(alignment: .leading, spacing: 4) {
                 EntryReleaseSummary(title: draft.title, artist: draft.artist, info: draft.releaseInfo, physical: true)
                 if let url = model.selectedReleaseURL {
-                    entrySourceLink((sourceName(draft.releaseInfo), url)).font(.footnote)
+                    entrySourceLink((sourceName(draft.releaseInfo), url)).obiType(.control)
                 } else if let kind = model.entryKind {
-                    Text(kind.label).font(.footnote).foregroundStyle(.secondary)
+                    Text(kind.label).obiType(.control).foregroundStyle(.secondary)
                 }
             }
         }
@@ -120,7 +120,7 @@ struct EntryCoverPanel: View {
                     EntryThumbnail(url: cover.thumbnail, side: thumbSide)
                     VStack(alignment: .leading) {
                         Text(cover.title)
-                        Text(cover.subtitle).font(.footnote).foregroundStyle(.secondary)
+                        Text(cover.subtitle).obiType(.control).foregroundStyle(.secondary)
                     }
                     Spacer()
                     Text("使用")

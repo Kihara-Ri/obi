@@ -16,8 +16,8 @@ struct SignInView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("服务器地址") {
+            ObiForm {
+                Section(title: "服务器地址") {
                     if let account {
                         Text(account.absoluteString)
                     } else {
@@ -41,14 +41,14 @@ struct SignInView: View {
                         }
                         .onSubmit(submit)
                 } header: {
-                    Text("身份验证")
+                    ObiSectionTitle(text: "身份验证")
                 } footer: {
                     Text("请输入验证器中这个账本的动态码。")
                 }
                 Section {
                     Toggle("允许至撤销", isOn: $remember)
                 } header: {
-                    Text("设备授权")
+                    ObiSectionTitle(text: "设备授权")
                 } footer: {
                     Text(remember ? "允许这台 iPhone 查看和修改全部账本数据，直至撤销授权。" :
                             "仅本次允许这台 iPhone 查看和修改全部账本数据。")

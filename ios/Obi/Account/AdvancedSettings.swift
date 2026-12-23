@@ -10,7 +10,7 @@ struct AdvancedSettings: View {
 
     var body: some View {
         group("资料来源") {
-            AdvancedDisclosure(row: AdvancedRow("MusicBrainz", "opticaldisc", "条码匹配 · 曲目 · 封面", ObiInk.violet, "开启")) {
+            AdvancedDisclosure(row: AdvancedRow("MusicBrainz", .web(.musicbrainz), "条码匹配 · 曲目 · 封面", ObiInk.violet, "开启")) {
                 Text("输入实物条形码，从 MusicBrainz 搜索 CD 发行版本。确认版本后自动填写专辑名、艺人、发行日期、厂牌和曲目，并记住该版本。")
                 Text("展示封面优先用 iTunes 的干净数字封面，没有准确匹配时用已确认发行版的 Cover Art Archive 正面图。")
             }
@@ -22,14 +22,14 @@ struct AdvancedSettings: View {
             AdvancedRow("国会图书馆 NDL", "books.vertical", "按唱片编号查日本 CD", ObiInk.muted, "开启")
         }
         Text("添加专辑时输入条码或唱片编号，会依次查这些资料库；都不需要 AI 模型。")
-            .font(.caption).foregroundStyle(ObiInk.muted).padding(.horizontal, 4).padding(.top, -7)
+            .obiType(.caption).foregroundStyle(ObiInk.muted).padding(.horizontal, 4).padding(.top, -7)
         group("扩展") {
             OnlineSetting(model: model, engine: true)
             Divider()
             MCPSettings(model: model)
         }
         group("关于") {
-            AdvancedRow("版本", "tag", value: version)
+            AdvancedRow("版本", .web(.obi), value: version)
             if LedgerModules(model.snapshot).acquisition {
                 Divider()
                 let rate = model.snapshot.rateService
@@ -42,7 +42,7 @@ struct AdvancedSettings: View {
                 AdvancedRow("反馈问题", "bubble.left", "在 GitHub 提交 · 只预填版本与运行环境", external: true)
             }
             Divider()
-            Link(destination: Self.issues(nil)) { AdvancedRow("已有问题", "list.bullet", external: true) }
+            Link(destination: Self.issues(nil)) { AdvancedRow("已有问题", "exclamationmark.bubble", external: true) }
         }.ledgerAnimation(value: model.snapshot.rateService)
     }
 
@@ -56,16 +56,16 @@ struct AdvancedSettings: View {
 
     private func group<V: View>(_ label: String, @ViewBuilder rows: () -> V) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(label).font(.caption.weight(.semibold)).foregroundStyle(ObiInk.muted).padding(.leading, 4)
+            Text(label).obiType(.caption, .semibold).foregroundStyle(ObiInk.muted).padding(.leading, 4)
             VStack(spacing: 0) { rows() }.clipShape(RoundedRectangle(cornerRadius: 16)).obiPanel(16)
         }
     }
 }
 
 struct AdvancedRow: View {
-    let title: String, icon: String, sub: String, tone: Color, pill: String?, value: String?, external: Bool
+    let title: String, icon: ObiGlyph, sub: String, tone: Color, pill: String?, value: String?, external: Bool
     var expanded: Bool?
-    init(_ title: String, _ icon: String, _ sub: String = "", _ tone: Color = ObiInk.muted,
+    init(_ title: String, _ icon: ObiGlyph, _ sub: String = "", _ tone: Color = ObiInk.muted,
          _ pill: String? = nil, value: String? = nil, external: Bool = false) {
         self.title = title
         self.icon = icon
@@ -77,21 +77,21 @@ struct AdvancedRow: View {
     }
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: icon).font(.system(size: 17)).foregroundStyle(tone)
+            ObiIcon(icon, 20).foregroundStyle(tone)
                 .frame(width: 32, height: 32).background(tone.opacity(0.15), in: RoundedRectangle(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(ObiInk.text)
-                if !sub.isEmpty { Text(sub).font(.caption).foregroundStyle(ObiInk.muted) }
+                Text(title).obiType(.body, .semibold).foregroundStyle(ObiInk.text)
+                if !sub.isEmpty { Text(sub).obiType(.caption).foregroundStyle(ObiInk.muted) }
             }.frame(maxWidth: .infinity, alignment: .leading)
-            if let value { Text(value).font(.footnote).monospacedDigit().foregroundStyle(ObiInk.muted) }
+            if let value { Text(value).obiType(.control).monospacedDigit().foregroundStyle(ObiInk.muted) }
             if let pill {
                 let color = ["开启", "已安装", "可用"].contains(pill) ? ObiInk.green : ObiInk.muted
-                Text(pill).font(.caption.weight(.semibold)).foregroundStyle(color)
+                Text(pill).obiType(.caption, .semibold).foregroundStyle(color)
                     .padding(.horizontal, 9).padding(.vertical, 3).background(color.opacity(0.15), in: Capsule())
             }
             if let expanded {
                 Image(systemName: "chevron.right").rotationEffect(.degrees(expanded ? 90 : 0))
-                    .font(.caption.bold()).foregroundStyle(ObiInk.faint)
+                    .obiType(.caption, .semibold).foregroundStyle(ObiInk.faint)
             } else if external { Image(systemName: "arrow.up.right").foregroundStyle(ObiInk.faint) }
         }.contentTransition(.opacity).padding(.horizontal, 14).padding(.vertical, 10)
             .frame(minHeight: 62).background(ObiInk.panel).contentShape(Rectangle())
@@ -121,7 +121,7 @@ struct AdvancedDisclosure<Detail: View>: View {
             } label: { header }.accessibilityValue(open ? "已展开" : "已收起")
             VStack(alignment: .leading, spacing: 10) { detail() }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .font(.footnote).foregroundStyle(ObiInk.muted).lineSpacing(3)
+                .obiType(.control).foregroundStyle(ObiInk.muted).lineSpacing(3)
                 .padding(.horizontal, 14).padding(.bottom, 14)
                 .fixedSize(horizontal: false, vertical: true)
                 .opacity(open ? 1 : 0)

@@ -27,7 +27,7 @@ struct ReserveManualAlbums: View {
                 ReserveInputRow(title: "备注", value: $row.input.note, prompt: "选填", axis: .vertical)
             } header: {
                 HStack {
-                    Text("第 \(number) 张").contentTransition(.numericText())
+                    Text("第 \(number) 张").contentTransition(.numericText()).obiSectionTitle()
                     Spacer()
                     Button(role: .destructive) { rows.removeAll { $0.id == id } } label: {
                         Image(systemName: "xmark.circle")
@@ -39,7 +39,7 @@ struct ReserveManualAlbums: View {
             .entryTransition()
         }
         Section {
-            Button(rows.isEmpty ? "手动填写" : "再加一张", systemImage: "pencil") { rows.append(.init()) }
+            Button(rows.isEmpty ? "手动填写" : "再加一张", icon: .web(.pen)) { rows.append(.init()) }
         }
     }
 }

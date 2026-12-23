@@ -32,7 +32,7 @@ struct BulkListingView: View {
             ListingPresentation.blocksAction(ListingPresentation.operations(ledger.pending, id: id), busy: false)
         }
         let eligible = editing == nil ? available.canList(ids) : dirty
-        Form {
+        ObiForm {
             if records.count == 1 { ShipmentCopyTitles(records: editing.map { [$0] } ?? records) }
             Section {
                 platformPicker(choices)
@@ -48,7 +48,7 @@ struct BulkListingView: View {
                         .textContentType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                } header: { Text("商品链接") }
+                } header: { ObiSectionTitle(text: "商品链接") }
             }
             if records.count > 1 { ShipmentCopyTitles(records: records) }
         }
@@ -92,7 +92,7 @@ struct BulkListingView: View {
             }
             Text("自定义平台").tag(Platform.custom)
         }
-        .pickerStyle(.menu)
+        .obiMenuRow("平台")
     }
 
     private func save(records: [Record], draft: ListingEdit) async {

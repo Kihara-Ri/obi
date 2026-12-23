@@ -20,9 +20,9 @@ struct TradeQueueRow: View {
 
     private var label: some View {
         VStack(alignment: .leading) {
-            if showSummary { Text(entry.operation.summary).font(.headline) }
+            if showSummary { Text(entry.operation.summary).obiType(.body, .semibold) }
             Label(entry.label, systemImage: entry.needsAttention ? "exclamationmark.circle" : "clock")
-                .font(.subheadline)
+                .obiType(.control)
         }
     }
 }

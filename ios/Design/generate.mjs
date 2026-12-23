@@ -135,6 +135,6 @@ function output(path,value){
     if(readFileSync(file,'utf8')!==value)throw Error('Stale '+path+' — run node ios/Design/generate.mjs')
   }else { mkdirSync(file.slice(0,file.lastIndexOf('/')),{recursive:true}); writeFileSync(file,value) }
 }
-icons(read('components/icons.tsx'),output)
+await icons(root,read,output)
 output('Design/Components.md',table.join('\n')+'\n')
 console.log('Checked '+map.length+' component pairs')

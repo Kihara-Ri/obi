@@ -46,7 +46,7 @@ struct ArtistResolutionSheet: View {
         let candidates = response?.candidates ?? []
         let selected = candidates.first { $0.id == selectedID }
         NavigationStack {
-            Form {
+            ObiForm {
                 if library.searchBusy {
                     ProgressView("正在查找艺人资料…").entryTransition()
                 } else if let error = showsResponse ? library.searchError ?? response?.error : nil {
@@ -61,7 +61,7 @@ struct ArtistResolutionSheet: View {
                     Section {
                         Text(ArtistPresentation.confirmation(local: library.name, candidate: selected))
                             .contentTransition(.opacity)
-                        Text(ArtistPresentation.bindingExplanation).font(.footnote).foregroundStyle(.secondary)
+                        Text(ArtistPresentation.bindingExplanation).obiType(.control).foregroundStyle(.secondary)
                         Button("确认艺人") {
                             awaitingBind = true
                             page.bind(selected)
@@ -129,12 +129,12 @@ struct ArtistResolutionSheet: View {
         case "not_found":
             Section {
                 Text("资料库暂未找到该艺人。")
-                Text("本地收藏不受影响；可调整名称重新搜索。").font(.footnote)
+                Text("本地收藏不受影响；可调整名称重新搜索。").obiType(.control)
             }
         case "unavailable":
             Section {
                 Text("暂时无法连接资料库。")
-                Text("本地收藏仍可使用。").font(.footnote)
+                Text("本地收藏仍可使用。").obiType(.control)
                 if result.error == nil { Button("重试") { submit = Search(name: submit?.name) } }
             }
         default:
@@ -144,9 +144,9 @@ struct ArtistResolutionSheet: View {
                         Button { selectedID = candidate.id } label: {
                             VStack(alignment: .leading) {
                                 Label(candidate.name, systemImage: selectedID == candidate.id ? "checkmark.circle.fill" : "circle")
-                                    .font(.headline)
-                                Text(ArtistPresentation.candidateFacts(candidate)).font(.subheadline)
-                                Text(ArtistPresentation.evidence(candidate)).font(.footnote)
+                                    .obiType(.body, .semibold)
+                                Text(ArtistPresentation.candidateFacts(candidate)).obiType(.control)
+                                Text(ArtistPresentation.evidence(candidate)).obiType(.control)
                             }
                         }
                         .buttonStyle(.borderless)
@@ -160,7 +160,7 @@ struct ArtistResolutionSheet: View {
                     .entryTransition()
                 }
             } header: {
-                Text("找到 \(candidates.count) 位候选")
+                Text("找到 \(candidates.count) 位候选").obiSectionTitle()
             } footer: {
                 VStack(alignment: .leading) {
                     ForEach(ArtistPresentation.homonyms(candidates), id: \.self) { Text($0) }

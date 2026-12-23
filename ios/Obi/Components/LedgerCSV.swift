@@ -23,7 +23,7 @@ struct LedgerCSV: View {
         } label: {
             if let rowTitle {
                 HStack {
-                    Label(rowTitle, systemImage: backup ? "archivebox" : "tablecells")
+                    Label(rowTitle, icon: backup ? "archivebox" : "tablecells")
                     Spacer()
                     if downloading { ProgressView().entryTransition() } else { Image(systemName: "arrow.down") }
                 }.frame(minHeight: 44).contentShape(Rectangle())
@@ -66,7 +66,7 @@ struct LedgerCSV: View {
         }
         .overlay(alignment: .bottomTrailing) {
             if let notice {
-                Text("已导出 \(notice)").font(.footnote).fixedSize().padding(10).obiPanel()
+                Text("已导出 \(notice)").obiType(.control).fixedSize().padding(10).obiPanel()
                     .offset(y: 48).entryTransition().allowsHitTesting(false)
             }
         }

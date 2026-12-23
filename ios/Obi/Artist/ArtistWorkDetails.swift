@@ -14,7 +14,7 @@ struct ArtistWorkDetails: View {
             pendingCopies.entryTransition()
         }
         if !ownership.copies.isEmpty {
-            Text("我的副本").font(.headline).accessibilityAddTraits(.isHeader)
+            Text("我的副本").obiType(.body, .semibold).accessibilityAddTraits(.isHeader)
                 .entryTransition()
             ForEach(ownership.copies) { item in
                 linkedCopy(item).entryTransition()
@@ -40,7 +40,7 @@ struct ArtistWorkDetails: View {
         VStack(alignment: .leading, spacing: 8) {
             Label(ArtistPresentation.checkQuestion(title: work.title, count: ownership.pending.count),
                   systemImage: "questionmark.circle")
-                .font(.headline).contentTransition(.opacity)
+                .obiType(.body, .semibold).contentTransition(.opacity)
             ForEach(ownership.pending) { item in
                 ArtistCopyRow(copy: item.copy, circulation: page.modules.circulation,
                               note: ArtistPresentation.checkReason(item), actionSpacing: 12) {
@@ -166,13 +166,13 @@ private struct ArtistCopySummary: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(copy.title).font(.subheadline.weight(.semibold)).contentTransition(.opacity)
+            Text(copy.title).obiType(.body, .semibold).contentTransition(.opacity)
             let metadata = ArtistPresentation.copyMetadata(copy, circulation: circulation, showsEdition: showsEdition)
             if !metadata.isEmpty {
-                Text(metadata).font(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
+                Text(metadata).obiType(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
             }
             if let note {
-                Text(note).font(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
+                Text(note).obiType(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
             }
         }
     }

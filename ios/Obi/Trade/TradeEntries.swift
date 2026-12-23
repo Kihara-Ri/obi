@@ -52,36 +52,25 @@ struct RecordTradeSection: View {
         let queue = TradeQueuePresentation(ledger.pending)
         if LedgerModules(snapshot).trading, let id = record.id {
             let history = TradeLedger.copyHistory(id, in: snapshot)
-            let canSell = TradeLedger.saleRecords([id], in: snapshot, fromBulkBar: false) != nil
             let queued = queue.entry(forCopy: id)
-            if canSell || queued != nil {
-                Section {
+            if !history.isEmpty || queued != nil {
+                ObiSection("交易历史") {
                     if let queued {
                         TradeQueueRow(entry: queued, showSummary: false, openPending: context.openPending)
-                            .entryTransition()
-                    } else {
-                        SaleEntryButton(ids: [id], fromBulkBar: false, context: context)
-                            .entryTransition()
+                            .padding(.vertical, 9).entryTransition()
                     }
-                }.entryTransition()
-            }
-            if !history.isEmpty {
-                Section("交易历史") {
                     ForEach(history, id: \.sale.id) { trade in
-                        VStack(alignment: .leading) {
-                            TradeValue(trade.sale.date.map { "\($0) 售出" } ?? "售出",
-                                       trade.statusLabel ?? "—")
-                            if let entry = queue.entry(forSale: trade.sale.id) {
-                                TradeQueueRow(entry: entry, showSummary: false, openPending: context.openPending)
-                                    .entryTransition()
-                            } else {
-                                TradeValue("到手", TradePresentation.amount(trade.net?.decimal)).entryTransition()
-                                if let profit = trade.profit {
-                                    TradeValue("利润", profit.formatted(as: .cny)).entryTransition()
-                                }
-                            }
-                            if let address = trade.address { TradeValue("地址", address).entryTransition() }
-                        }.entryTransition()
+                        let entry = queue.entry(forSale: trade.sale.id)
+                        ObiFieldRows(fields: [
+                            (trade.sale.date.map { "\($0) 售出" } ?? "售出", trade.statusLabel ?? "—"),
+                            ("到手", entry == nil ? TradePresentation.amount(trade.net?.decimal) : nil),
+                            ("利润", entry == nil ? trade.profit?.formatted(as: .cny) : nil),
+                            ("地址", trade.address),
+                        ]).entryTransition()
+                        if let entry {
+                            TradeQueueRow(entry: entry, showSummary: false, openPending: context.openPending)
+                                .padding(.vertical, 9).entryTransition()
+                        }
                     }
                 }.entryTransition()
             }

@@ -25,7 +25,7 @@ struct UndoUpload: View {
                             }
                         }.disabled(working).frame(minWidth: 54, minHeight: 44)
                     }
-                    .font(.subheadline).padding(.horizontal, 14).obiFloating()
+                    .obiType(.control).padding(.horizontal, 14).obiFloating()
                     .padding(.horizontal, 20).entryTransition()
                 }
             }.ledgerAnimation(value: item?.id)

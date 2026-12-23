@@ -26,7 +26,7 @@ struct ArtistCatalogRows: View {
                     Text("\(category.label) \(count)\(library.complete ? "" : "+")").tag(category)
                 }
             }
-            .pickerStyle(.menu)
+            .obiMenuRow("作品分类")
             .id("artist-catalog")
             progress
             if rows.isEmpty, library.complete || page.filter != .all {
@@ -43,7 +43,7 @@ struct ArtistCatalogRows: View {
                 }
             }
         } header: {
-            Text(library.complete ? "作品 \(library.works.count)" : "作品").contentTransition(.opacity)
+            Text(library.complete ? "作品 \(library.works.count)" : "作品").obiSectionTitle().contentTransition(.opacity)
         }
         .ledgerAnimation(value: page.filter)
         .ledgerAnimation(value: library.complete)
@@ -59,7 +59,7 @@ struct ArtistCatalogRows: View {
     private var filters: some View {
         ViewThatFits(in: .horizontal) {
             filterPicker.pickerStyle(.segmented).fixedSize(horizontal: true, vertical: false)
-            filterPicker.pickerStyle(.menu)
+            filterPicker.pickerStyle(.menu).obiCompactPicker()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -122,13 +122,13 @@ private struct ArtistWorkRow: View {
                 ArtistArtworkView(title: work.title, localPath: ownership.copies.compactMap(\.copy.record.cover)
                     .first { !$0.isEmpty }, remotePath: work.artworkPath, page: page, side: 44)
                 VStack(alignment: .leading) {
-                    Text(work.title).font(.headline).contentTransition(.opacity)
+                    Text(work.title).obiType(.body, .semibold).contentTransition(.opacity)
                     Text(ArtistPresentation.workMetadata(work))
-                        .font(.caption).foregroundStyle(.secondary).contentTransition(.opacity)
+                        .obiType(.caption).foregroundStyle(.secondary).contentTransition(.opacity)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if picking != nil {
-                    Label("选这部", systemImage: "plus.circle").font(.caption).entryTransition()
+                    Label("选这部", systemImage: "plus.circle").obiType(.caption).entryTransition()
                 } else if let badge {
                     ArtistWorkBadge(badge: badge, wasOwned: ownership.wasOwned)
                         .entryTransition()
@@ -156,7 +156,7 @@ private struct ArtistWorkBadge: View {
             Image(systemName: badge.icon).imageScale(.small).accessibilityHidden(true)
             Text(badge.title).contentTransition(.opacity)
         }
-            .font(.caption)
+            .obiType(.caption)
             .padding(.horizontal, 6).padding(.vertical, 2)
             .background {
                 if !pending && !wasOwned { Capsule().fill(.quaternary) }

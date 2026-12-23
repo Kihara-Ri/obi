@@ -32,7 +32,7 @@ struct ReserveCopyPicker: View {
     var body: some View {
         ReserveSheet(title: target.isMine ? "入手了" : "找到了", submitTitle: target.associationLabel,
                      canSubmit: selected != nil && ReserveQueue.reserve(model) == nil, submit: submit) {
-            Section("库里已有") {
+            Section(title: "库里已有") {
                 ForEach(records.compactMap(ShelfEntry.init)) { entry in
                     Button {
                         selected = entry.record.id
@@ -49,7 +49,7 @@ struct ReserveCopyPicker: View {
                     .accessibilityAddTraits(selected == entry.record.id ? [.isSelected] : [])
                 }
             }
-            Button("入库新的一张", systemImage: "plus", action: addRecord)
+            Button("入库新的一张", icon: .web(.plus), action: addRecord)
         }
         .ledgerAnimation(value: selected)
         .ledgerAnimation(value: records)

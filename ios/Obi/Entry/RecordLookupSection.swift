@@ -30,7 +30,7 @@ struct RecordLookupSection: View {
     }
 
     var body: some View {
-        Section("专辑资料") {
+        Section(title: "专辑资料") {
             if model.phase != .bound && model.phase != .entry {
                 Picker("检索介质", selection: Binding(get: { model.lookupMedium }, set: { value in
                     Task { await model.setLookupMedium(value) }
@@ -101,7 +101,7 @@ struct RecordLookupSection: View {
                 Button("取消", action: model.cancelSearch).buttonStyle(.borderless)
             }
             Text("查找：\(model.lookupSources.map(\.label).joined(separator: "、"))")
-                .font(.footnote).foregroundStyle(.secondary)
+                .obiType(.control).foregroundStyle(.secondary)
                 .contentTransition(.opacity)
         }
     }
@@ -121,8 +121,8 @@ struct RecordLookupSection: View {
             if checking {
                 ProgressView().accessibilityHidden(true)
             } else if model.phase != .choosing {
-                let symbol = model.phase == .bound ? "checkmark.circle" : model.phase == .entry ? "pencil" : "exclamationmark.circle"
-                Image(systemName: symbol).accessibilityHidden(true)
+                let glyph: ObiGlyph = model.phase == .bound ? "checkmark.circle" : model.phase == .entry ? .web(.pen) : "exclamationmark.circle"
+                ObiIcon(glyph, 16)
             }
             if !checking, (model.phase == .bound || reference), let url = model.selectedReleaseURL {
                 let source = (sourceName(model.draft.releaseInfo), url)

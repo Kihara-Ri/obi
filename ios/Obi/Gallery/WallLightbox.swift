@@ -67,7 +67,7 @@ struct WallLightbox: View {
                 spec("包装", facts.packaging)
                 spec("编号", detail.catalog)
             }.padding(10).obiPanel(12)
-            Text(record.title ?? "").font(.title3.bold()).multilineTextAlignment(.center)
+            Text(record.title ?? "").obiType(.page, .bold).multilineTextAlignment(.center)
             Text(record.artist ?? "").foregroundStyle(ObiInk.muted)
             Spacer()
             HStack {
@@ -101,7 +101,7 @@ struct WallLightbox: View {
         VStack {
             Text(label).foregroundStyle(ObiInk.muted)
             Text(value.whenFilled ?? "—").bold().lineLimit(2)
-        }.font(.caption).frame(maxWidth: .infinity)
+        }.obiType(.caption).frame(maxWidth: .infinity)
     }
 }
 

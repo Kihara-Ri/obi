@@ -76,7 +76,7 @@ struct SaleCard: View {
             }
             if let note = card.countAndNote { Text(note).frame(minHeight: 19).entryTransition() }
         }
-        .font(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
+        .obiType(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
     }
 
     @ViewBuilder private func detailRow(_ detail: SaleDetail) -> some View {

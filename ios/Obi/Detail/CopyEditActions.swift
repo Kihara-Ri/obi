@@ -38,6 +38,11 @@ extension CopyEditView {
     func cancel() { if dirty { confirmDiscard = true } else { close() } }
 
     func close() {
-        recovery.finish { model.cancelSearch(); dismiss() }
+        recovery.finish(then: leave)
+    }
+
+    func leave() {
+        model.cancelSearch()
+        leaving = true
     }
 }

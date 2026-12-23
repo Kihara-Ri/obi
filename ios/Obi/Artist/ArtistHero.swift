@@ -16,7 +16,7 @@ struct ArtistHero: View {
                 ArtistPortrait(name: name, paths: collection.coverPaths, page: page)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityHidden(true)
-                Text(name).font(.largeTitle.bold()).contentTransition(.opacity)
+                Text(name).obiType(.amount, .bold).contentTransition(.opacity)
                     .accessibilityAddTraits(.isHeader)
                 if let profile {
                     let synopsis = ArtistPresentation.synopsis(profile)
@@ -28,7 +28,7 @@ struct ArtistHero: View {
                     }
                 }
                 let note = ArtistPresentation.identityNote(local: page.library.name, profile: response)
-                if !note.isEmpty { Text(note).font(.footnote).contentTransition(.opacity).entryTransition() }
+                if !note.isEmpty { Text(note).obiType(.control).contentTransition(.opacity).entryTransition() }
                 if let url = profile?.sourceURL {
                     Link(destination: url) { Label("MusicBrainz", systemImage: "arrow.up.right") }
                         .buttonStyle(.borderless).entryTransition()
@@ -63,9 +63,9 @@ struct ArtistHero: View {
 
     private func statistic(_ label: String, count: Int) -> some View {
         VStack(spacing: 4) {
-            Text(count, format: .number).font(.title2.weight(.semibold))
+            Text(count, format: .number).obiType(.page, .semibold)
                 .monospacedDigit().contentTransition(.numericText())
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(label).obiType(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
         .multilineTextAlignment(.center)
@@ -85,7 +85,7 @@ private struct ArtistGenreTags: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
                     ForEach(Array(shown.enumerated()), id: \.offset) { _, genre in
-                        Text(genre).font(.caption)
+                        Text(genre).obiType(.caption)
                             .padding(.horizontal, 8).padding(.vertical, 4)
                             .background(.quaternary, in: Capsule())
                             .fixedSize().contentTransition(.opacity).entryTransition()
@@ -95,7 +95,7 @@ private struct ArtistGenreTags: View {
             .scrollIndicators(.hidden)
             if genres.count > 6 {
                 Button(expanded ? "收起" : "展开全部") { expanded.toggle() }
-                    .font(.caption).buttonStyle(.borderless).contentTransition(.opacity)
+                    .obiType(.caption).buttonStyle(.borderless).contentTransition(.opacity)
                     .accessibilityValue(expanded ? "已展开" : "已收起")
                     .entryTransition()
             }
@@ -116,7 +116,7 @@ private struct ArtistPortrait: View {
         let shown = available.count >= 4 ? Array(available.prefix(4)) : Array(available.prefix(1))
         RoundedRectangle(cornerRadius: 16).fill(.quaternary).overlay {
             if shown.isEmpty {
-                Text(String(name.prefix(1))).font(.largeTitle.bold()).entryTransition()
+                Text(String(name.prefix(1))).obiType(.amount, .bold).entryTransition()
             } else if shown.count == 4 {
                 LazyVGrid(columns: [GridItem(.fixed(48), spacing: 0), GridItem(.fixed(48), spacing: 0)], spacing: 0) {
                     ForEach(shown, id: \.self) { image($0, side: 48) }
@@ -146,7 +146,7 @@ struct ArtistSourceSection: View {
 
     var body: some View {
         let library = page.library
-        Section("来源与资料管理") {
+        Section(title: "来源与资料管理") {
             Text(ArtistPresentation.source(library.profile?.source)).contentTransition(.opacity)
             if let source = library.catalogSource, source.fetchedAt != nil {
                 LabeledContent("作品目录", value: ArtistPresentation.source(source))

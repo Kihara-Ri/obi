@@ -28,14 +28,14 @@ struct StoreScanner: View {
                         camera.id("finder")
                         queryBar
                         if let error {
-                            Text(error).foregroundStyle(ObiInk.red).font(.footnote).entryTransition()
+                            Text(error).foregroundStyle(ObiInk.red).obiType(.control).entryTransition()
                         }
                         if let result {
                             StoreResults(check: result, model: model, covers: covers, lookup: lookup)
                                 .id(result.code).transition(.opacity)
                         } else if error == nil {
                             Label("对准条码，连续核对本机账本", systemImage: "barcode.viewfinder")
-                                .font(.footnote).foregroundStyle(ObiInk.muted).entryTransition()
+                                .obiType(.control).foregroundStyle(ObiInk.muted).entryTransition()
                         }
                     }.padding(16)
                 }
@@ -65,7 +65,7 @@ struct StoreScanner: View {
     private var camera: some View {
         ZStack {
             if paused {
-                Button("继续扫码", systemImage: "viewfinder") { typing = false; paused = false }
+                Button("继续扫码", systemImage: "barcode.viewfinder") { typing = false; paused = false }
                     .buttonStyle(ObiActionStyle(primary: true))
             } else {
                 BarcodeScannerView(acceptsScans: phase == .active && !typing, providesFeedback: false,

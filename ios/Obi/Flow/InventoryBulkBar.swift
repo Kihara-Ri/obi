@@ -24,7 +24,7 @@ struct FlowSelectionRow<Content: View>: View {
                         }
                         .frame(width: WebMetric.checkLead).accessibilityHidden(true)
                 } else {
-                    Image(systemName: selected ? "checkmark.circle.fill" : "circle").font(.body)
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle").obiType(.body)
                         .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
                         .accessibilityHidden(true)
                 }

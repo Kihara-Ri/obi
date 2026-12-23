@@ -31,7 +31,7 @@ export function DiscogsSettings() {
   const on = !!state?.enabled;
   const sub = on ? `令牌 …${state?.hint}${state?.username ? ` · ${state.username}` : ''}` : '填访问令牌后开启 · 条码与编号';
 
-  return <SettingsRow region="Discogs 检索" icon={SI.disc} tone="yellow" title="Discogs" sub={sub}
+  return <SettingsRow region="Discogs 检索" icon={SI.discogs} tone="yellow" title="Discogs" sub={sub}
     pill={on ? {text: '开启', tone: 'on'} : {text: '未开启', tone: 'off'}}>
     <p role="status">{on ? `已开启${state?.from === 'env' ? ' · 令牌来自服务器环境变量' : ''}。条码和唱片编号查询会一起查 Discogs。`
       : '未开启。条码和唱片编号查询暂不查 Discogs。'}</p>

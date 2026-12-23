@@ -45,7 +45,7 @@ struct SyncStatusBar: View {
                     .transition(.opacity)
             }
         }
-        .font(.footnote)
+        .obiType(.control)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal)
         .ledgerAnimation(value: placement)

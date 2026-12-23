@@ -21,9 +21,9 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     if model.isLocalSample, let login {
                         panel("离线样本") {
-                            Button("登录账本", systemImage: "person.badge.key") { Task { await login.perform() } }
+                            Button("登录账本", icon: "person.badge.key") { Task { await login.perform() } }
                                 .foregroundStyle(ObiInk.link).frame(minHeight: 44)
-                            Text("样本修改只保存在本机，登录后不会上传。").font(.caption).foregroundStyle(ObiInk.muted)
+                            Text("样本修改只保存在本机，登录后不会上传。").obiType(.caption).foregroundStyle(ObiInk.muted)
                         }
                     }
                     switch tab {
@@ -51,7 +51,7 @@ struct SettingsView: View {
         let count = TrashReadModel(snapshot: model.snapshot).count
         panel("备份") {
             LedgerCSV(model: model, sales: false, backup: true, rowTitle: "下载完整备份")
-            Text("包含账本、实物照片、封面与实体文件。").font(.caption).foregroundStyle(ObiInk.muted)
+            Text("包含账本、实物照片、封面与实体文件。").obiType(.caption).foregroundStyle(ObiInk.muted)
         }
         panel("导出表格") {
             LedgerCSV(model: model, sales: false, rowTitle: "专辑 CSV")
@@ -65,7 +65,7 @@ struct SettingsView: View {
                 row("回收站", "trash", count > 0 ? "\(count) 张  ›" : "空  ›")
             }
             Divider()
-            if recent.isEmpty { row("最近操作", "clock", "暂无") }
+            if recent.isEmpty { row("最近操作", .web(.history), "暂无") }
             else {
                 DisclosureGroup(isExpanded: $expanded) {
                     ForEach(recent.indices, id: \.self) { i in
@@ -75,9 +75,9 @@ struct SettingsView: View {
                                 .foregroundStyle(ObiInk.muted)
                             Text(item["action"]?.stringValue ?? "")
                             Spacer()
-                        }.font(.caption).padding(.vertical, 5)
+                        }.obiType(.caption).padding(.vertical, 5)
                     }
-                } label: { row("最近操作", "clock", "\(recent.count) 条") }.tint(ObiInk.muted)
+                } label: { row("最近操作", .web(.history), "\(recent.count) 条") }.tint(ObiInk.muted)
             }
         }.ledgerAnimation(value: count)
         if model.apiClient != nil { panel("恢复") { BackupRestore(model: model) } }
@@ -109,16 +109,16 @@ struct SettingsView: View {
             }
         }
     }
-    private func row(_ title: String, _ icon: String, _ value: String) -> some View {
+    private func row(_ title: String, _ icon: ObiGlyph, _ value: String) -> some View {
         HStack {
-            Label(title, systemImage: icon)
+            Label(title, icon: icon)
             Spacer()
-            Text(value).font(.footnote).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
+            Text(value).obiType(.control).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
         }.frame(minHeight: 46).contentShape(Rectangle())
     }
     private func panel<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(title).font(.footnote.bold()).foregroundStyle(ObiInk.muted)
+            Text(title).obiType(.control, .semibold).foregroundStyle(ObiInk.muted)
             VStack(alignment: .leading, spacing: 4) { content() }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 8).obiPanel(14)
         }

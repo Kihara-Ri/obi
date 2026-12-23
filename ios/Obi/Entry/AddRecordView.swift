@@ -74,7 +74,7 @@ struct AddRecordView: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-                Form {
+                ObiForm {
                     ReserveEntryBanner(context: reserve)
                     EntryPhotoSection(model: model, importing: $photoImporting, announced: $announced)
                     RecordLookupSection(model: model, catalog: catalog, covers: covers,
@@ -144,7 +144,7 @@ struct AddRecordView: View {
             }
             .disabled(saving)
             if let queueError {
-                Text(queueError).font(.footnote).foregroundStyle(Color(uiColor: .systemRed))
+                Text(queueError).obiType(.control).foregroundStyle(Color(uiColor: .systemRed))
                     .contentTransition(.opacity).entryTransition()
             }
             Button {

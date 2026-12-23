@@ -39,7 +39,7 @@ private struct ReserveCatalogResultRow: View {
                     .accessibilityLabel("查看《\(album.title)》封面")
                 Button { expanded.toggle() } label: {
                     VStack(alignment: .leading) {
-                        Text(album.title).font(.headline)
+                        Text(album.title).obiType(.body, .semibold)
                         Text([album.artist, album.year, album.kindLabel].filter { !$0.isEmpty }.joined(separator: " · "))
                             .foregroundStyle(.secondary)
                     }
@@ -50,7 +50,7 @@ private struct ReserveCatalogResultRow: View {
                 .accessibilityValue(expanded ? "已展开" : "已收起")
                 Button(action: toggle) {
                     Image(systemName: selected ? "checkmark.circle.fill" : "plus.circle")
-                        .font(.title2)
+                        .obiType(.page)
                         .contentTransition(.symbolEffect(.replace))
                         .frame(minWidth: 44, minHeight: 44)
                 }

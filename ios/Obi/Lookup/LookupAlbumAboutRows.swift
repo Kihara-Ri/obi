@@ -25,7 +25,7 @@ struct LookupAlbumAboutRows: View {
                 }
                 let genres = LookupGenres.labels(about.genres)
                 if !genres.isEmpty {
-                    Text(genres.joined(separator: " · ")).font(.footnote).entryTransition()
+                    Text(genres.joined(separator: " · ")).obiType(.control).entryTransition()
                 }
                 if let intro = about.intro {
                     LookupAlbumIntro(text: intro.text).entryTransition()

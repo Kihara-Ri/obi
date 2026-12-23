@@ -44,7 +44,7 @@ struct MCPConnectionList: View {
                 MCPMark(text: group.members[0].mark)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(group.members[0].name).bold()
-                    Text("\(group.members.count) 个授权" + used).font(.caption)
+                    Text("\(group.members.count) 个授权" + used).obiType(.caption)
                 }.multilineTextAlignment(.leading)
                 Spacer()
                 Image(systemName: "chevron.right").rotationEffect(.degrees(open ? 90 : 0))
@@ -62,12 +62,12 @@ struct MCPConnectionList: View {
             }.frame(minHeight: 44).contentShape(Rectangle())
         }.accessibilityValue(idleOpen ? "已展开" : "已收起")
         if idleOpen {
-            Text("已有更新的授权，或 30 天没用过。").font(.caption)
+            Text("已有更新的授权，或 30 天没用过。").obiType(.caption)
             ForEach(idle) { item in
                 HStack(alignment: .top, spacing: 6) {
                     let on = picked.contains(item.id)
                     Button { if on { picked.remove(item.id) } else { picked.insert(item.id) } } label: {
-                        Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3)
+                        Image(systemName: on ? "checkmark.circle.fill" : "circle").obiType(.page)
                             .foregroundStyle(on ? ObiInk.link : ObiInk.muted).frame(width: 36, height: 44)
                     }.accessibilityLabel("选择 " + item.name).accessibilityAddTraits(on ? .isSelected : [])
                     row(item)

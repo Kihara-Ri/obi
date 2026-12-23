@@ -12,7 +12,7 @@ struct StatisticsView: View {
         let modules = LedgerModules(snapshot)
         let records = snapshot.records.map(Record.init)
         let months = LedgerStatistics.months(records: records, sales: snapshot.sales.map(Sale.init))
-        List {
+        ObiList {
             if modules.trading {
                 LedgerHero(months: months, acquisition: modules.acquisition, sales: snapshot.sales.map(Sale.init))
                     .shelfInset(12).entryTransition()

@@ -27,12 +27,12 @@ struct PurchaseDraftsRow: View {
                                 VStack(alignment: .leading) { title; countBadge }
                             }
                             Text("Agent 记下的，核对后保存才入账")
-                                .font(.caption)
+                                .obiType(.caption)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                        Image(systemName: "chevron.right").obiType(.control, .semibold)
                             .foregroundStyle(.tertiary).accessibilityHidden(true)
                     }
                     .padding(.vertical, 4)
@@ -66,12 +66,12 @@ struct PurchaseDraftsRow: View {
     }
 
     private var title: some View {
-        Text("待确认买入").font(.headline).foregroundStyle(.primary)
+        Text("待确认买入").obiType(.body, .semibold).foregroundStyle(.primary)
     }
 
     private var countBadge: some View {
         Text(drafts.count, format: .number)
-            .font(.caption.weight(.semibold).monospacedDigit())
+            .obiType(.caption, .semibold).monospacedDigit()
             .foregroundStyle(.primary)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)

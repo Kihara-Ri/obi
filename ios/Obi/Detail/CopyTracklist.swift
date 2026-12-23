@@ -37,7 +37,7 @@ struct CopyTracklist: View {
             }
         } header: {
             VStack(alignment: .leading) {
-                Text(CopyDetailPresentation.tracksTitle(discs, reference: reference))
+                Text(CopyDetailPresentation.tracksTitle(discs, reference: reference)).obiSectionTitle()
                 if discs.count > 1 {
                     let allOpen = discs.indices.allSatisfy { opened.contains($0) }
                     Button(allOpen ? "全部收起" : "全部展开") {
@@ -58,7 +58,7 @@ struct CopyTracklist: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading) {
                     Text(track.title).fixedSize(horizontal: false, vertical: true)
-                    Text(track.displayNumber).font(.caption).foregroundStyle(.secondary)
+                    Text(track.displayNumber).obiType(.caption).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let duration = track.duration {

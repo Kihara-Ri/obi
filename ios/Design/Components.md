@@ -15,7 +15,9 @@
 [components/PageHead.tsx](../../web/src/components/PageHead.tsx) | [Shelf/ShelfHeader.swift](../Obi/Shelf/ShelfHeader.swift) | 前导按钮、标题、导出和新增。窄屏和大字避让
 [components/ui/Seg/Seg.tsx](../../web/src/components/ui/Seg/Seg.tsx) | [Components/HeaderSwitch.swift](../Obi/Components/HeaderSwitch.swift) | 库存和展示切换。保留触感反馈
 [components/ui/Seg/Seg.css](../../web/src/components/ui/Seg/Seg.css) | [Components/ObiChrome.swift](../Obi/Components/ObiChrome.swift) | 地区、上架、布局滑块。反向和减少动态效果
-[components/icons.tsx](../../web/src/components/icons.tsx) | [Assets.xcassets](../Obi/Assets.xcassets) | 列表与卡片 SVG 自动生成模板图标
+[components/icons.tsx](../../web/src/components/icons.tsx) | [Components/ObiIcon.swift](../Obi/Components/ObiIcon.swift) | 选定的网页图标自动生成模板资源，与系统图标同一画框，见 D-073
+[components/PackagingIcon.tsx](../../web/src/components/PackagingIcon.tsx) | [Shelf/ShelfLabels.swift](../Obi/Shelf/ShelfLabels.swift) | 包装示意图，库存行 13、详情 18
+[components/moduleIcons.tsx](../../web/src/components/moduleIcons.tsx) | [Account/ModuleChooser.swift](../Obi/Account/ModuleChooser.swift) | 使用方式、功能模块与手机预览的图标
 [App.tsx](../../web/src/App.tsx) | [LedgerTabs.swift](../Obi/LedgerTabs.swift) | 保留原生导航栈、手势和键盘安全区
 [components/AppNav.tsx](../../web/src/components/AppNav.tsx) | [Components/MobileDock.swift](../Obi/Components/MobileDock.swift) | 标签列宽与徽标切换。检查长数字
 [pages/ShelfPage.tsx](../../web/src/pages/ShelfPage.tsx) | [Browsing/InventoryView.swift](../Obi/Browsing/InventoryView.swift) | 地区、搜索和排序重置范围
@@ -43,3 +45,10 @@
 [components/ShipmentStack/ShipmentStack.tsx](../../web/src/components/ShipmentStack/ShipmentStack.tsx) | [Flow/ShipmentCardContent.swift](../Obi/Flow/ShipmentCardContent.swift) | 叠放封面与展开列表
 [components/AlbumSummary.tsx](../../web/src/components/AlbumSummary.tsx) | [Components/OrderAlbum.swift](../Obi/Components/OrderAlbum.swift) | 包裹与售出单专辑行。标题、艺人、编号与版本标签
 [pages/SaleCard.tsx](../../web/src/pages/SaleCard.tsx) | [Trade/SaleCard.swift](../Obi/Trade/SaleCard.swift) | 售出单金额、成本与利润
+[forms/DetailDrawer.tsx](../../web/src/forms/DetailDrawer.tsx) | [Browsing/CopyDetailView.swift](../Obi/Browsing/CopyDetailView.swift) | 详情摘要、已上架标记、发行资料与管理入口、底部三个操作
+[forms/detail/ManagePage.tsx](../../web/src/forms/detail/ManagePage.tsx) | [Detail/CopyManagePage.swift](../Obi/Detail/CopyManagePage.swift) | 管理页分组与顺序。编辑入口紧跟所改内容
+[forms/detail/FlowSection.tsx](../../web/src/forms/detail/FlowSection.tsx) | [Flow/RecordFlowSection.swift](../Obi/Flow/RecordFlowSection.swift) | 海外与国内分段、说明和移除
+[forms/detail/Rows.tsx](../../web/src/forms/detail/Rows.tsx) | [Components/ObiDetailPage.swift](../Obi/Components/ObiDetailPage.swift) | 二级查看页骨架、标签与值、编辑入口、备注块。大字号改竖排
+[forms/PurchaseForm.tsx](../../web/src/forms/PurchaseForm.tsx) | [Entry/EntryPurchaseSection.swift](../Obi/Entry/EntryPurchaseSection.swift) | 买入金额、运费、优惠、日期、额外费用和渠道。与添加专辑共用
+[forms/RecordCorrectionForm.tsx](../../web/src/forms/RecordCorrectionForm.tsx) | [Detail/CopyEditSheet.swift](../Obi/Detail/CopyEditSheet.swift) | 更正、买入和编辑专辑共用的面板内容、必填提示与底栏
+[components/ui/Drawer.css](../../web/src/components/ui/Drawer.css) | [Components/ObiEditSheet.swift](../Obi/Components/ObiEditSheet.swift) | 编辑面板高度、拖动条与分组卡片

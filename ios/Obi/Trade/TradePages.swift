@@ -21,7 +21,7 @@ struct TradePage: View {
         let cards = !history ? TradeLedger.shipping(ledger.snapshot, today: day)
             : TradeLedger.history(ledger.snapshot, filter: filter, query: query)
         VStack(spacing: 0) {
-            List {
+            ObiList {
                 if !history {
                     shippingSummary(TradeLedger.shippingSummary(ledger.snapshot, today: day,
                                                                     excludingAmountsFor: queue.saleIDs),

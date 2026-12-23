@@ -79,8 +79,8 @@ struct EntryRecoveryModifier: ViewModifier {
                 if let saved = recovery.saved {
                     let compatible = saved.revision == value.revision && saved.modules == value.modules
                     NavigationStack {
-                        Form {
-                            Section(compatible ? "上次未保存" : "账本已变化，请核对草稿") {
+                        ObiForm {
+                            Section(title: compatible ? "上次未保存" : "账本已变化，请核对草稿") {
                                 let input = saved.draft
                                 ForEach(Array([saved.title, saved.number, input.title, input.artist, input.note,
                                                input.noteAlbum, input.storage, input.location].enumerated()), id: \.offset) { _, text in

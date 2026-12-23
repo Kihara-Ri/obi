@@ -22,7 +22,7 @@ struct MoreRows: View {
                 if trading {
                     title("记录").entryTransition()
                     VStack(spacing: 0) {
-                        link(.history, "交易记录", "arrow.left.arrow.right", sales)
+                        link(.history, "交易记录", .web(.swap), sales)
                         divider
                         link(.reserve, "找专辑", "bookmark", waiting)
                     }.background(ObiInk.panel, in: RoundedRectangle(cornerRadius: 14)).entryTransition()
@@ -58,19 +58,19 @@ struct MoreRows: View {
 
     private var divider: some View { ObiInk.line.frame(height: 1) }
 
-    private func icon(_ name: String) -> some View {
-        Image(systemName: name).obiType(.input).frame(width: 30, height: 30)
+    private func icon(_ glyph: ObiGlyph) -> some View {
+        ObiIcon(glyph, 20).frame(width: 30, height: 30)
             .background(ObiInk.track, in: RoundedRectangle(cornerRadius: 9))
     }
 
-    private func link(_ id: MoreDestination, _ name: String, _ symbol: String, _ detail: String = "") -> some View {
+    private func link(_ id: MoreDestination, _ name: String, _ symbol: ObiGlyph, _ detail: String = "") -> some View {
         Button { open(id) } label: {
             HStack(spacing: 14) {
                 icon(symbol)
                 Text(name)
                 Spacer()
                 Text(detail).obiType(.control, .medium).foregroundStyle(ObiInk.muted)
-                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(ObiInk.muted)
+                Image(systemName: "chevron.right").obiType(.detail).foregroundStyle(ObiInk.muted)
             }
             .padding(.horizontal, 14).frame(minHeight: 56).contentShape(Rectangle())
         }.buttonStyle(.plain).ledgerAnimation(value: detail)

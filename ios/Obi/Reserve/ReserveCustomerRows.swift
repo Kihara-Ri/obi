@@ -19,9 +19,9 @@ struct ReserveCustomerSummary: View {
 
     private func statistic(_ count: Int, label: String) -> some View {
         VStack(spacing: 4) {
-            Text(count, format: .number).font(.title2.weight(.semibold).monospacedDigit())
+            Text(count, format: .number).obiType(.page, .semibold).monospacedDigit()
                 .foregroundStyle(.primary).contentTransition(.numericText())
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(label).obiType(.caption).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -43,14 +43,14 @@ struct ReserveCustomerHeader: View {
                 : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
             layout {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(person.name).font(.headline.weight(.semibold)).foregroundStyle(.primary)
+                    Text(person.name).obiType(.body, .semibold).foregroundStyle(.primary)
                     Text(person.openOrders.isEmpty ? "没有进行中的委托" : "进行中 \(person.openOrders.count) 次委托")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .obiType(.control).foregroundStyle(.secondary)
                     if !person.items.isEmpty {
-                        Text("累计 \(person.items.count) 张").font(.caption).foregroundStyle(.tertiary).entryTransition()
+                        Text("累计 \(person.items.count) 张").obiType(.caption).foregroundStyle(.tertiary).entryTransition()
                     }
                     if !person.note.isEmpty {
-                        Text(person.note).font(.caption).foregroundStyle(.tertiary).entryTransition()
+                        Text(person.note).obiType(.caption).foregroundStyle(.tertiary).entryTransition()
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -72,7 +72,7 @@ struct ReserveCustomerHeader: View {
 
     private func badge(_ label: String, count: Int) -> some View {
         Text("\(label) \(count)")
-            .font(.caption2.monospacedDigit())
+            .obiType(.detail).monospacedDigit()
             .foregroundStyle(.secondary)
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
@@ -88,13 +88,13 @@ struct ReserveOrderHeader: View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text("委托 " + ReserveRules.workDate(order.createdAt))
-                    .font(.headline.weight(.semibold)).foregroundStyle(.primary)
+                    .obiType(.body, .semibold).foregroundStyle(.primary)
                 let detail = ReservePresentation.orderDetail(order)
                 if !detail.isEmpty {
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary).entryTransition()
+                    Text(detail).obiType(.control).foregroundStyle(.secondary).entryTransition()
                 }
                 Text("已找到 \(order.found + order.delivered) 张，共 \(order.items.count) 张")
-                    .font(.caption).foregroundStyle(.tertiary)
+                    .obiType(.caption).foregroundStyle(.tertiary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ReserveRowChevron()
@@ -107,7 +107,7 @@ struct ReserveOrderHeader: View {
 
 private struct ReserveRowChevron: View {
     var body: some View {
-        Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+        Image(systemName: "chevron.right").obiType(.control, .semibold)
             .foregroundStyle(.tertiary).accessibilityHidden(true)
     }
 }

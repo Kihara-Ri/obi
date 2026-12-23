@@ -66,9 +66,8 @@ struct MobileDock: View {
         let badge = item.count > 0
         return Button { select(item.id) } label: {
             HStack(spacing: 0) {
-                DockIcon(page: item.id)
-                    .stroke(style: StrokeStyle(lineWidth: 1.65, lineCap: .round, lineJoin: .round))
-                    .frame(width: 22, height: 22)
+                // 底栏字号固定，图标也不随大字号放大。
+                Image(decorative: item.id.dockIcon.rawValue).resizable().frame(width: 22, height: 22)
                 Text(item.label).font(.system(size: WebMetric.dockText, weight: .semibold))
                     .fixedSize()
                     .opacity(active ? 1 : 0)
@@ -102,42 +101,15 @@ struct MobileDock: View {
     }
 }
 
-private struct DockIcon: Shape {
-    let page: LedgerPage
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        func line(_ points: [(CGFloat, CGFloat)]) {
-            path.addLines(points.map { CGPoint(x: $0.0, y: $0.1) })
+private extension LedgerPage {
+    var dockIcon: WebIcon {
+        switch self {
+        case .gallery: .navGallery
+        case .stock: .navDomestic
+        case .transit: .navTransit
+        case .trade: .navShipping
+        case .more: .navMore
         }
-        switch page {
-        case .gallery:
-            for x in [3, 13] {
-                for y in [3, 13] {
-                    path.addRoundedRect(in: CGRect(x: x, y: y, width: 8, height: 8),
-                                        cornerSize: CGSize(width: 1, height: 1))
-                }
-            }
-        case .stock:
-            path.addRoundedRect(in: CGRect(x: 3.5, y: 5, width: 17, height: 14.5),
-                                cornerSize: CGSize(width: 2.4, height: 2.4))
-            line([(4, 17.5), (20, 17.5)])
-            line([(5.5, 13), (18.5, 13)])
-            line([(8, 9), (16, 9)])
-        case .transit:
-            line([(21, 3.5), (10.2, 14)])
-            line([(21, 3.5), (14.5, 20.5), (10.2, 14), (3.5, 9.8)])
-            path.closeSubpath()
-        case .trade:
-            line([(20.5, 8.2), (20.5, 16.5), (19.5, 18.2), (13, 21.9),
-                  (11, 21.9), (4.5, 18.2), (3.5, 16.5), (3.5, 8.2)])
-            line([(3.7, 7.4), (12, 12), (20.3, 7.4)])
-            line([(12, 12), (12, 21.4)])
-        case .more:
-            for x in [5.5, 12, 18.5] {
-                path.addEllipse(in: CGRect(x: x - 1.3, y: 10.7, width: 2.6, height: 2.6))
-            }
-        }
-        return path.applying(CGAffineTransform(scaleX: rect.width / 24, y: rect.height / 24))
     }
 }
 

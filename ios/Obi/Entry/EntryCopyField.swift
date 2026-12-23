@@ -31,7 +31,7 @@ struct EntryCopyField<Content: View>: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                     if let hint {
-                        Text(hint).font(.footnote).foregroundStyle(.secondary)
+                        Text(hint).obiType(.control).foregroundStyle(.secondary)
                             .contentTransition(.opacity)
                     }
                 }

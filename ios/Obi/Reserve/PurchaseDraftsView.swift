@@ -18,7 +18,7 @@ struct PurchaseDraftsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ObiList {
                 if drafts.isEmpty { ContentUnavailableView("暂无待确认买入", systemImage: "tray").entryTransition() }
                 ForEach(drafts) { draft in
                     Section {
@@ -63,12 +63,12 @@ struct PurchaseDraftsView: View {
 
     private func information(_ draft: PurchaseDraft) -> some View {
         VStack(alignment: .leading) {
-            Text(draft.title).font(.headline)
+            Text(draft.title).obiType(.body, .semibold)
             Text(draft.artist).foregroundStyle(.secondary)
-            if !draft.details.isEmpty { Text(draft.details).font(.subheadline) }
-            if let note = draft.note, !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary) }
+            if !draft.details.isEmpty { Text(draft.details).obiType(.control) }
+            if let note = draft.note, !note.isEmpty { Text(note).obiType(.control).foregroundStyle(.secondary) }
             if let url = draft.url {
-                Link("商品页", destination: url).font(.footnote).buttonStyle(.borderless).entryTransition()
+                Link("商品页", destination: url).obiType(.control).buttonStyle(.borderless).entryTransition()
             }
         }
         .fixedSize(horizontal: false, vertical: true)

@@ -71,7 +71,7 @@ struct ReserveSheet<Fields: View>: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ObiForm {
                 fields()
                 if let error {
                     Label(error, systemImage: "exclamationmark.circle")

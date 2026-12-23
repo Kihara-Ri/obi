@@ -22,7 +22,7 @@ struct TrashView: View {
         let results = ShelfResults(records, query: query, medium: activeMedium, sort: sort,
                                    acquisition: modules.acquisition, trash: true)
         let queue = FlowQueuePresentation.operations(ledger.pending, paths: ["/api/bulk"], action: "restore")
-        List {
+        ObiList {
             LabeledContent("回收站", value: ShelfPresentation.count(results.totals.count))
                 .contentTransition(.numericText())
             FlowQueueStatus(ledger: ledger, operations: queue)

@@ -23,6 +23,7 @@ struct CopyEditView: View {
     @State var recovery = EntryRecovery()
     @State var saving = false
     @State var confirmDiscard = false
+    @State var leaving = false
     @State var error: String?
 
     init(route: CopyEditRoute, ledger: LedgerModel, covers: CoverLoader?) {
@@ -71,9 +72,11 @@ struct CopyEditView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            List { fields }.id(recovery.generation)
-                .listStyle(.plain)
-                .environment(\.defaultMinListRowHeight, 36)
+            Group {
+                // 买入和更正是短表单，用行组卡片。编辑专辑和换封面沿用整宽列表。
+                if route.kind.sheetHeight != nil { ObiList { fields }.obiFormCard() }
+                else { ObiList { fields.listSectionSeparator(.hidden, edges: .top) }.listStyle(.plain) }
+            }.id(recovery.generation)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     VStack(spacing: 0) {
                         Divider()
@@ -83,6 +86,8 @@ struct CopyEditView: View {
                         .padding(.horizontal)
                         DrawerBar {
                             Button("取消", action: cancel)
+                                .confirmationDialog(CopyEditKind.discardPrompt, isPresented: $confirmDiscard,
+                                                    titleVisibility: .visible) { discardActions }
                             Button(saving ? "正在保存…" : route.kind.saveLabel) {
                                 if let need = needs.first, route.kind != .cover { reveal(need, proxy: proxy) }
                                 else { submit() }
@@ -92,7 +97,7 @@ struct CopyEditView: View {
                             .disabled(!CopyEditKind.canSave(edited: edited, busy: busy))
                             .ledgerAnimation(value: saving)
                         }
-                    }.background(.background).ledgerAnimation(value: needs)
+                    }.background(ObiInk.panel).ledgerAnimation(value: needs)
                 }
                 .disabled(saving)
                 .scrollDismissesKeyboard(.interactively)
@@ -104,21 +109,13 @@ struct CopyEditView: View {
         })
         .navigationTitle(route.kind.rawValue)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(dirty || saving)
-        .toolbar(.hidden, for: .tabBar)
-        .toolbar {
-            if dirty || saving {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("返回", systemImage: "chevron.backward", action: cancel).disabled(saving)
-                }
+        .interactiveDismissDisabled((dirty || saving) && !leaving)
+        // 收起动画中途碰到面板，系统会把它接住弹回，而内容已停用。没离开就继续收起，离开后任务自动取消。
+        .task(id: leaving) {
+            while leaving, !Task.isCancelled {
+                dismiss()
+                try? await Task.sleep(for: .milliseconds(700))
             }
-        }
-        .confirmationDialog(CopyEditKind.discardPrompt, isPresented: $confirmDiscard, titleVisibility: .visible) {
-            Button("保存草稿并退出") {
-                recovery.finish(checkpoint) { model.cancelSearch(); dismiss() }
-            }.disabled(busy)
-            Button("放弃修改", role: .destructive, action: close)
-            Button("取消", role: .cancel) {}
         }
         .sensoryFeedback(.error, trigger: error) { _, next in next != nil }
         .alert("操作失败", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
@@ -143,23 +140,35 @@ struct CopyEditView: View {
             EntryCopySection(model: model, focus: $focus, announced: $announced)
             EntryRemarks(model: model, focus: $focus)
         case .correction:
-            Section("专辑名") {
-                TextField("专辑名", text: $title).accessibilityLabel("专辑名").autocorrectionDisabled()
-            }
-            Section("唱片编号") {
-                TextField("唱片编号", text: $catalogNumber).accessibilityLabel("唱片编号").autocorrectionDisabled()
-            }
+            Section {
+                LabeledContent {
+                    TextField("专辑名", text: $title).multilineTextAlignment(.trailing)
+                        .accessibilityLabel("专辑名").autocorrectionDisabled()
+                } label: { Text("专辑名").accessibilityHidden(true) }
+                LabeledContent {
+                    TextField("唱片编号", text: $catalogNumber).multilineTextAlignment(.trailing)
+                        .accessibilityLabel("唱片编号").autocorrectionDisabled()
+                } label: { Text("唱片编号").accessibilityHidden(true) }
+            }.obiFormRows()
         case .purchase:
             EntryPurchaseSection(model: model, catalog: catalog, records: ledger.snapshot.records,
-                                 focus: $focus, announced: $announced)
+                                 focus: $focus, announced: $announced, title: CopyDetailPresentation.title(record))
             if let postage = CopyDetailPresentation.internationalPostage(record: record, shipments: ledger.snapshot.shipments) {
-                Text(postage).font(.footnote).foregroundStyle(.secondary)
+                Text(postage).obiType(.control).foregroundStyle(.secondary)
                     .contentTransition(.opacity).entryTransition().ledgerAnimation(value: postage)
             }
         case .cover:
             EntryCoverPanel(model: model, catalog: catalog, covers: covers, editing: $coverEditing)
                 .id(EntryAnchor.cover)
         }
+    }
+
+    @ViewBuilder private var discardActions: some View {
+        Button("保存草稿并退出") {
+            recovery.finish(checkpoint, then: leave)
+        }.disabled(busy)
+        Button("放弃修改", role: .destructive, action: close)
+        Button("取消", role: .cancel) {}
     }
 
     @Environment(\.accessibilityReduceMotion) var reduceMotion

@@ -1,4 +1,4 @@
-// 发行资料、实物与可复制行，对照 web/src/forms/detail/{ReleasePage,Rows}.tsx 和 DetailDrawer.tsx。
+// 发行资料与可复制行，对照 web/src/forms/detail/{ReleasePage,Rows}.tsx 和 DetailDrawer.tsx。
 import ObiCatalog
 import ObiCore
 import ObiEntry
@@ -60,7 +60,7 @@ private struct CopyReleaseSourceRow: View {
                 HStack(spacing: 4) {
                     Text(name)
                     Image(systemName: "arrow.up.right")
-                        .font(.caption)
+                        .obiType(.caption)
                         .fixedSize()
                         .accessibilityHidden(true)
                 }
@@ -74,22 +74,6 @@ private struct CopyReleaseSourceRow: View {
     }
 }
 
-struct CopyPhysicalFields: View {
-    let metadata: CopyMetadata
-
-    var body: some View {
-        let record = metadata.record
-        let spec = recordMedium(metadata.info?.json ?? .object([])) == .vinyl
-        DetailFields(title: "实物信息", fields: [
-            ("地区", metadata.region), ("包装", metadata.physicalPackaging), ("侧标", record.obi),
-            ("规格", spec ? vinylSpecText(record.vinyl, metadata.info?.json) : nil),
-            ("品相", spec ? gradeText(record.vinyl) : nil),
-            ("版次", metadata.info?.edition), ("版本说明", record.version),
-            ("编号", record.label), ("存放位置", record.storage),
-        ])
-    }
-}
-
 struct DetailFields<Intro: View>: View {
     let title: String
     let fields: [(String, String?)]
@@ -100,7 +84,7 @@ struct DetailFields<Intro: View>: View {
     var body: some View {
         let rows = fields.compactMap { name, value in value?.whenFilled.map { Field(id: name, value: $0) } }
         if !rows.isEmpty || showEmpty {
-            Section(title) {
+            Section(title: title) {
                 intro()
                 ForEach(rows) { row in
                     LabeledContent {

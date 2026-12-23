@@ -11,16 +11,16 @@ struct PendingOperationsView: View {
     @State private var retrying: Set<PendingOperation.ID> = []
 
     var body: some View {
-        List {
+        ObiList {
             if model.pending.isEmpty {
                 ContentUnavailableView("暂无待处理操作", systemImage: "tray")
             }
             ForEach(model.pending) { operation in
                 VStack(alignment: .leading) {
                     Text(operation.summary)
-                        .font(.headline)
+                        .obiType(.body, .semibold)
                     Text(operation.createdAt.formatted(date: .numeric, time: .shortened))
-                        .font(.footnote)
+                        .obiType(.control)
                         .foregroundStyle(.secondary)
                     switch operation.state {
                     case .missingRecordID:

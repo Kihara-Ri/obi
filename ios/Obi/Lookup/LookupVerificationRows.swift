@@ -60,7 +60,7 @@ struct LookupPendingRows: View {
                     }
                 } header: {
                     Text("未核对版本 · \(pending.count) 张").contentTransition(.numericText())
-                        .font(.caption.bold()).foregroundStyle(ObiInk.faint)
+                        .obiType(.caption, .semibold).foregroundStyle(ObiInk.faint)
                 }
                 .entryTransition()
             }
@@ -82,8 +82,8 @@ struct LookupCopySummary: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(displayReleaseTitle(record.title ?? ""))
-                    .font(.footnote.weight(.heavy)).foregroundStyle(ObiInk.text).lineLimit(1)
-                Text(record.artist ?? "").font(.caption.bold()).foregroundStyle(ObiInk.muted).lineLimit(1)
+                    .obiType(.control, .heavy).foregroundStyle(ObiInk.text).lineLimit(1)
+                Text(record.artist ?? "").obiType(.caption, .semibold).foregroundStyle(ObiInk.muted).lineLimit(1)
             }.frame(maxWidth: .infinity, alignment: .leading)
             Text(LookupOwnership.status(record.status, circulation: circulation))
                 .obiBadge(record.status == .domestic ? ObiInk.green : ObiInk.blue).fixedSize()

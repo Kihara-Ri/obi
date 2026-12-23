@@ -74,7 +74,7 @@ struct ExchangeAmount: View {
             }
             if let hint {
                 GridRow {
-                    Text(hint).font(.caption).foregroundStyle(.secondary)
+                    Text(hint).obiType(.caption).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.leading, raw == nil ? 0 : hintInset)
                         .gridCellColumns(2)

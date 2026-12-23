@@ -36,7 +36,7 @@ struct LookupRootView: View {
 
     var body: some View {
         @Bindable var state = session
-        List {
+        ObiList {
             LookupVerificationRows(session: session)
             if let error = session.searchError { Text(error).entryTransition() }
             if let query = session.searching {
@@ -46,7 +46,7 @@ struct LookupRootView: View {
                             ProgressView().accessibilityHidden(true)
                             Text("查询中…")
                         }
-                        Text(progressSources(query)).font(.footnote).foregroundStyle(.secondary)
+                        Text(progressSources(query)).obiType(.control).foregroundStyle(.secondary)
                             .contentTransition(.opacity)
                         Button("停止查询", action: session.cancelSearch).buttonStyle(.borderless)
                     }
@@ -93,7 +93,7 @@ struct LookupRootView: View {
         .overlay(alignment: .bottom) {
             if let feedback = session.feedback, feedback.showMessage,
                !feedback.clearsInput || session.operations.isEmpty {
-                Text(feedback.message).font(.footnote).padding(.horizontal).padding(.vertical, 8)
+                Text(feedback.message).obiType(.control).padding(.horizontal).padding(.vertical, 8)
                     .glassEffect(.regular, in: .capsule)
                     .padding(.bottom, 8)
                     .allowsHitTesting(false)
@@ -137,7 +137,7 @@ struct LookupRootView: View {
     @ViewBuilder private var recentRows: some View {
         let recent = LookupRecent.decode(recentData)
         if !recent.isEmpty {
-            Section("最近查过") {
+            Section(title: "最近查过") {
                 ForEach(recent.map(LookupRecentItem.init), id: \.id) { item in
                     Button(item.value) { search(item.value) }
                         .contentTransition(.opacity)

@@ -48,7 +48,7 @@ struct CoverWall: View {
                 playback(entries.count)
             }.ledgerAnimation(value: playing).ledgerAnimation(value: options.mode)
             if playing && reduced {
-                Text("减少动态效果已开启，巡游暂时暂停").font(.caption).foregroundStyle(ObiInk.muted).entryTransition()
+                Text("减少动态效果已开启，巡游暂时暂停").obiType(.caption).foregroundStyle(ObiInk.muted).entryTransition()
             }
             stage(entries, active: !immersive)
         }
@@ -71,7 +71,7 @@ struct CoverWall: View {
                     HStack(spacing: 8) {
                         playback(entries.count)
                         Divider().frame(height: 22)
-                        Button("退出沉浸") { immersive = false }.font(.footnote.bold())
+                        Button("退出沉浸") { immersive = false }.obiType(.control, .semibold)
                     }.padding(8).padding(.horizontal, 6).obiFloating().padding(10)
                         .opacity(controls || voiceOver ? 1 : 0).allowsHitTesting(controls || voiceOver)
                         .ledgerAnimation(value: controls)
@@ -117,7 +117,7 @@ struct CoverWall: View {
                     HStack(spacing: 3) {
                         Text(["0.5×", "0.75×", "1×", "1.5×", "2×"][options.pace]).monospacedDigit()
                         Image(systemName: "chevron.down").rotationEffect(.degrees(paceOpen ? 180 : 0))
-                    }.font(.caption.bold()).padding(10).obiFloating()
+                    }.obiType(.caption, .semibold).padding(10).obiFloating()
                 }.accessibilityLabel("巡游速度 " + GalleryOptions.speeds[options.pace])
                 .popover(isPresented: $paceOpen, arrowEdge: .top) {
                     ObiSegments(values: Array(0..<5), selection: $options.pace) { Text(GalleryOptions.speeds[$0]) }

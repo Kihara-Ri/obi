@@ -8,7 +8,7 @@ struct EntryCopySection: View {
     let announced: AccessibilityFocusState<EntryAnchor?>.Binding
 
     var body: some View {
-        Section("这一张") {
+        Section(title: "这一张") {
             if let kind = model.entryKind { entryKind(kind).entryTransition() }
             if showMedium { medium.entryTransition() }
             if showCredits { EntryCredits(model: model, focus: focus, announced: announced).entryTransition() }
@@ -96,7 +96,7 @@ struct EntryCopySection: View {
             .focusable()
             .focused(focus, equals: .region)
             .accessibilityFocused(announced, equals: .region)
-            Text("看外壳背面或侧标上的发行商 / 价格").font(.footnote).foregroundStyle(.secondary)
+            Text("看外壳背面或侧标上的发行商 / 价格").obiType(.control).foregroundStyle(.secondary)
         }
         .id(EntryAnchor.region)
     }

@@ -81,7 +81,7 @@ struct ReserveOrderForm: View {
                 albumFields(withDeposit: true)
             case .edit(_, let order):
                 metadata
-                Section("每张定金") {
+                Section(title: "每张定金") {
                     ReserveGroupedRows(items: order.items) { item, grouped in
                         let record = item.recordID.flatMap { id in model.snapshot.records.lazy.map(Record.init).first { $0.id == id } }
                         ExpandableArtwork(source: record?.cover.map(ArtworkReference.cover), loader: covers,
@@ -105,10 +105,10 @@ struct ReserveOrderForm: View {
                 }
             case .addMine:
                 albumFields(withDeposit: false)
-                Label("入库对上时提醒 · 在想要清单里", systemImage: "bell")
+                Label("入库对上时提醒 · 在想要清单里", icon: .web(.bell))
             case .add(let person, _):
                 albumFields(withDeposit: true)
-                Label("入库对上时提醒 · \(person.name)预定了这张", systemImage: "bell")
+                Label("入库对上时提醒 · \(person.name)预定了这张", icon: .web(.bell))
             }
             if let error { Text(error).foregroundStyle(.secondary).entryTransition() }
         }
@@ -124,12 +124,12 @@ struct ReserveOrderForm: View {
     }
 
     @ViewBuilder private func albumFields(withDeposit: Bool) -> some View {
-        Section("要找的专辑") {
+        Section(title: "要找的专辑") {
             ReserveSelectedAlbums(selection: $selection, model: model, withDeposit: withDeposit)
             NavigationLink {
                 ReserveCatalogSearch(model: model, selection: $selection)
             } label: {
-                Label("从公开目录选专辑", systemImage: "magnifyingglass")
+                Label("从公开目录选专辑", icon: "magnifyingglass")
             }
         }
         .ledgerAnimation(value: selection.picks.map(\.id))
@@ -144,6 +144,7 @@ struct ReserveOrderForm: View {
                     Text(person.name).tag(Optional(person.id))
                 }
             }
+            .obiMenuRow("客户")
             if customerID == nil {
                 ReserveInputRow(title: "称呼", value: $customerName, prompt: "例如：小林").entryTransition()
             }

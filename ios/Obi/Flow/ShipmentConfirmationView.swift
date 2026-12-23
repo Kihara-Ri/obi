@@ -20,7 +20,7 @@ struct ShipmentConfirmationView: View {
         let blockers = RollbackBlockers(shipmentID: shipmentID, snapshot: ledger.snapshot, serverMessage: rejection)
         let blocked = action == .undoArrival && (!blockers.entries.isEmpty || rejection != nil)
         let allowed = shipment?.status == (action == .arrive ? "transit" : "arrived")
-        Form {
+        ObiForm {
             if blocked {
                 RollbackBlockersRows(blockers: blockers, ledger: ledger, covers: covers)
                     .entryTransition()
@@ -29,12 +29,12 @@ struct ShipmentConfirmationView: View {
                     Text(action.message(count: ShipmentPresentation(shipment).count)).entryTransition()
                     if action == .arrive {
                         FlowDateField(title: "签收日期", text: $day)
-                        Text("误操作可在「最近签收」里回滚。").font(.footnote).foregroundStyle(.secondary)
+                        Text("误操作可在「最近签收」里回滚。").obiType(.control).foregroundStyle(.secondary)
                     }
                 }
                 .entryTransition()
             } else {
-                ContentUnavailableView("包裹状态已变更", systemImage: "shippingbox").entryTransition()
+                ContentUnavailableView("包裹状态已变更", image: WebIcon.box.rawValue).entryTransition()
             }
         }
         .navigationTitle(blocked ? "还不能回滚签收" : action.title)
@@ -92,7 +92,7 @@ private struct RollbackBlockersRows: View {
                 }
                 if blockers.hasMore { Text("等 \(blockers.entries.count) 张").entryTransition() }
             } header: {
-                Text("这批 \(blockers.total) 张里有 \(blockers.entries.count) 张不在国内库存")
+                Text("这批 \(blockers.total) 张里有 \(blockers.entries.count) 张不在国内库存").obiSectionTitle()
                     .contentTransition(.numericText())
             } footer: {
                 ForEach(blockers.fixes, id: \.self) { Text($0).entryTransition() }

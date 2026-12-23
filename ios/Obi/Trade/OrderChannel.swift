@@ -25,7 +25,7 @@ struct OrderChannel: View {
             if let icon = Self.icon(name) {
                 Image(uiImage: icon).resizable().scaledToFit()
             } else if name == TradeRules.privateChannel {
-                Image(systemName: "person").font(.caption2)
+                Image(systemName: "person").obiType(.detail)
             } else {
                 Text(String(name.prefix(1)).uppercased()).font(.system(size: 10, weight: .semibold))
             }

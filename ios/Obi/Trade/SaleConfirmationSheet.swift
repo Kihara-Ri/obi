@@ -85,7 +85,7 @@ struct SaleConfirmationSheet: View {
                     Text(mode.title).tag(Optional(mode))
                 }
             }
-            .pickerStyle(.menu)
+            .obiMenuRow("退款场景")
             Text(TradePresentation.refundNote(form.mode, circulation: modules.circulation))
                 .foregroundStyle(.secondary).contentTransition(.opacity)
             TradeAmountField(title: "退款总额", currency: .cny, integer: false,

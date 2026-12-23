@@ -43,7 +43,7 @@ struct EntryVinylFields: View {
         grade("唱片品相", key: "mediaGrade")
         grade("封套品相", key: "sleeveGrade")
         Text("品相按 Goldmine 分级：M 全新未拆 · NM 近全新 · VG+ 轻微痕迹 · VG 明显痕迹 · G 磨损重")
-            .font(.footnote).foregroundStyle(.secondary)
+            .obiType(.control).foregroundStyle(.secondary)
     }
 
     private func grade(_ title: String, key: String) -> some View {
@@ -51,7 +51,7 @@ struct EntryVinylFields: View {
             ForEach(GRADES, id: \.value) { Text($0.label).tag($0.value).accessibilityHint($0.hint) }
             Text("未评").tag("")
         }
-        .pickerStyle(.menu)
+        .obiMenuRow(title)
     }
 
     private func selection(_ title: String, value: String?) -> some View {

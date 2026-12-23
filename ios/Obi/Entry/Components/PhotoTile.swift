@@ -68,7 +68,7 @@ struct PhotoTileView: View {
                             Image(systemName: "exclamationmark.circle.fill")
                                 .foregroundStyle(Color(uiColor: .systemRed))
                             Text(reason)
-                                .font(.caption2)
+                                .obiType(.detail)
                                 .lineLimit(2)
                                 .padding(.horizontal, 4)
                         }

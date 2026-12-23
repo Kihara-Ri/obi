@@ -38,7 +38,7 @@ struct ReserveCustomerList: View {
                     .buttonStyle(.plain)
                     .accessibilityHint("编辑客户")
                     if !person.openOrders.isEmpty {
-                        Button("导出委托清单", systemImage: "square.and.arrow.up") { exportPerson = person }
+                        Button("导出委托清单", icon: "square.and.arrow.up") { exportPerson = person }
                     }
                     ForEach(person.openOrders) { order in orderRows(person, order) }
                     if !person.completedOrders.isEmpty {
@@ -47,13 +47,13 @@ struct ReserveCustomerList: View {
                         }
                         .entryTransition()
                     }
-                    Button("新委托", systemImage: "plus") { open(.newOrder(person)) }.disabled(waiting)
+                    Button("新委托", icon: .web(.plus)) { open(.newOrder(person)) }.disabled(waiting)
                     if let delivery = ReserveDelivery(person, records: records) {
                         let queue = TradeQueuePresentation(model.pending)
                         if let entry = delivery.recordIDs.compactMap({ queue.entry(forCopy: $0) }).first {
                             TradeQueueRow(entry: entry, showSummary: false, openPending: showPending).entryTransition()
                         } else {
-                            Button("交付 \(delivery.recordIDs.count) 张", systemImage: "shippingbox") {
+                            Button("交付 \(delivery.recordIDs.count) 张", icon: .web(.box)) {
                                 open(.deliver(delivery))
                             }
                             .disabled(waiting)
@@ -82,7 +82,7 @@ struct ReserveCustomerList: View {
                                open: { open(.item(target)) }, toggle: { toggle(target) }, delete: { delete(target) })
             }
             if order.isOpen {
-                Button("添加专辑", systemImage: "plus") { open(.add(person, order)) }.disabled(waiting)
+                Button("添加专辑", icon: .web(.plus)) { open(.add(person, order)) }.disabled(waiting)
             }
         }
     }
@@ -95,8 +95,8 @@ struct ReserveGroupedRows<Item: ReserveArtistEntry & Identifiable, Row: View>: V
     var body: some View {
         ForEach(ReserveRules.group(items), id: \.artist) { group in
             if items.count > 1 {
-                Label(group.label, systemImage: "person")
-                    .font(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
+                Label(group.label, icon: "person", size: 15)
+                    .obiType(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
             }
             ForEach(group.items) { row($0, items.count > 1) }
         }
@@ -122,7 +122,7 @@ struct ReserveHistory<Rows: View>: View {
                     Text(title)
                     Spacer()
                     Image(systemName: expanded ? "chevron.down" : "chevron.forward")
-                        .font(.caption.weight(.semibold))
+                        .obiType(.caption, .semibold)
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                 }

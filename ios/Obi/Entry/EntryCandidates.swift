@@ -40,7 +40,7 @@ struct EntryCandidates: View {
         return EntryCandidateDisclosure(candidate: summary, tag: "\(regions.isEmpty ? group.count : regions.count) 个地区") {
             Button("按同一版保存") { Task { await model.choose(head, group: group) } }
                 .buttonStyle(.borderedProminent)
-            Text("看不出地区时选这个，地区记为「未细分」").font(.footnote).foregroundStyle(.secondary)
+            Text("看不出地区时选这个，地区记为「未细分」").obiType(.control).foregroundStyle(.secondary)
             DisclosureGroup("能看出地区？选具体的一个") {
                 ForEach(group) { card($0) }
             }
@@ -89,7 +89,7 @@ private struct EntryCandidateDetails: View {
 
     var body: some View {
         if let url = URL(string: candidate.url), url.scheme == "https" {
-            entrySourceLink((sourceOf(candidate.id).label, url)).font(.footnote)
+            entrySourceLink((sourceOf(candidate.id).label, url)).obiType(.control)
         }
         DisclosureGroup("曲目与版本资料", isExpanded: $open) {
             if open {
@@ -105,7 +105,7 @@ private struct EntryCandidateDetails: View {
                     }
                     TracklistEntry(info: info)
                 }
-                .font(.footnote)
+                .obiType(.control)
                 .entryTransition()
             }
         }
