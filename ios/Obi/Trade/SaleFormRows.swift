@@ -5,7 +5,6 @@ import SwiftUI
 
 struct TradeAlbumName: View {
     let record: Record?
-    var showsCost = false
     var copyLink: CopyLink?
 
     var body: some View {
@@ -25,14 +24,9 @@ struct TradeAlbumName: View {
             if let label = record?.label?.whenFilled {
                 Text(label).obiType(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
             }
-            if showsCost {
-                Text(record?.cost.map { "成本 \($0.formatted(as: .cny))" } ?? "成本待补")
-                    .obiType(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
-            }
         }
         .accessibilityElement(children: copyLink == nil ? .combine : .contain)
         .ledgerAnimation(value: record)
-        .ledgerAnimation(value: showsCost)
     }
 
     private var albumTitle: some View {
@@ -40,6 +34,33 @@ struct TradeAlbumName: View {
     }
 }
 
+/// 封面、专辑名，以及艺人、版本标签和成本。对照 web/src/components/AlbumLine.tsx。
+struct SaleAlbumLine: View {
+    let record: Record?
+    let showsCost: Bool
+    @Environment(\.tradeContext) private var context
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ArtworkView(source: record?.cover.map(ArtworkReference.cover), label: "封面", loader: context?.covers,
+                        lastSynced: context?.ledger.lastSynced, side: 46, radius: 9, fillSquare: true)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(TradePresentation.title(record)).obiType(.album, .semibold).foregroundStyle(ObiInk.text)
+                Text(TradePresentation.albumLine(record, showsCost: showsCost))
+                    .obiType(.caption).foregroundStyle(ObiInk.muted)
+            }
+            .contentTransition(.opacity)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+        .ledgerAnimation(value: record)
+        .ledgerAnimation(value: showsCost)
+    }
+}
+
+/// 合单逐张定价：左边专辑，右边这张的成交价。
 struct SalePriceRows: View {
     let entries: [Entry]
     let prices: [String: String]
@@ -48,6 +69,7 @@ struct SalePriceRows: View {
     let editsPrices: Bool
     var reset = 0
     let edit: (String, String) -> Void
+    @Environment(\.dynamicTypeSize) private var size
 
     struct Entry {
         let id: String?
@@ -55,15 +77,21 @@ struct SalePriceRows: View {
     }
 
     var body: some View {
+        let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
         Section {
             ForEach(entries.indices, id: \.self) { index in
                 let entry = entries[index]
-                TradeAlbumName(record: entry.record, showsCost: showsCost)
-                if editsPrices, let id = entry.id {
-                    TradeAmountField(title: "\(TradePresentation.title(entry.record)) 成交价",
-                                     currency: currency, integer: currency == .jpy, reset: reset,
-                                     value: prices[id] ?? "", edit: { edit(id, $0) })
-                        .entryTransition()
+                layout {
+                    SaleAlbumLine(record: entry.record, showsCost: showsCost)
+                    if editsPrices, let id = entry.id {
+                        TradeAmountInput(title: "\(TradePresentation.title(entry.record)) 成交价",
+                                         currency: currency, integer: currency == .jpy, reset: reset,
+                                         value: prices[id] ?? "", edit: { edit(id, $0) })
+                            .obiType(.body)
+                            .frame(maxWidth: size.isAccessibilitySize ? .infinity : 164)
+                            .entryTransition()
+                    }
                 }
             }
         }

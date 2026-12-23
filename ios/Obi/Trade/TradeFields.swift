@@ -41,16 +41,32 @@ struct TradeAmountField: View {
     var reset = 0
     let value: String
     let edit: (String) -> Void
+    var direct: Binding<Currency>?
 
+    var body: some View {
+        LabeledContent(title) {
+            TradeAmountInput(title: title, currency: currency, integer: integer, placeholder: placeholder,
+                             reset: reset, value: value, edit: edit, direct: direct)
+        }
+    }
+}
+
+/// 不带行标题的金额输入，合单逐张定价直接放在专辑右侧。
+struct TradeAmountInput: View {
+    let title: String
+    let currency: Currency
+    let integer: Bool
+    var placeholder = "0.00"
+    var reset = 0
+    let value: String
+    let edit: (String) -> Void
     var direct: Binding<Currency>?
     @State private var input: String?
 
     var body: some View {
-        LabeledContent(title) {
-            ExchangeAmount(title: title, value: Binding(get: { input ?? value }, set: update),
-                           target: currency, direct: direct,
-                           placeholder: currency == .jpy && placeholder == "0.00" ? "0" : placeholder)
-        }
+        ExchangeAmount(title: title, value: Binding(get: { input ?? value }, set: update),
+                       target: currency, direct: direct,
+                       placeholder: currency == .jpy && placeholder == "0.00" ? "0" : placeholder)
         .onChange(of: reset) { input = nil }
         .ledgerAnimation(value: currency)
     }
@@ -72,13 +88,13 @@ struct TradeTextField: View {
     @State private var input: String?
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Text(title)
+        LabeledContent {
             TextField(title, text: Binding(get: { input ?? value }, set: { input = $0; edit($0) }),
                       prompt: Text(prompt), axis: multiline ? .vertical : .horizontal)
+                .multilineTextAlignment(.trailing)
                 .accessibilityLabel(title)
                 .autocorrectionDisabled()
-        }
+        } label: { Text(title).accessibilityHidden(true) }
         .ledgerAnimation(value: input)
         .ledgerAnimation(value: title)
     }

@@ -103,3 +103,15 @@ import Testing
     }
     #expect(CSVFilename.parse(nil, sales: false) == "albums.csv")
 }
+
+@MainActor @Test func saleFormShowsAlbumFactsAndShortDateLikeWeb() throws {
+    let json = #"{"id":"a","title":"唱片","artist":"艺人","pressing":"日版","obi":"带侧标","cost":"51.70"}"#
+    let known = Record(try JSONValue(data: Data(json.utf8)))
+    let line = TradePresentation.albumLine(known, showsCost: true)
+    #expect(line.hasPrefix("艺人 · 日版·带侧标"))
+    #expect(line.hasSuffix("成本 ¥51.70"))
+    #expect(!TradePresentation.albumLine(known, showsCost: false).contains("成本"))
+    let unknown = Record(try JSONValue(data: Data(#"{"id":"b","title":"唱片"}"#.utf8)))
+    #expect(TradePresentation.albumLine(unknown, showsCost: true) == "成本待补")
+    #expect(ObiDateChips.short("2026-09-05") == "9月5日")
+}

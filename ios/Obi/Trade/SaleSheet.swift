@@ -15,6 +15,7 @@ struct SaleSheet: View {
     @AppStorage("saleChannel") private var lastChannel = "闲鱼"
     @State private var priceReset = 0
     @State private var showsMore = false
+    @Environment(\.accessibilityReduceMotion) private var reduced
 
     init(records: [Record], ledger: LedgerModel, lastChannel: String, fromBulkBar: Bool,
          delivery: ReserveDelivery? = nil, onQueued: @escaping @MainActor () -> Void = {}) {
@@ -35,51 +36,43 @@ struct SaleSheet: View {
         TradeRatePreview(ledger: ledger, quoteDate: { form.quoteDate(isOnline: $0) }) { online, quote in
             let preview = form.preview(isOnline: online, quote: quote, showsProfit: acquisition)
             TradeForm(ledger: ledger, title: delivery.map { "交付给 \($0.name)" } ?? TradePresentation.formTitle(bundle: form.isBundle),
-                      submitTitle: "确认售出", edited: initial != form.draft,
+                      submitTitle: "确认售出", panel: true, edited: initial != form.draft,
                       issue: form.issues.first, request: request, onQueued: rememberChannel) {
-                SalePriceRows(entries: form.records.map { .init(id: $0.id, record: $0) },
-                              prices: form.draft.prices, currency: form.draft.currency,
-                              showsCost: acquisition, editsPrices: form.isBundle, reset: priceReset,
-                              edit: { form.setPrice($1, for: $0) })
+                if form.isBundle {
+                    SalePriceRows(entries: form.records.map { .init(id: $0.id, record: $0) },
+                                  prices: form.draft.prices, currency: form.draft.currency,
+                                  showsCost: acquisition, editsPrices: true, reset: priceReset,
+                                  edit: { form.setPrice($1, for: $0) })
+                        .obiFormRows()
+                }
                 Section {
                     priceAndCurrency
-                    TradeDateField(title: "售出日期", day: $model.draft.date)
+                    ObiDateChips(title: "售出日期", day: $model.draft.date)
                     SaleFeeRows(costs: form.draft.costs, currency: form.draft.currency,
                                 showsPlatformFee: form.showsPlatformFee, reset: priceReset,
                                 edit: { form.setFee($1, for: $0) })
-                    if delivery == nil { channel }
-                    else { TradeValue("渠道", "私人") }
-                }
-                Section {
-                    if let delivery {
-                        Text(delivery.line(gross: preview?.gross))
-                            .foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
-                    }
-                    if form.draft.currency == .jpy {
-                        let line = TradePresentation.rateLine(online: online, hasPrice: form.total != nil,
-                            quoteRequested: form.quoteDate(isOnline: online) != nil, quote: quote, gross: preview?.gross)
-                        Text(line).foregroundStyle(.secondary).contentTransition(.opacity)
-                            .entryTransition().ledgerAnimation(value: line)
-                    }
-                    if let preview {
-                        SalePreviewAmounts(preview: preview, netLabel: "预计到手", profitLabel: "预估利润",
-                                           unknownLabel: "成本待补，利润稍后自动补齐")
-                            .entryTransition()
+                    if delivery == nil { SaleChannelRows(form: form) }
+                } header: {
+                    if !form.isBundle {
+                        SaleAlbumLine(record: form.records.first, showsCost: acquisition).obiFormMargin(bottom: 12)
                     }
                 } footer: {
-                    VStack(alignment: .leading) {
-                        if form.isBundle { Text("扣费、运费、打包费按张数平摊") }
-                        Text("买家签收、钱款到账后点「确认收货」转为已售出；\(form.showsPlatformFee ? "平台扣费和运费" : "运费")之后仍可修改。")
-                            .contentTransition(.opacity)
-                    }
+                    SaleSummary(form: form, delivery: delivery, preview: preview, acquisition: acquisition,
+                                rateLine: form.draft.currency == .jpy ? TradePresentation.rateLine(
+                                    online: online, hasPrice: form.total != nil,
+                                    quoteRequested: form.quoteDate(isOnline: online) != nil,
+                                    quote: quote, gross: preview?.gross) : nil)
+                        .obiFormMargin(top: 12)
                 }
-                .ledgerAnimation(value: preview)
-                .ledgerAnimation(value: form.draft.currency)
-                .ledgerAnimation(value: form.showsPlatformFee)
-                more
+                .obiFormRows()
+                more.obiFormRows()
             }
         }
+        .obiEditPanel()
         .environment(\.exchangeDay, form.draft.date)
+        .ledgerAnimation(value: form.draft.currency)
+        .ledgerAnimation(value: form.showsPlatformFee)
+        .ledgerAnimation(value: form.showsCustomChannel)
     }
 
     private var priceAndCurrency: some View {
@@ -90,9 +83,12 @@ struct SaleSheet: View {
         })
         return Group {
             if form.isBundle {
-                HStack {
-                    TradeValue("成交合计", TradePresentation.amount(form.total, currency: form.draft.currency))
-                    CurrencySeg(title: "成交合计", selection: binding)
+                LabeledContent("成交合计") {
+                    HStack(spacing: 6) {
+                        Text(TradePresentation.amount(form.total, currency: form.draft.currency))
+                            .fontWeight(.bold).monospacedDigit().contentTransition(.opacity)
+                        CurrencySeg(title: "成交合计", selection: binding)
+                    }
                 }
             } else if let id = form.recordIDs.first {
                 TradeAmountField(title: "成交价", currency: form.draft.currency, integer: false,
@@ -100,51 +96,29 @@ struct SaleSheet: View {
                                  edit: { form.setPrice($0, for: id) }, direct: binding)
             }
         }
-        .ledgerAnimation(value: form.draft.currency)
-    }
-
-    private var channel: some View {
-        VStack(alignment: .leading) {
-            Menu {
-                ForEach(form.channels, id: \.self) { channel in
-                    Button {
-                        form.selectChannel(channel)
-                    } label: {
-                        if channel == form.draft.channel && !form.showsCustomChannel {
-                            Label(channel, systemImage: "checkmark")
-                        } else { Text(channel) }
-                    }
-                }
-                Button {
-                    form.showsCustomChannel.toggle()
-                } label: {
-                    Label("自定义渠道", systemImage: "plus")
-                }
-            } label: {
-                TradeValue("渠道", form.draft.channel.whenFilled ?? "自定义渠道")
-            }
-            .accessibilityLabel("渠道")
-            .accessibilityValue(form.draft.channel)
-            if form.showsCustomChannel {
-                TradeTextField(title: "自定义", prompt: "输入渠道名称", value: form.draft.channel,
-                               edit: form.setCustomChannel)
-                    .entryTransition()
-            }
-        }
-        .ledgerAnimation(value: form.showsCustomChannel)
+        .ledgerAnimation(value: form.total)
     }
 
     private var more: some View {
         Section {
-            DisclosureGroup("更多信息", isExpanded: $showsMore) {
+            Button { withAnimation(reduced ? nil : LedgerMotion.layout) { showsMore.toggle() } } label: {
+                HStack {
+                    Text("更多信息").foregroundStyle(ObiInk.muted)
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(ObiInk.faint)
+                        .rotationEffect(.degrees(showsMore ? 90 : 0)).accessibilityHidden(true)
+                }
+                .obiType(.control, .medium).frame(minHeight: 28).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityValue(showsMore ? "已展开" : "已收起")
+            if showsMore {
                 TradeTextField(title: form.showsPlatformFee ? "买家地址（选填）" : "买家（选填）",
                                prompt: form.showsPlatformFee ? "用于后续数据分析" : "称呼，方便以后查找",
-                               value: form.draft.address, edit: { form.draft.address = $0 })
-                TradeTextField(title: "订单号", value: form.draft.orderID, edit: { form.draft.orderID = $0 })
-                TradeTextField(title: "备注", value: form.draft.note, multiline: true, edit: { form.draft.note = $0 })
+                               value: form.draft.address, edit: { form.draft.address = $0 }).entryTransition()
+                TradeTextField(title: "订单号", value: form.draft.orderID, edit: { form.draft.orderID = $0 }).entryTransition()
+                TradeTextField(title: "备注", value: form.draft.note, multiline: true, edit: { form.draft.note = $0 }).entryTransition()
             }
         }
-        .ledgerAnimation(value: showsMore)
     }
 
     private func rememberChannel() {

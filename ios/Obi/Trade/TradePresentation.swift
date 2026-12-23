@@ -9,6 +9,13 @@ enum TradePresentation {
 
     static func title(_ record: Record?) -> String { record?.title?.whenFilled ?? "未命名专辑" }
 
+    /// 售出表单专辑名下方的一行：艺人、版本标签、成本。
+    static func albumLine(_ record: Record?, showsCost: Bool) -> String {
+        var parts = [record?.artist?.whenFilled].compactMap { $0 } + (record.map { ShelfLabels($0).tags } ?? [])
+        if showsCost { parts.append(record?.cost.map { "成本 \($0.formatted(as: .cny))" } ?? "成本待补") }
+        return parts.joined(separator: " · ")
+    }
+
     static func saleTitle(_ card: SaleCardModel) -> String {
         let first = card.details.first?.record?.title?.whenFilled ?? "这笔交易"
         return card.details.count > 1 ? "\(first) 等 \(card.details.count) 张" : first

@@ -51,4 +51,7 @@
 [forms/detail/Rows.tsx](../../web/src/forms/detail/Rows.tsx) | [Components/ObiDetailPage.swift](../Obi/Components/ObiDetailPage.swift) | 二级查看页骨架、标签与值、编辑入口、备注块。大字号改竖排
 [forms/PurchaseForm.tsx](../../web/src/forms/PurchaseForm.tsx) | [Entry/EntryPurchaseSection.swift](../Obi/Entry/EntryPurchaseSection.swift) | 买入金额、运费、优惠、日期、额外费用和渠道。与添加专辑共用
 [forms/RecordCorrectionForm.tsx](../../web/src/forms/RecordCorrectionForm.tsx) | [Detail/CopyEditSheet.swift](../Obi/Detail/CopyEditSheet.swift) | 更正、买入和编辑专辑共用的面板内容、必填提示与底栏
+[forms/SaleForm.tsx](../../web/src/forms/SaleForm.tsx) | [Trade/SaleSheet.swift](../Obi/Trade/SaleSheet.swift) | 记录售出、合单与交付。专辑行、金额卡、渠道块、到手预览和更多信息
+[forms/SalePrices.tsx](../../web/src/forms/SalePrices.tsx) | [Trade/SaleFormRows.swift](../Obi/Trade/SaleFormRows.swift) | 合单逐张定价，封面与成交价同一行。与修改销售费用共用
+[forms/fields.tsx](../../web/src/forms/fields.tsx) | [Components/ObiChips.swift](../Obi/Components/ObiChips.swift) | 今天、昨天、选日期快捷块，日历在行下展开
 [components/ui/Drawer.css](../../web/src/components/ui/Drawer.css) | [Components/ObiEditSheet.swift](../Obi/Components/ObiEditSheet.swift) | 编辑面板高度、拖动条与分组卡片

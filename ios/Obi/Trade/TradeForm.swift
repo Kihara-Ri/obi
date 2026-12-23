@@ -1,5 +1,4 @@
 // 交易表单共用的确认、取消与队列反馈，对照 web/src/forms/{SaleForm,SaleCostsForm,ConfirmForm}.tsx。
-import Network
 import ObiSync
 import ObiTrade
 import SwiftUI
@@ -9,6 +8,8 @@ struct TradeForm<Fields: View>: View {
     let ledger: LedgerModel
     let title: String
     let submitTitle: String
+    /// 已迁到底部面板的表单传 true，其余仍用顶栏按钮。
+    var panel = false
     var role: ButtonRole?
     var canSubmit = true
     var edited = false
@@ -22,17 +23,51 @@ struct TradeForm<Fields: View>: View {
     @State private var validated = false
     @State private var failure: String?
     @State private var discard = false
+    @State private var leaving = false
+
+    private var message: String? { failure ?? (validated ? issue.map(TradePresentation.issueMessage) : nil) }
 
     var body: some View {
-        NavigationStack {
-            ObiForm {
-                if let message = failure ?? (validated ? issue.map(TradePresentation.issueMessage) : nil) {
-                    Section {
-                        Label(message, systemImage: "exclamationmark.circle")
-                            .contentTransition(.opacity).entryTransition()
-                            .accessibilityAddTraits(.updatesFrequently)
+        Group { if panel { drawer } else { plain } }
+            .ledgerAnimation(value: message)
+            .ledgerAnimation(value: submitTitle)
+            .interactiveDismissDisabled((saving || edited) && !leaving)
+            // 收起动画中途碰到面板会被弹回，没离开就继续收起，见 CopyEditView。
+            .task(id: leaving) {
+                while leaving, !Task.isCancelled {
+                    dismiss()
+                    try? await Task.sleep(for: .milliseconds(700))
+                }
+            }
+    }
+
+    /// 底部面板，取消和主按钮固定在下方，外层由 obiEditPanel 提供。见 D-071。
+    private var drawer: some View {
+        ObiList(content: fields).obiFormCard()
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    Divider()
+                    if let message {
+                        notice(message).obiType(.control).foregroundStyle(ObiInk.red)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 16).padding(.top, 10)
+                    }
+                    DrawerBar {
+                        cancelButton
+                        submitButton.buttonStyle(DrawerButton(primary: true))
                     }
                 }
+                .background(ObiInk.panel).ledgerAnimation(value: message)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .disabled(saving)
+    }
+
+    private var plain: some View {
+        NavigationStack {
+            ObiForm {
+                if let message { Section { notice(message) } }
                 fields()
             }
             .scrollDismissesKeyboard(.interactively)
@@ -40,24 +75,31 @@ struct TradeForm<Fields: View>: View {
             .navigationBarTitleDisplayMode(.inline)
             .disabled(saving)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { if edited { discard = true } else { dismiss() } }
-                        .disabled(saving)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(submitTitle, role: role, action: submit)
-                        .contentTransition(.opacity)
-                        .disabled(saving || !canSubmit)
-                }
+                ToolbarItem(placement: .cancellationAction) { cancelButton }
+                ToolbarItem(placement: .confirmationAction) { submitButton }
             }
+        }
+    }
+
+    private var cancelButton: some View {
+        Button("取消") { if edited { discard = true } else { dismiss() } }
+            .disabled(saving)
             .confirmationDialog("放弃未保存的修改？", isPresented: $discard, titleVisibility: .visible) {
-                Button("放弃修改", role: .destructive) { dismiss() }
+                Button("放弃修改", role: .destructive) { leaving = true }
                 Button("继续编辑", role: .cancel) {}
             }
-            .ledgerAnimation(value: failure ?? (validated ? issue.map(TradePresentation.issueMessage) : nil))
-            .ledgerAnimation(value: submitTitle)
-        }
-        .interactiveDismissDisabled(saving || edited)
+    }
+
+    private var submitButton: some View {
+        Button(submitTitle, role: role, action: submit)
+            .contentTransition(.opacity)
+            .disabled(saving || !canSubmit)
+    }
+
+    private func notice(_ message: String) -> some View {
+        Label(message, systemImage: "exclamationmark.circle")
+            .contentTransition(.opacity).entryTransition()
+            .accessibilityAddTraits(.updatesFrequently)
     }
 
     private func submit() {
@@ -76,56 +118,12 @@ struct TradeForm<Fields: View>: View {
                 try await ledger.enqueue(path: write.path, body: write.body, summary: write.summary)
                 onQueued()
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
-                dismiss()
+                leaving = true
             } catch {
                 failure = error.localizedDescription
                 saving = false
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
             }
         }
-    }
-}
-
-/// 报价任务随当前连接、原售出日及网络状态取消或替换。
-struct TradeRatePreview<Content: View>: View {
-    let ledger: LedgerModel
-    let quoteDate: (Bool) -> String?
-    @ViewBuilder let content: (Bool, TradeRateQuote?) -> Content
-
-    @State private var pathAvailable: Bool?
-    @State private var response: Response?
-
-    private struct Key: Equatable {
-        let date: String
-        let client: ObjectIdentifier
-    }
-
-    private struct Response {
-        let key: Key
-        let quote: TradeRateQuote?
-    }
-
-    var body: some View {
-        let client = ledger.apiClient
-        let online = client != nil && ledger.phase != .offline && ledger.phase != .needsLogin && pathAvailable != false
-        let key = client.flatMap { client in quoteDate(online).map { Key(date: $0, client: ObjectIdentifier(client)) } }
-        content(online, response?.key == key ? response?.quote : nil)
-            .task(id: key) {
-                response = nil
-                guard let key, let client else { return }
-                let quote = await TradeRateClient(client: client).quote(for: key.date, isOnline: true)
-                guard !Task.isCancelled else { return }
-                response = Response(key: key, quote: quote)
-            }
-            .task { await monitorPath() }
-    }
-
-    private func monitorPath() async {
-        let monitor = NWPathMonitor()
-        let (paths, continuation) = AsyncStream<Bool>.makeStream(bufferingPolicy: .bufferingNewest(1))
-        monitor.pathUpdateHandler = { continuation.yield($0.status == .satisfied) }
-        monitor.start(queue: DispatchQueue(label: "obi.trade.reachability"))
-        defer { monitor.cancel(); continuation.finish() }
-        for await available in paths { pathAvailable = available }
     }
 }
