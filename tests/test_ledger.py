@@ -32,6 +32,7 @@ class LedgerTests(unittest.TestCase):
     def buy(self, **kw):
         d={'title':'测试专辑','artist':'艺人','date':'2026-09-07','price':'2000','currency':'JPY','fees':'10',**kw}
         return self.store.save(d)['ids'][0]
+    def ledger(self):return {k:v for k,v in self.store.backup().items() if k!='createdAt'}  # 导出时间会跨秒
     def record(self,id):return next(r for r in self.store.state()['records'] if r['id']==id)
     def sell(self,ids,**kw):return self.store.sell({'ids':ids,'gross':'160','fees':'10','date':'2026-09-07',**kw})['id']
     def sale(self,id):return next(s for s in self.store.state()['sales'] if s['id']==id)
@@ -207,18 +208,18 @@ class LedgerTests(unittest.TestCase):
         self.store.update_sale({'id':sid,'fees':'2.10'})
         self.assertIsNone(self.sale(sid)['items'][0]['profit'])
     def test_update_sale_costs_validation_is_atomic(self):
-        sid=self.sell([self.buy()]);before=self.store.backup()
+        sid=self.sell([self.buy()]);before=self.ledger()
         for fees,postage in (('1','-1'),('NaN','0'),('Infinity','0'),('','0'),('1000000001','0')):
             with self.assertRaises(ValidationError):
                 self.store.update_sale({'id':sid,'fees':fees,'postage':postage})
-            self.assertEqual(self.store.backup(),before)
+            self.assertEqual(self.ledger(),before)
     def test_update_sale_costs_rejects_processed_sales_and_disabled_module(self):
         for action in ('cancel','refund'):
             sid=self.sell([self.buy()])
             self.store.sale_action({'id':sid,'action':action,'refund':'160','date':'2026-09-08'})
-            before=self.store.backup()
+            before=self.ledger()
             with self.assertRaises(ValidationError):self.store.update_sale({'id':sid,'fees':'1'})
-            self.assertEqual(self.store.backup(),before)
+            self.assertEqual(self.ledger(),before)
         sid=self.sell([self.buy()])
         self.store.set_modules({'acquisition':True,'trading':False,'circulation':True})
         with self.assertRaises(ValidationError):self.store.update_sale({'id':sid,'fees':'1'})
@@ -227,9 +228,9 @@ class LedgerTests(unittest.TestCase):
         legacy=self.store.backup()
         for sale in legacy['sales']: sale.pop('rateQuote', None)
         self.store.restore_backup(legacy)
-        before=self.store.backup();self.store.rates=FakeRates({})
+        before=self.ledger();self.store.rates=FakeRates({})
         with self.assertRaises(ValidationError):self.store.update_sale({'id':sid,'fees':'109'})
-        self.assertEqual(self.store.backup(),before)
+        self.assertEqual(self.ledger(),before)
         # 原费用未变化时无须重算，保留已入账的历史折算金额。
         self.store.update_sale({'id':sid,'fees':'100','postage':'50'})
         self.assertEqual(self.sale(sid)['fees'],'4.80')
