@@ -2,7 +2,7 @@
 
 前端只负责提前提示（底栏「还差」），这里在服务端把关，换个入口也存不进缺项数据：
 - 新建：发行版（已绑定资料库版本，或待核对 / 未收录正式版 / 非官方三种手动类型之一）、
-  介质、地区（具体国家或地区，「地区待核对」不算）、包装、侧标；启用购入记录时还有买入金额、日期、购买渠道。
+  介质、地区（具体国家或地区，「地区待核对」不算）、包装、侧标（只有日版或地区未定时必填）；启用购入记录时还有买入金额、日期、购买渠道。
 - 编辑资料（/api/records/metadata）：资料部分同上，旧记录缺项也要补齐。
 - 编辑买入信息（/api/records 带 id 且带买入字段）：买入金额、日期、购买渠道。
 发货、售出、上架、导出改价、确认发行版这些只带部分字段的写入不在这里检查。
@@ -63,6 +63,12 @@ def packaging_known(record):
     return any(text.casefold() not in UNKNOWN_PACKAGING for text in (version, catalog))
 
 
+def obi_settled(record):
+    """侧标已选，或地区已知且不可能是日版。没选的外版保持空值，不代写「无侧标」。"""
+    regions = copy_region(record.get('releaseInfo')).split('/')
+    return record.get('obi') in OBI_CHOICES or (regions != [''] and 'JP' not in regions)
+
+
 def metadata_needs(record):
     """资料部分还缺的项（按表单从上到下的顺序）。"""
     info = record.get('releaseInfo') or {}
@@ -73,7 +79,7 @@ def metadata_needs(record):
     if not str(record.get('artist') or '').strip(): needs.append('艺人')
     if not copy_region(info): needs.append('地区')
     if not packaging_known(record): needs.append('包装')
-    if record.get('obi') not in OBI_CHOICES: needs.append('侧标')
+    if not obi_settled(record): needs.append('侧标')
     return needs
 
 

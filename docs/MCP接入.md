@@ -160,6 +160,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 | `find_listing_copies` | `listing:read` | `GET /api/listing/agent/package?q=…` | 只读，分页 |
 | `get_listing_package` | `listing:read` | `GET /api/listing/agent/package?id=…`（见下） | 只读 |
 | `prepare_listing` | `listing:read trading:write` | 仅 MCP | 写：发布前备齐资料，保存定价、运费和所在地 |
+| `check_on_sale` | `listing:read listing:sync` | 仅 MCP | 写，可重试：按在售列表更新价格，列出没登记和疑似重复的商品 |
 | `record_listing_receipt` | `trading:write` | `POST /api/listing/agent/receipts` | 写，可重试 |
 | `update_listing_status` | `listing:sync` | 无（仅 MCP） | 写，可重试：已登记商品的改价、下架、重新上架 |
 | `record_paid_order` | `trading:write` | `POST /api/trading/agent/orders` | 写，可重试 |
@@ -223,6 +224,7 @@ Agent 可以根据用户直接提出的任务，自主选择和组合工具。�
 - 经 MCP 写入的账本操作在操作记录里带调用方（`via`，如 `MCP · 上架Agent`、`MCP · Claude Code`），「设置 → 数据 → 最近操作」里显示为小标签；网页端操作不带。
 - **`list_open_orders`** 按付款日期列出「售出中」的闲鱼销售单：订单号、付款日、成交价、商品、已知的收货与到账日期，`missing` 列出还差的项，核实后用 `record_settlement` 补齐。
 - **`prepare_listing`** 在发布闲鱼前一次给齐可直接填的描述、存储介质、照片下载、定价、运费、公开所在地和库存里的同名副本，`missing` 列出还缺什么。给了 `price`、`shipping`、`location` 就存到这张副本，下次直接带出。加 `saveDefaults: true` 时，运费和所在地存为默认，定价始终只属于这张。每项的 `source` 写明来自本张（`copy`）、默认（`default`）还是上次发布（`lastListing`，仅运费）。只存 Obi 里的备忘，不改副本版本和账本金额，也不操作闲鱼。`ready` 不代表可以发布，仍须核对闲鱼在售列表并取得用户授权。
+- **`check_on_sale`** 在打开闲鱼在售列表时用，发布前每批一次。传 `sellerVerified`、页面显示的在售总数 `total`、`verifiedAt` 和逐件 `items`（商品号、标题、价格，价格看不清就省略）。已登记且在架的商品更新价格，列在 `priceChanges`。`unregistered` 是 Obi 没登记的商品，`sameAlbum` 按标题匹配库存副本，`duplicate` 为真表示同名副本都已挂在别的商品上。标题被截断也能匹配，结果须看实拍确认。件数与 `total` 一致时 `complete` 为真，才给 `notSeen`。上架标记不在这里改，也不推断售出。它不代替 `commit_xianyu_sync`，不推进上次完整核对时间。
 - **`get_listing_package`** 返回资料包清单和 `download.url`。照片只给 `photoOrder`（原图序号，首个为首图）。曲目按碟列在 `facts.release.media`，没有分碟资料时才给 `tracklist`。ZIP 里的 `materials.json` 仍是完整清单。清单的 `xianyuItemId` 来自副本保存的闲鱼链接，无法识别时为 null。下架后仍可保留商品号，需另查详情页核实状态。签名链接最长有效 10 分钟，并绑定副本版本、照片版本及顺序。由 OAuth 获取的链接随该授权撤销或到期失效。收到 409 时获取新版清单并核对。
 
 ### 对话点选

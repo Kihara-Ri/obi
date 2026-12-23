@@ -1,10 +1,10 @@
 """上架与销售 MCP 工具。"""
-from . import agent_reads, listing_plan, listing_state, mcp_xianyu
+from . import agent_reads, listing_plan, on_sale, listing_state, mcp_xianyu
 from .listing_agent import listing_candidates, package_preview
 from .mcp_files import link
 from .mcp_paging import COPY_FIELDS, PAGING, paged
-from .mcp_prompts import LISTING_STYLE, XIANYU_BROWSER
-from .mcp_schemas import BY, COPIES, CURSOR, DAY, LISTING_STATE, MONEY, LISTING_PLAN, ORDER, ORDERS, PACKAGE, READ, RECEIPT
+from .mcp_prompts import LISTING_STYLE, XIANYU_BROWSER, XIANYU_PAGE
+from .mcp_schemas import BY, COPIES, CURSOR, DAY, LISTING_STATE, MONEY, LISTING_PLAN, ON_SALE, ORDER, ORDERS, PACKAGE, READ, RECEIPT
 from .mcp_schemas import BOOL, SHIPPING, VERIFIED_AT, WRITE, obj
 
 
@@ -41,10 +41,21 @@ def tools(tool):
              '库存里的同名副本 sameAlbum（含闲鱼商品号与标价）和缺项 missing。ready=true 只表示 Obi 里资料齐了，仍须核对闲鱼在售列表并取得用户明确授权。'
              '给 price、shipping、location 会存到这张副本，下次直接带出。只填用户说过的值，不代为定价。'
              '用户说以后都这样时，加 saveDefaults=true 把这次给的运费、所在地存为默认。source 为 lastListing 表示沿用上次发布的运费，须向用户说明。'
-             '只存在 Obi，不操作闲鱼。',
+             '只存在 Obi，不操作闲鱼。' + XIANYU_PAGE,
              obj({'id': {'type': 'string', 'pattern': '^[0-9a-f]{32}$'}, 'price': MONEY, 'shipping': SHIPPING,
                   'location': {'type': 'string', 'minLength': 1, 'maxLength': 40, 'description': '商品页公开显示的所在地，如城市名'},
                   'saveDefaults': BOOL}, ['id']), LISTING_PLAN, listing_plan.prepare, WRITE, lock=True),
+        tool('check_on_sale', '核对在售列表', ('listing:read', 'listing:sync'),
+             '打开闲鱼在售列表时用，发布前每批一次。把看到的商品一次传来，更新已登记商品的价格，并列出 Obi 没登记的 unregistered。'
+             'duplicate=true 表示 Obi 里同名的都已挂在别的商品上，可能重复上架，提醒用户，不代为下架。sameAlbum 按标题匹配，须看实拍确认。标题只写译名或缩写时匹配不到，sameAlbum 为空的唱片也要逐件辨认。'
+             '先核实卖家，滚到底，total 填页面上「在售」后面的数字。件数一致才算完整 complete，才给 Obi 标为在架却没看到的 notSeen。'
+             'notSeen 和 needsReview 只供复查，不改上架标记，不推断售出。不代替 commit_xianyu_sync 的完整核对。' + mcp_xianyu.PRICE +
+             '价格看不清就不填。可原样重试。',
+             obj({'sellerVerified': BOOL, 'total': {'type': 'integer', 'minimum': 0}, 'verifiedAt': VERIFIED_AT,
+                  'items': {'type': 'array', 'maxItems': 500, 'items': obj(
+                      {'itemId': mcp_xianyu.ITEM, 'title': {'type': 'string', 'minLength': 1, 'maxLength': 2000}, 'price': MONEY},
+                      ['itemId', 'title'])}}, ['sellerVerified', 'total', 'verifiedAt', 'items']),
+             ON_SALE, on_sale.check, WRITE, lock=True),
         tool('record_listing_receipt', '登记上架回执', 'trading:write',
              '闲鱼商品发布后、回读确认在线，再登记：副本标记为已上架并保存商品链接。revision 用 get_listing_package '
              '返回的最新值。运费 mode 为 free、fixed（带 amount）、actual 或 pickup。可原样重试，返回同一结果。' + XIANYU_BROWSER,

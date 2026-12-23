@@ -60,6 +60,13 @@ def _listing(result):
         '资料已备齐' if result['ready'] else '；'.join(m['message'] for m in result['missing'])
 
 
+def _on_sale(result):
+    counts = [('看到在售', result['seen']), ('更新价格', len(result['priceChanges'])), ('Obi 没登记', len(result['unregistered'])),
+              ('疑似重复', sum(r['duplicate'] for r in result['unregistered'])), ('待核对', len(result['needsReview']))]
+    return [dict(label=k, value=f'{n} 件') for k, n in counts], \
+        '在售列表已看完整' if result['complete'] else '列表没看完整，没看到的不下结论'
+
+
 def build(h, svc, args, result, error):
     """subject 是唱片；fields 是分栏显示的要点；note 是一句补充，失败时是原因。"""
     subject, fields, note = '', [], ''
@@ -72,6 +79,8 @@ def build(h, svc, args, result, error):
     elif 'ready' in result and 'missing' in result:
         subject = _name(result)
         fields, note = _listing(result)
+    elif 'unregistered' in result and 'priceChanges' in result:
+        fields, note = _on_sale(result)
     elif isinstance(preview, dict):
         subject, note = _names(preview.get('targets') or []), '只是预览，还没写入'
     elif result.get('committed') is True:

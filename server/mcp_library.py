@@ -36,7 +36,7 @@ BOUGHT = obj(dict(action=dict(S,enum=['edit','discard_draft']),id=S,revision=I,d
                   location=S,fees=MONEY,buyPostage=MONEY,coupon=MONEY,actual=MONEY,askPrice=dict(MONEY,minLength=0)),['action'])
 EVIDENCE = ('先从实物图读取背标、盘面、侧标、内圈矩阵、编号，交叉查目录并补查缺项，逐字段提供 evidence。'
             '作品年份 releaseYear、本版日期 releaseDate、发行地区 country、制造地 manufacturedIn 分开。'
-            '地区用两位代码（如 JP），obi 只用带侧标或无侧标，普通盒包装用 Jewel Case。制造地须有实物产地字样或确切压片证据。条码、语言、版权年份不能证明首版或制造地。'
+            '地区用两位代码（如 JP），obi 只用带侧标或无侧标，日版必填，其他地区可省略，普通盒包装用 Jewel Case。制造地须有实物产地字样或确切压片证据。条码、语言、版权年份不能证明首版或制造地。'
             '证据冲突请索取局部照片，未证实字段省略，禁止猜测、占位和清空原值。')
 STEPS = ('先仅传 input 预览，核对副本和差异。approvalRequired=true 时须本人在 Obi 设置 → 高级 → MCP 服务 → 全部活动 允许，聊天确认不能代替，禁止代点。为 false 时核对无误即可提交。提交仅传 plan。verified=false 时已写入但核验异常，先回读，不重试。'
          '冲突或超时先查询，不自动重建计划。金额用字符串。')

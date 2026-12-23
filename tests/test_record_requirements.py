@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 from domain import ValidationError
 from storage import Store
-from server.record_requirements import copy_region, physical_medium
+from server.record_requirements import copy_region, obi_settled, physical_medium
 from server.http_ledger import api_record_metadata, api_records
 from tests.record_fixture import complete
 
@@ -73,6 +73,16 @@ class RecordRequirementTests(unittest.TestCase):
         self.assertIn('地区', self.missing(self.with_info(countryOverride='XU')))
         self.assertIn('包装', self.missing({**FULL, 'version': '待核对'}))
         self.assertIn('包装', self.missing({**FULL, 'version': 'unknown'}))
+
+    def test_obi_is_optional_only_for_known_non_japanese_regions(self):
+        blank = {**self.with_info(countryOverride='XE'), 'obi': ''}
+        self.post(blank)
+        self.assertFalse(self.store.state()['records'][0].get('obi'))   # 不代写「无侧标」
+        for region in ('JP', ''):
+            self.assertIn('侧标', self.missing({**blank, 'releaseInfo': {**FULL['releaseInfo'], 'countryOverride': region}}))
+        group = {'musicBrainzReleaseId': 'x', 'regionCandidates': 'JP / TW'}
+        self.assertFalse(obi_settled({'releaseInfo': group}))
+        self.assertTrue(obi_settled({'releaseInfo': {**group, 'regionCandidates': 'US / TW'}}))
 
     def test_digital_format_is_not_a_physical_medium(self):
         self.assertEqual(physical_medium({'format': 'Digital Media'}), '')

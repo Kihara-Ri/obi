@@ -72,6 +72,8 @@ LISTING_PLAN = out({'id': STR, 'title': STR, 'artist': STR, 'revision': INT, 'ph
                     'missing': {'type': 'array', 'items': out({'code': STR, 'message': STR}, ['code', 'message'])},
                     'xianyuItemId': MAYBE_STR, 'sameAlbum': {'type': 'array', 'items': OBJ},
                     'download': {'type': ['object', 'null']}}, ['id', 'revision', 'photoRevision', 'ready', 'missing'])
+ON_SALE = out({'complete': BOOL, 'seen': INT, 'verified': INT, **{k: {'type': 'array', 'items': OBJ} for k in
+                ('priceChanges', 'unregistered', 'notSeen', 'needsReview')}}, ['complete', 'priceChanges', 'unregistered', 'needsReview'])
 CORRECTED = out({'id': STR, 'revision': INT}, ['id', 'revision'])
 RECEIPT = out({'id': STR, 'itemId': STR, 'revision': INT, 'url': STR, 'listed': BOOL, 'price': STR},
               ['id', 'itemId', 'revision', 'listed'])

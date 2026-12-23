@@ -81,7 +81,7 @@ class McpTests(McpCase):
         buyer, full = self.token('采购Agent', 'insight:read'), self.token('全部', *ALL)
         names = lambda token: [t['name'] for t in self.rpc(token, 'tools/list')['result']['tools']]
         self.assertEqual(names(buyer), ['get_purchase_profile', 'evaluate_candidates', 'show_choices', 'get_operation_receipts'])
-        self.assertEqual(len(names(full)), 16)
+        self.assertEqual(len(names(full)), 17)
         tools = {t['name']: t for t in self.rpc(full, 'tools/list')['result']['tools']}
         self.assertTrue(tools['find_purchases']['annotations']['readOnlyHint'])
         self.assertTrue(tools['record_paid_order']['annotations']['idempotentHint'])
