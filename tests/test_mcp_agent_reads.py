@@ -37,7 +37,8 @@ class OpenOrdersTests(McpCase):
         self.call(token, 'record_settlement', {'orderId': 'DEMO-1', 'settledDate': '2026-10-14'})
         self.assertEqual(self.call(token, 'list_open_orders', {})[1]['count'], 0)
 
-        from server import client_api, mcp_activity
+        from server.auth import client_api
+        from server.mcp import mcp_activity
         self.assertIsNotNone(mcp_activity.last('client:上架Agent'))
         listed = client_api.manual_clients(self.root)
         self.assertIsNotNone(next(c for c in listed if c['name'] == '上架Agent')['lastUsed'])

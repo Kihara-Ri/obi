@@ -3,7 +3,7 @@ import json
 from uuid import UUID
 
 from server import Services, idempotency, routes
-from server import http_system
+from server.handlers import http_system
 from tools import seed_samples
 from tools.ios_fixture_support import Response
 

@@ -9,9 +9,9 @@ from app import build
 from auth_fixture import enroll_test_owner
 from release_identification_fixture import install_release_fixture
 from server import Server, make_handler
-from server.catalog_numbers import catalog_number_key
+from server.catalog.catalog_numbers import catalog_number_key
 from tools.seed_samples import barcode_confirmation_sample, check_target
-from server.release_catalog import ReleaseCatalog
+from server.catalog.release_catalog import ReleaseCatalog
 
 
 class NdlFixture:

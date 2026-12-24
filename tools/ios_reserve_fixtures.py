@@ -10,7 +10,7 @@ from tools.ios_fixture_support import FIXED_TIME, GENERATOR, Response
 
 def build_reserve(data_dir):
     """以固定样本副本走真实委托、交付和草稿写入路由。"""
-    from server import purchase_drafts
+    from server.purchasing import purchase_drafts
 
     ids = seed_samples.seed(data_dir)
     store = seed_samples.open_store(data_dir)

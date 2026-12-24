@@ -1,5 +1,7 @@
-"""售卖照片顺序与历史准备资料的校验。"""
-from domain import ValidationError
+"""上架链接、售卖照片顺序与历史准备资料的校验。"""
+from urllib.parse import urlsplit
+
+from domain_common import ValidationError
 
 
 def text(value, limit=2000):
@@ -115,3 +117,35 @@ def clean_preferences(value):
     default = text(value.get('defaultPreset', 'concise'), 100)
     if default not in seen: raise ValidationError('请选择有效的默认预设')
     return {'revision': revision, 'defaultPreset': default, 'customPresets': custom}
+
+
+def clean_listing(data):
+    if not isinstance(data, dict): raise ValidationError('上架资料格式不正确')
+    channel = str(data.get('channel', '')).strip()
+    url = str(data.get('url', '')).strip()
+    if len(channel) > 100 or len(url) > 2000: raise ValidationError('上架资料过长')
+    try:
+        parsed = urlsplit(url)
+        valid = parsed.scheme in ('http', 'https') and parsed.hostname and not parsed.username and not parsed.password
+    except ValueError:
+        valid = False
+    if url and not valid: raise ValidationError('请填写 http 或 https 商品链接')
+    return {'listingChannel': channel, 'listingUrl': url}
+
+
+def clean_listing_details(data):
+    if not isinstance(data, dict) or set(data) != {'mode', 'entries'} or data['mode'] not in ('list', 'edit'):
+        raise ValidationError('上架资料格式不正确')
+    entries = data['entries']
+    if not isinstance(entries, list) or not entries:
+        raise ValidationError('请先选择专辑')
+    result = {}
+    for entry in entries:
+        if (not isinstance(entry, dict) or set(entry) != {'id', 'revision', 'channel', 'url'}
+                or not all(isinstance(entry[k], str) for k in ('id', 'channel', 'url'))
+                or not entry['id'] or type(entry['revision']) is not int or entry['revision'] < 0):
+            raise ValidationError('上架资料格式不正确')
+        if entry['id'] in result:
+            raise ValidationError('上架副本重复')
+        result[entry['id']] = (entry['revision'], clean_listing(entry))
+    return data['mode'], result

@@ -11,8 +11,8 @@ from unittest import mock
 from urllib.error import HTTPError
 
 from domain import ValidationError
-from server.discogs_catalog import DiscogsCatalog
-from server.discogs_settings import api_discogs, api_discogs_token, load_token, token_path
+from server.catalog.discogs_catalog import DiscogsCatalog
+from server.catalog.discogs_settings import api_discogs, api_discogs_token, load_token, token_path
 
 
 class Opener:
@@ -70,6 +70,6 @@ class DiscogsSettingsTests(unittest.TestCase):
 
 class DiscogsArtistNameTests(unittest.TestCase):
     def test_strips_variant_star_and_number(self):
-        from server.discogs_catalog import _artist
+        from server.catalog.discogs_catalog import _artist
         self.assertEqual(_artist('Tatsu Yamashita*'), 'Tatsu Yamashita')
         self.assertEqual(_artist('Yes (2)'), 'Yes')

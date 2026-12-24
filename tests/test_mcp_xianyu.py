@@ -83,7 +83,7 @@ class XianyuTests(McpCase):
         self.assertTrue(status['fresh'])
         self.assertEqual(self.call(self.t,SAVE,dict(args,observations=[]))[1]['code'],'conflict')
         future = (datetime.now(timezone.utc)+timedelta(minutes=16)).isoformat()
-        with patch('server.xianyu_snapshot.now', return_value=future):
+        with patch('server.trading.xianyu_snapshot.now', return_value=future):
             self.assertFalse(self.ok(GET)['fresh'])
 
     def test_skips_and_failures_keep_previous_success(self):
@@ -114,15 +114,15 @@ class XianyuTests(McpCase):
         self.ok(SAVE,**self.report('offline'))
         self.assertTrue(self.record()['listed'])
         future = (datetime.now(timezone.utc)+timedelta(minutes=6)).isoformat()
-        with patch('server.xianyu_sync.now',return_value=future):
+        with patch('server.trading.xianyu_sync.now',return_value=future):
             self.ok(SAVE,**self.report('offline'))
         self.assertFalse(self.record()['listed'])
         later = (datetime.now(timezone.utc)+timedelta(minutes=7)).isoformat()
-        with patch('server.xianyu_sync.now',return_value=later):
+        with patch('server.trading.xianyu_sync.now',return_value=later):
             self.ok(SAVE,**self.report('offline'))
             self.assertFalse(self.record()['listed'])
         later = (datetime.now(timezone.utc)+timedelta(minutes=8)).isoformat()
-        with patch('server.xianyu_sync.now',return_value=later):
+        with patch('server.trading.xianyu_sync.now',return_value=later):
             self.ok(SAVE,**self.report())
         self.assertTrue(self.record()['listed'])
 
@@ -195,7 +195,7 @@ class XianyuTests(McpCase):
 
     def test_expired_plan_and_order_during_review(self):
         args = self.report()
-        with patch('server.operation_refs.time.time',return_value=4102444800):
+        with patch('server.operations.operation_refs.time.time',return_value=4102444800):
             self.assertTrue(self.call(self.t,SAVE,args)[0]['isError'])
         self.ok('record_paid_order',orderId='DEMO-ORDER-SYNC',itemId=self.item,date='2026-10-01',gross='68.00')
         out = self.ok(SAVE,**args)

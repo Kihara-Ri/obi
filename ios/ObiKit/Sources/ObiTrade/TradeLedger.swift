@@ -17,38 +17,6 @@ public enum TradeFilter: String, CaseIterable, Sendable {
     public var title: String { saleStatusLabel(rawValue) ?? "全部" }
 }
 
-/// 售出中统计卡的整单汇总。
-public struct ShippingSummary: Equatable, Sendable {
-    /// 待确认收货的销售单数。
-    public let orderCount: Int
-    /// 状态为售出中的副本张数。
-    public let recordCount: Int
-    /// 超过七天的待收货订单数。
-    public let overdueCount: Int
-    /// 汇总金额覆盖的订单数，排除有排队写入的订单。
-    public let amountOrderCount: Int
-    /// 服务器逐张预计到手之和。
-    public let net: Decimal?
-    /// 成本已知部分的利润之和。全部待补或模块关闭时为 nil。
-    public let profit: Decimal?
-    /// 是否展示预估利润栏。
-    public let showsProfit: Bool
-    /// 开启买入模块时成本待补的明细数。
-    public let unknownCostCount: Int
-    /// 已含在预计到手中的非零定金之和。
-    public let deposit: Decimal?
-    /// 待确认收货笔数，与张数不同时追加张数。
-    public var countLabel: String {
-        "\(orderCount) 笔待确认收货" + (recordCount == orderCount ? "" : " · 共 \(recordCount) 张")
-    }
-    /// 有逾期时显示提醒。
-    public var overdueLabel: String? {
-        overdueCount > 0 ? "\(overdueCount) 笔已超过 \(SaleCardModel.longWaitDays) 天" : nil
-    }
-    /// 有成本缺项才显示待补说明。
-    public var unknownCostLabel: String? { unknownCostCount > 0 ? "\(unknownCostCount) 张成本待补" : nil }
-}
-
 /// 交易记录页顶端的已完成交易汇总。
 public struct CompletedTradesSummary: Equatable, Sendable {
     /// 已确认收货的销售单数。
@@ -102,12 +70,16 @@ public enum TradeLedger {
         let visibleSales = sales.filter { sale in sale.id.map { !excluded.contains(Array($0.utf8)) } ?? true }
         let amounts = amounts(visibleSales, showsProfit: acquisition(snapshot))
         let deposit = visibleSales.compactMap { $0.deposit?.decimal }.reduce(0, +)
+        let owed = visibleSales.map(\.owed).reduce(0, +)
         return ShippingSummary(
-            orderCount: sales.count, recordCount: snapshot.records.map(Record.init).count { $0.status == .shipping },
-            overdueCount: sales.count { daysSince($0.date, today: today) > SaleCardModel.longWaitDays },
+            orderCount: sales.count, sentCount: sales.count { $0.stage == .sent }, shipCount: sales.count { $0.stage == .ship },
+            balanceCount: sales.count { $0.stage == .balance }, dueCount: sales.count { dueArrived($0, today: today) },
+            recordCount: snapshot.records.map(Record.init).count { $0.status == .shipping },
+            overdueCount: sales.count { $0.stage == .sent && waited($0, today: today) > SaleCardModel.longWaitDays },
             amountOrderCount: visibleSales.count, net: visibleSales.isEmpty && !sales.isEmpty ? nil : amounts.net,
             profit: amounts.profit, showsProfit: acquisition(snapshot),
-            unknownCostCount: amounts.unknown, deposit: deposit == 0 ? nil : deposit
+            unknownCostCount: amounts.unknown, deposit: deposit == 0 ? nil : deposit,
+            owed: owed == 0 ? nil : owed
         )
     }
 
@@ -171,6 +143,13 @@ public enum TradeLedger {
         (snapshot.modules.map(Modules.init)?.acquisition ?? true)
     }
 
+    /// 从寄出那天算起，旧单没有寄出日期就按售出日。
+    private static func waited(_ sale: Sale, today: String) -> Int { daysSince(sale.shippedDate ?? sale.date, today: today) }
+
+    private static func dueArrived(_ sale: Sale, today: String) -> Bool {
+        sale.stage == .balance && sale.due.map { $0 <= today } == true
+    }
+
     private static func daysSince(_ date: String?, today: String) -> Int {
         guard let date = date.flatMap(TradeRules.dateValue), let now = TradeRules.dateValue(today) else { return 0 }
         var calendar = Calendar(identifier: .gregorian)
@@ -195,6 +174,7 @@ public enum TradeLedger {
 
     private static func card(_ sale: Sale, records: Records, showsProfit: Bool, today: String) -> SaleCardModel {
         SaleCardModel(sale: sale, details: details(of: sale, records: records), showsProfit: showsProfit,
-                      waitDays: sale.status == "shipping" ? daysSince(sale.date, today: today) : nil)
+                      waitDays: sale.status == "shipping" ? waited(sale, today: today) : nil,
+                      dueArrived: dueArrived(sale, today: today))
     }
 }

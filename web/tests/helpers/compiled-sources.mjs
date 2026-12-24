@@ -13,7 +13,7 @@ const entries = ['core/rates.ts', 'core/album-engine-mount.ts', 'core/published-
   'core/album-model-assets.ts', 'core/album-packaging.ts', 'core/record-metadata.ts', 'core/photo-transfer.ts', 'forms/record/buildPayload.ts', 'components/CopyEditionFields.tsx',
   'core/copy-edition.ts', 'components/TwinControls.tsx',
   'core/album-entity.ts', 'core/gallery-zoom.ts', 'core/release-metadata.ts', 'core/release-group.ts', 'components/Tracklist.tsx',
-  'components/ui/index.ts', 'core/download.ts', 'core/shop-groups.ts', 'core/useSessionState.ts', 'core/lookup.ts', 'core/lookup-text.ts', 'core/state-sync.ts', 'core/whats-new.ts', 'core/backup-file.ts', 'core/modules.ts', 'core/page-motion.ts', 'core/queue-order.ts', 'core/ledger.ts', 'components/ui/photoSave.ts', 'core/work-ownership.ts',
+  'components/ui/index.ts', 'core/download.ts', 'core/shop-groups.ts', 'core/useSessionState.ts', 'core/lookup.ts', 'core/lookup-text.ts', 'core/state-sync.ts', 'core/whats-new.ts', 'core/backup-file.ts', 'core/modules.ts', 'core/page-motion.ts', 'core/queue-order.ts', 'core/sale-progress.ts', 'core/ledger.ts', 'components/ui/photoSave.ts', 'core/work-ownership.ts',
   'core/album-back.ts', 'components/AlbumBackCover.tsx', 'components/GalleryFocusCaption.tsx', 'core/reservations.ts',
   'core/price-list.ts', 'core/pdf-pages.ts', 'core/list-ink.ts', 'core/release-flow.ts', 'core/record-requirements.ts', 'core/release-fields.ts', 'core/release-merge.ts', 'core/audit-via.ts', 'components/McpSettings/scopes.ts',];
 

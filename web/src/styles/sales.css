@@ -12,7 +12,7 @@
 .sale-metric strong.negative{color:var(--red)}
 .sale-summary-note{grid-column:1/-1;margin:0;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 0}
 .sale-summary-note span{white-space:nowrap}
-.sale-summary-note span+span::before{content:"·";margin:0 7px;color:var(--faint)}
+.sale-summary-note span:not(:last-child)::after{content:"·";margin:0 7px;color:var(--faint);font-weight:400}
 .sale-summary-note .is-long{color:var(--orange);font-weight:600}
 .sale-items{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .sale-album{display:flex;gap:12px;align-items:center}
@@ -37,6 +37,11 @@
 /* 售出中：等待天数徽标；久等（> 7 天）变提醒色 */
 .pill.wait-days{background:var(--surface-3);color:var(--muted);border:1px solid var(--border);font-variant-numeric:tabular-nums}
 .pill.wait-days.is-long{background:color-mix(in srgb,var(--orange) 12%,transparent);color:var(--orange);border-color:color-mix(in srgb,var(--orange) 30%,transparent)}
+/* 合并发货的勾选列表：整行可点 */
+.ship-mates{margin:12px 0}
+.ship-mates .check-line{margin:0;min-height:44px;border-top:1px solid var(--border)}
+.ship-mates .check-line span{min-width:0;overflow-wrap:anywhere}
+.ship-mates small{color:var(--orange)}
 /* 「⋯」更多操作：方形图标钮；操作单是一组圆角列表，每行「图标 + 名称/说明」靠左，危险项整行红字 */
 .sale-foot .actions .sale-more-btn{width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .sale-more{display:flex;flex-direction:column}

@@ -3,7 +3,7 @@
 只给那些测别的东西（核对、照片、渠道图标…）却经过 /api/records 新建 / 编辑的用例用；
 测必填口径本身的用例（tests/test_record_requirements.py）直接写缺项数据。
 """
-from server.record_requirements import copy_region, packaging_known, physical_medium, release_settled
+from server.inventory.record_requirements import copy_region, packaging_known, physical_medium, release_settled
 
 PURCHASE = {'price': '1000', 'currency': 'JPY', 'date': '2026-12-01', 'location': '示例店'}
 

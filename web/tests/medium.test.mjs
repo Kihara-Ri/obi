@@ -57,3 +57,12 @@ test('黑胶曲目显示面的编号，碟名用格式', () => {
   assert.equal(discLabel(disc), '12" Vinyl 1');
   assert.equal(discLabel({position: 2, format: '', title: '', tracks: []}), 'CD 2');
 });
+
+test('三端共享的介质和数字发行样例', () => {
+  const {digitalFormat} = require(join(output, 'core/medium.js'));
+  const rows = require('node:fs').readFileSync(new URL('../../contracts/media.json', import.meta.url), 'utf8');
+  for (const {format, medium, digital = false} of JSON.parse(rows)) {
+    assert.equal(mediumOf(format), medium, format);
+    assert.equal(digitalFormat(format), digital, format);
+  }
+});

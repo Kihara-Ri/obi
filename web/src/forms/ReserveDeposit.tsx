@@ -5,7 +5,7 @@ import type {ReserveItem} from '../core/reservations';
 import {yuan} from '../core/format';
 import {CheckIco} from '../components/icons';
 import {AmountInput} from './fields';
-import {useApp} from '../state/AppContext';
+import {useLedger} from '../state/AppContext';
 import {ReserveArtRow} from './ReserveArtRow';
 import {ArtistGroups} from './ReserveGroups';
 
@@ -36,7 +36,7 @@ export function OrderDeposits({items, values, onChange, legacy}: {
   items: ReserveItem[]; values: Record<string, string>; onChange: (id: string, v: string) => void; legacy: number;
 }) {
   // 交付过而没有逐张定金的（旧版整次定金时代的）不算「未定」，也不再给输入框
-  const app = useApp();
+  const app = useLedger();
   const val = (i: ReserveItem) => values[i.id] ?? '';
   const counted = items.filter(i => i.status !== 'delivered' || val(i)).map(val);
   return <div className="reserve-deposits">

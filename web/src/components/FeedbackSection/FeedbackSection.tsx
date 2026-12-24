@@ -1,6 +1,6 @@
 // 反馈问题：打开 GitHub 的新建 issue 页，只预填版本与运行环境（不带任何账本数据），用户在 GitHub 上核对后再提交。
 import {isLocalSite} from '../../core/backend';
-import {useApp} from '../../state/AppContext';
+import {useLedger} from '../../state/AppContext';
 import {SettingsRow, SI} from '../SettingsList';
 
 export const ISSUES_URL = 'https://github.com/Kihara-Ri/obi/issues';
@@ -19,7 +19,7 @@ export function issueUrl(version: string): string {
 }
 
 export function FeedbackSection() {
-  const {state} = useApp();
+  const {state} = useLedger();
   return <>
     <SettingsRow icon={SI.bubble} tone="gray" title="反馈问题" sub="在 GitHub 提交 · 只预填版本与运行环境" external
       href={issueUrl(state.service?.version || 'dev')}/>

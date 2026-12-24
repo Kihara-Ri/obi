@@ -1,0 +1,22 @@
+[
+  {"format":"","medium":null},
+  {"format":"SACD","medium":"cd"},
+  {"format":"Blu-spec CD2","medium":"cd"},
+  {"format":"LP","medium":"vinyl"},
+  {"format":"日本盤LP","medium":"vinyl","pythonMedium":"other"},
+  {"format":"LP限定","medium":"vinyl","pythonMedium":"other"},
+  {"format":"12inch","medium":"vinyl"},
+  {"format":"0.7″","medium":"other"},
+  {"format":"レコード","medium":"vinyl"},
+  {"format":"アナログ","medium":"vinyl"},
+  {"format":"7吋","medium":"vinyl"},
+  {"format":"2×LP + CD","medium":"vinyl"},
+  {"format":"Cassette","medium":"other"},
+  {"format":"Digital Media","medium":"other","digital":true},
+  {"format":"FLAC","medium":"other","digital":true},
+  {"format":"Download","medium":"other","digital":true},
+  {"format":"File","medium":"other","digital":true},
+  {"format":"MP3","medium":"other","digital":true},
+  {"format":"WAV","medium":"other","digital":true},
+  {"format":"Unknown","medium":"other"}
+]

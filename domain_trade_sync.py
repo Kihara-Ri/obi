@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 import re
 from urllib.parse import parse_qs, urlsplit
 
-from domain import ValidationError, day, money, number
+from domain_common import ValidationError, day, money, number
 
 CHANNEL = '闲鱼'
 RECEIPT_PREFIX = 'xianyu-listing-receipt:'

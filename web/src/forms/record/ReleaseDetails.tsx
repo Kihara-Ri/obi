@@ -1,6 +1,6 @@
 // 「这一张」里的专辑名 / 艺人行、实物包装行，以及版本卡「更正资料」里展开的内容。
 import {useMemo, useState, type ReactNode} from 'react';
-import {useApp} from '../../state/AppContext';
+import {useLedger} from '../../state/AppContext';
 import {ReleaseMetadataFields} from '../../components/ReleaseMetadataFields';
 import {PackagingPicker} from '../../components/PackagingIcon';
 import {CopyField} from '../../components/CopyField/CopyField';
@@ -40,7 +40,7 @@ export function RecordCredits({show, ...credits}: Credits & {show: boolean}) {
 
 /** 库里用过的厂牌，用得多的在前，给「厂牌」下拉做建议 */
 function useLabels() {
-  const records = useApp().state.records;
+  const records = useLedger().state.records;
   return useMemo(() => {
     const count = new Map<string, number>();
     for (const r of records) { const l = r.releaseInfo?.label?.trim(); if (l) count.set(l, (count.get(l) || 0) + 1); }

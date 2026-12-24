@@ -60,6 +60,17 @@ struct SaleConfirmationSheet: View {
                 }
                 .obiFormMargin(top: 10)
             }
+        case .payBalance:
+            Section {
+                ObiDateChips(title: "收款日期", day: $model.date)
+            } header: {
+                VStack(alignment: .leading, spacing: 4) {
+                    TradeAmountLine(net: card.sale.owed, netLabel: "尾款", profit: nil, profitLabel: "")
+                    Text("成交价 \(TradePresentation.amount(card.sale.gross?.decimal)) − 已收定金 \(TradePresentation.amount(card.sale.deposit?.decimal))")
+                        .obiType(.metadata)
+                }
+                .monospacedDigit().foregroundStyle(ObiInk.muted).dashedNote(vertical: 9).obiFormMargin(bottom: 12)
+            }
         case .refund:
             refundFields(modules: modules)
         case .returnPostage:

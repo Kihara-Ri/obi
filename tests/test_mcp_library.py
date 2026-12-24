@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from device_fixture import DeviceFixture
 from mcp_fixture import McpCase
-from server.oauth_device import LIBRARY
+from server.auth.oauth_device import LIBRARY
 from tools.obi_device import Client
 from tools.obi_codex import dispatch
 from tools.seed_samples import open_store
@@ -20,7 +20,7 @@ class LibraryTests(McpCase):
         self.complete(self.rid)
 
     def test_listing_style_reaches_drafting_and_saving(self):
-        from server.mcp_prompts import LISTING_STYLE
+        from server.mcp.mcp_prompts import LISTING_STYLE
         token = self.token('listing', 'listing:read', 'copy:write', 'trading:write')
         tools = self.rpc(token, 'tools/list')['result']['tools']
         descriptions = {t['name']: t['description'] for t in tools}
@@ -32,7 +32,7 @@ class LibraryTests(McpCase):
             self.assertIn(rule, LISTING_STYLE)
 
     def test_browser_listing_requires_authorization_and_online_verification(self):
-        from server.mcp_prompts import XIANYU_BROWSER
+        from server.mcp.mcp_prompts import XIANYU_BROWSER
         token = self.token('browser', 'listing:read', 'listing:sync', 'trading:write')
         tools = self.rpc(token, 'tools/list')['result']['tools']
         receipt = next(t for t in tools if t['name'] == 'record_listing_receipt')
@@ -140,13 +140,13 @@ class LibraryTests(McpCase):
         album = dict(title='Test album',artist='Test artist')
         rows = [dict(album, id=ident, releaseInfo=info)]
         self.rid = self.buy()[0]
-        with patch('server.release_catalog.ReleaseCatalog.catalog',return_value=rows), \
-                patch('server.release_catalog.ReleaseCatalog.release_details',return_value=info):
+        with patch('server.catalog.release_catalog.ReleaseCatalog.catalog',return_value=rows), \
+                patch('server.catalog.release_catalog.ReleaseCatalog.release_details',return_value=info):
             ref = self.ok('search_editions',**album)['candidates'][0]['candidate']
             details = self.ok('get_edition',candidate=ref)['releaseInfo']
             self.assertEqual((details['label'], details['musicBrainzReleaseId']), ('Sample', ident))
             self.assertEqual(info['musicBrainzReleaseId'], '')
-            with patch('server.release_catalog.ReleaseCatalog.release_details',
+            with patch('server.catalog.release_catalog.ReleaseCatalog.release_details',
                        return_value=dict(info, discogsReleaseId='1234')):
                 change = dict(candidate=ref, evidence={'candidate':'背标 XYZ-123'})
                 args = dict(id=self.rid, revision=self.copy()['revision'], changes=change)
@@ -177,8 +177,8 @@ class LibraryTests(McpCase):
         info = dict(catalogNumber='cst003', barcode='', format='Vinyl', country='CA', releaseDate='1998', label='Sample',
                     tracklist=['Track 1'])
         album = dict(title='Test album', artist='Test artist')
-        with patch('server.release_catalog.ReleaseCatalog.catalog', return_value=[dict(album, id=ident, releaseInfo=info)]), \
-                patch('server.release_catalog.ReleaseCatalog.release_details', return_value=info):
+        with patch('server.catalog.release_catalog.ReleaseCatalog.catalog', return_value=[dict(album, id=ident, releaseInfo=info)]), \
+                patch('server.catalog.release_catalog.ReleaseCatalog.release_details', return_value=info):
             ref = self.ok('search_editions', **album)['candidates'][0]['candidate']
             def bind(**extra):
                 changes = dict(candidate=ref, **extra)

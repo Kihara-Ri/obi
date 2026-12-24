@@ -114,6 +114,9 @@
 | `Cover` `Thumb` `PriceCell` | 封面、缩略图、价格格 | 卡片 / 详情 / 销售行共用 |
 | `PageHead` `Ledger` | 页头与侧栏账本 | |
 | `Sidebar` `MobileNav`（`AppNav`） | 桌面侧栏与手机底栏；`navCounts` 算两处共用的各页数量 | 仅供 `App` 外壳使用；入口按模块开关过滤 |
+| `SaleProgressRows` / `newSaleProgress`（`forms/`） | 发货状态、已收定金、尾款日、归属客户的输入行，记录售出和「定金与发货」共用 | `value` `onValue` `day` `people` `fixed?` `cny?` `showShipped?` | 基于 `Seg` `MoneyRow` `DateChipsRow` | 行增减走 `Collapse` |
+| `ShipMates` / `defaultMates`（`forms/`） | 合并发货的勾选列表：同一位客户其余待发的交易，发货表单和委托交付共用 | `sales` `chosen` `onToggle` | 原生复选框；还差尾款写文字 | — |
+| `openSaleTermsForm` `openBalanceForm` `openShipForm`（`forms/SaleProgressForm`） | 定金与发货、收到尾款、发货三个抽屉表单 | `(app, sale)` | 底栏取消 + 主按钮 | 主按钮文案随勾选笔数变化 |
 | `forms/fields.tsx` | `Field` `TextareaField` `DateChipsRow` | 表单字段构造 |
 | `forms/record/*` | 专辑表单的拆分模块：`useReleaseLookup` / `pickRelease`（发行版检索、校验、确认、手动录入）、`releaseCover`（选版后封面匹配：此版本 CAA 正面图优先，其次 iTunes 精确）、`useCoverSearch`、`useRecordHints`、`useCostPreview`；区块 `ReleaseLookupSection`（状态来自 `core/release-flow`）`RegionGroup`（候选列表 `CandidateList`：只差地区的一组合成组卡，展开「按同一版保存」或选具体地区；重复条目已由 `core/release-merge` 合并并标「已合并 N 条」）`CopyCard`（「这一张」逐项确认）`PhotoEntry`（实物照片一行横向滚动，右侧固定「添加」方块）`ReleaseDetails`（`RecordCredits` 专辑名 / 艺人行、`ReleaseFix` 版本卡「更正资料」面板、`PackageReview` 包装与黑胶规格行）`CoverPanel`（版本卡底部一行：封面状态、「换封面」展开三种方式、旁边放「更正资料」开关）`MoneySection`；`useOffline`；`buildPayload` | 仅供 `RecordForm` 组合，行为与拆分前一致；检索逻辑只改 `useReleaseLookup`，不在区块组件里写请求 |
 | `forms/SalePrices.tsx` | `SalePrices` `priceTotal` `roundPrices` | 合单逐张成交价行（专辑 + 金额框），记录售出与修改销售费用共用；共享费用不在这里 |

@@ -7,7 +7,7 @@ from domain import ValidationError
 from mcp_fixture import McpCase
 from oauth_fixture import OAuthFixture
 from server import mcp_tools
-from server.oauth_protocol import SCOPES
+from server.auth.oauth_protocol import SCOPES
 
 
 class WebClient(OAuthFixture, unittest.TestCase):
@@ -41,7 +41,7 @@ class WebClient(OAuthFixture, unittest.TestCase):
 
 
     def test_missing_evidence(self):
-        from server.mcp_editions import edition
+        from server.mcp.mcp_editions import edition
         with self.assertRaisesRegex(ValidationError, '缺少 pendingRelease.*多出 title'):
             edition(None, None, dict(pendingRelease='1', evidence={'title':'实物'}), {})
 
@@ -52,9 +52,9 @@ class EditionSearch(McpCase):
         self.album = dict(artist='Pink Floyd', title='Animals', medium='cd')
 
     def test_fallback_and_retry(self):
-        with patch('server.release_catalog.ReleaseCatalog.catalog', side_effect=ValidationError('限流')), \
-             patch('server.mcp_catalog_search._discogs_master', return_value=None), \
-             patch('server.mcp_catalog_search.query') as query:
+        with patch('server.catalog.release_catalog.ReleaseCatalog.catalog', side_effect=ValidationError('限流')), \
+             patch('server.mcp.mcp_catalog_search._discogs_master', return_value=None), \
+             patch('server.mcp.mcp_catalog_search.query') as query:
             query.side_effect = [{'albums':[dict(self.album, id='a')]},
                                  {'candidates':[dict(id='discogs-1', releaseInfo={'format':'CD'})]}]
             hit = self.call(self.token_, 'search_editions', self.album)[1]
@@ -67,12 +67,12 @@ class EditionSearch(McpCase):
 
     def test_no_digital_candidates(self):
         rows = [dict(id='itunes-1'),dict(id='deezer-2'),dict(id='discogs-3',releaseInfo={'format':'CD'})]
-        with patch('server.catalog_queries.lookup_sources', return_value=(rows, {})):
+        with patch('server.catalog.catalog_queries.lookup_sources', return_value=(rows, {})):
             hit = self.call(self.token_, 'search_editions', dict(barcode='4006381333931'))[1]
             self.assertEqual([x['id'] for x in hit['candidates']], ['discogs-3'])
 
     def test_barcode_outage_distinct_from_bad_input(self):
-        with patch('server.catalog_queries.lookup_sources', side_effect=ValidationError('发行资料库暂时不可用，请稍后重试')):
+        with patch('server.catalog.catalog_queries.lookup_sources', side_effect=ValidationError('发行资料库暂时不可用，请稍后重试')):
             err = self.call(self.token_, 'search_editions', dict(barcode='4006381333931'))[1]
             self.assertEqual(err['code'], 'catalog_unavailable')
             self.assertTrue(err['retryable'])

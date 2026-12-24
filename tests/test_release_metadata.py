@@ -5,8 +5,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from domain import clean_release_info, ValidationError
 from twins import appearance, same_appearance
-from server.release_catalog import ReleaseCatalog, display_release_title
-from server.http_catalog import api_catalog_number_lookup
+from server.catalog.release_catalog import ReleaseCatalog, display_release_title
+from server.handlers.http_catalog import api_catalog_number_lookup
 
 
 class ReleaseMetadataTests(unittest.TestCase):

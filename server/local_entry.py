@@ -1,7 +1,6 @@
 """浏览器本机模式入口：同一张路由表在 Pyodide（WebAssembly 里的 CPython）中直接处理 /api 请求。
 
-没有服务器的人把 Obi 当静态站点打开：Service Worker 把 /api/* 转给页面里的 Web Worker，
-Worker 调用本模块的 handle()，数据写进浏览器（见 static/local/engine-worker.js）。
+静态站点由 Service Worker 将 /api/* 转给 Web Worker 调用 handle()，数据写进浏览器（见 static/local/engine-worker.js）。
 有服务器时不会 import 本模块。决策见 docs/DECISIONS.md D-019。
 
 浏览器与服务器的差别都在这里抹平，业务代码与路由表保持原样：
@@ -65,12 +64,12 @@ def build_local(data_dir):
     from rates import RateService
     from server import Services
     from server.artists import ArtistService
-    from server.catalog_art import ArtClient
-    from server.discogs_catalog import DiscogsCatalog
-    from server.discogs_settings import load_token
+    from server.catalog.catalog_art import ArtClient
+    from server.catalog.discogs_catalog import DiscogsCatalog
+    from server.catalog.discogs_settings import load_token
     from server.engine_plugins import PluginManager
-    from server.itunes_catalog import ItunesCatalog
-    from server.release_catalog import ReleaseCatalog
+    from server.catalog.itunes_catalog import ItunesCatalog
+    from server.catalog.release_catalog import ReleaseCatalog
     from storage import Store
     data = Path(data_dir)
     rates = RateService(data / 'rates.sqlite3')

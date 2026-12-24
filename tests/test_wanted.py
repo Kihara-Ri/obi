@@ -3,9 +3,11 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from domain import ConflictError, ValidationError
-from server import purchase_drafts as drafts, wanted
+from server.purchasing import purchase_drafts as drafts
+from server.reservations import wanted
 from server.mcp_apps import CARD, MIME
 from storage import Store
 from mcp_fixture import McpCase
@@ -44,8 +46,16 @@ class WantedStoreTests(unittest.TestCase):
         self.assertEqual(draft['wantedFor'], '小林')
         with self.assertRaises(ValidationError):
             drafts.add(self.store, [{'artist': 'a', 'title': 'b', 'price': '1', 'wantedItemId': 'nope'}])
-        saved = self.store.save({'title': ALBUM['title'], 'artist': ALBUM['artist'], 'date': '2026-12-10',
-                                 'currency': 'JPY', 'price': '3000', 'purchaseDraft': draft['id']})
+        record = {'title': ALBUM['title'], 'artist': ALBUM['artist'], 'date': '2026-12-10',
+                  'currency': 'JPY', 'price': '3000', 'purchaseDraft': draft['id']}
+        # 消费草稿并关联委托后，审计异常必须令所有步骤一起回滚。
+        before = self.store.state()
+        with patch.object(self.store, 'audit', side_effect=RuntimeError('audit failed')):
+            with self.assertRaisesRegex(RuntimeError, 'audit failed'):
+                self.store.save(dict(record))
+        self.assertEqual(self.store.state()['records'], before['records'])
+        self.assertEqual(self.store.state()['settings'], before['settings'])
+        saved = self.store.save(dict(record))
         item = wanted.view(*wanted.find(wanted.load(self.store), item_id))
         self.assertEqual((item['status'], item['recordId']), ('found', saved['ids'][0]))
         self.assertEqual(wanted.load(self.store)['revision'], made['revision'] + 1)
@@ -71,8 +81,8 @@ class WantedToolTests(McpCase):
 
         from unittest.mock import patch
         from tools.seed_samples import wanted_group
-        with patch('server.release_catalog.ReleaseCatalog._mb_json', return_value={'release-groups': [wanted_group()]}), \
-                patch('server.group_covers.attach_covers'):
+        with patch('server.catalog.release_catalog.ReleaseCatalog._mb_json', return_value={'release-groups': [wanted_group()]}), \
+                patch('server.catalog.group_covers.attach_covers'):
             _, data = self.call(finder, 'search_albums', {'text': wanted_group()['title']})
         ref = data['candidates'][0]['candidate']
         result, data = self.call(finder, 'choose_wanted_target', {'candidate': ref})

@@ -3,7 +3,7 @@
 import unittest
 
 from musicbrainz import RateLimited, SourceUnavailable
-from server.album_about import album_about
+from server.catalog.album_about import album_about
 
 RG = '4940b8aa-898b-3e60-9992-94e073bab6f6'
 

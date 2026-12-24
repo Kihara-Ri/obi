@@ -1,6 +1,6 @@
 // 设置 · 数据：顶部备份概览卡（状态 + 下载完整备份），下面三组列表——导出表格（只读 CSV）、
 // 记录（回收站、最近操作，点开在原地展开）、恢复（危险操作单独一组，红色）。
-import {useApp} from '../../state/AppContext';
+import {useLedger} from '../../state/AppContext';
 import {auditVia} from '../../core/audit-via';
 import {SettingsGroup, SettingsRow, SI} from '../../components/SettingsList';
 import {BackupSection} from './BackupSection';
@@ -9,7 +9,7 @@ import {RestoreRow} from './RestoreRow';
 import './DataSettings.css';
 
 export function DataSettings() {
-  const {state} = useApp();
+  const {state} = useLedger();
   const trash = state.records.filter(r => r.status === 'trash').length;
   const recent = state.audit.slice(-10).reverse();
   return <>

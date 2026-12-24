@@ -2,10 +2,10 @@
 import unittest
 
 from oauth_fixture import OAuthFixture
-from server import mcp_activity
+from server.mcp import mcp_activity
 from server.activity import Journal
-from server.connection_list import IDLE_DAYS, annotate, callback
-from server.oauth_store import OAuthStore
+from server.auth.connection_list import IDLE_DAYS, annotate, callback
+from server.auth.oauth_store import OAuthStore
 
 DAY = 86400
 

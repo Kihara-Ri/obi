@@ -2,7 +2,7 @@
 from contextlib import closing
 
 from domain import ValidationError
-from server.release_catalog import ReleaseCatalog
+from server.catalog.release_catalog import ReleaseCatalog
 from tools.seed_samples import MODEL_SAMPLE_RELEASES, existing_ids, release_identification_samples
 
 

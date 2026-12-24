@@ -1,8 +1,8 @@
 # MCP 接入：让 Agent 直接调用 Obi
 
-> 对应代码：`server/mcp_tools.py`、`server/mcp_prompts.py`、`server/mcp_server.py` · 最后核对：2026-12-17
+> 对应代码：`server/mcp_tools.py`、`server/mcp/mcp_prompts.py`、`server/mcp/mcp_server.py` · 最后核对：2026-12-23
 
-> 决策见 D-051、D-058、D-059。OAuth 入口在 `server/oauth_api.py`，`server/mcp_tools.py` 汇总各业务模块的工具声明。发现和调用按同一声明检查权限。
+> 决策见 D-051、D-058、D-059。OAuth 入口在 `server/auth/oauth_api.py`，`server/mcp_tools.py` 汇总各业务模块的工具声明。发现和调用按同一声明检查权限。
 
 服务器版在 `POST /mcp` 提供 Streamable HTTP MCP。支持 OAuth 的客户端发起申请后，由 Obi 所有者在网页审批。脚本可用手工令牌直接调用 HTTP，两边复用同一套业务处理。
 
@@ -256,7 +256,7 @@ ChatGPT 网页连接按已批准的 OAuth 回调识别，预览和候选保留�
    预览的 before、after 只列有变化的字段，空串表示会清空，曲目只给数量 trackCount。换绑 candidate 时，识别版本用的字段即使没变也会列出。本人审批时看到的仍是完整内容。
 
 4. 同一连接须在预览前十分钟内读取当前副本版本的 get_listing_package，核对实物后用 save_listing_copy 保存 id、revision、title、body。多份可放进 items（1–20 份）一次提交，整批同一事务，任何一份有问题就都不保存，并列出全部有问题的副本。预览的 replaces 是会被覆盖的旧标题，与 targets 同序。仅保存可公开文字，所有获上架资料权限的连接都能读取。再次取资料包可用 salesCopy。needsReview 为真时请重核实物再更新。动笔前先用 inspect_copies 看用户备注 note、noteAlbum，只作核对线索，不写进公开文案。保存回执带 verified 和 needsReview，两项正常时不必再回读。批量回执另有 items 逐份给出，外层 verified 要全部通过才为真，needsReview 有一份需复核即为真。没有发布或改上架状态的副作用。
-5. record_purchases 一批 1–50 张，items 每项传 album（与 changes 同格式）、date、location、price、currency 和 status。复用新增必填校验。证据不足用草稿。inventory_report 可查海外、国内、在途、疑似重复、缺成本及缺资料。manage_shipment 用 create、update、arrive。manage_sale 用 sell、update、receive、refund。customer_orders 读委托定金，manage_customer 新增客户或单独改逐张定金。交付前先用 update_wanted_status 关联副本，再在 sell 指定 reservation 客户 ID，需客户与查委托授权。ledger_report 按 shipments、sales、profit 取明细，利润以到账或退款日计，排除未知利润。
+5. record_purchases 一批 1–50 张，items 每项传 album（与 changes 同格式）、date、location、price、currency 和 status。复用新增必填校验。证据不足用草稿。inventory_report 可查海外、国内、在途、疑似重复、缺成本及缺资料。manage_shipment 用 create、update、arrive。manage_sale 用 sell、update、receive、refund，以及 terms（定金、尾款日、发货状态、归属客户）、pay_balance、ship。ship 可一次发出同一位客户的几笔，运费按张数分。customer_orders 读委托定金，manage_customer 新增客户或单独改逐张定金。交付前先用 update_wanted_status 关联副本，再在 sell 指定 reservation 客户 ID，需客户与查委托授权。ledger_report 按 shipments、sales、profit 取明细，利润以到账或退款日计，排除未知利润。
 6. 本节所有新增写工具先仅传 input，检查 preview 后等待本人在 Obi 允许，再向同一工具仅传 plan。计划绑定连接和权限，有效期最多十分钟。同一有效计划重复提交取原回执。冲突或服务重启后需重读，超时先查重。预览没有入账，提交时仍校验业务条件。读列表按 nextOffset 继续。旧连接需重新批准新增权限。
 7. `update_edition` 和 `save_listing_copy` 按实物副本 ID、revision、库存状态和该副本的资料与照片版本校验。不同副本可并行预览，逐项确认后可并行提交。即使是同一作品的两份库存，计划也相互独立。同一副本先核版再写文案时，先回读新 revision 和实物资料，再预览文案。买入、运输、销售和客户计划仍校验整本账快照，应串行处理。
 
@@ -337,7 +337,7 @@ codex mcp add obi-library -- python3 "$PWD/tools/obi_codex.py" serve https://you
 
 ## 协议细节
 
-- 会话说明（`instructions`）在 `server/mcp_instructions.py`，只写跨工具规则和每类任务先看哪个工具，上限 1600 字。Claude Code 会截掉 2048 字以后的内容，单个工具说明同样按 2048 字检查。细则写进对应工具的说明。
+- 会话说明（`instructions`）在 `server/mcp/mcp_instructions.py`，只写跨工具规则和每类任务先看哪个工具，上限 1600 字。Claude Code 会截掉 2048 字以后的内容，单个工具说明同样按 2048 字检查。细则写进对应工具的说明。
 
 - 传输采用无状态 Streamable HTTP，响应为 `application/json`，`GET /mcp` 返回 405。`2026-07-28` 客户端可调用 server/discover，也可直接调用工具和模板。请求带协议版本、方法和适用的名称请求头以及匹配的请求元数据，成功结果带 `resultType: complete`。见 [现代 Streamable HTTP 规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)。
 - 旧版客户端继续通过 initialize 协商 `2025-11-25`、`2025-06-18` 或 `2025-03-26`。旧版握手提出其他版本时回 `2025-06-18`。请求头指定不支持的版本时返回 HTTP 400 与 `-32022`，附支持版本列表。

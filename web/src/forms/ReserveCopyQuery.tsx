@@ -4,7 +4,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {CopyIco} from '../components/icons';
 import {copyText} from '../core/clipboard';
-import {useApp} from '../state/AppContext';
+import {useFeedback} from '../state/AppContext';
 import './ReserveCopyQuery.css';
 
 /** 对勾用一条折线、pathLength=1，CSS 用描边偏移从起笔画到收笔（和 icons 里的 CheckIco 同形） */
@@ -12,7 +12,7 @@ const DrawnCheck = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
   strokeLinejoin="round" aria-hidden="true" focusable="false"><path className="reserve-copy-stroke" pathLength={1} d="M5 12.5 10 17.5 19 7"/></svg>;
 
 export function ReserveCopyQuery({text}: {text: string}) {
-  const app = useApp();
+  const app = useFeedback();
   const [done, setDone] = useState(0);   // 每次复制 +1，用作 key 让动画重播；0 = 未复制 / 已熄灭
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);

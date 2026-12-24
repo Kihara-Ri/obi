@@ -2,9 +2,10 @@
 import re
 import unittest
 
-from server import mcp_instructions as m, mcp_prompts, mcp_receipts, mcp_tools, mcp_xianyu
-from server.mcp_wanted_flow import INSTRUCTIONS as WANTED
-from server.wanted_cover_review import GUIDE as COVERS
+from server.mcp import mcp_instructions as m, mcp_prompts, mcp_receipts, mcp_xianyu
+from server import mcp_tools
+from server.mcp.mcp_wanted_flow import INSTRUCTIONS as WANTED
+from server.reservations.wanted_cover_review import GUIDE as COVERS
 from tools import obi_codex
 
 CLIENT_LIMIT = 2048   # Claude Code 对服务器说明和单个工具说明的截断长度

@@ -72,7 +72,7 @@ class EngineRuntimeTests(unittest.TestCase):
             job = store.start_twin({'recordId':record['id'],'recordRevision':record['revision'],'requestId':uid()})['job']
             claim = store.claim_twin('cancelled-runtime')
             store.cancel_twin(job['id'])
-            with patch('server.album_engine_adapter.prepare_publication', side_effect=AssertionError('compiler must not run')):
+            with patch('twins.prepare_publication', side_effect=AssertionError('compiler must not run')):
                 self.assertFalse(store.update_twin(job['id'], claim['claim'], status='succeeded', entity={}))
             self.assertEqual(store.twin_index()['jobs'][record['id']]['status'], 'cancelled')
 

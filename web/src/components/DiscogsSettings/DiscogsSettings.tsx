@@ -2,7 +2,7 @@
 // 令牌先由服务端向 Discogs 核对再保存（credentials/discogs.token），之后只显示末四位；移除点两下确认。
 import {useEffect, useState} from 'react';
 import {api} from '../../core/api';
-import {useApp} from '../../state/AppContext';
+import {useFeedback} from '../../state/AppContext';
 import {SettingsRow, SI} from '../SettingsList';
 import './DiscogsSettings.css';
 
@@ -10,7 +10,7 @@ type State = {enabled: boolean; hint: string; from: '' | 'settings' | 'env'; use
 const GENERATE = 'https://www.discogs.com/settings/developers';
 
 export function DiscogsSettings() {
-  const app = useApp();
+  const app = useFeedback();
   const [state, setState] = useState<State | null>(null);
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);

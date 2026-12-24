@@ -1,7 +1,8 @@
 """Host task compatibility and appearance identity; entity rules belong to Album Engine."""
 from vendor.album_data import contracts as _engine
 from functools import wraps
-from domain import ValidationError
+from domain import ValidationError, ConflictError
+from vendor.album_data import prepare_publication as _publish
 from vendor.album_data.errors import ValidationError as EngineValidationError
 
 
@@ -64,3 +65,24 @@ def same_appearance(record, snapshot):
             return False  # A newly confirmed edition *is* a material change.
         current['releaseInfo'].pop('musicBrainzReleaseId')
     return current == snapshot
+
+
+def runtime_call(function):
+    @wraps(function)
+    def invoke(*args, **kwargs):
+        try:
+            return function(*args, **kwargs)
+        except (ValidationError, ConflictError):
+            raise
+        except Exception as exc:
+            # Runtime packages are isolated namespaces; their exception classes
+            # are intentionally not the persistence codec's class identities.
+            names = {base.__name__ for base in type(exc).__mro__}
+            if type(exc).__module__.endswith('.errors'):
+                if 'ConflictError' in names: raise ConflictError(str(exc)) from None
+                if 'ValidationError' in names: raise ValidationError(str(exc)) from None
+            raise
+    return invoke
+
+
+prepare_publication = runtime_call(_publish)

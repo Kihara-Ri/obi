@@ -1,7 +1,8 @@
 // 全局应用上下文：服务端状态 + 页面视图状态 + 抽屉 / toast 的唯一入口。
 // 模块间通信只经这里，杜绝散落的全局变量。
 
-import {createContext, useContext} from 'react';
+import {createContext, createElement, useContext, useMemo} from 'react';
+import type {Hold} from '../core/reservations';
 import type {AlbumEngineState} from './useAlbumEngine';
 import type {ReactNode} from 'react';
 import type {ThemePref} from '../core/theme';
@@ -44,6 +45,7 @@ export interface AppCtx {
   selected: ReadonlySet<string>; setSelected(s: Set<string>): void;
   theme: ThemePref; setTheme(v: ThemePref): void;
   toggleRotLog(): boolean;
+  holder(id: string): Hold | undefined;
   rec(id: string): AlbumRecord | undefined;
   refresh(): Promise<void>;
   applyRecordMetadata(saved: RecordMetadataSave | RecordCorrectionSave): void;
@@ -68,4 +70,47 @@ export function useApp(): AppCtx {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error('useApp 必须在 AppContext.Provider 内使用');
   return ctx;
+}
+
+// 每组字段固定，只有该组的引用变化才通知订阅者。跨组流程仍可使用 useApp。
+function slice<K extends keyof AppCtx>(name: string, ...keys: K[]) {
+  const context = createContext<Pick<AppCtx, K> | null>(null);
+  context.displayName = name;
+  function useValue() {
+    const value = useContext(context);
+    if (!value) throw new Error(name + ' 必须在 AppProvider 内使用');
+    return value;
+  }
+  function Provider({value, children}: {value: AppCtx; children: ReactNode}) {
+    const selected = useMemo(() => {
+      const result = {} as Pick<AppCtx, K>;
+      for (const key of keys) result[key] = value[key];
+      return result;
+    }, keys.map(key => value[key]));
+    return createElement(context.Provider, {value: selected}, children);
+  }
+  return {Provider, useValue};
+}
+
+const ledger = slice('Ledger', 'state', 'modules', 'rec', 'holder', 'refresh', 'applyRecordMetadata');
+const shelf = slice('Shelf', 'shelfView', 'setShelfView', 'shelfSort', 'setShelfSort', 'query', 'setQuery',
+  'tradeFilter', 'setTradeFilter', 'shelfFilter', 'setShelfFilter', 'mobileSelecting', 'setMobileSelecting',
+  'selected', 'setSelected');
+const navigation = slice('Navigation', 'page', 'openDrawer', 'closeDrawer', 'backDrawer', 'closeDrawerAndGo', 'setDrawerDirty');
+const appearance = slice('Appearance', 'theme', 'setTheme', 'toggleRotLog');
+const gallery = slice('Gallery', 'albumEngine', 'twins', 'twinSyncError', 'refreshTwins');
+const feedback = slice('Feedback', 'toast');
+
+export const useLedger = ledger.useValue;
+export const useShelf = shelf.useValue;
+export const useNavigation = navigation.useValue;
+export const useAppearance = appearance.useValue;
+export const useGallery = gallery.useValue;
+export const useFeedback = feedback.useValue;
+
+const providers = [ledger, shelf, navigation, appearance, gallery, feedback];
+export function AppProvider({value, children}: {value: AppCtx; children: ReactNode}) {
+  const content = providers.reduceRight<ReactNode>((child, {Provider}) =>
+    createElement(Provider, {value, children: child}), children);
+  return createElement(AppContext.Provider, {value}, content);
 }

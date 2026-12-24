@@ -2,7 +2,7 @@
 // Album Engine 项目，这里只负责展示已有实体的状态，以及用引擎插件里的编辑器补充 / 移除独立附件、校准盘面。
 import {useCallback, useState} from 'react';
 import type {AlbumRecord} from '../types';
-import {useApp} from '../state/AppContext';
+import {useGallery, useNavigation} from '../state/AppContext';
 import {twinBusy} from '../core/digital-twins';
 import {TwinAccessoriesEditor} from './TwinAccessoriesEditor';
 import {DiscCalibrationEditor} from './DiscCalibrationEditor';
@@ -13,7 +13,8 @@ export function TwinControls({record, releaseId, unsaved = false, saving = false
   /** 引擎未安装时「打开设置」的去向；灯箱里要先关灯箱再跳转，默认用抽屉的先收后跳。 */
   onSettings?: () => void;
 }) {
-  const app = useApp();
+  const app = useGallery();
+  const {closeDrawerAndGo} = useNavigation();
   const job = app.twins.jobs[record.id];
   const engine = app.albumEngine;
   const runtime = engine.runtime;
@@ -29,7 +30,7 @@ export function TwinControls({record, releaseId, unsaved = false, saving = false
   if (!runtime) return <section className="twin-controls" aria-label="数字实体" data-task-id={job?.id ?? ''}>
     <p className="small-note">{engine.status?.installed ? engine.loading ? '正在加载 Album Engine…' : 'Album Engine 暂不可用。请在设置中检查引擎状态。' : '未安装 Album Engine，数字实体不可查看。可在设置的「高级」中安装。'}</p>
     {job ? <p className="small-note">已有实体资料与素材已保留，安装引擎后可继续使用。</p> : null}
-    <button type="button" className="link-button" onClick={() => onSettings ? onSettings() : app.closeDrawerAndGo('#settings')}>打开设置</button>
+    <button type="button" className="link-button" onClick={() => onSettings ? onSettings() : closeDrawerAndGo('#settings')}>打开设置</button>
   </section>;
 
   return <section className="twin-controls" aria-label="数字实体"

@@ -73,6 +73,17 @@ export interface Sale {
   items: SaleItem[];
   /** 委托交付：给谁交付、抵扣了多少定金（成交价仍是全价，定金是先收的那部分） */
   reservation?: {personId: string; name: string; deposit: string};
+  /** 收款与发货进度（2026-12-24，见 core/sale-progress.ts）；都没有就是旧口径：款项已清、已经发出 */
+  deposit?: string;
+  /** 约定付尾款的日期 */
+  due?: string;
+  /** 收到尾款的日期 */
+  balancePaid?: string;
+  awaitingShip?: boolean;
+  shippedDate?: string;
+  /** 归属客户：同一位客户的待发货交易可以合并发出 */
+  buyer?: {personId: string; name: string};
+  shipGroup?: string;
 }
 
 export interface ShipmentItem {

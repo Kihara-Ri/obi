@@ -1,7 +1,8 @@
 // Render cached ledger first; prepare missing public quotes separately, then refresh.
 // Metadata saves never enter this preparation path.
-import {useCallback, useEffect, useRef, useState} from 'react';
-import type {AppState} from '../types';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {reservationsOf, reservedBy} from '../core/reservations';
+import type {AlbumRecord, AppState} from '../types';
 import {fetchState, type StateSnapshot} from '../core/state-sync';
 import {applyMetadataSave, type RecordCorrectionSave, type RecordMetadataSave} from '../core/record-metadata';
 import {prepareQuotes} from '../core/rates';
@@ -57,4 +58,20 @@ export function useLedgerState() {
     setState(next.state);
   }, []);
   return {state, refresh, applyRecordMetadata};
+}
+
+// 副本与占用清单分别按自己的快照建立索引，卡片渲染时只查单条。
+export function useLedgerIndexes(state: AppState | null, trading: boolean) {
+  const records = state?.records;
+  const settings = state?.settings;
+  const rec = useMemo(() => {
+    const index = new Map<string, AlbumRecord>();
+    for (const r of records ?? []) if (!index.has(r.id)) index.set(r.id, r);
+    return (id: string) => index.get(id);
+  }, [records]);
+  const holder = useMemo(() => {
+    const index = trading && settings ? reservedBy(reservationsOf(settings)) : null;
+    return (id: string) => index?.get(id);
+  }, [settings, trading]);
+  return {rec, holder};
 }

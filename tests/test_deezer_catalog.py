@@ -5,7 +5,7 @@ from io import BytesIO
 from urllib.error import HTTPError
 
 from domain import ValidationError
-from server.deezer_catalog import DeezerCatalog
+from server.catalog.deezer_catalog import DeezerCatalog
 
 ALBUM = {'id': 123, 'title': 'Red', 'upc': '4582213912173', 'label': 'Discipline Global Mobile',
          'release_date': '2008-03-26', 'artist': {'name': 'King Crimson'},

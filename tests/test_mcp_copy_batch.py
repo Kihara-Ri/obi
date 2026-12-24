@@ -7,8 +7,8 @@ from urllib.parse import urlsplit
 import zipfile
 
 from mcp_fixture import McpCase
-from server.oauth_device import LIBRARY
-from server.preview_diff import edition
+from server.auth.oauth_device import LIBRARY
+from server.operations.preview_diff import edition
 
 SAVE = 'save_listing_copy'
 
@@ -122,6 +122,6 @@ class CopyBatch(McpCase):
     def test_unreadable_after_commit_is_not_a_failure(self):
         plan = self.call(self.t, SAVE, dict(input=dict(items=self.drafts())))[1]['plan']
         self.approve(plan)
-        with patch('server.copy_writes.receipt', side_effect=OSError):
+        with patch('server.inventory.copy_writes.receipt', side_effect=OSError):
             saved = self.call(self.t, SAVE, dict(plan=plan))[1]
         self.assertEqual((saved['committed'], saved['verified']), (True, False))

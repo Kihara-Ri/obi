@@ -2,13 +2,13 @@
 import {useEffect, useRef, useState} from 'react';
 import {matchRecords, norm, artistSuggestions} from '../../core/search';
 import {statusName} from '../../core/modules';
-import {useApp} from '../../state/AppContext';
+import {useLedger} from '../../state/AppContext';
 import type {AlbumRecord} from '../../types';
 import type {FormCtx} from './context';
 import type {CoverSearch} from './useCoverSearch';
 
 export function useRecordHints(ctx: FormCtx, cover: CoverSearch) {
-  const app = useApp();
+  const app = useLedger();
   const {v, set, base, dirty} = ctx;
   const [hints, setHints] = useState<{label: string; items: {id: string; text: string}[]}>({label: '', items: []});
   const [dupHint, setDupHint] = useState('');

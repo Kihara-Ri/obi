@@ -5,8 +5,8 @@ from unittest.mock import Mock
 
 from domain import ValidationError
 from server.routes import GET, POST
-from server.http_catalog import api_barcode_lookup, api_catalog_number_lookup
-from server.http_media import api_release_front_cover
+from server.handlers.http_catalog import api_barcode_lookup, api_catalog_number_lookup
+from server.handlers.http_media import api_release_front_cover
 
 
 class BarcodeLookupTests(unittest.TestCase):
@@ -86,7 +86,7 @@ class BarcodeLookupTests(unittest.TestCase):
 class ConcurrentLookupTests(unittest.TestCase):
     def test_sources_run_at_the_same_time(self):
         import threading
-        from server.catalog_queries import lookup_sources
+        from server.catalog.catalog_queries import lookup_sources
         barrier = threading.Barrier(3, timeout=2)
         def wait(result):
             def run(*args):
@@ -103,7 +103,7 @@ class ConcurrentLookupTests(unittest.TestCase):
 class LookupDeadlineTests(unittest.TestCase):
     def test_slow_source_is_skipped_after_deadline_and_others_still_answer(self):
         import threading, time
-        from server.catalog_queries import lookup_sources
+        from server.catalog.catalog_queries import lookup_sources
         release = threading.Event()
         def hung():
             release.wait(5)
@@ -147,7 +147,7 @@ class ConfirmedReleaseArtTests(unittest.TestCase):
     def test_front_cover_stash_returns_short_reference(self):
         import tempfile
         from pathlib import Path
-        from server import http_media
+        from server.handlers import http_media
         http_media._FRONT_MEMO.clear()
         store = SimpleNamespace(covers_dir=Path(tempfile.mkdtemp()))
         from storage import Store
@@ -162,7 +162,7 @@ class ConfirmedReleaseArtTests(unittest.TestCase):
     def test_covers_download_stashes_only_when_asked(self):
         import tempfile
         from pathlib import Path
-        from server.http_media import api_covers_download
+        from server.handlers.http_media import api_covers_download
         from storage import Store
         store = SimpleNamespace(covers_dir=Path(tempfile.mkdtemp()))
         store.stash_cover = lambda r: Store.stash_cover(store, r)
@@ -174,8 +174,8 @@ class ConfirmedReleaseArtTests(unittest.TestCase):
         self.assertRegex(self.http.send.call_args.args[0]['cover'], r'^/api/cover/[0-9a-f]{16}\.png$')
 
     def test_front_cover_single_request_and_memo(self):
-        from server.catalog_art import ArtClient, ArtNotFound
-        from server import http_media
+        from server.catalog.catalog_art import ArtClient, ArtNotFound
+        from server.handlers import http_media
         http_media._FRONT_MEMO.clear()
         art = ArtClient()
         art.read = Mock(return_value=b'\x89PNG\r\n\x1a\nvalid')

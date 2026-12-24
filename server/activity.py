@@ -7,7 +7,7 @@ import threading
 import time
 
 from domain import ValidationError
-from .http_params import query
+from server.handlers.http_params import query
 
 PAGE = 15
 LIMIT = 2 * 1024 * 1024
@@ -100,7 +100,7 @@ def api_activity(h, svc):
 
 def pending(svc, connection):
     from .mcp_tools import BY_NAME
-    from .review_summary import describe
+    from server.operations.review_summary import describe
     refs = svc.operation_refs
     with refs.lock:
         items = []
@@ -119,7 +119,7 @@ def pending(svc, connection):
 
 
 def api_review(h, svc, body):
-    from .operation_refs import fields
+    from server.operations.operation_refs import fields
     if not svc.auth or not svc.auth.configured():
         return h.send({'error': '请先绑定所有者'}, 403)
     fields(body, ['id', 'decision'])

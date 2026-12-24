@@ -2,7 +2,7 @@
 // 改为按住约半秒弹出「保存图片」面板。缩略图与灯箱里的大图都适用；长按后松手补发的 click
 // 会被吞掉，不会顺带打开 / 关闭灯箱。
 import {useEffect, useRef, useState} from 'react';
-import {useApp} from '../../state/AppContext';
+import {useFeedback} from '../../state/AppContext';
 import {DownloadIco} from '../icons';
 import {savePhoto, touchDevice, usePhotoFile} from './photoSave';
 import './PhotoSave.css';
@@ -11,7 +11,7 @@ const HOLD_MS = 450, SLOP = 10;
 const TARGET = '.photo-strip a img,.photo-thumb img,.lb-slide img';
 
 export function PhotoLongPress() {
-  const app = useApp();
+  const app = useFeedback();
   const [src, setSrc] = useState<string | null>(null);
   const {file, failed} = usePhotoFile(src);
   const swallowUntil = useRef(0);

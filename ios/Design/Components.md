@@ -60,6 +60,9 @@
 [forms/SaleCostsForm.tsx](../../web/src/forms/SaleCostsForm.tsx) | [Trade/SaleCostsSheet.swift](../Obi/Trade/SaleCostsSheet.swift) | 修改销售费用。逐张改价和到手预览与记录售出共用
 [forms/ConfirmForm.tsx](../../web/src/forms/ConfirmForm.tsx) | [Trade/SaleConfirmationSheet.swift](../Obi/Trade/SaleConfirmationSheet.swift) | 确认收货、退款退货和撤销。先选场景，再出相应字段
 [pages/SaleDrawer.tsx](../../web/src/pages/SaleDrawer.tsx) | [Flow/RollbackSaleView.swift](../Obi/Flow/RollbackSaleView.swift) | 回滚受阻时进入的售出单，复用销售单卡片
+[forms/SaleProgressRows.tsx](../../web/src/forms/SaleProgressRows.tsx) | [Trade/SaleProgressRows.swift](../Obi/Trade/SaleProgressRows.swift) | 发货状态、定金、尾款日、归属客户的输入行。与记录售出共用
+[forms/ShipMates.tsx](../../web/src/forms/ShipMates.tsx) | [Trade/SaleProgressRows.swift](../Obi/Trade/SaleProgressRows.swift) | 合并发货的勾选列表
+[forms/SaleProgressForm.tsx](../../web/src/forms/SaleProgressForm.tsx) | [Trade/SaleProgressSheet.swift](../Obi/Trade/SaleProgressSheet.swift) | 定金与发货、发货两张面板。收到尾款在 SaleConfirmationSheet
 [forms/ReservationForms.tsx](../../web/src/forms/ReservationForms.tsx) | [Reserve/ReserveSheet.swift](../Obi/Reserve/ReserveSheet.swift) | 委托各面板的提交、删除与排队状态
 [forms/ReservationOrderForm.tsx](../../web/src/forms/ReservationOrderForm.tsx) | [Reserve/ReserveOrderDeposits.swift](../Obi/Reserve/ReserveOrderDeposits.swift) | 客户输入与逐张定金
 [forms/ReserveFound.tsx](../../web/src/forms/ReserveFound.tsx) | [Reserve/ReserveCopyPicker.swift](../Obi/Reserve/ReserveCopyPicker.swift) | 从库存或在途选实际副本，整行可点

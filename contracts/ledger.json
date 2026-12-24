@@ -1,0 +1,18 @@
+{
+  "statuses": {
+    "overseas": "海外库存",
+    "transit": "海外在途",
+    "domestic": "国内库存",
+    "shipping": "售出中",
+    "sold": "已售出",
+    "trash": "回收站"
+  },
+  "money": [
+    {"value": null, "wire": null, "CNY": "—", "JPY": "—"},
+    {"value": "", "wire": null, "CNY": "—", "JPY": "—"},
+    {"value": "0", "wire": "0.00", "CNY": "¥0.00", "JPY": "0"},
+    {"value": "99.49", "wire": "99.49", "CNY": "¥99.49", "JPY": "99"},
+    {"value": "99.50", "wire": "99.50", "CNY": "¥99.50", "JPY": "100"},
+    {"value": "1234.565", "wire": "1234.57", "CNY": "¥1,234.57", "JPY": "1,235"}
+  ]
+}

@@ -15,7 +15,7 @@ from unittest.mock import patch
 from app import build
 from auth_fixture import current_code, enroll_test_owner
 from server import make_handler
-from server import agent_clients as ac
+from server.auth import agent_clients as ac
 
 PING = {'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}
 

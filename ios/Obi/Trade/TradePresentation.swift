@@ -90,7 +90,7 @@ enum TradePresentation {
             + "。之后可重新选退款、退货或确认收货。"
         case .returnPostage:
             "买家退回专辑时由你承担的运费，与寄出运费分开记，计入这笔交易的损失；买家承担就留空。"
-        case .refund, .editCosts:
+        case .refund, .editCosts, .payBalance, .ship, .terms:
             ""
         }
     }
@@ -101,6 +101,7 @@ enum TradePresentation {
         case .price: field = "成交价"
         case .fee(let fee): field = feeTitle(fee)
         case .refund: field = "退款总额"
+        case .deposit: field = "已收定金"
         case .returnPostage: field = "寄回运费"
         default: return issue.message
         }

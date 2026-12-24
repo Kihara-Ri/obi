@@ -36,7 +36,7 @@ struct SaleSheet: View {
         TradeRatePreview(ledger: ledger, quoteDate: { form.quoteDate(isOnline: $0) }) { online, quote in
             let preview = form.preview(isOnline: online, quote: quote, showsProfit: acquisition)
             TradeForm(ledger: ledger, title: delivery.map { "交付给 \($0.name)" } ?? TradePresentation.formTitle(bundle: form.isBundle),
-                      submitTitle: "确认售出", edited: initial != form.draft,
+                      submitTitle: "确认售出", edited: initial != form.draft || form.chosen != SaleShipping.defaults(form.mates),
                       issue: form.issues.first, request: request, onQueued: rememberChannel) {
                 if form.isBundle {
                     SalePriceRows(entries: form.records.map { .init(id: $0.id, record: $0) },
@@ -50,6 +50,8 @@ struct SaleSheet: View {
                     SaleFeeRows(costs: form.draft.costs, currency: form.draft.currency,
                                 showsPlatformFee: form.showsPlatformFee, reset: priceReset,
                                 edit: { form.setFee($1, for: $0) })
+                    SaleProgressRows(draft: $model.draft.progress, people: ledger.saleCustomers, fixed: delivery != nil,
+                                     takesDeposit: form.draft.takesDeposit)
                     if delivery == nil { SaleChannelRows(form: form) }
                 } header: {
                     if !form.isBundle {
@@ -62,6 +64,9 @@ struct SaleSheet: View {
                                     quoteRequested: form.quoteDate(isOnline: online) != nil,
                                     quote: quote, gross: preview?.gross) : nil)
                         .obiFormMargin(top: 12)
+                }
+                if form.showsMates {
+                    SaleShipMates(mates: form.mates, snapshot: ledger.snapshot, chosen: $model.chosen)
                 }
                 more
             }
@@ -137,7 +142,8 @@ struct SaleSheet: View {
 
     private func request() throws -> TradeRequest {
         let queue = TradeQueuePresentation(ledger.pending)
-        guard selectionIsCurrent(), form.recordIDs.allSatisfy({ queue.entry(forCopy: $0) == nil }) else {
+        guard selectionIsCurrent(), form.recordIDs.allSatisfy({ queue.entry(forCopy: $0) == nil }),
+              form.together.allSatisfy({ queue.entry(forSale: $0.id) == nil }) else {
             throw TradeFormStateError.selectionChanged
         }
         return try form.save()

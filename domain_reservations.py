@@ -17,7 +17,7 @@ status：wanted 待找 → found 已找到（关联库存副本 recordId；2026-
 import re
 from decimal import Decimal, InvalidOperation
 
-from domain import ValidationError
+from domain_common import ValidationError
 
 KEY = 'reservations-v1'
 ID_RE = re.compile(r'[0-9a-f]{32}')

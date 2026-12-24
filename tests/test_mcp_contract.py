@@ -3,8 +3,9 @@ from contextlib import closing
 import json
 import unittest
 
-from server import client_scope_storage as storage, mcp_tools
-from server.oauth_protocol import LEVELS, WRITE_SCOPES
+from server.auth import client_scope_storage as storage
+from server import mcp_tools
+from server.auth.oauth_protocol import LEVELS, WRITE_SCOPES
 from tools.seed_samples import open_store
 from mcp_fixture import McpCase
 
