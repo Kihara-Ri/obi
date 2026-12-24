@@ -18,7 +18,7 @@ test('网页共用金额行及 Seg 分段，换币不新开对话框', () => {
 
 test('iOS 金额行复用同一组件', () => {
   for (const file of ['Entry/EntryAmountRow', 'Trade/TradeFields', 'Flow/ShipmentFields', 'Reserve/ReserveInputRow',
-    'Shelf/StockExport', 'Shelf/CustomerList']) {
+    'Shelf/StockExportOptions', 'Shelf/CustomerList']) {
     assert.match(source('../../ios/Obi/' + file + '.swift'), /ExchangeAmount\(/u, file);
   }
   const shared = source('../../ios/Obi/Trade/ExchangeButton.swift');
