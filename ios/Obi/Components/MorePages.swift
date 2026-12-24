@@ -14,6 +14,12 @@ enum MoreSwipe {
     }
 }
 
+/// 二级页的进退进度。单独放在引用里，动画和拖动只刷新读它的外壳，不重算账本和子页内容。
+@MainActor @Observable final class MoreMotion {
+    var depth: CGFloat = 0
+    var slide: CGFloat = 0
+}
+
 struct MorePages: View {
     let model: LedgerModel
     let covers: CoverLoader?
@@ -25,83 +31,37 @@ struct MorePages: View {
     @Binding var destination: MoreDestination?
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var current: MoreDestination?
-    @State private var depth: CGFloat = 0
-    @State private var slide: CGFloat = 0
+    @State private var motion = MoreMotion()
     @State private var dragging = false
     @GestureState private var touch = false
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.ledgerLayer) private var layer
+    @Environment(\.ledgerSlot) private var slot
+    private var layer: LedgerLayer { slot?.layer ?? .stationary }
 
     var body: some View {
-        let offset = reduced ? 0 : 1 - slide
         let modules = LedgerModules(model.snapshot)
-        let doc = ReserveLedger(model.snapshot)
-        let waiting = [doc.wanted.isEmpty ? nil : "想要 \(doc.wanted.count)",
-                       doc.activeCount == 0 ? nil : "委托 \(doc.activeCount) 人"].compactMap { $0 }
-        let sales = model.snapshot.sales.map(Sale.init).count { $0.status == "complete" }
-        let count = model.snapshot.records.map(Record.init).count { $0.collected }
         ZStack {
-            MoreRows(trading: modules.trading, ledger: modules.acquisition || modules.trading,
-                     inventory: "\(count) 张", sales: sales > 0 ? "\(sales) 笔" : "",
-                     waiting: waiting.joined(separator: " · "), local: model.isLocalSample,
-                     appearance: $appearance, open: { ObiHaptics.press(); destination = $0 })
-                .obiTitle("更多")
-                .overlay { ObiInk.scrim.opacity(reduced || !layer.active ? 0 : (scheme == .dark ? 0.6 : 0.35) * depth) }
-                .clipShape(RoundedRectangle(cornerRadius: reduced ? 0 : 22 * depth))
-                .scaleEffect(reduced ? 1 : 1 - 0.08 * depth, anchor: UnitPoint(x: 0.5, y: 0.45))
+            MoreSummary(model: model, modules: modules, appearance: $appearance) { ObiHaptics.press(); destination = $0 }
+                .modifier(FullPage(effect: MoreParent(motion: motion)))
                 .allowsHitTesting(current == nil).accessibilityHidden(current != nil)
             if let current {
-                child(current)
-                    .toolbar(.hidden, for: .navigationBar)
-                    .scrollContentBackground(.hidden).background(ObiInk.page)
-                    .ledgerPageMotion()
-                    .safeAreaInset(edge: .top, spacing: 0) {
-                        if current != .reserve {
-                            ZStack {
-                                Text(current.rawValue).obiType(.page, .semibold)
-                                HStack {
-                                    Button { ObiHaptics.tick(); destination = nil } label: {
-                                        HStack(spacing: 4) {
-                                            Image(systemName: "chevron.left")
-                                            Text("更多")
-                                        }.frame(minHeight: 44)
-                                    }
-                                    Spacer()
-                                    if current == .statistics || current == .history {
-                                        LedgerCSV(model: model, sales: current == .history)
-                                    }
-                                }
-                            }.foregroundStyle(ObiInk.text).buttonStyle(.plain).obiType(.row, .medium)
-                                .padding(.horizontal, 16).frame(height: 64).padding(.bottom, 6).background(ObiInk.page)
-                                .ledgerPageMotion(header: true)
-                        }
+                page(current)
+                    .modifier(MoreChild(motion: motion))
+                    // 先让子页在屏外排好版，下一帧再起动画，免得首次布局吃掉前半段。
+                    .task {
+                        do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
+                        if destination != nil && !dragging { animate(true) }
                     }
-                    .overlay(alignment: .leading) {
-                        if !reduced {
-                            GeometryReader { proxy in
-                                Color.clear.frame(width: 28).contentShape(Rectangle())
-                                    .gesture(edge(width: proxy.size.width))
-                            }.accessibilityHidden(true)
-                        }
-                    }
-                    .accessibilityAction(.escape) { destination = nil }
-                    .opacity(reduced ? slide : 1)
-                    .shadow(color: ObiInk.scrim.opacity(reduced ? 0 : 0.16 * (1 - slide)), radius: 15, x: -10)
-                    .visualEffect { effect, geometry in
-                        effect.offset(x: geometry.size.width * offset)
-                    }
-                    .onAppear { animate(true) }
                     .allowsHitTesting(destination != nil)
                     .transition(.identity)
             }
         }
-        .background(ObiInk.recess.opacity(reduced || !layer.active ? 0 : depth), ignoresSafeAreaEdges: [])
+        .background { MoreRecess(motion: motion) }
         .onChange(of: layer) { old, next in
             // 跨底栏时让当前子页退场；不和层级返回同时播放。
             if destination == nil && current != nil && (!next.visible || next.start == nil || next.active && !old.active) {
                 current = nil
-                depth = 0
-                slide = 0
+                motion.depth = 0
+                motion.slide = 0
                 dragging = false
             }
         }
@@ -131,11 +91,11 @@ struct MorePages: View {
                 .timingCurve(0.4, 0, 0.2, 1, duration: duration).delay(delay)
         }
         withAnimation(curve(entering ? 0.34 : 0.38, entering ? 0 : 0.12), completionCriteria: .removed) {
-            depth = target
+            motion.depth = target
         } completion: {
             if !entering && destination == nil { current = nil }
         }
-        withAnimation(curve(entering ? 0.44 : 0.36, entering ? 0.11 : 0)) { slide = target }
+        withAnimation(curve(entering ? 0.44 : 0.36, entering ? 0.11 : 0)) { motion.slide = target }
         dragging = false
     }
 
@@ -145,8 +105,8 @@ struct MorePages: View {
             .onChanged { value in
                 guard dragging || value.translation.width > abs(value.translation.height) else { return }
                 dragging = true
-                slide = min(1, max(0, 1 - value.translation.width / max(1, width)))
-                depth = slide
+                motion.slide = min(1, max(0, 1 - value.translation.width / max(1, width)))
+                motion.depth = motion.slide
             }.onEnded { value in
                 guard dragging else { return }
                 if MoreSwipe.commits(distance: value.translation.width, velocity: value.velocity.width, width: width) {
@@ -155,6 +115,43 @@ struct MorePages: View {
                 }
                 else { animate(true) }
             }
+    }
+
+    private func page(_ current: MoreDestination) -> some View {
+        child(current)
+            .toolbar(.hidden, for: .navigationBar)
+            .scrollContentBackground(.hidden).background(ObiInk.page)
+            .ledgerPageMotion()
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if current != .reserve {
+                    ZStack {
+                        Text(current.rawValue).obiType(.page, .semibold).headerLabel()
+                        HStack {
+                            Button { ObiHaptics.tick(); destination = nil } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "chevron.left")
+                                    Text("更多")
+                                }.headerLabel().frame(minHeight: 44).contentShape(Rectangle())
+                            }
+                            Spacer()
+                            if current == .statistics || current == .history {
+                                LedgerCSV(model: model, sales: current == .history)
+                            }
+                        }
+                    }.foregroundStyle(ObiInk.text).buttonStyle(.plain).obiType(.row, .medium)
+                        .padding(.horizontal, 16).frame(height: 64).padding(.bottom, 6).headerShield()
+                        .ledgerPageMotion(header: true)
+                }
+            }
+            .overlay(alignment: .leading) {
+                if !reduced {
+                    GeometryReader { proxy in
+                        Color.clear.frame(width: 28).contentShape(Rectangle())
+                            .gesture(edge(width: proxy.size.width))
+                    }.accessibilityHidden(true)
+                }
+            }
+            .accessibilityAction(.escape) { destination = nil }
     }
 
     @ViewBuilder private func child(_ page: MoreDestination) -> some View {

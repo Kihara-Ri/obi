@@ -23,7 +23,7 @@ struct AccountRoot: View {
     var body: some View {
         ZStack {
             if let model {
-                LedgerTabs(model: model, covers: covers, reauthorize: reauthorize, signOut: signOut)
+                LedgerTabs(model: model, covers: covers, reauthorize: reauthorize, signOut: signOut, entered: entered)
                     .modifier(ShortcutPresenter(ledger: model, covers: covers, reauthorize: reauthorize,
                                                 available: !showingLogin && !signing))
                     .environment(\.coverLoader, covers)
@@ -42,7 +42,7 @@ struct AccountRoot: View {
                 Color.clear
             }
         }
-        .modifier(SplashEntrance(entered: entered))
+        .modifier(SplashEntrance(entered: entered || model != nil))
         .overlay {
             if splash { SplashView(ready: didRestore, open: { entered = true }, done: { splash = false }) }
         }

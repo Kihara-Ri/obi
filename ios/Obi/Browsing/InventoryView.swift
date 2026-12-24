@@ -14,7 +14,6 @@ struct InventoryView: View {
     @AppStorage("shelfDisplay") private var display = ShelfDisplay.list
     @AppStorage("shelfMedium") private var medium = ShelfMedium.all
     @AppStorage("shelfOverseas") private var abroad = false
-    @Environment(\.ledgerLayer) private var layer
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var menu: ShelfMenu?
     private var shelf: ShelfGroup {
@@ -101,10 +100,10 @@ struct InventoryView: View {
         .modifier(ShelfFlip(display: display, covers: covers, synced: model.lastSynced))
         .modifier(ShelfOptionsLayer(acquisition: modules.acquisition, listed: listedScope, menu: $menu, sort: order, medium: $medium))
         .onChange(of: shelf) { flow.selection.exit(); flow.openSwipe = nil; menu = nil }
-        .onChange(of: layer.active) { _, active in
+        .modifier(LedgerLayerChange { active in
             menu = nil
             if active { resetPage() }
-        }
+        })
         .onChange(of: gallery) { resetPage() }
         .onChange(of: results.reviewCount, initial: true) { _, count in
             if count == 0 && filter == .review { filter = .all }

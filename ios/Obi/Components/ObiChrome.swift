@@ -33,7 +33,19 @@ extension View {
             shape.fill(ObiInk.nav)
                 .shadow(color: .black.opacity(WebMetric.glassOpacity), radius: WebMetric.glassRadius, y: WebMetric.glassY)
         }
+        // 与网页的 backdrop-filter 对应：滚到胶囊后面的文字先模糊，不和标题叠在一起。
+        .background(.ultraThinMaterial, in: shape)
         .overlay { shape.strokeBorder(ObiInk.strongLine) }
+    }
+
+    /// 页头底色是透的，标题和返回各自垫一枚悬浮胶囊，内容滚到后面时仍看得清。
+    func headerLabel() -> some View {
+        padding(.horizontal, WebMetric.actionInset + 1).frame(minHeight: WebMetric.actionHeight).headerGlass()
+    }
+
+    /// 按钮之间的空隙透明但拦住点按，免得没按准时点开后面的专辑。
+    func headerShield() -> some View {
+        background { Color.clear.contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true) }
     }
 
     func obiFloating() -> some View {
@@ -107,9 +119,20 @@ struct ObiPageTitle: View {
     let title: String
 
     var body: some View {
-        Text(title).obiType(.page, .semibold).foregroundStyle(ObiInk.text)
+        Text(title).obiType(.page, .semibold).foregroundStyle(ObiInk.text).headerLabel()
             .frame(maxWidth: .infinity, minHeight: 64).padding(.bottom, 6)
-            .background(ObiInk.page).ledgerPageMotion(header: true)
+            .headerShield().ledgerPageMotion(header: true)
+    }
+}
+
+/// 状态栏后面的渐隐底，到页头上沿为止。时间和电量不会和滚上来的封面叠在一起。
+struct StatusFade: View {
+    var body: some View {
+        GeometryReader { proxy in
+            LinearGradient(stops: [.init(color: ObiInk.page.opacity(0.94), location: 0.55), .init(color: ObiInk.page.opacity(0), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: proxy.safeAreaInsets.top).ignoresSafeArea()
+        }.allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 

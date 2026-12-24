@@ -102,7 +102,7 @@ try {
   assert.equal(await page.locator('[data-id="i3"] .reserve-cover button').count(), 0);
   assert.equal(await page.locator('[data-id="i3"] .cover-fallback').count(), 1);
   await page.screenshot({path: join(output, 'reserve-cover-list.png')});
-  assert.equal(await row.evaluate(el => el.offsetHeight), 73);
+  assert.equal(await row.evaluate(el => el.offsetHeight), 72); // 分隔线在艺人标头上，不算进这一行
   const opening = await frames(row,true);
   assert.deepEqual([opening[0], opening[2]], [52, 330]);
   await settle(page,['.reserve-list']);

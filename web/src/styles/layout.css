@@ -54,22 +54,23 @@
   :root{--edge-l:max(16px,calc(env(safe-area-inset-left) + 8px));--edge-r:max(16px,calc(env(safe-area-inset-right) + 8px))}
   #main,#main-peek{padding:20px var(--edge-r) 120px var(--edge-l)}
   /* 手机顶栏：页眉本身透明，只让各个组件各自成为悬浮的小玻璃件——返回圆钮｜标题胶囊｜操作圆钮；吸顶。
-     长说明与英文小标在手机上移除。::before 是顶部到组件上沿的渐隐底（盖住状态栏一带），内容滚上来时淡出而不是硬切。 */
+     长说明与英文小标在手机上移除。页头后面不铺底，内容直接透出来；::before 只垫在状态栏后面，到组件上沿渐隐完。 */
   :root{--head-top:max(10px,calc(env(safe-area-inset-top) + 4px));
     --glass:var(--chrome-nav);--glass-line:var(--border-strong);--glass-shadow:0 6px 18px rgba(0,0,0,.22)}
   .page-head{position:sticky;top:var(--head-top);z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0 8px;
     height:44px;margin:calc(var(--head-top) - 20px) 0 16px;padding:0}   /* 整条顶栏区域（含组件之间的空隙与渐隐底）都拦截点击，不会点到后面的专辑 */
   .page-head::before{content:"";position:absolute;z-index:-1;left:calc(-1 * var(--edge-l));right:calc(-1 * var(--edge-r));top:calc(-1 * var(--head-top));
-    height:calc(var(--head-top) + 54px);   /* 盖到顶栏下沿再渐隐：标题是纯文字，内容不能从字后面透出来 */
-    background:linear-gradient(var(--bg) calc(100% - 14px),transparent)}
+    height:var(--head-top);background:linear-gradient(var(--bg) 55%,transparent)}
   .page-head>div:first-child{display:contents}
   .page-head .eyebrow,.page-head p{display:none}
-  /* 标题是居中的纯文字，不再套玻璃胶囊（2026-11-17 按动效样稿）；顶部渐隐底（::before）保证内容滚上来时仍可读 */
-  .page-head h1{grid-column:2;grid-row:1;display:flex;align-items:center;height:40px;padding:0 4px;
+  /* 页头透明后（2026-12-24 用户要求），标题和返回各自垫一枚玻璃胶囊，内容滚到后面时仍可读 */
+  .page-head h1,.head-back,.bulk-top strong{background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+    border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);border-radius:20px}
+  .page-head h1{grid-column:2;grid-row:1;display:flex;align-items:center;height:40px;padding:0 14px;
     font-size:17px;font-weight:650;margin:0;text-align:center;white-space:nowrap;letter-spacing:0}
-  /* 返回：「‹ 上一级名」纯文字钮（2026-11-17 按动效样稿，不再是玻璃圆钮）；名字过长省略，不挤居中标题 */
-  .head-back{grid-column:1;grid-row:1;justify-self:start;display:inline-flex;align-items:center;gap:0;min-width:0;max-width:100%;height:40px;margin:0 0 0 -8px;padding:0 6px 0 2px;
-    color:var(--text);font-size:15px;font-weight:500;text-decoration:none;border-radius:10px;transition:transform .15s ease,opacity .15s ease}
+  /* 返回：「‹ 上一级名」；名字过长省略，不挤居中标题 */
+  .head-back{grid-column:1;grid-row:1;justify-self:start;display:inline-flex;align-items:center;gap:0;min-width:0;max-width:100%;height:40px;margin:0;padding:0 12px 0 6px;
+    color:var(--text);font-size:15px;font-weight:500;text-decoration:none;transition:transform .15s ease,opacity .15s ease}
   .head-back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .head-back{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
   .head-back:active{opacity:.55}

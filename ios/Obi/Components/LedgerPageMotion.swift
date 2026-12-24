@@ -1,41 +1,6 @@
 // 复刻 core/page-transition-play.ts 的 playTab。页面内容与顶栏分别运动，底栏在这两层之外。
 import SwiftUI
 
-// 首次布局可能比整段动画还慢。两页和顶栏在切换任务开始后才共用同一帧时钟。
-@MainActor final class PagePlayback: Equatable {
-    nonisolated init() {}
-    nonisolated static func == (lhs: PagePlayback, rhs: PagePlayback) -> Bool { lhs === rhs }
-
-    private var origin: Date?
-    func begin(at date: Date) { if origin == nil { origin = date } }
-    func elapsed(at date: Date) -> Double {
-        guard let origin else { return 0 }
-        return max(0, date.timeIntervalSince(origin) * 1000)
-    }
-}
-
-struct LedgerLayer: Equatable {
-    let active: Bool
-    let side: CGFloat
-    let visible: Bool
-    let start: PagePlayback?
-
-    init(page: LedgerPage, from: LedgerPage, to: LedgerPage, start: PagePlayback? = nil) {
-        self.start = start
-        active = page == to
-        // 与网页清除上一次快照一致，任何时刻只让当次的出场页与入场页参与合成。
-        visible = page == from || active
-        let reference = page == to ? from : to
-        side = page.rawValue < reference.rawValue ? -1 : 1
-    }
-
-    static let stationary = Self(page: .stock, from: .stock, to: .stock)
-}
-
-extension EnvironmentValues {
-    @Entry var ledgerLayer = LedgerLayer.stationary
-}
-
 struct PagePose: Equatable {
     let x: CGFloat
     let scale: CGFloat
@@ -71,30 +36,67 @@ extension PagePose {
     }
 }
 
-private struct PageLayerMotion: ViewModifier {
-    let header: Bool
-    @Environment(\.ledgerLayer) private var layer
+/// 先把页面铺满整屏、安全区手动补回，再做缩放和裁切。
+/// 直接缩放时系统会收回安全区以外的部分，底栏后面的内容会断开，列表也跟着重排。
+struct FullPage<Effect: ViewModifier>: ViewModifier {
+    let effect: Effect
+
+    func body(content: Content) -> some View {
+        GeometryReader { proxy in
+            let insets = proxy.safeAreaInsets
+            content.safeAreaPadding(insets)
+                .frame(width: proxy.size.width + insets.leading + insets.trailing,
+                       height: proxy.size.height + insets.top + insets.bottom)
+                .modifier(effect)
+                .ignoresSafeArea()
+        }
+    }
+}
+
+/// 开屏时的缩放放在铺满整屏的页面里做，底栏后面的内容不会断开。时长和曲线与 SplashEntrance 一致。
+private struct StageEntrance: ViewModifier {
+    let stage: LedgerStage?
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     func body(content: Content) -> some View {
+        let entered = stage?.entered ?? true
+        content.scaleEffect(entered || reduced ? 1 : SplashEntrance.scale)
+            .animation(reduced ? nil : SplashEntrance.animation, value: entered)
+    }
+}
+
+private struct PageLayerMotion: ViewModifier {
+    let header: Bool
+    @Environment(\.ledgerSlot) private var slot
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    func body(content: Content) -> some View {
+        let layer = slot?.layer ?? .stationary
         TimelineView(.animation(paused: layer.start == nil || !layer.visible)) { tick in
             let elapsed = layer.start.map { $0.elapsed(at: tick.date) } ?? 600
             let pose = PagePose.at(elapsed, entering: layer.active, header: header, reduced: reduced)
             let shift = pose.x * layer.side
-            content
-                .clipShape(RoundedRectangle(cornerRadius: !header && !reduced && !layer.active ? 22 : 0))
-                .visualEffect { view, geometry in
-                    view.scaleEffect(pose.scale, anchor: UnitPoint(x: 0.5, y: 0.45))
-                        .offset(x: geometry.size.width * shift)
-                }
-                .opacity(pose.opacity)
+            if header {
+                content.opacity(pose.opacity)
+            } else {
+                content
+                    .modifier(StageEntrance(stage: slot?.stage))
+                    .clipShape(RoundedRectangle(cornerRadius: !reduced && !layer.active ? 22 : 0))
+                    .visualEffect { view, geometry in
+                        view.scaleEffect(pose.scale, anchor: UnitPoint(x: 0.5, y: 0.45))
+                            .offset(x: geometry.size.width * shift)
+                    }
+                    .opacity(pose.opacity)
+            }
         }
     }
 }
 
 extension View {
     @ViewBuilder func ledgerPageMotion(header: Bool = false, enabled: Bool = true) -> some View {
-        if enabled { modifier(PageLayerMotion(header: header)) } else { self }
+        if !enabled { self }
+        else if header { modifier(PageLayerMotion(header: true)) }
+        else { modifier(FullPage(effect: PageLayerMotion(header: false))) }
     }
 }
 
@@ -116,12 +118,12 @@ struct DockScroll: Equatable {
 
 struct DockScrollReader: ViewModifier {
     @Binding var tucked: Bool
-    let active: Bool
+    let slot: LedgerSlot
     @State private var scroll = DockScroll()
     @Environment(\.verticalSizeClass) private var size
 
     func body(content: Content) -> some View {
-        let compact = size == .compact
+        let compact = size == .compact, active = slot.layer.active
         return content.onScrollGeometryChange(for: CGFloat.self) { geometry in
             compact ? geometry.contentOffset.y + geometry.contentInsets.top : 0
         } action: { _, y in
@@ -131,25 +133,5 @@ struct DockScrollReader: ViewModifier {
         }
         .onChange(of: size) { scroll = DockScroll(); tucked = false }
         .onChange(of: active) { scroll = DockScroll() }
-    }
-}
-
-// 胶囊立即跟随每次点按。若上一页还没显现，先保留当前画面，合并此间的中间目标。
-// 70 ms 延迟 + 约 90 ms 到达 45% 关键帧，留一帧余量；回点原页可以直接反向。
-struct PageHandoff {
-    private(set) var previous: LedgerPage = .stock
-    private(set) var current: LedgerPage = .stock
-    private(set) var ready = ContinuousClock.now
-    var start: PagePlayback?
-
-    init(initial: LedgerPage = .stock) { current = initial; previous = initial }
-
-    mutating func request(_ target: LedgerPage, now: ContinuousClock.Instant, reduced: Bool) {
-        guard target != current else { return }
-        guard reduced || target == previous || now >= ready else { return }
-        start = target == previous && now < ready ? nil : PagePlayback()
-        previous = current
-        current = target
-        ready = now.advanced(by: .milliseconds(reduced ? 0 : 180))
     }
 }

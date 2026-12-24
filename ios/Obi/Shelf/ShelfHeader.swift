@@ -64,7 +64,7 @@ struct CollectionHeader<Actions: View>: View {
             VStack(spacing: 8) { center; HStack(spacing: WebMetric.actionGap, content: actions) }
         }
         .webSize(WebMetric.actionSize, WebWeight.button).buttonStyle(.plain).foregroundStyle(ObiInk.text)
-        .padding(.horizontal, 16).padding(.vertical, 12).padding(.bottom, 6).background(ObiInk.page)
+        .padding(.horizontal, 16).padding(.vertical, 12).padding(.bottom, 6).headerShield()
         .ledgerPageMotion(header: true)
         .ledgerAnimation(value: switchable).ledgerAnimation(value: fitWidth)
     }
@@ -72,7 +72,7 @@ struct CollectionHeader<Actions: View>: View {
         if switchable && !selecting {
             HeaderSwitch(value: $gallery, choices: [false, true]) { $0 ? "展示" : "库存" }
         } else {
-            Text(title).webSize(WebMetric.titleSize, .semibold).frame(minHeight: 40).contentTransition(.numericText())
+            Text(title).webSize(WebMetric.titleSize, .semibold).contentTransition(.numericText()).headerLabel()
         }
     }
 }

@@ -37,9 +37,6 @@ struct ReserveCustomerList: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("编辑客户")
-                    if !person.openOrders.isEmpty {
-                        Button("导出委托清单", icon: "square.and.arrow.up") { exportPerson = person }
-                    }
                     ForEach(person.openOrders) { order in orderRows(person, order) }
                     if !person.completedOrders.isEmpty {
                         ReserveHistory(title: "已完成 \(person.completedOrders.count) 次委托") {
@@ -48,6 +45,9 @@ struct ReserveCustomerList: View {
                         .entryTransition()
                     }
                     Button("新委托", icon: .web(.plus)) { open(.newOrder(person)) }.disabled(waiting)
+                    if !person.openOrders.isEmpty {
+                        Button("导出委托清单", icon: "square.and.arrow.up") { exportPerson = person }.entryTransition()
+                    }
                     if let delivery = ReserveDelivery(person, records: records) {
                         let queue = TradeQueuePresentation(model.pending)
                         if let entry = delivery.recordIDs.compactMap({ queue.entry(forCopy: $0) }).first {
@@ -95,10 +95,23 @@ struct ReserveGroupedRows<Item: ReserveArtistEntry & Identifiable, Row: View>: V
     var body: some View {
         ForEach(ReserveRules.group(items), id: \.artist) { group in
             if items.count > 1 {
-                Label(group.label, icon: "person", size: 15)
-                    .obiType(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
+                HStack(spacing: 6) {
+                    ObiIcon("person", 14)
+                    Text(group.label).lineLimit(1).monospacedDigit().contentTransition(.opacity)
+                }
+                .obiType(.caption, .semibold).foregroundStyle(ObiInk.muted)
+                .frame(maxWidth: .infinity, minHeight: 28, alignment: .bottomLeading)
+                .listRowInsets(.top, 10).listRowInsets(.bottom, 0)
+                .listRowSeparator(.hidden, edges: .bottom)
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                .accessibilityAddTraits(.isHeader).entryTransition()
             }
-            ForEach(group.items) { row($0, items.count > 1) }
+            // 分隔线画在两位艺人之间，标头和自己的专辑连在一起。
+            ForEach(group.items) { item in
+                row(item, items.count > 1)
+                    .listRowSeparator(items.count > 1 && item.id == group.items.first?.id ? .hidden : .automatic, edges: .top)
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+            }
         }
     }
 }

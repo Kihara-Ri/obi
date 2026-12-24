@@ -1,5 +1,5 @@
-/* 行尾状态圆圈（ReserveStatus）：FoundToggle 勾选圈（空心 ↔ 实心绿圈打勾）；不能点的 StateMark：关联后的绿圈、在途纸飞机、已交付方盒 */
-.reserve-found,.reserve-item .reserve-state{flex:none;display:grid;place-items:center;width:32px;height:32px;min-height:0;padding:0;border-radius:50%}
+/* 行尾状态圆圈（ReserveStatus）：FoundToggle 勾选圈（空心 ↔ 实心绿圈打勾）；不能点的 StateMark：灰底小标签（已找到、在途、已交付） */
+.reserve-found{flex:none;display:grid;place-items:center;width:32px;height:32px;min-height:0;padding:0;border-radius:50%}
 .reserve-found{position:relative;border:1.5px solid var(--border-strong);background:transparent;color:var(--muted);cursor:pointer;
   transition:background-color var(--dur) var(--ease-out),border-color var(--dur) var(--ease-out),color var(--dur) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
 .reserve-found::after{content:"";position:absolute;inset:-6px;border-radius:50%}
@@ -20,9 +20,7 @@
 @keyframes reserve-check-ring{from{opacity:.7;transform:none}to{opacity:0;transform:scale(1.75)}}
 @keyframes reserve-check-out{0%{transform:scale(.86)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.reserve-found,.reserve-found path,.reserve-found::before{animation:none!important}}
-.reserve-item .reserve-state{animation:reserve-pop var(--dur) var(--ease-out)}
-.reserve-item .reserve-state.is-found{background:var(--green);color:var(--bg)}
-.reserve-item .reserve-state svg{width:17px;height:17px}
-.reserve-item .reserve-state.is-transit{background:none;box-shadow:inset 0 0 0 1.5px var(--green);color:var(--green)}
-.reserve-item .reserve-state.is-delivered{color:var(--muted)}
+.reserve-item .reserve-state{flex:none;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);
+  font-size:11.5px;font-weight:500;white-space:nowrap;animation:reserve-pop var(--dur) var(--ease-out)}
+.reserve-item .reserve-state svg{width:13px;height:13px}
 @keyframes reserve-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}

@@ -111,12 +111,15 @@ struct SplashView: View {
 
 /// 主界面随开屏退场从略小回到原位。淡入由幕布的孔洞完成，这里不再改透明度。
 struct SplashEntrance: ViewModifier {
+    static let scale: CGFloat = 0.965
+    static let animation = Animation.timingCurve(0.2, 0.7, 0.2, 1, duration: 0.6).delay(0.12)
+
     let entered: Bool
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     func body(content: Content) -> some View {
-        content.scaleEffect(entered || reduced ? 1 : 0.965)
-            .animation(reduced ? nil : .timingCurve(0.2, 0.7, 0.2, 1, duration: 0.6).delay(0.12), value: entered)
+        content.scaleEffect(entered || reduced ? 1 : Self.scale)
+            .animation(reduced ? nil : Self.animation, value: entered)
             .background(ObiInk.page.ignoresSafeArea())
     }
 }

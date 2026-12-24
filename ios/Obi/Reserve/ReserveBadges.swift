@@ -3,7 +3,7 @@ import ObiReserve
 import SwiftUI
 
 struct ReserveBadge: View {
-    enum Tone { case plain, money, unset, done }
+    enum Tone { case plain, money, unset, done, quiet }
     let text: String
     var icon: ObiGlyph?
     var tone = Tone.plain
@@ -24,14 +24,14 @@ struct ReserveBadge: View {
         switch tone {
         case .plain: ObiInk.text
         case .money: ObiInk.link
-        case .unset: ObiInk.muted
+        case .unset, .quiet: ObiInk.muted
         case .done: ObiInk.green
         }
     }
 
     private var fill: Color {
         switch tone {
-        case .plain: ObiInk.track
+        case .plain, .quiet: ObiInk.track
         case .money: ObiInk.yellow.opacity(0.2)
         case .unset, .done: .clear
         }

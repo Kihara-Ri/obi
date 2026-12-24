@@ -9,7 +9,6 @@ struct LedgerDock: View {
     let selection: LedgerPage
     let nested: Bool
     let tucked: Bool
-    let reauthorize: () async -> Void
     let select: (LedgerPage) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -33,11 +32,7 @@ struct LedgerDock: View {
         items.append(.init(id: .more, label: "更多", count: 0))
         let editing = selection == .stock && inventory.bulkActions != nil
         let hidden = tucked && !voiceOver && !editing
-        return VStack(spacing: 4) {
-            if !model.isLocalSample && (model.phase != .idle || !model.pending.isEmpty) {
-                SyncStatusBar(model: model, reauthorize: reauthorize)
-                    .padding(.vertical, 5).obiPanel().padding(.horizontal, 12).entryTransition()
-            }
+        return VStack(spacing: 0) {
             ZStack {
                 if editing, let actions = inventory.bulkActions {
                     InventoryBulkBar(actions: actions, flow: inventory, ledger: model)
@@ -55,7 +50,6 @@ struct LedgerDock: View {
         .opacity(hidden ? 0 : 1)
         .allowsHitTesting(!hidden).accessibilityHidden(hidden)
         .animation(reduced ? nil : .timingCurve(0.2, 0.8, 0.3, 1, duration: 0.28), value: hidden)
-        .ledgerAnimation(value: model.phase)
         .ledgerAnimation(value: model.pending.count)
     }
 }

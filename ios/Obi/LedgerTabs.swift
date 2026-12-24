@@ -4,8 +4,11 @@ import ObiSync
 import ObiTrade
 import SwiftUI
 
-struct LedgerReauthorization: Sendable {
+struct LedgerReauthorization: Sendable, Equatable {
+    let ledger: LedgerModel
     let perform: @MainActor () async -> Void
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.ledger === rhs.ledger }
 }
 
 extension EnvironmentValues {
@@ -17,6 +20,7 @@ struct LedgerTabs: View {
     let covers: CoverLoader?
     let reauthorize: () async -> Void
     let signOut: () async -> Void
+    var entered = true
 
     @AppStorage("obiAppearance") private var appearance = 0
     @State private var selection: LedgerPage = .stock
@@ -29,7 +33,7 @@ struct LedgerTabs: View {
     @State private var tucked = false
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @State private var pages = PageHandoff()
+    @State private var stage = LedgerStage()
     var body: some View {
         tabs.modifier(OrderFlightLayer(model: model, covers: covers, page: selection, history: child == .history))
             .overlay(alignment: .top) {
@@ -38,6 +42,7 @@ struct LedgerTabs: View {
             }
         }
         .ledgerAnimation(value: model.pending.last?.undoUntil)
+        .onChange(of: entered, initial: true) { stage.entered = entered }
         .preferredColorScheme(appearance == 1 ? .light : appearance == 2 ? .dark : nil)
             #if DEBUG && targetEnvironment(simulator)
             .task {
@@ -68,19 +73,15 @@ struct LedgerTabs: View {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         tucked = false
         selection = destination
-        pages.request(destination, now: .now, reduced: reduced)
+        stage.pages.request(destination, now: .now, reduced: reduced)
     }
 
     private func layer<Content: View>(_ page: LedgerPage, @ViewBuilder content: () -> Content) -> some View {
-        let active = pages.current == page
-        let transition = LedgerLayer(page: page, from: pages.previous, to: pages.current, start: pages.start)
+        let slot = LedgerSlot(stage: stage, page: page)
         return content()
-            .modifier(DockScrollReader(tucked: $tucked, active: active))
-            .environment(\.ledgerLayer, transition)
-            .opacity(transition.visible ? 1 : 0)
-            .animation(nil, value: transition.visible)
-            .allowsHitTesting(active).accessibilityHidden(!active)
-            .zIndex(active ? 1 : 0)
+            .modifier(DockScrollReader(tucked: $tucked, slot: slot))
+            .environment(\.ledgerSlot, slot)
+            .modifier(LedgerSlotVisibility(slot: slot))
     }
 
     private var tabs: some View {
@@ -108,10 +109,14 @@ struct LedgerTabs: View {
                               signOut: signOut, select: select, appearance: $appearance, destination: $child)
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                SyncNotice(model: model, reauthorize: reauthorize, openPending: openPending)
+            }
             .background(ObiInk.page).safeAreaInset(edge: .bottom, spacing: 0) {
                 LedgerDock(model: model, inventory: inventory, selection: selection, nested: child != nil,
-                           tucked: tucked, reauthorize: reauthorize, select: select)
+                           tucked: tucked, select: select)
             }
+            .overlay { StatusFade() }
             .ignoresSafeArea(.keyboard, edges: selection == .stock && verticalSize == .regular ? .bottom : [])
             .environment(\.shelfNamespace, shelfZoom).environment(\.shelfPath, $path)
             .navigationDestination(for: ShelfZoom.self) { route in
@@ -120,21 +125,16 @@ struct LedgerTabs: View {
             .copyDetails(model: model, covers: covers)
             .navigationDestination(for: Route.self) { _ in PendingOperationsView(model: model) }
         }
-        .task(id: pages.start) {
-            guard let start = pages.start, !Task.isCancelled else { return }
-            start.begin(at: .now)
-            do { try await Task.sleep(for: .milliseconds(reduced ? 120 : 590)) } catch { return }
-            if pages.start == start { pages.start = nil }
-        }
+        .background { PagePlaybackClock(stage: stage) }
         .task(id: selection) {
             let target = selection
-            guard pages.current != target else { return }
-            do { try await ContinuousClock().sleep(until: pages.ready) } catch { return }
+            guard stage.pages.current != target else { return }
+            do { try await ContinuousClock().sleep(until: stage.pages.ready) } catch { return }
             guard !Task.isCancelled, target == selection else { return }
-            pages.request(target, now: .now, reduced: reduced)
+            stage.pages.request(target, now: .now, reduced: reduced)
         }
         .onChange(of: modules.galleryHome, initial: true) { old, home in
-            if old == home && home { selection = .gallery; pages = PageHandoff(initial: .gallery) }
+            if old == home && home { selection = .gallery; stage.pages = PageHandoff(initial: .gallery) }
             if !home && selection == .gallery { select(.stock) }
         }
         .onChange(of: circulation) { _, enabled in
@@ -144,7 +144,7 @@ struct LedgerTabs: View {
             if !enabled && selection == .trade { select(.stock) }
         }
         .environment(\.tradeContext, tradeContext)
-        .environment(\.ledgerReauthorization, LedgerReauthorization { await reauthorize() })
+        .environment(\.ledgerReauthorization, LedgerReauthorization(ledger: model) { await reauthorize() })
         .sensoryFeedback(.error, trigger: rejected) { old, new in !new.subtracting(old).isEmpty }
         .ledgerAnimation(value: circulation)
         .ledgerAnimation(value: trading)

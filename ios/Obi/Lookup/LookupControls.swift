@@ -35,6 +35,6 @@ struct LookupControls: View {
                     .obiType(.control, .semibold).fixedSize().frame(minHeight: 44)
                     .foregroundStyle(ObiInk.link).disabled(busy)
             }
-        }.padding(.horizontal, 16).padding(.bottom, 8).background(ObiInk.page)
+        }.padding(12).obiPanel(WebMetric.summaryRadius, fill: ObiInk.nav).padding(.horizontal, 16).padding(.bottom, 8)
     }
 }

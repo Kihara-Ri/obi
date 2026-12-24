@@ -4,10 +4,13 @@ import ObiSync
 import ObiTrade
 import SwiftUI
 
-struct TradeContext: Sendable {
+struct TradeContext: Sendable, Equatable {
     let ledger: LedgerModel
     let covers: CoverLoader?
     let openPending: @MainActor () -> Void
+
+    /// 随环境值传给所有页面。闭包无法比较，不自己定义相等，外层每刷新一次全部列表都会跟着重排。
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.ledger === rhs.ledger && lhs.covers === rhs.covers }
 }
 
 extension EnvironmentValues {

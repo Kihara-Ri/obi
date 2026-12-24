@@ -1,12 +1,12 @@
-// 预定条目行尾的状态，只用图标（2026-12-08 用户：已找到、找到了都改成图标表达）。
+// 预定条目行尾的状态：能点的是圆圈，只读的是灰底小标签（2026-12-24 用户：勾和在途标志长得一样，看不出哪个能点）。
 // 待找 ↔ 点圆圈记的找到（还没入库关联）是同一个勾选圈 FoundToggle：点一下实心绿圈打勾，再点退回空心（2026-12-08 用户：
 // 点了找到无法在原处取消；打勾和取消的效果做得更好）。同一个按钮只换状态，不换元素：点下立即变（不等服务端），
 // 失败退回原样；变的那一下圈弹一下、勾一笔画出、外面散开一圈淡绿光环，取消时圈收一下、勾淡回去。
-// 已关联库里副本的、在途（纸飞机）、已交付（淡色方盒）是不能点的 StateMark：退回会解除关联，太容易误点，
+// 已关联库里副本的、在途、已交付是不能点的 StateMark：退回会解除关联，太容易误点，
 // 在条目详情里点「不是这张」。文字都在 aria-label / title 里，读屏和长按仍能读到。
 import {useEffect, useRef, useState} from 'react';
 import type {ReserveItem} from '../core/reservations';
-import {BoxIco, CheckIco} from '../components/icons';
+import {BoxIco} from '../components/icons';
 import {NavIcon} from '../components/navIcons';
 import './ReserveStatus.css';
 
@@ -34,6 +34,7 @@ export function StateMark({status, transit, found}: {status: ReserveItem['status
   const text = status === 'delivered' ? '已交付' : transit ? `${found} · 在途` : found;
   return <span key={`${status}${transit ? ':t' : ''}`} className={`reserve-state is-${status}${transit ? ' is-transit' : ''}`}
     role="img" aria-label={text} title={text}>
-    {status === 'delivered' ? BoxIco : transit ? <NavIcon name="transit"/> : CheckIco}
+    {status === 'delivered' ? BoxIco : transit ? <NavIcon name="transit"/> : null}
+    {status === 'delivered' ? '已交付' : transit ? '在途' : found}
   </span>;
 }

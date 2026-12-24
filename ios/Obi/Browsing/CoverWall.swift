@@ -22,7 +22,7 @@ struct CoverWall: View {
     @State private var dates = [String: String]()
     @State private var likes = [String: Bool]()
     @State private var options = GalleryOptions()
-    @Environment(\.ledgerLayer) private var layer
+    @Environment(\.ledgerSlot) private var slot
     private var key: String {
         "obi.gallery." + (model.account.map { $0.origin.absoluteString + "/" + $0.clientID } ?? "sample")
     }
@@ -129,7 +129,7 @@ struct CoverWall: View {
     }
     private func stage(_ entries: [ShelfEntry], active: Bool) -> some View {
         GalleryStage(entries: entries, options: $options, selection: $selection,
-                     playing: playing, blocked: !active || panel != nil || !layer.active || focus != nil,
+                     playing: playing, blocked: !active || panel != nil || slot?.layer.active == false || focus != nil,
                      art: art, show: { focus = $0 })
     }
     private func lightbox(_ start: ShelfEntry, _ entries: [ShelfEntry]) -> some View {

@@ -34,50 +34,24 @@ struct ReserveCustomerSummary: View {
 
 struct ReserveCustomerHeader: View {
     let person: ReservePerson
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack {
-            let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
-            layout {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(person.name).obiType(.body, .semibold).foregroundStyle(.primary)
-                    Text(person.openOrders.isEmpty ? "没有进行中的委托" : "进行中 \(person.openOrders.count) 次委托")
-                        .obiType(.control).foregroundStyle(.secondary)
-                    if !person.items.isEmpty {
-                        Text("累计 \(person.items.count) 张").obiType(.caption).foregroundStyle(.tertiary).entryTransition()
-                    }
-                    if !person.note.isEmpty {
-                        Text(person.note).obiType(.caption).foregroundStyle(.tertiary).entryTransition()
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !person.openOrders.isEmpty {
-                    HStack {
-                        badge("待找", count: person.items.count { $0.status == .wanted })
-                        badge("已找到", count: person.items.count { $0.status == .found })
-                    }
-                    .entryTransition()
+            VStack(alignment: .leading, spacing: 3) {
+                Text(person.name).obiType(.page, .semibold).foregroundStyle(ObiInk.text)
+                Text((person.openOrders.isEmpty ? "没有进行中的委托" : "进行中 \(person.openOrders.count) 次委托")
+                     + (person.items.isEmpty ? "" : " · 累计 \(person.items.count) 张"))
+                    .obiType(.caption).monospacedDigit().foregroundStyle(ObiInk.muted)
+                if !person.note.isEmpty {
+                    Text(person.note).obiType(.caption).foregroundStyle(.tertiary).entryTransition()
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             ReserveRowChevron()
         }
         .contentShape(Rectangle())
         .contentTransition(.opacity)
         .ledgerAnimation(value: person)
-        .ledgerAnimation(value: typeSize)
-    }
-
-    private func badge(_ label: String, count: Int) -> some View {
-        Text("\(label) \(count)")
-            .obiType(.detail).monospacedDigit()
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(.quaternary, in: Capsule())
-            .contentTransition(.numericText())
     }
 }
 
@@ -85,23 +59,47 @@ struct ReserveOrderHeader: View {
     let order: ReserveOrder
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("委托 " + ReserveRules.workDate(order.createdAt))
-                    .obiType(.body, .semibold).foregroundStyle(.primary)
-                let detail = ReservePresentation.orderDetail(order)
-                if !detail.isEmpty {
-                    Text(detail).obiType(.control).foregroundStyle(.secondary).entryTransition()
+        let got = order.found + order.delivered
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("委托 " + ReserveRules.workDate(order.createdAt))
+                        .obiType(.body, .semibold).foregroundStyle(ObiInk.text)
+                    let detail = ReservePresentation.orderDetail(order)
+                    if !detail.isEmpty {
+                        Text(detail).obiType(.caption).foregroundStyle(ObiInk.muted).entryTransition()
+                    }
                 }
-                Text("已找到 \(order.found + order.delivered) 张，共 \(order.items.count) 张")
-                    .obiType(.caption).foregroundStyle(.tertiary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text("\(Text("\(got)").foregroundStyle(ObiInk.text).fontWeight(.semibold))/\(order.items.count)")
+                    .obiType(.body).monospacedDigit().foregroundStyle(ObiInk.muted).contentTransition(.numericText())
+                    .accessibilityLabel("已找到 \(got) 张，共 \(order.items.count) 张")
+                ReserveRowChevron()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            ReserveRowChevron()
+            ReserveProgress(delivered: order.delivered, found: order.found, total: order.items.count)
         }
         .contentShape(Rectangle())
         .contentTransition(.opacity)
         .ledgerAnimation(value: order)
+    }
+}
+
+/// 已交付为实色，已找到为淡色，与网页 .reserve-bar 一致。
+private struct ReserveProgress: View {
+    let delivered, found, total: Int
+
+    var body: some View {
+        GeometryReader { proxy in
+            let unit = proxy.size.width / CGFloat(max(total, 1))
+            HStack(spacing: 0) {
+                ObiInk.green.frame(width: unit * CGFloat(delivered))
+                ObiInk.green.opacity(0.4).frame(width: unit * CGFloat(found))
+            }
+        }
+        .frame(height: 6).background(ObiInk.surface3).clipShape(Capsule())
+        .ledgerAnimation(value: [delivered, found, total])
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("已交付 \(delivered) 张，已找到 \(found) 张，共 \(total) 张")
     }
 }
 

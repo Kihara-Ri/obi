@@ -14,8 +14,6 @@ struct ReserveItemRow: View {
     let toggle: () -> Void
     let delete: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         ExpandableArtwork(source: record?.cover.map(ArtworkReference.cover), loader: covers, lastSynced: lastSynced,
                           catalogSources: target.item.coverSources, title: record?.title ?? ReservePresentation.rowTitle(target.item),
@@ -26,15 +24,20 @@ struct ReserveItemRow: View {
                     .accessibilityHint("打开专辑")
                 if target.item.isUnlinked {
                     Button(action: toggle) {
-                        Image(systemName: target.item.canMarkFound ? "circle" : "checkmark.circle.fill")
-                            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                        ReserveFoundMark(on: !target.item.canMarkFound)
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.plain)
                     .accessibilityLabel(target.item.canMarkFound ? "找到了" : "\(target.foundLabel)，点一下退回待找")
+                    // 系统见到对勾图标会自动报「已选中」，待找的不该这么报。
+                    .accessibilityRemoveTraits(target.item.canMarkFound ? .isSelected : [])
                     .disabled(waiting)
                 } else {
-                    ObiIcon(target.item.isLocked ? .web(.box) : record?.status == .transit ? .web(.navTransit) : "checkmark", 18,
-                            label: ReservePresentation.status(target, record: record))
+                    // 只读状态是灰底小标签，和能点的圆圈分开。解除关联在条目详情里点「不是这张」。
+                    ReserveBadge(text: ReservePresentation.stateTag(target, record: record),
+                                 icon: target.item.isLocked ? .web(.box) : record?.status == .transit ? .web(.navTransit) : nil,
+                                 tone: .quiet)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(ReservePresentation.status(target, record: record))
                 }
             }
         }
@@ -56,6 +59,21 @@ struct ReserveItemRow: View {
     }
 }
 
+/// 能点的勾选圈：空心为待找，实心绿圈打勾为已找到，再点退回。
+private struct ReserveFoundMark: View {
+    let on: Bool
+
+    var body: some View {
+        Image(systemName: "checkmark").font(.system(size: 13, weight: .bold))
+            .foregroundStyle(on ? ObiInk.panel : ObiInk.faint)
+            .frame(width: 30, height: 30)
+            .background(on ? ObiInk.green : .clear, in: Circle())
+            .overlay { Circle().strokeBorder(on ? ObiInk.green : ObiInk.strongLine, lineWidth: 1.5) }
+            .frame(width: 44, height: 44).contentShape(Rectangle())
+            .ledgerAnimation(value: on)
+    }
+}
+
 struct ReserveAlbumHeading: View {
     let item: ReserveItem
     let grouped: Bool
@@ -64,8 +82,10 @@ struct ReserveAlbumHeading: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(ReservePresentation.rowTitle(item)).webSize(WebMetric.album, WebWeight.title)
             let details = ReservePresentation.rowDetail(item, grouped: grouped)
-            if !details.isEmpty {
-                Text(details).webSize(WebMetric.artist).foregroundStyle(ObiInk.muted).entryTransition()
+            let deposit = ReservePresentation.rowDeposit(item)
+            if !details.isEmpty || deposit != nil {
+                let lead = Text(deposit ?? "").foregroundStyle(ObiInk.text).fontWeight(.medium)
+                Text("\(lead)\(deposit != nil && !details.isEmpty ? " · " : "")\(details)").webSize(WebMetric.artist).foregroundStyle(ObiInk.muted).entryTransition()
             }
             if item.status == .found && item.recordID == nil {
                 Text("待入库").obiType(.caption).foregroundStyle(.secondary).entryTransition()

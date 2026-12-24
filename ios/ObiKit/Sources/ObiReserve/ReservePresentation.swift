@@ -30,9 +30,18 @@ public enum ReservePresentation {
 
     public static func rowDetail(_ item: ReserveItem, grouped: Bool) -> String {
         let via = item.via.map { "经 " + ($0.hasPrefix("MCP · ") ? String($0.dropFirst(6)) : $0) }
-        return [item.deposit.map { "定金 " + $0.formatted(as: .cny) },
-                grouped || item.title.isEmpty ? nil : item.artist, item.year,
+        return [grouped || item.title.isEmpty ? nil : item.artist, item.year,
                 item.requirement, item.note, via].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// 定金单独给出，列表里比年份、备注醒目。
+    public static func rowDeposit(_ item: ReserveItem) -> String? {
+        item.deposit.map { "定金 " + $0.formatted(as: .cny) }
+    }
+
+    /// 行尾只读状态的短标签，完整说法见 status。
+    public static func stateTag(_ target: ReserveTarget, record: Record?) -> String {
+        target.item.status == .found && record?.status == .transit ? "在途" : status(target, record: nil)
     }
 
     public static func status(_ target: ReserveTarget, record: Record?) -> String {

@@ -48,7 +48,7 @@ struct ReserveRootView: View {
                         .entryTransition()
                 }
             }
-            .navigationTitle("找专辑")
+            .contentMargins(.top, 8, for: .scrollContent).navigationTitle("找专辑")
             .safeAreaInset(edge: .top, spacing: 0) {
                 ZStack {
                     HeaderSwitch(value: $tab, choices: [.mine, .orders]) { choice in
@@ -56,7 +56,7 @@ struct ReserveRootView: View {
                     }
                     HStack {
                         Button(action: back) {
-                            HStack(spacing: 4) { Image(systemName: "chevron.left"); Text("更多") }.obiType(.row, .medium).frame(height: 44)
+                            HStack(spacing: 4) { Image(systemName: "chevron.left"); Text("更多") }.obiType(.row, .medium).headerLabel().frame(height: 44)
                         }
                         Spacer()
                         Button(tab.action) { open(tab == .mine ? .addMine : .newOrder(nil)) }
@@ -64,7 +64,7 @@ struct ReserveRootView: View {
                             .padding(.horizontal, 14).frame(height: 40).obiFloating()
                     }
                 }.buttonStyle(.plain).obiType(.body, .medium).padding(.horizontal, 16).frame(height: 64)
-                    .foregroundStyle(ObiInk.text).background(ObiInk.page)
+                    .foregroundStyle(ObiInk.text).headerShield()
             }
             .refreshable { await model.refresh() }
             .ledgerAnimation(value: doc)

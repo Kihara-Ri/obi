@@ -1,0 +1,101 @@
+// 主页面顶部的同步提示：排在页头上方，把页面整体推下，不遮内容。需要处理的状态用黄底，并带一个直接能点的动作。
+// 一秒内就完成的同步不出现，免得每次保存页面都上下跳。「撤销」浮条显示期间让位给它。
+import ObiSync
+import SwiftUI
+
+struct SyncNotice: View {
+    let model: LedgerModel
+    let reauthorize: () async -> Void
+    let openPending: () -> Void
+    @State private var shown: Content?
+
+    enum Action: Equatable {
+        case login, review, retry
+        var label: String {
+            switch self {
+            case .login: "登录"
+            case .review: "查看"
+            case .retry: "重试"
+            }
+        }
+    }
+
+    struct Content: Equatable {
+        let title: String
+        let symbol: String
+        var action: Action?
+        var brief = false
+
+        /// 没有要说的返回 nil。要用户动手的排在前面。
+        init?(phase: SyncPhase, waiting: Int, review: Int) {
+            let queued = waiting > 0 ? " · \(waiting) 项待发送" : ""
+            if phase == .needsLogin {
+                (title, symbol, action) = ("需要重新登录" + queued, "person.badge.key", .login)
+            } else if review > 0 {
+                (title, symbol, action) = ("\(review) 项需要处理", "exclamationmark.circle", .review)
+            } else if case .failed(let message) = phase {
+                (title, symbol, action) = ("同步失败：\(message)", "exclamationmark.triangle", .retry)
+            } else if phase == .offline {
+                (title, symbol) = ("离线" + queued, "wifi.slash")
+            } else if phase == .syncing || waiting > 0 {
+                (title, symbol, brief) = ("正在同步" + queued, "arrow.trianglehead.clockwise", true)
+            } else { return nil }
+        }
+    }
+
+    private struct Trigger: Equatable { let content: Content?, undo: Date? }
+
+    private var trigger: Trigger {
+        guard !model.isLocalSample else { return Trigger(content: nil, undo: nil) }
+        let review = model.pending.count { $0.state != .waiting }
+        return Trigger(content: Content(phase: model.phase, waiting: model.pending.count - review, review: review),
+                       undo: model.pending.compactMap(\.undoUntil).max())
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let shown { bar(shown).padding(.horizontal, 16).padding(.top, 4).entryTransition() }
+        }
+        .frame(maxWidth: .infinity)
+        .ledgerAnimation(value: shown)
+        .task(id: trigger) { await update(trigger) }
+    }
+
+    private func update(_ next: Trigger) async {
+        guard let content = next.content else { shown = nil; return }
+        let undo = max(0, next.undo?.timeIntervalSinceNow ?? 0)
+        if undo > 0 { shown = nil }
+        let delay = max(undo, shown == nil && content.brief ? 1 : 0)
+        if delay > 0 {
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+        }
+        shown = content
+    }
+
+    private func bar(_ content: Content) -> some View {
+        let urgent = content.action != nil
+        return HStack(spacing: 8) {
+            ObiIcon(.system(content.symbol), 18)
+            Text(content.title).lineLimit(2).monospacedDigit().contentTransition(.opacity)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let action = content.action {
+                Button(action.label) { perform(action) }
+                    .buttonStyle(.plain).fontWeight(.semibold)
+                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()).entryTransition()
+            }
+        }
+        .obiType(.control, .medium)
+        .foregroundStyle(urgent ? ObiInk.black : ObiInk.text)
+        .padding(.horizontal, 14).frame(minHeight: 44)
+        .obiPanel(WebMetric.summaryRadius, fill: urgent ? ObiInk.yellow : ObiInk.panel)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func perform(_ action: Action) {
+        switch action {
+        case .login: Task { await reauthorize() }
+        case .review: openPending()
+        case .retry: Task { await model.refresh() }
+        }
+    }
+}

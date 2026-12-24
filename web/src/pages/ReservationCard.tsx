@@ -86,12 +86,12 @@ function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: 
   const rec = item.recordId ? app.rec(item.recordId) : undefined;
   const transit = item.status === 'found' && rec?.status === 'transit';
   const target = {personId: person.id, itemId: item.id, name: person.name, label: itemLabel(item), title: item.title, artist: item.artist};
+  const detail = [item.title && !grouped ? item.artist : '', item.year, item.requirement, item.note, viaLabel(item)].filter(Boolean).join(' · ');
   return <ReserveArtRow kind="list" item={item} rec={rec}>
     <button type="button" className="reserve-item-main" onClick={() => openItemForm(app, person, order, item)}>
       <span className="reserve-item-text">
         <strong>{item.title || item.artist}</strong>
-        <small>{[item.deposit !== undefined ? `定金 ${yuan(Number(item.deposit))}` : '', item.title && !grouped ? item.artist : '', item.year,
-          item.requirement, item.note, viaLabel(item)].filter(Boolean).join(' · ')}</small>
+        <small>{item.deposit !== undefined ? <b>定金 {yuan(Number(item.deposit))}</b> : null}{item.deposit !== undefined && detail ? ' · ' : ''}{detail}</small>
         {item.status === 'found' && !item.recordId ? <small className="reserve-unlinked">待入库</small> : null}
       </span>
     </button>
