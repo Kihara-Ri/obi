@@ -1,45 +1,7 @@
-// 原生库存批量条与可复用勾选行，对照 web/src/pages/BulkBar.tsx、ShelfPage.tsx。
+// 原生库存批量条，对照 web/src/pages/BulkBar.tsx。
 import ObiFlow
 import SwiftUI
 import ObiSync
-
-struct FlowSelectionRow<Content: View>: View {
-    let selected: Bool
-    var inventory = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let toggle: () -> Void
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        Button(action: toggle) {
-            HStack(alignment: inventory ? .center : .top, spacing: inventory ? WebMetric.rowGap : nil) {
-                if inventory {
-                    Circle().fill(selected ? ObiInk.yellow : ObiInk.track)
-                        .overlay { Circle().strokeBorder(selected ? ObiInk.yellow : ObiInk.strongLine, lineWidth: 2) }
-                        .frame(width: WebMetric.checkSide, height: WebMetric.checkSide)
-                        .overlay {
-                            Image(systemName: "checkmark").font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(ObiInk.black).opacity(selected ? 1 : 0)
-                                .scaleEffect(reduceMotion || selected ? 1 : 0.4)
-                        }
-                        .frame(width: WebMetric.checkLead).accessibilityHidden(true)
-                } else {
-                    Image(systemName: selected ? "checkmark.circle.fill" : "circle").obiType(.body)
-                        .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
-                        .accessibilityHidden(true)
-                }
-                content()
-                if !inventory { Spacer(minLength: 0) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityValue(selected ? "已选择" : "未选择")
-        .ledgerAnimation(value: selected)
-    }
-}
 
 struct InventoryBulkBar: View {
     let actions: [InventoryBulkAction]

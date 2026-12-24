@@ -30,6 +30,7 @@ struct InventoryView: View {
     @Bindable var flow: InventoryFlowActions
     @AppStorage("saleChannel") private var lastChannel = "闲鱼"
     @State private var listing = ListingActions()
+    @State var cache = ShelfPageCache()
 
     private struct EntrySheet: Identifiable {
         let id = UUID()
@@ -37,21 +38,15 @@ struct InventoryView: View {
     }
 
     var body: some View {
-        let modules = LedgerModules(model.snapshot)
-        let groups = RecordGroups(records: model.snapshot.records)
-        let overseas = modules.circulation && shelf == .overseas
-        let records = overseas ? groups[.overseas] : groups.domesticShelf(circulationEnabled: modules.circulation)
-        let listedScope = filter.effective(trading: modules.trading) == .listed
-        let hasVinyl = ShelfMedium.hasVinyl(in: model.snapshot.records)
-        let activeMedium: ShelfMedium = hasVinyl ? medium : .all
-        let results = ShelfResults(records, query: query, medium: activeMedium, filter: filter,
-                                   sort: sorts[listedScope], acquisition: modules.acquisition, trading: modules.trading)
+        let page = cache.page(.init(snapshot: model.snapshot, overseas: abroad, query: query,
+                                    medium: medium, filter: filter, sorts: sorts))
+        let modules = page.modules, groups = page.groups, overseas = page.overseas, records = page.records
+        let listedScope = page.listedScope, hasVinyl = page.hasVinyl, activeMedium = page.medium
+        let results = page.results, visible = page.visible
         let order = Binding(get: { sorts[listedScope] }, set: { sorts[listedScope] = $0 })
-        let visible = results.records
         let selection = flow.selection
         let actions = InventoryBulkAction.available(selection: selection, results: records,
             shelf: overseas ? .overseas : .domestic, snapshot: model.snapshot)
-        let available = ListingAvailability(records: visible, snapshot: model.snapshot)
         let rows = entryRows(for: visible)
         @Bindable var listing = listing
         List {
@@ -81,9 +76,8 @@ struct InventoryView: View {
                     else if model.apiClient != nil { entry = EntrySheet(catalog: entryCatalog(ledger: model)) }
                 }.shelfInset()
             }
-            InventoryResultRows(overseas: overseas, sections: results.sections, rows: rows, display: display, model: model,
-                                covers: covers, modules: modules, listing: listing, available: available,
-                                showPending: showPending, flow: flow, selection: $flow.selection)
+            InventoryResultRows(page: page, rows: rows, display: display, shelf: ShelfRowContext(
+                model: model, covers: covers, flow: flow, listing: listing, modules: modules, overseas: overseas))
         }
         .listStyle(.plain).scrollContentBackground(.hidden).background(ObiInk.page)
         .environment(\.defaultMinListRowHeight, 0).scrollDismissesKeyboard(.interactively)
@@ -118,6 +112,7 @@ struct InventoryView: View {
         .ledgerPageMotion()
         .simultaneousGesture(TapGesture().onEnded { flow.openSwipe = nil }, isEnabled: flow.openSwipe != nil)
         .onScrollPhaseChange { _, phase in if phase == .interacting { flow.openSwipe = nil } }
+        .onAppear { flow.showPending = showPending }
         .onDisappear { flow.openSwipe = nil }
         .onChange(of: flow.destination, initial: true) { _, target in
             guard let target else { return }

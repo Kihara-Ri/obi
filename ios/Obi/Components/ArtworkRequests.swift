@@ -8,11 +8,24 @@ enum ArtworkReference: Hashable {
     var request: (path: String, query: [URLQueryItem])? {
         switch self {
         case .cover(let path):
-            guard path.wholeMatch(of: #/\/api\/cover\/[0-9a-f]{16}\.(jpg|png|webp)/#) != nil else { return nil }
+            guard Self.isCover(path) else { return nil }
             return (path, [])
         case .photo(let id, let index, let revision):
-            guard id.wholeMatch(of: /[0-9a-f]{32}/) != nil, index >= 0, revision >= 0 else { return nil }
+            guard id.utf8.count == 32, id.utf8.allSatisfy(Self.isHex), index >= 0, revision >= 0 else { return nil }
             return ("/api/photo/\(id)/\(index)", [.init(name: "photoRevision", value: String(revision))])
         }
+    }
+
+    // 滚动时每张封面都会校验，不用正则。
+    private static func isCover(_ path: String) -> Bool {
+        let prefix = "/api/cover/"
+        guard path.hasPrefix(prefix) else { return false }
+        let name = path.utf8.dropFirst(prefix.utf8.count)
+        return name.prefix(16).count == 16 && name.prefix(16).allSatisfy(isHex)
+            && [".jpg", ".png", ".webp"].contains { name.dropFirst(16).elementsEqual($0.utf8) }
+    }
+
+    private static func isHex(_ byte: UInt8) -> Bool {
+        (0x30...0x39).contains(byte) || (0x61...0x66).contains(byte)
     }
 }

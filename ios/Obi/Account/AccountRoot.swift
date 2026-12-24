@@ -17,6 +17,8 @@ struct AccountRoot: View {
     @State private var didRestore = false
     @State private var signing = false
     @State private var message: String?
+    @State private var splash = true
+    @State private var entered = false
 
     var body: some View {
         ZStack {
@@ -31,21 +33,25 @@ struct AccountRoot: View {
                     .accessibilityHidden(showingLogin)
                     .transition(.opacity)
                 if showingLogin {
-                    SignInView(isSigning: signing, signIn: signIn, account: model.isLocalSample ? nil : model.account?.origin,
-                               cancel: { showingLogin = false }).transition(.opacity)
+                    SignInView(flow: loginFlow(), cancel: { showingLogin = false }).transition(.opacity)
                 }
             } else if didRestore {
-                SignInView(isSigning: signing, signIn: signIn)
+                SignInView(flow: loginFlow())
                     .transition(.opacity)
             } else {
-                ProgressView("正在打开账本")
-                    .transition(.opacity)
+                Color.clear
             }
+        }
+        .modifier(SplashEntrance(entered: entered))
+        .overlay {
+            if splash { SplashView(ready: didRestore, open: { entered = true }, done: { splash = false }) }
         }
         .ledgerAnimation(value: model.map(ObjectIdentifier.init))
         .ledgerAnimation(value: didRestore)
         .task {
             guard !didRestore else { return }
+            // 先让唱片画出来，再读账本。
+            try? await Task.sleep(for: .milliseconds(80))
             #if DEBUG
             if let sampleDirectory {
                 do { sample = try await LedgerModel.openLocalSample(directory: sampleDirectory) }
@@ -103,41 +109,41 @@ struct AccountRoot: View {
         }
     }
 
-    private func signIn(_ address: String, code: String, remember: Bool) async {
-        guard !signing else { return }
+    private func loginFlow() -> SignInFlow {
+        let saved = UserDefaults.standard.string(forKey: SignInFlow.savedServer).flatMap(URL.init(string:))
+        return SignInFlow(server: saved, authorize: signIn)
+    }
+
+    private func signIn(_ origin: URL, code: String) async throws {
+        guard !signing else { throw CancellationError() }
         signing = true
         defer { signing = false }
-        do {
-            #if os(iOS) && !targetEnvironment(simulator)
-            let host = try ServerDiscovery.normalize(address).host?.lowercased() ?? ""
-            if ["localhost", "localhost.", "::1", "[::1]", "127.0.0.1"].contains(host) {
-                throw SignInError.failed("请填写 iPhone 能访问的服务器 HTTPS 地址。localhost 指向这台 iPhone。")
-            }
-            #endif
-            let auth = NativeAuthorization(origin: try ServerDiscovery.normalize(address), code: code, remember: remember)
-            if let model, model.account != nil, !model.isLocalSample {
-                try await session.reauthorize(model, web: auth)
-                showingLogin = false
-                await model.refresh()
-            } else {
-                let online = try await session.signIn(address: address, web: auth)
-                showingLogin = false
-                setModel(online)
-            }
-        } catch {
-            present(error)
+        // 长期授权。退出登录或在服务器上撤销后失效。
+        let auth = NativeAuthorization(origin: origin, code: code, remember: true)
+        if let model, model.account != nil, !model.isLocalSample {
+            try await session.reauthorize(model, web: auth)
+            Task { await model.refresh() }
+        } else {
+            let online = try await session.signIn(address: origin.absoluteString, web: auth)
+            showingLogin = false
+            setModel(online)
         }
+        UserDefaults.standard.set(origin.absoluteString, forKey: SignInFlow.savedServer)
     }
 
     private func reauthorize() async {
-        guard !signing, model != nil else { return }
-        showingLogin = true
+        guard !signing, let model else { return }
+        guard !model.isLocalSample, let origin = model.account?.origin else { return showingLogin = true }
+        ReauthorizeSheet.present(SignInFlow(server: origin, locked: true, authorize: signIn))
     }
 
     private func signOut() async {
         guard !signing, let model else { return }
         signing = true
         defer { signing = false }
+        if !model.isLocalSample, let origin = model.account?.origin {
+            UserDefaults.standard.set(origin.absoluteString, forKey: SignInFlow.savedServer)
+        }
         await session.signOut(model)
         await covers?.clear()
         setModel(session.restore() ?? sample)

@@ -13,6 +13,7 @@ final class InventoryFlowActions {
     var sale: StockSale?
     var sheet: InventoryFlowSheet?
     var receipt: InventoryMoveReceipt?
+    @ObservationIgnored var showPending: () -> Void = {}
     let submission = FlowSubmission()
 
     func run(_ action: InventoryBulkAction, ledger: LedgerModel, onQueue: () -> Void) async {

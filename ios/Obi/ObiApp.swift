@@ -13,10 +13,12 @@ struct ObiApp: App {
         let directory = URL.applicationSupportDirectory.appending(path: "Obi", directoryHint: .isDirectory)
         #if DEBUG
         let sample = FileManager.default.fileExists(atPath: directory.appending(path: "local-sample").path)
-        #else
-        let sample = false
-        #endif
         sampleDirectory = sample ? directory : nil
+        let account = sample ? URL.applicationSupportDirectory.appending(path: "ObiOnline") : directory
+        #else
+        sampleDirectory = nil
+        let account = directory
+        #endif
         let bundle = Bundle.main
         guard let scheme = bundle.bundleIdentifier,
               let urlTypes = bundle.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]],
@@ -27,7 +29,7 @@ struct ObiApp: App {
         }
 
         session = AccountSession(
-            directory: sample ? URL.applicationSupportDirectory.appending(path: "ObiOnline") : directory,
+            directory: account,
             tokens: KeychainTokenStore(service: scheme + ".OAuth"),
             callbackScheme: scheme,
             clientName: "Obi"

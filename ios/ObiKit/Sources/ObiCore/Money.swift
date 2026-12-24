@@ -18,12 +18,29 @@ public struct Money: Equatable, Sendable {
 
     /// 解析定点十进制金额。缺失、空串、非法或超出 Decimal 精度的值返回 nil。
     public init?(_ text: String?) {
-        guard let text, text.wholeMatch(of: /[+-]?[0-9]+(\.[0-9]+)?/) != nil else { return nil }
+        guard let text, Self.isFixed(text) else { return nil }
         let locale = Locale(identifier: "en_US_POSIX")
         guard var decimal = Decimal(string: text, locale: locale), decimal.isFinite,
               Self.normalized(text) == Self.normalized(NSDecimalString(&decimal, locale)) else { return nil }
         self.decimal = decimal
         self.original = text
+    }
+
+    // 等价于 [+-]?[0-9]+(\.[0-9]+)?。列表每行都要解析金额，正则每次重新编译太慢。
+    private static func isFixed(_ text: String) -> Bool {
+        var digits = 0, point = false
+        for (index, byte) in text.utf8.enumerated() {
+            switch byte {
+            case 0x30...0x39: digits += 1
+            case 0x2B, 0x2D: if index > 0 { return false }
+            case 0x2E:
+                if point || digits == 0 { return false }
+                point = true
+                digits = 0
+            default: return false
+            }
+        }
+        return digits > 0
     }
 
     /// 只接受服务器的字符串金额，JSON null 和缺失均返回 nil。

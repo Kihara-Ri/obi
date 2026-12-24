@@ -82,8 +82,11 @@ public enum TradeRules {
         return raw.replacingOccurrences(of: #"^0+(?=[0-9])"#, with: "", options: .regularExpression)
     }
 
+    // 交易列表每行都要算天数，格式器建立很慢，只建一次。
+    private static let utcDay = formatter(timeZone: TimeZone(secondsFromGMT: 0)!)
+
     static func dateValue(_ value: String) -> Date? {
-        let format = formatter(timeZone: TimeZone(secondsFromGMT: 0)!)
+        let format = utcDay
         guard value.wholeMatch(of: /[0-9]{4}-[0-9]{2}-[0-9]{2}/) != nil,
               let date = format.date(from: value), format.string(from: date) == value else { return nil }
         return date

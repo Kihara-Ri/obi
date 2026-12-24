@@ -11,18 +11,7 @@ struct ShelfCardGrid<Content: View>: View {
     var body: some View {
         let entries = records.compactMap(ShelfEntry.init)
         if grouped {
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(entries) { entry in
-                        tile(entry).containerRelativeFrame(.horizontal) { width, _ in
-                            typeSize.isAccessibilitySize ? min(width, 260) : width > 468 ? 152 : max(1, (width - 24) / 2.15)
-                        }
-                    }
-                }.fixedSize(horizontal: false, vertical: true).scrollTargetLayout()
-            }
-            .scrollIndicators(.hidden).scrollTargetBehavior(.viewAligned)
-            .ledgerAnimation(value: typeSize).ledgerAnimation(value: records)
-            .shelfInset(14)
+            ShelfCardStrip(entries: entries, tile: tile)
         } else {
             let count = typeSize.isAccessibilitySize ? 1 : 2
             let starts = stride(from: 0, to: entries.count, by: count).map { $0 }
@@ -41,6 +30,36 @@ struct ShelfCardGrid<Content: View>: View {
 
     private func tile(_ entry: ShelfEntry) -> some View {
         card(entry.record).obiPanel(14).clipShape(RoundedRectangle(cornerRadius: 14)).entryTransition()
+    }
+}
+
+// 一个月可能有上百张。先建两屏，横向滑近末尾再补，切换视图时不必一次建完。
+private struct ShelfCardStrip<Tile: View>: View {
+    let entries: [ShelfEntry]
+    let tile: (ShelfEntry) -> Tile
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var limit = 6
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(entries.prefix(limit)) { entry in
+                    tile(entry).containerRelativeFrame(.horizontal) { width, _ in
+                        typeSize.isAccessibilitySize ? min(width, 260) : width > 468 ? 152 : max(1, (width - 24) / 2.15)
+                    }
+                }
+            }.fixedSize(horizontal: false, vertical: true).scrollTargetLayout()
+        }
+        .scrollIndicators(.hidden).scrollTargetBehavior(.viewAligned)
+        // 用离末尾的张数作比较值，补完仍不够时会接着补。
+        .onScrollGeometryChange(for: Int.self) { area in
+            let page = max(1, area.containerSize.width)
+            return Int((area.contentOffset.x + page * 2 - area.contentSize.width) / page * 4)
+        } action: { _, short in
+            if short > 0, limit < entries.count { limit += 6 }
+        }
+        .ledgerAnimation(value: typeSize).ledgerAnimation(value: entries)
+        .shelfInset(14)
     }
 }
 

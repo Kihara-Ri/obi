@@ -7,12 +7,20 @@ import ObiSync
 extension InventoryView {
     func entryRows(for visible: [Record]) -> [InventoryEntryItem] {
         let handoffs = model.newRecordHandoffs
+        let previews = model.pendingNewRecords
+        return cache.rows(previews: previews, handoffs: handoffs) {
+            makeRows(for: visible, previews: previews, handoffs: handoffs)
+        }
+    }
+
+    private func makeRows(for visible: [Record], previews: [PendingRecordPreview],
+                          handoffs: [NewRecordHandoff]) -> [InventoryEntryItem] {
         let syncedIDs: Set<CopyLink> = handoffs.isEmpty ? [] : Set(model.snapshot.records.compactMap {
             $0["id"]?.stringValue.map(CopyLink.init)
         })
         let receipts = Dictionary(uniqueKeysWithValues: handoffs.map { ($0.preview.id, CopyLink($0.recordID)) })
         return InventoryEntryItem.rows(results: visible.compactMap(ShelfEntry.init),
-                                       pending: model.pendingNewRecords + handoffs.map(\.preview),
+                                       pending: previews + handoffs.map(\.preview),
                                        receipts: receipts, syncedIDs: syncedIDs)
     }
 

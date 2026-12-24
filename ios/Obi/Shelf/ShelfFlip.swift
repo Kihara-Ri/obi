@@ -8,13 +8,41 @@ struct ShelfFrame: Equatable, Identifiable {
     let frame: CGRect
 }
 
-private struct ShelfFrames: PreferenceKey {
-    static var defaultValue: [ShelfFrame] { [] }
-    static func reduce(value: inout [ShelfFrame], nextValue: () -> [ShelfFrame]) { value += nextValue() }
+/// 可见封面的位置表。滚动时位置每帧都变，只记下来，不触发界面更新，切换视图时才读取。
+@MainActor final class ShelfPositions {
+    private var frames: [String: ShelfFrame] = [:]
+    private var before: [ShelfFrame] = []
+    private var display: ShelfDisplay?
+    var arrived: (() -> Void)?
+    var viewport = CGRect.zero
+
+    /// 切换视图时留下旧位置。须在新封面布局之前调用。
+    func turn(to next: ShelfDisplay) {
+        guard next != display else { return }
+        before = display == nil ? [] : Array(frames.values)
+        frames = [:]
+        display = next
+    }
+
+    func put(_ item: ShelfFrame) {
+        guard item.display == display else { return }
+        frames[item.id] = item
+        if !before.isEmpty { arrived?() }
+    }
+
+    func remove(_ id: String, _ from: ShelfDisplay) {
+        if from == display { frames[id] = nil }
+    }
+
+    func takeMoves() -> [ShelfMove] {
+        defer { before = [] }
+        return ShelfMove.pair(before, Array(frames.values), viewport: viewport)
+    }
 }
 
 extension EnvironmentValues {
     @Entry var movingShelfCovers: Set<String> = []
+    @Entry var shelfPositions: ShelfPositions? = nil
 }
 
 struct ShelfCoverFrame: ViewModifier {
@@ -22,19 +50,15 @@ struct ShelfCoverFrame: ViewModifier {
     let cover: String?
     let display: ShelfDisplay
     @Environment(\.movingShelfCovers) private var moving
+    @Environment(\.shelfPositions) private var positions
 
     func body(content: Content) -> some View {
         content.opacity(id.map(moving.contains) == true ? 0 : 1)
             .animation(nil, value: moving)
-            .background {
-                if let id {
-                    GeometryReader { proxy in
-                        Color.clear.preference(key: ShelfFrames.self, value: [
-                            ShelfFrame(id: id, cover: cover, display: display, frame: proxy.frame(in: .global))
-                        ])
-                    }
-                }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                if let id { positions?.put(ShelfFrame(id: id, cover: cover, display: display, frame: frame)) }
             }
+            .onDisappear { if let id { positions?.remove(id, display) } }
     }
 }
 
@@ -55,42 +79,31 @@ struct ShelfMove: Identifiable {
     }
 }
 
-private final class ShelfSnapshot {
-    var frames: [ShelfFrame] = []
-}
-
 struct ShelfFlip: ViewModifier {
     let display: ShelfDisplay
     let covers: CoverLoader?
     let synced: Date?
     @Environment(\.accessibilityReduceMotion) private var reduced
-    @State private var snapshot = ShelfSnapshot()
+    @State private var positions = ShelfPositions()
+    @State private var viewport = CGRect.zero
     @State private var moves: [ShelfMove] = []
     @State private var generation = 0
 
     func body(content: Content) -> some View {
+        let _ = positions.turn(to: display)
         content.environment(\.movingShelfCovers, Set(moves.map(\.id)))
-            .overlayPreferenceValue(ShelfFrames.self) { positions in
-                GeometryReader { proxy in
-                    let viewport = proxy.frame(in: .global)
-                    ZStack(alignment: .topLeading) {
-                        Color.clear
-                        ForEach(moves) { move in
-                            FlyingShelfCover(move: move, viewport: viewport, covers: covers, synced: synced)
-                        }
+            .environment(\.shelfPositions, positions)
+            .overlay {
+                ZStack(alignment: .topLeading) {
+                    Color.clear
+                    ForEach(moves) { move in
+                        FlyingShelfCover(move: move, viewport: viewport, covers: covers, synced: synced)
                     }
-                    .id(generation)
-                    .onChange(of: positions, initial: true) { _, value in
-                        let current = value.filter { $0.display == display }
-                        guard !current.isEmpty else { return }
-                        if !reduced && snapshot.frames.first?.display == display.other {
-                            moves = ShelfMove.pair(snapshot.frames, current, viewport: viewport)
-                            generation += 1
-                        }
-                        snapshot.frames = current
-                    }
-                }.clipped().allowsHitTesting(false).accessibilityHidden(true)
+                }
+                .id(generation).clipped().allowsHitTesting(false).accessibilityHidden(true)
             }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { positions.viewport = $0 }
+            .onAppear { positions.arrived = arrive }
             .task(id: generation) {
                 guard !moves.isEmpty else { return }
                 do { try await Task.sleep(for: .milliseconds(420)) } catch { return }
@@ -100,6 +113,19 @@ struct ShelfFlip: ViewModifier {
             .onChange(of: display) { _, next in
                 if moves.first?.to.display != next { moves = [] }
             }
+    }
+
+    // 等同一轮布局里的封面都报完位置再配对。
+    private func arrive() {
+        positions.arrived = nil
+        Task { @MainActor in
+            let next = positions.takeMoves()
+            positions.arrived = arrive
+            guard !UIAccessibility.isReduceMotionEnabled, !next.isEmpty else { return }
+            viewport = positions.viewport
+            moves = next
+            generation += 1
+        }
     }
 }
 

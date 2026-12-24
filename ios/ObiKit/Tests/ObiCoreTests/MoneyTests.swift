@@ -35,3 +35,10 @@ func moneyRejectsInvalidOrInexactAmounts(_ input: String) {
     #expect(Money("-19.50")?.formatted(as: .cny, locale: locale) == "¥-19.50")
     #expect(Money("9007199254740993.01")?.formatted(as: .cny, locale: locale) == "¥9,007,199,254,740,993.01")
 }
+
+@Test func moneyKeepsStrictFixedPointFormat() {
+    for good in ["0", "12", "-3.50", "+7", "007.10"] { #expect(Money(good) != nil, "\(good)") }
+    for bad in ["", "+", "-", ".", ".5", "5.", "1.2.3", "1e3", "1,000", " 1", "1 ", "--1", "1-", "１２", "¥1"] {
+        #expect(Money(bad) == nil, "\(bad)")
+    }
+}

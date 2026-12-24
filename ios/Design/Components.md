@@ -27,6 +27,7 @@
 [pages/ShelfResults.tsx](../../web/src/pages/ShelfResults.tsx) | [Browsing/InventoryRows.swift](../Obi/Browsing/InventoryRows.swift) | 空态、分组及滚动恢复
 [components/Cards.tsx](../../web/src/components/Cards.tsx) | [Shelf/ShelfCardGrid.swift](../Obi/Shelf/ShelfCardGrid.swift) | 列表与卡片。标题、艺人、照片数量和上架标识
 [components/Cards.css](../../web/src/components/Cards.css) | [Shelf/ShelfLabels.swift](../Obi/Shelf/ShelfLabels.swift) | 地区、包装与版本标签换行
+[components/ui/Splash/Splash.tsx](../../web/src/components/ui/Splash/Splash.tsx) | [Components/SplashView.swift](../Obi/Components/SplashView.swift) | 开屏与退场时长。iOS 每次冷启动都播，减少动态效果时只淡出
 [pages/useShelfFlip.ts](../../web/src/pages/useShelfFlip.ts) | [Shelf/ShelfFlip.swift](../Obi/Shelf/ShelfFlip.swift) | 切换封面位置和反向。保留原生封面缓存
 [pages/BulkBar.tsx](../../web/src/pages/BulkBar.tsx) | [Flow/InventoryBulkBar.swift](../Obi/Flow/InventoryBulkBar.swift) | 多选和退出，批量操作
 [components/Cover.tsx](../../web/src/components/Cover.tsx) | [Components/ArtworkView.swift](../Obi/Components/ArtworkView.swift) | 库存与找专辑共用缩略图、占位和已读图片

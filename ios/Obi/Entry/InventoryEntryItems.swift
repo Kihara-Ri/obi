@@ -1,5 +1,6 @@
 // 将队列 UUID 与服务器副本 ID 配对，保持待同步行和正式记录的过渡身份。
 import Foundation
+import ObiCore
 import ObiSync
 
 struct InventoryEntryItem: Identifiable, Equatable {
@@ -8,6 +9,7 @@ struct InventoryEntryItem: Identifiable, Equatable {
 
     let id: ID
     let content: Content
+    var record: Record? { if case .record(let entry) = content { entry.record } else { nil } }
 
     static func rows(results: [ShelfEntry], pending: [PendingRecordPreview],
                      receipts: [UUID: CopyLink], syncedIDs: Set<CopyLink>) -> [Self] {
