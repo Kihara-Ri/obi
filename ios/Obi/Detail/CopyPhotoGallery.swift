@@ -1,4 +1,4 @@
-// 原生分页、缩放与原图分享，对照 web/src/components/ui/{Lightbox,LightboxSlide,LightboxBar}.tsx。
+// 原生分页、缩放，右上角把原图存进相册或分享，对照 web/src/components/ui/{Lightbox,LightboxSlide,LightboxBar}.tsx。
 import ObiNetwork
 import ObiSync
 import SwiftUI
@@ -9,7 +9,7 @@ struct CopyPhotoGallery: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var index: Int
-    @State private var originalsStore = OriginalPhotos()
+    @State private var saver = PhotoSaver()
     @State private var files: [ArtworkReference: URL] = [:]
 
     init(originals: [ArtworkReference], index: Int, model: LedgerModel) {
@@ -24,7 +24,7 @@ struct CopyPhotoGallery: View {
                 ForEach(originals.indices, id: \.self) { page in
                     let reference = originals[page]
                     OriginalPhotoPage(reference: reference, number: page + 1, model: model,
-                                      store: originalsStore, file: Binding(
+                                      store: saver.photos, file: Binding(
                                         get: { files[reference] },
                                         set: { files[reference] = $0 }
                                       ))
@@ -43,15 +43,20 @@ struct CopyPhotoGallery: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("关闭", systemImage: "xmark") { dismiss() }
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    if originals.indices.contains(index), let file = files[originals[index]] {
-                        ShareLink(item: file) {
-                            Label("保存 / 分享原图", systemImage: "square.and.arrow.up")
+                if originals.indices.contains(index), let file = files[originals[index]] {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        ShareLink(item: file) { Label("分享原图", systemImage: "square.and.arrow.up") }
+                    }
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        PhotoSaveButton(label: "保存到相册", phase: saver.phase) {
+                            saver.save([originals[index]], model: model)
                         }
                     }
                 }
             }
             .ledgerAnimation(value: files)
+            .photoSaving(saver)
         }
         .tint(.white)
         .environment(\.colorScheme, .dark)

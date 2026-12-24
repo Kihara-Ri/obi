@@ -13,14 +13,6 @@ private func copyJSON(_ text: String) throws -> JSONValue { try JSONValue(data: 
     #expect(!CopyEditKind.canSave(edited: false, busy: false))
     #expect(!CopyEditKind.canSave(edited: true, busy: true))
     #expect(CopyEditKind.discardPrompt == "还没有保存，确定放弃这次修改吗？")
-    for status in ["domestic", "overseas", "sold", "shipping", "trash", "transit"] {
-        let record = Record(try copyJSON("""
-        {"status":"\(status)","photoCount":1}
-        """))
-        #expect(!CopyDetailPresentation.allowsPhotoBatch(record, trading: false))
-        #expect(CopyDetailPresentation.allowsPhotoBatch(record, trading: true) == ["domestic", "overseas"].contains(status))
-    }
-    #expect(!CopyDetailPresentation.allowsPhotoBatch(Record(try copyJSON(#"{"status":"domestic","photoCount":0}"#)), trading: true))
 }
 
 @Test func detailSourceLinksAndTrackDisclosureDefaults() throws {

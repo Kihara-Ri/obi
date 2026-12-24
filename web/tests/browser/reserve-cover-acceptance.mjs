@@ -170,7 +170,7 @@ try {
   await page.route('**/api/catalog/search', route => route.fulfill({json: {albums: [a, c].map(r =>
     ({...r, source: 'discogs', kind: 'album'}))}}));
   await page.route('**/api/catalog/artists', route => route.fulfill({json: {artists: [], exact: null}}));
-  await page.locator('.reserve-add-item').first().click();
+  await page.locator('.reserve-add').first().click();
   const search = page.locator('#panel input[name="reserve-search"]');
   await search.fill(a.title);
   await search.press('Enter');

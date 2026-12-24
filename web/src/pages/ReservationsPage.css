@@ -27,10 +27,6 @@
 .reserve-item.is-found .reserve-cover{box-shadow:0 0 0 2px var(--green)}
 .reserve-item.is-delivered .reserve-cover{opacity:.55}
 .reserve-item.is-delivered .reserve-item-text strong{color:var(--muted)}
-.reserve-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--border)}
-.reserve-actions button{min-height:38px}
-.reserve-export{display:inline-flex;align-items:center;gap:6px}
-.reserve-export svg{width:16px;height:16px}
 .reserve-hint{margin:10px 2px 0;font-size:12.5px;color:var(--muted)}
 @keyframes reserve-fade{from{opacity:0}to{opacity:1}}
 /* 添加专辑表单顶部「为 X 找」、匹配提示 */
@@ -40,7 +36,7 @@
 .reserve-match-title b{margin-right:2px}
 /* 委托：客户卡片里的一段（日期、约定、定金、进度、条目），交付完的折叠进「已完成 N 次委托」 */
 .reserve-order{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
-.reserve-order-head{width:100%;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:0;border:0;background:none;text-align:left;min-height:0}
+.reserve-order-head{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:0;border:0;background:none;text-align:left;min-height:0}
 .reserve-order-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .reserve-order-title strong{font-size:13.5px;font-weight:600}
 .reserve-order-title span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -119,7 +115,6 @@ button.reserve-hit{width:100%;justify-content:flex-start;min-height:0;border:0;b
 button.reserve-hit .reserve-item-text{flex:1}
 .reserve-hit.is-picked .reserve-check{background:var(--green);color:var(--surface)}
 .reserve-row-head{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px;font-size:12px;color:var(--muted)}
-.reserve-history~.reserve-actions{border-top:0}
 /* 按艺人找（ReserveArtistWorks）：艺人头、分类胶囊（同艺人目录的口径）、回到其他结果；分类切换列表淡入、胶囊底色过渡 */
 .reserve-hits-title{display:flex;align-items:center;gap:5px;margin:14px 0 0;font-size:12px;font-weight:500;color:var(--muted)}
 .reserve-hits-title svg{width:14px;height:14px}

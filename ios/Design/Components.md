@@ -47,6 +47,7 @@
 [core/cover-fly.ts](../../web/src/core/cover-fly.ts) | [Components/CoverFlight.swift](../Obi/Components/CoverFlight.swift) | 封面飞进详情。落点、首次打开和减少动态效果
 [components/AlbumSummary.tsx](../../web/src/components/AlbumSummary.tsx) | [Components/OrderAlbum.swift](../Obi/Components/OrderAlbum.swift) | 包裹与售出单专辑行。标题、艺人、编号与版本标签
 [pages/SaleCard.tsx](../../web/src/pages/SaleCard.tsx) | [Trade/SaleCard.swift](../Obi/Trade/SaleCard.swift) | 售出单金额、成本与利润
+[components/PhotoDownload/PhotoDownload.tsx](../../web/src/components/PhotoDownload/PhotoDownload.tsx) | [Detail/PhotoSaveButton.swift](../Obi/Detail/PhotoSaveButton.swift) | 有实物照片就显示，一次把全部原图存进相册
 [forms/DetailDrawer.tsx](../../web/src/forms/DetailDrawer.tsx) | [Browsing/CopyDetailView.swift](../Obi/Browsing/CopyDetailView.swift) | 详情摘要、已上架标记、发行资料与管理入口、底部三个操作
 [forms/detail/ManagePage.tsx](../../web/src/forms/detail/ManagePage.tsx) | [Detail/CopyManagePage.swift](../Obi/Detail/CopyManagePage.swift) | 管理页分组与顺序。编辑入口紧跟所改内容
 [forms/detail/FlowSection.tsx](../../web/src/forms/detail/FlowSection.tsx) | [Flow/RecordFlowSection.swift](../Obi/Flow/RecordFlowSection.swift) | 海外与国内分段、说明和移除

@@ -34,19 +34,21 @@ struct ReserveRootView: View {
     var body: some View {
         if trading {
             ObiList {
-                ForEach(reserveOperations) { operation in
-                    ReserveQueueRow(operation: operation) { showsPending = true }.entryTransition()
-                }
-                if let feedback, let error = feedback.error {
-                    Label(error, systemImage: "exclamationmark.circle").entryTransition()
-                }
-                if tab == .mine { wanted.entryTransition() }
-                else {
-                    ReserveCustomerList(exportPerson: $exportPerson, doc: doc, records: records, model: model, covers: covers,
-                                        waiting: waiting, open: open, toggle: toggle, delete: { deletion = $0 },
-                                        showPending: { showsPending = true })
-                        .entryTransition()
-                }
+                Group {
+                    ForEach(reserveOperations) { operation in
+                        ReserveQueueRow(operation: operation) { showsPending = true }.entryTransition()
+                    }
+                    if let feedback, let error = feedback.error {
+                        Label(error, systemImage: "exclamationmark.circle").entryTransition()
+                    }
+                    if tab == .mine { wanted.entryTransition() }
+                    else {
+                        ReserveCustomerList(exportPerson: $exportPerson, doc: doc, records: records, model: model, covers: covers,
+                                            waiting: waiting, open: open, toggle: toggle, delete: { deletion = $0 },
+                                            showPending: { showsPending = true })
+                            .entryTransition()
+                    }
+                }.obiCardRows()
             }
             .contentMargins(.top, 8, for: .scrollContent).navigationTitle("找专辑")
             .safeAreaInset(edge: .top, spacing: 0) {
@@ -103,7 +105,6 @@ struct ReserveRootView: View {
             } else {
                 if doc.wanted.isEmpty { Text("想要的都已入手。").foregroundStyle(ObiInk.muted).entryTransition() }
                 wantedRows(doc.wanted)
-                Button("添加专辑", icon: .web(.plus)) { open(.addMine) }.disabled(waiting)
                 if !doc.acquired.isEmpty {
                     ReserveHistory(title: "已入手 \(doc.acquired.count) 张") { wantedRows(doc.acquired) }
                         .entryTransition()

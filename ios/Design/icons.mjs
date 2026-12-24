@@ -10,7 +10,8 @@ import {PackagingIcon} from './src/components/PackagingIcon';
 import {SI} from './src/components/SettingsList/icons';
 const out = {};
 for (const [name, key] of Object.entries({listViewIco: 'ListViewIco', cardViewIco: 'CardViewIco', sliders: 'SlidersIco', copy: 'CopyIco',
-  box: 'BoxIco', stack: 'StackIco', quote: 'QuoteIco', refund: 'RefundIco', pen: 'PenIco', bell: 'BellIco', plus: 'PlusIco'}))
+  box: 'BoxIco', stack: 'StackIco', quote: 'QuoteIco', refund: 'RefundIco', pen: 'PenIco', bell: 'BellIco', plus: 'PlusIco',
+  download: 'DownloadIco'}))
   out[name] = render(shared[key]);
 for (const name of ['gallery', 'domestic', 'transit', 'shipping', 'more']) out['nav-' + name] = render(<NavIcon name={name}/>);
 for (const name of ['disc', 'grid', 'receipt', 'tag', 'plane', 'list', 'yen', 'truck', 'chart'])

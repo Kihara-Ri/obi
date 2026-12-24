@@ -5,10 +5,6 @@ import ObiEntry
 import ObiFlow
 
 enum CopyDetailPresentation {
-    static func allowsPhotoBatch(_ record: Record, trading: Bool) -> Bool {
-        trading && (record.photoCount ?? 0) > 0 && [.domestic, .overseas].contains(record.status)
-    }
-
     static func sourceURL(_ info: JSONValue?) -> URL? {
         guard let source = boundSource(info) else { return nil }
         let id = identityOf(info)

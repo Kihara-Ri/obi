@@ -1,4 +1,4 @@
-// 实物照片从原缩略图打开全屏，单张和批量分享入口对照 web/src/forms/DetailDrawer.tsx 和 PhotoDownload。
+// 实物照片从原缩略图打开全屏。长按存单张，右侧按钮一次存全部，不经过中间面板，对照 web/src/forms/DetailDrawer.tsx 和 PhotoDownload。
 import ObiCore
 import ObiSync
 import SwiftUI
@@ -7,20 +7,14 @@ struct CopyDetailPhotos: View {
     let record: Record
     let model: LedgerModel
     let covers: CoverLoader?
-    let trading: Bool
 
     @ScaledMetric(relativeTo: .body) private var side = 64.0
     @State private var gallery: Gallery?
-    @State private var sharing: ShareSelection?
+    @State private var saver = PhotoSaver()
 
     private struct Gallery: Identifiable {
         var id: Int { index }
         let index: Int
-        let originals: [ArtworkReference]
-    }
-
-    private struct ShareSelection: Identifiable {
-        let id = UUID()
         let originals: [ArtworkReference]
     }
 
@@ -44,32 +38,26 @@ struct CopyDetailPhotos: View {
                             .buttonStyle(.plain)
                             .accessibilityLabel("查看实物照片 \(index + 1)")
                             .contextMenu {
-                                Button("保存 / 分享原图", systemImage: "square.and.arrow.up") {
-                                    sharing = ShareSelection(originals: [original])
-                                }
+                                Button("保存到相册", image: .webDownload) { saver.save([original], model: model) }
+                                Button("分享原图", systemImage: "square.and.arrow.up") { saver.share([original], model: model) }
                             }
                         }
                     }
                 }
                 .scrollIndicators(.hidden)
-                if CopyDetailPresentation.allowsPhotoBatch(record, trading: trading) {
-                    Button("保存全部实物照片", systemImage: "arrow.down.to.line") {
-                        sharing = ShareSelection(originals: originals)
-                    }
-                    .labelStyle(.iconOnly).buttonStyle(.bordered).tint(ObiInk.muted)
-                    .entryTransition()
+                PhotoSaveButton(label: "保存全部实物照片到相册", phase: saver.phase, outlined: true) {
+                    saver.save(originals, model: model)
+                }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    Button("分享全部实物照片", systemImage: "square.and.arrow.up") { saver.share(originals, model: model) }
                 }
             }
             .ledgerAnimation(value: originals)
-            .ledgerAnimation(value: trading)
             .fullScreenCover(item: $gallery) { selection in
                 CopyPhotoGallery(originals: selection.originals, index: selection.index, model: model)
             }
-            .sheet(item: $sharing) { selection in
-                NavigationStack {
-                    OriginalPhotoShare(originals: selection.originals, model: model)
-                }
-            }
+            .photoSaving(saver)
         }
     }
 }
