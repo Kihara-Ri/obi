@@ -12,6 +12,10 @@ public final class SaleFormModel {
     public var draft: SaleDraft
     /// 是否展开自定义渠道输入。
     public var showsCustomChannel = false
+    /// 这位客户其余还没寄出的交易，交付时可以一起寄。
+    public let mates: [Sale]
+    /// 勾选一起寄出的交易 ID。
+    public var chosen: Set<String>
     private let snapshot: LedgerSnapshot
     private let savedChannel: String
 
@@ -20,6 +24,8 @@ public final class SaleFormModel {
                 today: String = TradeRules.today(), delivery: SaleDelivery? = nil) {
         self.records = records
         self.snapshot = snapshot
+        mates = SaleShipping.mates(of: delivery?.personID, in: snapshot)
+        chosen = SaleShipping.defaults(mates)
         savedChannel = delivery == nil ? lastChannel : TradeRules.privateChannel
         draft = SaleDraft(date: today, channel: savedChannel,
                           currency: savedChannel == "メルカリ" ? .jpy : .cny, delivery: delivery)
@@ -35,6 +41,10 @@ public final class SaleFormModel {
     public var channels: [String] {
         TradeRules.channels(in: snapshot, saved: savedChannel, current: draft.effectiveChannel)
     }
+    /// 能一起寄时才显示勾选列表。
+    public var showsMates: Bool { !mates.isEmpty && !draft.progress.awaitingShip && draft.currency == .cny }
+    /// 这次一起寄出的已有交易。
+    public var together: [Sale] { showsMates ? mates.filter { $0.id.map(chosen.contains) == true } : [] }
     /// 逐张价格填齐后显示原币合计。
     public var total: Decimal? { draft.total(for: recordIDs) }
     /// 保存前的字段问题。
@@ -86,13 +96,18 @@ public final class SaleFormModel {
 
     /// 在线展示草稿估算，日期变化后忽略旧报价。
     public func preview(isOnline: Bool, quote: TradeRateQuote? = nil, showsProfit: Bool? = nil) -> SalePreview? {
-        TradePreviews.creation(draft: draft, records: records, isOnline: isOnline, quote: quote,
+        var draft = draft
+        // 合并寄出时整包运费按张数分，这里只算自己那一份。
+        draft.costs.postage = SaleShipping.share(draft.effectiveCosts.postage, count: records.count, mates: together)
+        return TradePreviews.creation(draft: draft, records: records, isOnline: isOnline, quote: quote,
                                showsProfit: showsProfit ?? snapshot.modules.map(Modules.init)?.acquisition ?? true)
     }
 
     /// 返回可直接入队的请求。界面可在保存时记录非委托渠道供下次回填。
     public func save() throws -> TradeRequest {
         if let issue = issues.first { throw issue }
+        var draft = draft
+        draft.shipWith = together.compactMap(\.id)
         if isBundle { return try SalePayload.bundle(recordIDs: recordIDs, draft: draft) }
         return try SalePayload.single(recordID: recordIDs[0], title: records.first?.title ?? "这张专辑", draft: draft)
     }

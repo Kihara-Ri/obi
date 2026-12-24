@@ -1,12 +1,14 @@
 import {openArtistDrawer} from '../forms/ArtistDrawer';
 // 售出中页：按销售单合并展示专辑、金额与整单操作。
-import {daysSince, sum, yuan} from '../core/format';
+import {sum, yuan} from '../core/format';
 import {oldestFirst} from '../core/queue-order';
 import {useApp} from '../state/AppContext';
 import {PageHead} from '../components/PageHead';
-import {LONG_WAIT_DAYS, SaleCard, saleDest} from './SaleCard';
+import {LONG_WAIT_DAYS, progressTotals} from '../core/sale-progress';
+import {SaleCard, saleDest} from './SaleCard';
 import {openSaleCostsForm} from '../forms/SaleCostsForm';
 import {useRef} from 'react';
+import {useAmountTransition} from '../hooks/useAmountTransition';
 import {useListFlip} from './useListFlip';
 
 export function ShippingPage() {
@@ -17,8 +19,8 @@ export function ShippingPage() {
   const sales = oldestFirst(state.sales.filter(s => s.status === 'shipping'));
   const items = sales.flatMap(s => s.items);
   const ks = items.filter(i => i.profit !== null);
-  const deposits = sales.reduce((t, s) => t + (Number(s.reservation?.deposit) || 0), 0);   // 委托交付的已收定金，含在预计到手里
-  const longWait = sales.filter(s => daysSince(s.date) > LONG_WAIT_DAYS).length;
+  const p = progressTotals(sales);   // 已收定金与待收尾款都含在预计到手里
+  const note = useAmountTransition<HTMLParagraphElement>(JSON.stringify(p));
   // 确认收货 → 交易记录、撤销售出 → 原库存、退货 → 国内库存：封面飞向专辑的新去处（按第一张专辑的状态）
   const pageRef = useRef<HTMLDivElement>(null);
   useListFlip(pageRef, sales.map(s => s.id).join(','), 'shipping', {selector: '.sale-card[data-id]', destOf: saleDest(app)});
@@ -36,10 +38,15 @@ export function ShippingPage() {
           <span>预估利润</span>
           <strong className={ks.length ? (sum(ks, 'profit') < 0 ? 'negative' : 'positive') : ''}>{ks.length ? yuan(sum(ks, 'profit')) : '—'}</strong>
         </div> : null}
-        <p className="sale-summary-note">
-          <span>{sales.length} 笔待确认收货{rs.length !== sales.length ? ` · 共 ${rs.length} 张` : ''}</span>
-          {deposits ? <span className="sale-summary-deposit">含已收定金 {yuan(Number(deposits.toFixed(2)))}</span> : null}
-          {longWait ? <span className="is-long">{longWait} 笔已超过 {LONG_WAIT_DAYS} 天</span> : null}
+        <p className="sale-summary-note" ref={note}>
+          {p.sent || !sales.length ? <span>{p.sent} 笔待确认收货</span> : null}
+          {p.ship ? <span>{p.ship} 笔待发货</span> : null}
+          {p.balance ? <span>{p.balance} 笔等尾款</span> : null}
+          {rs.length !== sales.length ? <span>共 {rs.length} 张</span> : null}
+          {p.deposit ? <span className="sale-summary-deposit">含已收定金 {yuan(p.deposit)}</span> : null}
+          {p.owed ? <span className="sale-summary-owed">待收尾款 {yuan(p.owed)}</span> : null}
+          {p.due ? <span className="is-long">{p.due} 笔尾款到期</span> : null}
+          {p.long ? <span className="is-long">{p.long} 笔已超过 {LONG_WAIT_DAYS} 天</span> : null}
           {modules.acquisition && items.length - ks.length ? <span>{items.length - ks.length} 张成本待补</span> : null}
         </p>
       </div>

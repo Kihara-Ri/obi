@@ -27,9 +27,12 @@ PURCHASE = obj(dict(album=ALBUM, currency=UNIT, date=DAY, location=S, price=MONE
 SHIP = obj(dict(action=dict(S,enum=['create','update','arrive','undo_arrive','cancel']), ids=IDS, add=IDS, remove=IDS,
                 id=S, date=DAY, method=S, cost=MONEY, currency=UNIT, packing=MONEY, packingCurrency=UNIT,
                 duty=MONEY,dutyCurrency=UNIT),['action'])
-SALE = obj(dict(action=dict(S,enum=['sell','update','receive','refund','undo_refund','return_postage','cancel']),ids=IDS,id=S,channel=S,orderId=S,date=DAY,
+SALE = obj(dict(action=dict(S,enum=['sell','update','receive','refund','undo_refund','return_postage','cancel',
+                                 'terms','pay_balance','ship']),ids=IDS,id=S,channel=S,orderId=S,date=DAY,
                 prices=dict(type='object',additionalProperties=MONEY),gross=MONEY,currency=UNIT,fees=MONEY,postage=MONEY,
-                packing=MONEY,reservation=S,refund=MONEY,returned=B,unshipped=B,returnPostage=MONEY),['action'])
+                packing=MONEY,reservation=S,refund=MONEY,returned=B,unshipped=B,returnPostage=MONEY,deposit=MONEY,
+                due=dict(DAY,description='约定付尾款的日期'),balancePaid=DAY,awaitingShip=B,shippedDate=DAY,
+                buyer=dict(S,minLength=0,description='归属客户ID，空字符串取消归属'),shipWith=IDS),['action'])
 STOCK = obj(dict(action=dict(S,enum=[*stock.MOVES,*stock.LISTING]),ids=IDS,channel=dict(S,maxLength=100),
                  urls=dict(type='object',additionalProperties=dict(S,maxLength=2000,minLength=0))),['action','ids'])
 BOUGHT = obj(dict(action=dict(S,enum=['edit','discard_draft']),id=S,revision=I,draftId=S,price=MONEY,currency=UNIT,date=DAY,
@@ -96,6 +99,9 @@ def tools(tool):
               'create 用 ids、method、date、cost、currency；update 用 id 和变更字段，add/remove 调整成员；arrive 用 id、date；undo_arrive 撤销签收、cancel 取消在途包裹，只用 id。',SHIP),
         write('manage_sale','销售与退款',('sale:write', 'ledger:read'),
               'sell 用 ids、date、channel、currency、gross 或逐张 prices；交付另传 reservation 客户ID。'
-              'update 用 id 改费用或逐张价；receive 用 id、date；refund 另传人民币 refund，退货 returned，未发货 unshipped；return_postage 补填寄回运费 returnPostage；undo_refund 撤销退款、cancel 取消未完成交易，只用 id。',SALE),
+              'update 用 id 改费用或逐张价；receive 用 id、date；refund 另传人民币 refund，退货 returned，未发货 unshipped；return_postage 补填寄回运费 returnPostage；undo_refund 撤销退款、cancel 取消未完成交易，只用 id。'
+              '还没发货的单 awaitingShip=true，已收部分记 deposit，尾款日 due，归属客户 buyer，sell 与 terms 均可带；terms 用 id 改这些项，'
+              '改为已发货时传 awaitingShip=false 与 shippedDate；pay_balance 用 id、date 登记收到尾款；'
+              'ship 用销售单 ids、date 登记发货，同一客户可多笔合并，postage 为整包运费；sell 的 shipWith 为一起发出的待发货销售单ID。',SALE),
         *mcp_upkeep.tools(tool, read, write),
     ]

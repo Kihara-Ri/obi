@@ -67,11 +67,12 @@ def build_trades(data_dir):
                           row['id']: row['status'] for row in state()['records'] if row['id'] in copy_ids}})
         return sale_id
 
-    def sell(name, prices, date, **fields):
-        return post(name, '/api/sales', sale_body({ids[key]: value for key, value in prices.items()}, date, **fields))
+    def sell(name, prices, date, source='app', **fields):
+        return post(name, '/api/sales', sale_body({ids[key]: value for key, value in prices.items()}, date, **fields),
+                    source=source)
 
-    def action(name, sale, verb, **fields):
-        return post(name, '/api/sale-action', {'id': sale, 'action': verb, **fields}, sale_id=sale)
+    def action(name, sale, verb, source='app', **fields):
+        return post(name, '/api/sale-action', {'id': sale, 'action': verb, **fields}, sale_id=sale, source=source)
 
     single = sell('single', {'court-jp': '150.50'}, '2026-12-01', address='示例买家收件地',
                   orderId='DEMO-SINGLE', note='示例：买家确认后到账', fees='5.01', postage='9.51', packing='1')
@@ -136,5 +137,27 @@ def build_trades(data_dir):
     post('agent-buyer-received', '/api/trading/agent/settlements',
          {'orderId': order, 'buyerReceived': True}, sale_id=agent_sale, source='agent')
 
-    return {'cases': steps, 'keys': ids, 'snapshots': {'paid': paid, 'partial': partial, 'final': snapshot()},
+    # 定金与发货放在既有快照之后，不改动它们的笔数和排序。
+    final = snapshot()
+    doc = state()['settings']['reservations-v1']
+    store.change_reservations({'action': 'new_order', 'expectedRevision': doc['revision'], 'customer': {'id': person['id']},
+                               'order': {}, 'items': [{'title': 'Frengers', 'deposit': ''}]})
+    doc = state()['settings']['reservations-v1']
+    item = doc['people'][0]['orders'][-1]['items'][0]['id']
+    store.change_reservations({'action': 'found', 'expectedRevision': doc['revision'], 'personId': person['id'],
+                               'itemId': item, 'recordId': ids['frengers']})
+    held = sell('deposit-sale', {'whats-going-on': '150'}, '2026-12-12', source='progress',
+                awaitingShip=True, deposit='40', due='2027-02-10')
+    mate = sell('plain-sale', {'slowriot': '58'}, '2026-12-05', source='progress')
+    action('terms', mate, 'terms', source='progress', awaitingShip=True, due='', balancePaid='', deposit='',
+           buyer=person['id'])
+    waiting = snapshot()
+    action('pay-balance', held, 'pay_balance', source='progress', date='2027-02-10')
+    post('ship', '/api/sale-action', {'ids': [held], 'action': 'ship', 'date': '2027-02-11', 'postage': '8'},
+         sale_id=held, source='progress')
+    sell('merged-delivery', {'frengers': '100'}, '2026-12-14', source='progress', postage='20', channel='私人',
+         address=person['name'], reservation=person['id'], shipWith=[mate])
+
+    return {'cases': steps, 'keys': ids, 'snapshots': {'paid': paid, 'partial': partial, 'final': final,
+                                                         'waiting': waiting, 'shipped': snapshot()},
             'quote': read('/api/rate', '/api/rate?date=2026-12-04')}

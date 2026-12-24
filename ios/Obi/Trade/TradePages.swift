@@ -81,14 +81,20 @@ struct TradePage: View {
                 }
                 Divider()
             }
-            HStack {
+            TagLines(gap: 5) {
                 Text(summary.countLabel).contentTransition(.opacity)
+                if let due = summary.dueLabel {
+                    Text("·  " + due).bold().foregroundStyle(ObiInk.warning).entryTransition()
+                }
                 if let overdue = summary.overdueLabel {
                     Text("·  " + overdue).bold().foregroundStyle(ObiInk.warning).entryTransition()
                 }
             }
             if let deposit = summary.deposit {
                 TradeValue("含已收定金", TradePresentation.amount(deposit)).entryTransition()
+            }
+            if let owed = summary.owed {
+                TradeValue("待收尾款", TradePresentation.amount(owed)).entryTransition()
             }
             if let unknown = summary.unknownCostLabel { Text(unknown).foregroundStyle(.secondary).entryTransition() }
         }

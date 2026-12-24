@@ -16,6 +16,8 @@ public struct TradeIssue: LocalizedError, Equatable, Sendable {
         case date
         /// 买家地址或称呼。
         case address
+        /// 已收定金。
+        case deposit
         /// 退款场景。
         case refundMode
         /// 退款总额。
@@ -152,6 +154,12 @@ public enum TradeRules {
         }
         if value > 1_000_000_000 { return TradeIssue(field, "\(label)必须在 0 到 10 亿之间") }
         return nil
+    }
+
+    /// 徽标和日期块里的短日期，如「2月10日」。
+    public static func monthDay(_ day: String) -> String {
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        return parts.count == 3 ? "\(parts[1])月\(parts[2])日" : day
     }
 
     static func dateIssue(_ value: String, _ label: String) -> TradeIssue? {

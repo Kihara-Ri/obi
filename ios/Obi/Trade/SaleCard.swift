@@ -40,10 +40,10 @@ struct SaleCard: View {
         .frame(maxWidth: .infinity, alignment: .leading).obiPanel(14)
         .shelfInset(14)
         .sheet(item: $sheet) { sheet in
-            if sheet.action == .editCosts {
-                SaleCostsSheet(ledger: context.ledger, card: card)
-            } else {
-                SaleConfirmationSheet(ledger: context.ledger, card: card, action: sheet.action)
+            switch sheet.action {
+            case .editCosts: SaleCostsSheet(ledger: context.ledger, card: card)
+            case .ship: SaleShipSheet(ledger: context.ledger, card: card)
+            default: SaleConfirmationSheet(ledger: context.ledger, card: card, action: sheet.action)
             }
         }
         .sheet(isPresented: $moreOpen) {
@@ -100,6 +100,14 @@ struct SaleCard: View {
         }
     }
 
+    /// 与网页卡片同一句：售出中写还需收多少，收完尾款写已收。
+    private func depositLine(_ deposit: String) -> String {
+        if let remaining = card.remainingAfterDeposit {
+            return "已收定金 \(deposit)，还需收 \(TradePresentation.amount(remaining))"
+        }
+        return "已收定金 \(deposit)" + (card.waitDays == nil || card.sale.balancePaid == nil ? "" : "，尾款已收")
+    }
+
     private var amounts: some View {
         VStack(alignment: .leading) {
             if !card.charges.isEmpty {
@@ -113,10 +121,8 @@ struct SaleCard: View {
                 }.obiType(.caption).foregroundStyle(ObiInk.muted).frame(minHeight: 18)
             }
             if let deposit = card.sale.deposit, deposit.decimal != 0 {
-                TradeValue("已收定金", deposit.formatted(as: .cny)).entryTransition()
-                if let remaining = card.remainingAfterDeposit {
-                    TradeValue("还需收", TradePresentation.amount(remaining)).entryTransition()
-                }
+                Text(depositLine(deposit.formatted(as: .cny))).obiType(.caption, .semibold)
+                    .foregroundStyle(ObiInk.highlight).contentTransition(.numericText()).entryTransition()
             }
             if card.details.count > 1 {
                 TradeValue("\(card.netLabel)合计", TradePresentation.amount(card.net)).bold().entryTransition()
@@ -132,7 +138,7 @@ struct SaleCard: View {
     }
 
     @ViewBuilder private func buttons(_ actions: [SaleAction]) -> some View {
-        let more = actions.filter { $0 == .refund || $0 == .cancel }
+        let more = actions.filter { [.terms, .refund, .cancel].contains($0) }
         if !more.isEmpty {
             Button { moreOpen = true } label: {
                 Label("更多操作", systemImage: "ellipsis").labelStyle(.iconOnly)
@@ -143,7 +149,7 @@ struct SaleCard: View {
             Button(TradePresentation.actionTitle(action, card: card)) {
                 sheet = ActionSheet(action: action)
             }
-            .buttonStyle(ObiActionStyle(primary: action == .receive, quiet: action == .undoRefund))
+            .buttonStyle(ObiActionStyle(primary: [.payBalance, .ship, .receive].contains(action), quiet: action == .undoRefund))
         }
     }
 }

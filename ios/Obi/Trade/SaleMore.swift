@@ -21,6 +21,11 @@ struct SaleMore: View {
                         .labelStyle(.iconOnly).frame(width: 42, height: 42).obiFloating()
                 }
                 VStack(spacing: 0) {
+                    if actions.contains(.terms) {
+                        row(.terms, icon: "calendar", title: "定金与发货",
+                            hint: "已收定金、尾款日、发货状态和归属客户")
+                        Divider()
+                    }
                     if actions.contains(.refund) {
                         row(.refund, icon: .web(.refund), title: "退款 / 退货",
                             hint: "买家退款，或专辑退回到国内库存")
@@ -41,7 +46,9 @@ struct SaleMore: View {
         .presentationBackground(ObiInk.panel)
         .ledgerAnimation(value: height)
         .sheet(isPresented: Binding(get: { selection != nil }, set: { if !$0 { selection = nil } })) {
-            if let selection {
+            if selection == .terms {
+                SaleTermsSheet(ledger: ledger, card: card) { dismiss() }
+            } else if let selection {
                 SaleConfirmationSheet(ledger: ledger, card: card, action: selection) { dismiss() }
             }
         }

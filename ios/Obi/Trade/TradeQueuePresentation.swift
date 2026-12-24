@@ -33,24 +33,20 @@ struct TradeQueuePresentation: Equatable {
     }
 
     var saleIDs: Set<[UInt8]> {
-        Set(entries.compactMap {
-            guard case .sale(let id) = $0.target else { return nil }
-            return Array(id.utf8)
-        })
+        Set(entries.flatMap { $0.target.saleIDs.map { Array($0.utf8) } })
     }
 
     func entry(forSale id: String?) -> Entry? {
         guard let id else { return nil }
         return matching {
-            guard case .sale(let sale) = $0 else { return false }
-            return sale.utf8.elementsEqual(id.utf8)
+            $0.saleIDs.contains { $0.utf8.elementsEqual(id.utf8) }
         }
     }
 
     func entry(forCopy id: String?) -> Entry? {
         guard let id else { return nil }
         return matching {
-            guard case .copies(let ids) = $0 else { return false }
+            guard case .copies(let ids, _) = $0 else { return false }
             return ids.contains { $0.utf8.elementsEqual(id.utf8) }
         }
     }

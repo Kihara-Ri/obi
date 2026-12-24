@@ -95,7 +95,8 @@ def ledger(_h, svc, args):
         for item in s['items']:
             r = records.get(item['recordId'], {})
             row = pick(s, 'id date status method currency packingCurrency dutyCurrency receivedDate refundDate channel')
-            row.update(pick(s, 'cost costOriginal packing packingOriginal duty dutyOriginal gross grossOriginal fees postage'))
+            row.update(pick(s, 'cost costOriginal packing packingOriginal duty dutyOriginal gross grossOriginal fees postage '
+                               'deposit due balancePaid awaitingShip shippedDate buyer'))
             row.update(pick(r, 'artist title'), item=pick(item, 'recordId gross net profit refund fees packing postage cost duty'))
             rows.append(row)
             if kind == 'profit':

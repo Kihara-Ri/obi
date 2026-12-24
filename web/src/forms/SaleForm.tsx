@@ -21,7 +21,11 @@ import {isPrivateChannel, PRIVATE_CHANNEL} from '../core/channels';
 import {priceTotal, roundPrices, SalePrices} from './SalePrices';
 import type {Prices} from './SalePrices';
 import type {Delivery} from '../core/reservations';
+import {reservationsOf} from '../core/reservations';
+import {postageShare, shipMates} from '../core/sale-progress';
 import {DeliveryNote} from './ReservationForms';
+import {emptyProgress, newSaleProgress, SaleProgressRows} from './SaleProgressRows';
+import {defaultMates, ShipMates} from './ShipMates';
 
 // 点这些渠道自动切日元；遇到新的日本平台就往这里加
 const JP_CHANNELS = new Set(['メルカリ']);
@@ -55,6 +59,10 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
     currency: (JP_CHANNELS.has(savedChannel) ? 'JPY' : 'CNY') as Currency,
   });
   const [customChannel, setCustomChannel] = useState(false);
+  // 还没发货的单可记定金、尾款日与归属客户；委托交付时可带上这位客户其余待发的一起发出（2026-12-24）
+  const [progress, setProgress] = useState(emptyProgress);
+  const mates = shipMates(app.state.sales, delivery?.personId);
+  const [chosen, setChosen] = useState(() => defaultMates(mates));
   const priv = isPrivateChannel(v.channel);
   const set = (patch: Partial<typeof v>) => { setV(prev => ({...prev, ...patch})); app.setDrawerDirty(true); };
   // 切日元时金额取整（与买入金额/运费的币种切换同款）
@@ -68,7 +76,9 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
   const multi = ids.length > 1;
   const total = priceTotal(v.prices, ids);
   const gross = total === null ? '' : String(total);
-  const shared = [priv ? '0' : v.fees, v.postage, v.packing];
+  // 合并发出时整包运费按张数分，这里只算自己那一份
+  const together = v.currency === 'CNY' && !progress.awaitingShip ? mates.filter(m => chosen.includes(m.id)) : [];
+  const shared = [priv ? '0' : v.fees, postageShare(v.postage, rs.length, together), v.packing];
   const unknown = rs.some(r => r.cost === null);
   const csum = sum(rs, 'cost');
   const rateInfo = useRate(v.date, v.currency === 'JPY' && [...Object.values(v.prices), ...shared].some(x => Number(x || 0) !== 0));
@@ -95,7 +105,7 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
     e.preventDefault();
     run(app, async () => {
       if (!delivery) prefs.set('saleChannel', v.channel);
-      await api('sales', {...v, ...(priv ? {fees: '0'} : {}), ids, ...(delivery ? {reservation: delivery.personId} : {})});   // prices 逐件成交价，服务端合计为成交总价
+      await api('sales', {...v, ...(priv ? {fees: '0'} : {}), ids, ...(delivery ? {reservation: delivery.personId} : {}), ...newSaleProgress(progress, together.map(m => m.id), !!delivery, v.currency === 'CNY')});   // prices 逐件成交价，服务端合计为成交总价
     });
   };
 
@@ -128,6 +138,9 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
               onValue={x => set({[key]: x})}/>;
             return key === 'fees' ? <Collapse key={key} className="row-collapse" open={!priv}>{row}</Collapse> : row;
           })}
+          <SaleProgressRows value={progress} day={v.date} people={reservationsOf(app.state.settings).people}
+            fixed={!!delivery} cny={v.currency === 'CNY'}
+            onValue={patch => { setProgress(p => ({...p, ...patch})); app.setDrawerDirty(true); }}/>
           {delivery ? null : <><div className="row">
             <label>渠道</label>
             <div className="row-value chips">
@@ -150,6 +163,9 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
             </div>
           </Collapse></>}
         </div>
+        {mates.length ? <Collapse open={!progress.awaitingShip && v.currency === 'CNY'}>
+          <ShipMates sales={mates} chosen={chosen} onToggle={id => setChosen(c => c.includes(id) ? c.filter(x => x !== id) : [...c, id])}/>
+        </Collapse> : null}
         {delivery ? <DeliveryNote delivery={delivery} gross={gc}/> : null}
         {v.currency === 'JPY' ? <div className="cost-line">{curLine}</div> : null}
         <div className="preview sale-preview">

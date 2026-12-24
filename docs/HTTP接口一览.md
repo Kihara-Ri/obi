@@ -1,6 +1,6 @@
 # Obi HTTP 接口一览
 
-> 对应代码：`server/http_endpoints.py` · 最后核对：2026-12-17
+> 对应代码：`server/http_endpoints.py` · 最后核对：2026-12-24
 
 本页列出服务器版的 HTTP 路由。已授权的外部客户端可使用有独立契约的接口。应用与管理路由使用 `album_session` 登录会话，启用应用 OAuth 后也可用应用访问令牌调用账本接口。服务器对请求的 Host 和 Origin 仍做正常校验。表中的「读」指读取业务数据，标有缓存的路径可以更新服务端缓存。按任务串起调用顺序见[接口场景指南](接口场景指南.md)。介绍站「接口」页的路由数据（`site/src/lib/api-http.ts`、`site/src/lib/api-app.ts`）照本页逐条列出，路由增减时一并改。
 
@@ -92,7 +92,7 @@
 | POST | `/api/records`、`/api/records/metadata` | 写 | 新增或更新副本。`metadata` 只编辑发行、包装和照片等资料；黑胶副本可带 `vinyl`（尺寸、转速、彩胶、品相，见 D-055），传 `null` 清空。 |
 | POST | `/api/records/correction` | 写 | 仅更正指定副本的标题、版号，保留发行版关联与库存等资料。JSON 传 `id`、`revision` 和至少一项 `title`、`catalogNumber`。保存返回 `id`、`revision`、`changed`、实际更正字段与本次审计。版本冲突返回 409。 [更正契约](MCP接入.md#更正副本标题和版号) |
 | POST | `/api/bulk`、`/api/listing/details` | 写 | 批量流转、移除和恢复副本，标记上架或编辑上架平台和链接。 |
-| POST | `/api/sales`、`/api/sale-action`、`/api/sale-update` | 写 | 登记销售单，以及确认收货、撤销、退款、退货和修正费用。合单用 `prices`（`{recordId: 金额}`）逐张定价，旧的 `gross` 总价仍按张数平均；`fees` / `postage` / `packing` 整单共享、按张数平摊；`sale-update` 也接受 `prices`。 |
+| POST | `/api/sales`、`/api/sale-action`、`/api/sale-update` | 写 | 登记销售单，以及确认收货、撤销、退款、退货和修正费用。合单用 `prices`（`{recordId: 金额}`）逐张定价，旧的 `gross` 总价仍按张数平均；`fees` / `postage` / `packing` 整单共享、按张数平摊；`sale-update` 也接受 `prices`。`/api/sales` 可带 `deposit`、`due`、`awaitingShip`、`buyer`（客户 ID），`shipWith` 是一起发出的已有销售单 ID。`sale-action` 的 `terms` 修改这些字段，`pay_balance` 登记尾款，`ship` 用 `ids` 一次发出一笔或同一位客户的几笔，`postage` 是整包运费。 |
 | POST | `/api/shipments`、`/api/shipment-action`、`/api/shipment-update` | 写 | 建立包裹、确认签收或撤销、修改运费（`cost/currency`）、打包费（`packing/packingCurrency`，旧单跟随运费）、关税（`duty/dutyCurrency`，默认 0 元）与包裹明细。金额为字符串，币种 CNY 或 JPY，返回的人民币分摊为 `fee/packing/duty`，日元原值带 Original 后缀。未来日元包裹返回状态中 `ratePending=true`，原币字段保留，人民币 `cost`、`packing`、逐张 `fee` 和 `packing` 为 null，详见[汇率模块](汇率模块.md)。 |
 | POST | `/api/showcase/groups` | 写 | 新建、编辑或删除收藏展示分组。 |
 | GET | `/api/photo/{记录id}/{序号}`、`/api/photos/archive` | 读 | 读单张实物照片，或按副本、照片顺序与版本下载原图 ZIP。 |

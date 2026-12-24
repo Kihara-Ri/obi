@@ -23,6 +23,7 @@ import op_receipt
 from domain_listing import clean_listing_preparation
 import domain_reservations as reservations
 import domain_reservation_ops as reservation_ops
+import domain_sale_progress as sale_progress
 from photo_uploads import staged_bytes
 from twins import TWIN_KEY, SKILL_VERSION, ID as TWIN_ID, ASSET as TWIN_ASSET, UUID as TWIN_RELEASE_ID, appearance, same_appearance, clean_barcode, clean_registry, image_type, entity_assets
 
@@ -1264,7 +1265,7 @@ class Store:
         self.require_module('trading')
         person_id = data.get('reservation')
         with closing(self.connect()) as db, db:
-            if person_id is not None: db.execute('BEGIN IMMEDIATE')
+            if person_id is not None or data.get('shipWith'): db.execute('BEGIN IMMEDIATE')
             sale = self._write_sale(db, data, prepared=prepared)
             if person_id is not None:
                 # 预定交付：本单里该客户已找到的专辑记为已交付，抵扣这几张的定金（及旧版整次定金；只记在单上，不改成交价）
@@ -1274,7 +1275,28 @@ class Store:
                 sale['reservation'] = {'personId': person_id, 'name': person['name'], 'deposit': used}
                 self.put(db, 'sales', sale); self._put_reservations(db, doc)
                 self.audit(db, '预定交付', {'saleId': sale['id'], 'personId': person_id})
+            terms = {k: data[k] for k in sale_progress.FIELDS if k in data}
+            mates = data.get('shipWith') or []
+            if mates: terms['awaitingShip'] = True   # 先记成待发货，再和其余几笔一起发出
+            if terms:
+                sale_progress.set_terms(sale, terms, self._customer_name(db))
+                self.put(db, 'sales', sale)
+            if mates:
+                postage = sum((Decimal(self.get(db, 'sales', i).get('postage') or '0') for i in mates), Decimal(sale['postage']))
+                self._ship_sales(db, [sale['id'], *mates], data.get('shippedDate') or sale['date'], postage)
         return {'id': sale['id']}
+
+    def _customer_name(self, db):
+        return lambda pid: reservations.find_person(self._reservations(db), pid)['name']
+
+    def _ship_sales(self, db, ids, date, postage):
+        """登记发货；多笔是同一位客户合并发出，在一个事务里一起改（全成或全不成）。"""
+        if not isinstance(ids, list) or not ids: raise ValidationError('请选择要发货的交易')
+        sales = [self.get(db, 'sales', i) for i in dict.fromkeys(ids)]
+        before = json.loads(dumps(sales))
+        sale_progress.ship(sales, date, postage, uid())
+        for old, sale in zip(before, sales):
+            self.put(db, 'sales', sale); self.audit(db, '销售 ship', {'before': old, 'after': sale})
 
     def _write_sale(self, db, data, *, prepared=None, xianyu_order=None):
         ids=list(dict.fromkeys(data.get('ids',[])))
@@ -1344,6 +1366,7 @@ class Store:
     def _receive_sale(self, db, sale, date):
         sale['status'] = 'complete'
         sale['receivedDate'] = day(date, '到账日期')
+        sale_progress.settle(sale, sale['receivedDate'])
         for item in sale['items']:
             record = self.get(db, 'records', item['recordId'])
             record['status'] = 'sold'
@@ -1412,13 +1435,19 @@ class Store:
             if s!=before: raise ValidationError('销售单已变化，请刷新后重试')
             for key,(orig,cny,weights) in changes.items():
                 set_sale_amount(s,key,orig,cny,weights)
+            if 'gross' in changes: sale_progress.check(s)
             if changes and currency == 'JPY' and prepared['quote']: s['rateQuote'] = prepared['quote']
             self.put(db,'sales',s);self.audit(db,'修改销售费用',{'before':old,'after':s})
         return {'ok':True}
     def sale_action(self,data):
         self.require_module('trading')
         with closing(self.connect()) as db, db:
-            s=self.get(db,'sales',data.get('id'));old=json.loads(dumps(s));action=data.get('action')
+            action=data.get('action')
+            if action=='ship':
+                db.execute('BEGIN IMMEDIATE')
+                self._ship_sales(db, data.get('ids'), data.get('date'), data.get('postage'))
+                return {'ok':True}
+            s=self.get(db,'sales',data.get('id'));old=json.loads(dumps(s))
             if action=='undo_refund':
                 # 撤销退款 / 退货：纠正误操作，交易回到「售出中」，可重新选退款、退货、收货或撤销；审计保留前后。
                 if s['status'] not in ('refunded','returned'): raise ValidationError('只有已退款或已退货的交易能撤销退款')
@@ -1444,7 +1473,10 @@ class Store:
                 return {'ok':True}
             if s['status']=='complete': raise ValidationError('已确认收货，只能修改销售费用，不能重复收货、撤销或退款')
             if s['status'] not in ('shipping',): raise ValidationError('这笔交易已处理，不能重复操作')
-            if action=='receive':
+            if action=='terms': sale_progress.set_terms(s, data, self._customer_name(db))
+            elif action=='pay_balance': sale_progress.pay_balance(s, data.get('date'))
+            elif action=='receive':
+                if s.get('awaitingShip'): raise ValidationError('这笔交易还没登记发货，请先登记发货')
                 self._receive_sale(db, s, data.get('date'))
             elif action=='cancel':
                 s['status']='cancelled'
@@ -1625,6 +1657,7 @@ class Store:
             sale_ids.add(s.get('id'))
             day(s.get('date'),'销售日期')
             number(s.get('gross'),'销售总额');number(s.get('fees'),'销售费用')
+            sale_progress.check(s)
             if not s.get('id') or not s.get('items') or any(i.get('recordId') not in ids for i in s['items']): raise ValidationError('备份的销售关联不完整')
             for i in s['items']:
                 for k in ('gross','fees','refund','returnPostage'): number(i.get(k,0),k)

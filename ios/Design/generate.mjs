@@ -27,7 +27,7 @@ function color(value){
 const names={
   page:'bg',panel:'surface',track:'surface-2',surface3:'surface-3',recess:'recess-bg',
   strongLine:'border-strong',line:'border',thumb:'seg-thumb',nav:'chrome-nav',text:'text',
-  muted:'muted',faint:'faint',yellow:'accent',black:'accent-ink',link:'accent-deep',
+  muted:'muted',faint:'faint',yellow:'accent',black:'accent-ink',link:'accent-deep',highlight:'accent-text',
   green:'green',blue:'blue',violet:'purple',red:'red',warning:'orange',glow:'accent-hl',
   hairline:'hairline',shadowInk:'shadow-ink'
 }

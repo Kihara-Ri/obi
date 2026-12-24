@@ -97,6 +97,10 @@ public struct SaleDraft: Equatable, Sendable {
     public var note: String
     /// 售出币种。
     public var currency: Currency
+    /// 收款与发货进度，默认已经寄出。
+    public var progress = SaleProgressDraft()
+    /// 交付时一起寄出的已有交易，由表单模型写入。
+    var shipWith: [String] = []
     /// 预定交付的委托人，普通卖出时省略。
     public let delivery: SaleDelivery?
 
@@ -114,6 +118,9 @@ public struct SaleDraft: Equatable, Sendable {
         self.currency = currency
         self.delivery = delivery
     }
+
+    /// 委托交付以委托里的定金为准，日元交易不记定金。
+    public var takesDeposit: Bool { delivery == nil && currency == .cny }
 
     var effectiveChannel: String { delivery == nil ? channel : TradeRules.privateChannel }
 
@@ -141,6 +148,7 @@ public struct SaleDraft: Equatable, Sendable {
         }
         if let issue = TradeRules.dateIssue(date, "售出日期") { result.append(issue) }
         result += effectiveCosts.issues(currency: currency)
+        if takesDeposit, let issue = progress.depositIssue(gross: total(for: ids)) { result.append(issue) }
         if address.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count > 500 {
             result.append(TradeIssue(.address, "地址过长"))
         }

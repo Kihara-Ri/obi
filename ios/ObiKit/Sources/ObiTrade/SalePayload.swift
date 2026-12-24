@@ -27,10 +27,16 @@ public enum SalePayload {
     private static func make(ids: [String], draft: SaleDraft, summary: String) throws -> TradeRequest {
         if let issue = draft.issues(for: ids).first { throw issue }
         let costs = draft.effectiveCosts
+        // 没填就不带字段，和旧单同一形状。
+        let progress = draft.progress, waiting = progress.awaitingShip, held = draft.takesDeposit && progress.hasDeposit
         let body = Body(ids: ids, prices: draft.prices, date: draft.date, fees: costs.fees,
                         postage: costs.postage, packing: costs.packing, channel: draft.effectiveChannel,
                         address: draft.address, orderId: draft.orderID, note: draft.note,
-                        currency: draft.currency, reservation: draft.delivery?.personID)
+                        currency: draft.currency, reservation: draft.delivery?.personID,
+                        awaitingShip: waiting ? true : nil, shipWith: waiting || draft.shipWith.isEmpty ? nil : draft.shipWith,
+                        deposit: held ? progress.deposit : nil,
+                        due: held && waiting && !progress.due.isEmpty ? progress.due : nil,
+                        buyer: waiting && draft.delivery == nil && !progress.buyer.isEmpty ? progress.buyer : nil)
         return try tradeRequest("/api/sales", body, summary)
     }
 
@@ -47,5 +53,10 @@ public enum SalePayload {
         let note: String
         let currency: Currency
         let reservation: String?
+        let awaitingShip: Bool?
+        let shipWith: [String]?
+        let deposit: String?
+        let due: String?
+        let buyer: String?
     }
 }
