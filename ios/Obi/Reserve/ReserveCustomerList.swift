@@ -136,7 +136,7 @@ struct ReserveHistory<Rows: View>: View {
                     Spacer()
                     Image(systemName: expanded ? "chevron.down" : "chevron.forward")
                         .obiType(.caption, .semibold)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ObiInk.muted)
                         .accessibilityHidden(true)
                 }
                 .contentShape(.rect)

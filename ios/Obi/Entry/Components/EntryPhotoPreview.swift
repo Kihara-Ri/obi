@@ -6,7 +6,7 @@ import SwiftUI
 struct PhotoOutline: View {
     var body: some View {
         RoundedRectangle(cornerRadius: 10)
-            .strokeBorder(.secondary.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            .strokeBorder(ObiInk.strongLine, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
     }
 }
 
@@ -19,7 +19,7 @@ struct PhotoAddTile: View {
             Image(systemName: "camera").obiType(.page)
             Text(empty ? "添加照片" : "添加").obiType(.caption).contentTransition(.opacity)
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(ObiInk.muted)
         .frame(width: side, height: side)
         .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 10))
         .overlay { PhotoOutline() }

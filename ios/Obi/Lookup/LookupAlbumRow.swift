@@ -17,26 +17,31 @@ struct LookupAlbumRow: View {
     private var confirming: Bool { context.session.target != nil }
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 0) {
             header
             if open {
-                Group {
+                VStack(alignment: .leading, spacing: 12) {
                     if !confirming && album.supportsAbout {
                         LookupAlbumAboutRows(album: album, service: context.session.service)
+                            .padding(.leading, typeSize.isAccessibilitySize ? 0 : 66)
                             .entryTransition()
                     }
                     if requestedVersions || confirming {
                         LookupAlbumVersions(match: match, context: context, versions: $versions, more: $moreVersions)
                             .entryTransition()
                     } else {
-                        Button("看版本、以此入库") { requestedVersions = true }
-                            .buttonStyle(.borderless)
-                            .entryTransition()
+                        Button { requestedVersions = true } label: {
+                            Text("看版本、以此入库").obiType(.control, .semibold).foregroundStyle(ObiInk.text)
+                                .frame(maxWidth: .infinity, minHeight: 42)
+                                .background(ObiInk.surface3, in: .rect(cornerRadius: 10)).contentShape(.rect)
+                        }
+                        .buttonStyle(.plain).entryTransition()
                     }
                 }
-                .entryTransition()
+                .padding(.top, 12).entryTransition()
             }
         }
+        .padding(.horizontal, 12).padding(.vertical, 10).obiPanel(14, fill: ObiInk.track)
         .ledgerAnimation(value: open)
         .ledgerAnimation(value: requestedVersions)
         .ledgerAnimation(value: confirming)
@@ -44,30 +49,33 @@ struct LookupAlbumRow: View {
     }
 
     private var header: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading))
+            : AnyLayout(HStackLayout(spacing: 10))
         return layout {
             Button { open.toggle() } label: {
-                HStack(alignment: .top) {
-                    LookupAlbumArtwork(album: album, model: context.session.ledger)
+                HStack(spacing: 14) {
+                    LookupAlbumArtwork(album: album, model: context.session.ledger, side: 52)
                         .modifier(ShelfCoverSource(id: match.copies.first?.id, place: place))
-                    VStack(alignment: .leading) {
-                        Text(album.title).obiType(.body, .semibold).foregroundStyle(.primary)
-                        Text(album.artist).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(album.title).obiType(.body, .semibold).foregroundStyle(ObiInk.text)
+                        Text(album.artist).obiType(.caption, .medium).foregroundStyle(ObiInk.text)
                         Text([album.year, album.kindLabel, album.sourceLabel].filter { !$0.isEmpty }.joined(separator: " · "))
-                            .obiType(.control).foregroundStyle(.secondary)
+                            .obiType(.caption).foregroundStyle(ObiInk.muted)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: open ? "chevron.down" : "chevron.forward")
-                        .obiType(.caption).accessibilityHidden(true).contentTransition(.opacity)
+                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                    if match.copies.isEmpty { ObiFoldMark(open: open) }
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.plain)
             .accessibilityValue(open ? "已展开" : "已收起")
             if let copy = match.copies.first, let id = copy.id {
-                CopyRouteLink(copy: CopyLink(id), cover: copy.cover, place: place) { Text("库里已有") }
-                    .obiType(.caption, .semibold)
-                    .buttonStyle(.borderless)
+                CopyRouteLink(copy: CopyLink(id), cover: copy.cover, place: place) {
+                    Text("库里已有").obiType(.detail, .semibold).foregroundStyle(ObiInk.link)
+                        .padding(.horizontal, 10).padding(.vertical, 5).overlay { Capsule().strokeBorder(ObiInk.link) }
+                        .fixedSize().frame(minHeight: 44).contentShape(.rect)
+                }
+                    .buttonStyle(.plain)
                     .entryTransition()
             }
         }
@@ -85,18 +93,17 @@ private struct LookupAlbumVersions: View {
     @State private var error: String?
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 8) {
             if let error {
-                Text(error).entryTransition()
-                Button("重试") { self.error = nil }.buttonStyle(.borderless).entryTransition()
+                ObiBanner(error, tone: .error) { self.error = nil }.entryTransition()
             } else if let versions {
                 if versions.isEmpty {
-                    Text("没有找到匹配的版本").foregroundStyle(.secondary).entryTransition()
+                    ObiBanner("没有找到匹配的版本").entryTransition()
                 } else {
                     versionRows(versions)
                 }
             } else {
-                ProgressView("读取版本中…").entryTransition().task { await loadVersions() }
+                ObiBanner("读取版本中…", tone: .busy).entryTransition().task { await loadVersions() }
             }
         }
         .ledgerAnimation(value: versions)
@@ -124,9 +131,12 @@ private struct LookupAlbumVersions: View {
                 .entryTransition()
         }
         if !more && rows.count > initialCount {
-            Button(LookupPresentation.moreVersions(rows.count - initialCount)) { more = true }
+            Button { more = true } label: {
+                Text(LookupPresentation.moreVersions(rows.count - initialCount)).obiType(.caption).underline()
+                    .foregroundStyle(ObiInk.muted).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+            }
                 .accessibilityHint("展开剩余版本")
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
                 .entryTransition()
         }
     }

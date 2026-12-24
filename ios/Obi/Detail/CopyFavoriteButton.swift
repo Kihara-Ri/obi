@@ -42,7 +42,7 @@ struct CopyFavoriteButton: View {
                 if let liked { Task { await toggle(!liked) } }
             } label: {
                 Image(systemName: liked == true ? "heart.fill" : "heart")
-                    .foregroundStyle(liked == true ? Color.red : Color.secondary)
+                    .foregroundStyle(liked == true ? ObiInk.red : ObiInk.muted)
                     .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.borderless)

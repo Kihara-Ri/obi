@@ -82,3 +82,14 @@
 [forms/ExportPrices.tsx](../../web/src/forms/ExportPrices.tsx) | [Shelf/CustomerList.swift](../Obi/Shelf/CustomerList.swift) | 逐张调价与合计
 [forms/ShowcaseGroupForm.tsx](../../web/src/forms/ShowcaseGroupForm.tsx) | [Gallery/GalleryGroupEditor.swift](../Obi/Gallery/GalleryGroupEditor.swift) | 展示组。原生拖动排序，网页是上移、下移按钮
 [components/ArtistResolution.tsx](../../web/src/components/ArtistResolution.tsx) | [Artist/ArtistCandidates.swift](../Obi/Artist/ArtistCandidates.swift) | 确认艺人的候选、没找到与连不上
+[components/ArtistHero/ArtistHero.tsx](../../web/src/components/ArtistHero/ArtistHero.tsx) | [Artist/ArtistHero.swift](../Obi/Artist/ArtistHero.swift) | 头像、摘要、收藏数字与风格标签
+[components/ArtistHero/ArtistSource.tsx](../../web/src/components/ArtistHero/ArtistSource.tsx) | [Artist/ArtistSourcePanel.swift](../Obi/Artist/ArtistSourcePanel.swift) | 「⋯」展开的来源管理。更换艺人仍用面板
+[components/ArtistCatalog/ArtistCatalog.tsx](../../web/src/components/ArtistCatalog/ArtistCatalog.tsx) | [Artist/ArtistCatalogRows.swift](../Obi/Artist/ArtistCatalogRows.swift) | 收藏筛选、分类胶囊与作品列表
+[components/ArtistCatalog/ArtistWorkItem.tsx](../../web/src/components/ArtistCatalog/ArtistWorkItem.tsx) | [Artist/ArtistWorkRow.swift](../Obi/Artist/ArtistWorkRow.swift) | 作品行与收藏标记
+[components/ArtistCatalog/WorkDetail.tsx](../../web/src/components/ArtistCatalog/WorkDetail.tsx) | [Artist/ArtistWorkDetails.swift](../Obi/Artist/ArtistWorkDetails.swift) | 待确认、我的副本与关联其他副本
+[pages/LookupPage.tsx](../../web/src/pages/LookupPage.tsx) | [Lookup/LookupRootView.swift](../Obi/Lookup/LookupRootView.swift) | 查询页。「唱片店」入口只在 iOS
+[components/LookupProgress/LookupProgress.tsx](../../web/src/components/LookupProgress/LookupProgress.tsx) | [Lookup/LookupProgressCard.swift](../Obi/Lookup/LookupProgressCard.swift) | 查询进度卡与来源图标
+[pages/AlbumResults.tsx](../../web/src/pages/AlbumResults.tsx) | [Lookup/LookupAlbumRow.swift](../Obi/Lookup/LookupAlbumRow.swift) | 专辑结果卡与版本展开
+[pages/LookupCard.tsx](../../web/src/pages/LookupCard.tsx) | [Lookup/LookupCandidateRow.swift](../Obi/Lookup/LookupCandidateRow.swift) | 版本卡、复制与以此入库
+[forms/ReserveArtistWorks.tsx](../../web/src/forms/ReserveArtistWorks.tsx) | [Lookup/LookupArtistWorks.swift](../Obi/Lookup/LookupArtistWorks.swift) | 艺人作品的分类与分页，找专辑共用
+[pages/ShelfResults.tsx](../../web/src/pages/ShelfResults.tsx) | [Flow/TrashView.swift](../Obi/Flow/TrashView.swift) | 回收站的列表、卡片与恢复

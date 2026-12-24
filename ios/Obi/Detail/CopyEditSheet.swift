@@ -149,7 +149,7 @@ struct CopyEditView: View {
             EntryPurchaseSection(model: model, catalog: catalog, records: ledger.snapshot.records,
                                  focus: $focus, announced: $announced, title: CopyDetailPresentation.title(record))
             if let postage = CopyDetailPresentation.internationalPostage(record: record, shipments: ledger.snapshot.shipments) {
-                Text(postage).obiType(.control).foregroundStyle(.secondary)
+                Text(postage).obiType(.control).foregroundStyle(ObiInk.muted)
                     .contentTransition(.opacity).entryTransition().ledgerAnimation(value: postage)
             }
         case .cover:

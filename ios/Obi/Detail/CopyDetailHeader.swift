@@ -21,7 +21,7 @@ struct CopyDetailHeader: View {
                     ArtistNameLink(name: artist).obiType(.body, .semibold).entryTransition()
                 }
                 if !subtitle.isEmpty {
-                    Text(subtitle).obiType(.control).foregroundStyle(.secondary).entryTransition()
+                    Text(subtitle).obiType(.control).foregroundStyle(ObiInk.muted).entryTransition()
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
             if let id = record.id, record.status != .trash {

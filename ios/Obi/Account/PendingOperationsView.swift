@@ -21,7 +21,7 @@ struct PendingOperationsView: View {
                         .obiType(.body, .semibold)
                     Text(operation.createdAt.formatted(date: .numeric, time: .shortened))
                         .obiType(.control)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ObiInk.muted)
                     switch operation.state {
                     case .missingRecordID:
                         Label("已入库，服务器未返回副本编号。请在委托条目中选择已入库副本。", systemImage: "exclamationmark.circle")
@@ -29,7 +29,7 @@ struct PendingOperationsView: View {
                         Label("已入库，可在库存或找专辑确认关联。", systemImage: "questionmark.circle")
                     case .waiting:
                         Label(model.sendingID == operation.id ? "正在上传" : model.isLocalSample ? "已存本机" : "等待发送", systemImage: model.isLocalSample ? "iphone" : "clock")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(ObiInk.muted)
                     case .needsAttention(let status, let message):
                         Label(message, systemImage: "exclamationmark.triangle")
                         if let id = operation.editRecordID,

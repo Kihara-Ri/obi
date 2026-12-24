@@ -100,11 +100,11 @@ struct CopyDetailView: View {
 
     private func link(_ title: String, icon: ObiGlyph, verify: Bool = false) -> some View {
         HStack(spacing: 14) {
-            ObiIcon(icon, 20).foregroundStyle(.secondary)
+            ObiIcon(icon, 20).foregroundStyle(ObiInk.muted)
             Text(title).obiType(.row, .semibold)
             Spacer()
-            if verify { Text("未核对").obiType(.caption).foregroundStyle(.secondary) }
-            Image(systemName: "chevron.right").obiType(.caption).foregroundStyle(.secondary)
+            if verify { Text("未核对").obiType(.caption).foregroundStyle(ObiInk.muted) }
+            Image(systemName: "chevron.right").obiType(.caption).foregroundStyle(ObiInk.muted)
         }
         .frame(minHeight: 50).contentShape(Rectangle())
     }

@@ -36,10 +36,10 @@ struct InventoryEntryRow: View {
     private func pending(_ preview: PendingRecordPreview, needsAttention: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(preview.title).obiType(.body, .semibold)
-            if let artist = preview.artist.whenFilled { Text(artist).foregroundStyle(.secondary) }
+            if let artist = preview.artist.whenFilled { Text(artist).foregroundStyle(ObiInk.muted) }
             Label(needsAttention ? "需处理" : "待同步",
                   systemImage: needsAttention ? "exclamationmark.circle" : "clock")
-                .obiType(.control).foregroundStyle(.secondary)
+                .obiType(.control).foregroundStyle(ObiInk.muted)
                 .contentTransition(.opacity)
         }
         .accessibilityElement(children: .combine)

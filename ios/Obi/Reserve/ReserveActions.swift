@@ -69,7 +69,7 @@ struct ReserveQueueRow: View {
                 Button(action: showPending) { Label("待处理", systemImage: "exclamationmark.circle") }
             }
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(ObiInk.muted)
         .contentTransition(.opacity)
         .ledgerAnimation(value: operation.state)
     }

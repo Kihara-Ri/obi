@@ -72,7 +72,7 @@ struct FlowQueueStatus: View {
             }
             if operations.contains(where: { $0.state == .waiting }) {
                 Label("已排队", systemImage: "clock")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ObiInk.muted)
                     .entryTransition()
             }
         }

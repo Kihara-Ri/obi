@@ -71,7 +71,7 @@ struct NeedChipsBar: View {
                 Text("项")
             }
             .obiType(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(ObiInk.muted)
             .fixedSize()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("还差 \(count) 项")

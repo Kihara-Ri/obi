@@ -19,27 +19,30 @@ struct LookupArtistWorks<AlbumRows: View>: View {
     private var category: CatalogCategory { picked ?? CatalogWorks.firstCategory(works) }
 
     var body: some View {
-        Section {
-            if let onBack { Button("其他结果", systemImage: "chevron.backward", action: onBack) }
-            Label {
-                VStack(alignment: .leading) {
-                    Text(artist.name).obiType(.body, .semibold)
-                    Text(artist.subtitle).obiType(.control).foregroundStyle(.secondary)
-                }
-            } icon: { Image(systemName: "person").accessibilityHidden(true) }
-            Picker("作品分类", selection: Binding(get: { category }, set: { picked = $0 })) {
-                ForEach(CatalogWorks.categories(works), id: \.self) { value in
-                    Text("\(value.label) \(works.count { $0.category == value })\(busy ? "+" : "")")
-                        .tag(value)
+        VStack(alignment: .leading, spacing: 12) {
+            if let onBack {
+                Button(action: onBack) { Text("‹ 其他结果").obiType(.filter).foregroundStyle(ObiInk.muted).frame(minHeight: 32) }
+                    .buttonStyle(.plain).accessibilityLabel("其他结果")
+            }
+            HStack(spacing: 12) {
+                LookupArtistMark(name: artist.name, side: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(artist.name).obiType(.input, .semibold).foregroundStyle(ObiInk.text)
+                    if !artist.subtitle.isEmpty { Text(artist.subtitle).obiType(.caption).foregroundStyle(ObiInk.muted) }
                 }
             }
-            .obiMenuRow("作品分类")
-            .contentTransition(.opacity)
+            .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+            ObiCategoryBar(values: CatalogWorks.categories(works), selection: Binding(get: { category }, set: { picked = $0 }),
+                           label: \.label) { value in
+                "\(works.count { $0.category == value })\(busy ? "+" : "")"
+            }
+            .accessibilityElement(children: .contain).accessibilityLabel("作品分类")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         Section {
             if let error {
-                Text((works.isEmpty ? "" : "后面的作品没读完：") + error).entryTransition()
-                Button("重试") { attempt += 1 }.disabled(busy)
+                ObiBanner((works.isEmpty ? "" : "后面的作品没读完：") + error, tone: .error) { if !busy { attempt += 1 } }
+                    .entryTransition()
             }
             let albums = works.filter { $0.category == category }.map { $0.album(artist: artist) }
             if !albums.isEmpty {
@@ -47,9 +50,9 @@ struct LookupArtistWorks<AlbumRows: View>: View {
                     .id(category)
                     .entryTransition()
             } else if busy {
-                ProgressView("正在读取作品…").entryTransition()
+                ObiBanner("正在读取作品…", tone: .busy).entryTransition()
             } else if error == nil {
-                Text("\(artist.name) 没有\(category.label)。").entryTransition().foregroundStyle(.secondary)
+                ObiBanner("\(artist.name) 没有\(category.label)。").entryTransition()
             }
         }
         .task(id: attempt) { await loadPages() }

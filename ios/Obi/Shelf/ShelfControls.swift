@@ -1,29 +1,6 @@
-// 库存与回收站的菜单和常驻上架分段，对照 web/src/pages/{ShelfPage,ShelfListedSeg}.tsx。
+// 库存与回收站共用的搜索框和常驻上架分段，对照 web/src/pages/{ShelfPage,ShelfListedSeg}.tsx。
 import ObiShelf
 import SwiftUI
-
-struct ShelfControls: View {
-    let acquisition: Bool
-    let hasVinyl: Bool
-    @Binding var medium: ShelfMedium
-    @Binding var sort: ShelfSort
-    var body: some View {
-        Menu {
-            if hasVinyl {
-                Picker("介质", selection: $medium) {
-                    ForEach(ShelfMedium.allCases, id: \.self) { Text($0.label).tag($0) }
-                }
-            }
-            Picker("排序方式", selection: $sort) {
-                ForEach(ShelfSort.options(acquisition: acquisition, listed: false), id: \.self) {
-                    Text($0.label).tag($0)
-                }
-            }
-        } label: {
-            Label("筛选和排序", systemImage: medium == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-        }.buttonStyle(.plain)
-    }
-}
 
 struct ShelfListedPicker: View {
     let results: ShelfResults

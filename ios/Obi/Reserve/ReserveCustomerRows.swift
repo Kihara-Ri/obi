@@ -20,8 +20,8 @@ struct ReserveCustomerSummary: View {
     private func statistic(_ count: Int, label: String) -> some View {
         VStack(spacing: 4) {
             Text(count, format: .number).obiType(.page, .semibold).monospacedDigit()
-                .foregroundStyle(.primary).contentTransition(.numericText())
-            Text(label).obiType(.caption).foregroundStyle(.secondary)
+                .foregroundStyle(ObiInk.text).contentTransition(.numericText())
+            Text(label).obiType(.caption).foregroundStyle(ObiInk.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -43,7 +43,7 @@ struct ReserveCustomerHeader: View {
                      + (person.items.isEmpty ? "" : " · 累计 \(person.items.count) 张"))
                     .obiType(.caption).monospacedDigit().foregroundStyle(ObiInk.muted)
                 if !person.note.isEmpty {
-                    Text(person.note).obiType(.caption).foregroundStyle(.tertiary).entryTransition()
+                    Text(person.note).obiType(.caption).foregroundStyle(ObiInk.faint).entryTransition()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -106,6 +106,6 @@ private struct ReserveProgress: View {
 private struct ReserveRowChevron: View {
     var body: some View {
         Image(systemName: "chevron.right").obiType(.control, .semibold)
-            .foregroundStyle(.tertiary).accessibilityHidden(true)
+            .foregroundStyle(ObiInk.faint).accessibilityHidden(true)
     }
 }

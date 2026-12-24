@@ -88,7 +88,7 @@ struct ReserveAlbumHeading: View {
                 Text("\(lead)\(deposit != nil && !details.isEmpty ? " · " : "")\(details)").webSize(WebMetric.artist).foregroundStyle(ObiInk.muted).entryTransition()
             }
             if item.status == .found && item.recordID == nil {
-                Text("待入库").obiType(.caption).foregroundStyle(.secondary).entryTransition()
+                Text("待入库").obiType(.caption).foregroundStyle(ObiInk.muted).entryTransition()
             }
         }
         .fixedSize(horizontal: false, vertical: true)

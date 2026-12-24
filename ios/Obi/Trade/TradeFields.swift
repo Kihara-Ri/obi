@@ -29,7 +29,7 @@ struct TradeValue: View {
     }
 
     private var valueText: some View {
-        Text(value).foregroundStyle(.secondary).monospacedDigit().contentTransition(.opacity)
+        Text(value).foregroundStyle(ObiInk.muted).monospacedDigit().contentTransition(.opacity)
     }
 }
 

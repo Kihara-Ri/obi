@@ -73,7 +73,7 @@ struct ShelfRecordRow: View {
         .modifier(ShelfRegionMotion(overseas: shelf.overseas))
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets())
-        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 16 }
         .listRowSeparatorTint(ObiInk.line)
     }
 

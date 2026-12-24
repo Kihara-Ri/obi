@@ -117,7 +117,7 @@ private struct EntryCandidateDetails: View {
         EntryFoldBox(title: "曲目与版本资料", open: $open) {
             VStack(alignment: .leading, spacing: 6) {
                 if detail == nil && error == nil { ProgressView("读取详情中…") }
-                if let error { Text(error).foregroundStyle(.secondary) }
+                if let error { Text(error).foregroundStyle(ObiInk.muted) }
                 let info = detail ?? candidate.releaseInfo
                 fact("包装", info["packaging"]?.stringValue)
                 fact("版次说明", info["edition"]?.stringValue)

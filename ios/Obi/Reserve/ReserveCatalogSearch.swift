@@ -56,11 +56,18 @@ struct ReserveCatalogSearch: View {
             if found == nil { ReserveSearchGuide().obiFormMargin(top: 20, bottom: 6).entryTransition() }
         }
         if let found {
-            LookupTextResults(found: found, service: service, retry: { search(request?.query ?? input) }) { albums in
-                ReserveCatalogResults(albums: albums, model: model, selection: $selection)
+            // 结果直接铺在面板上，不让系统表单切成几块底色。
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    LookupTextResults(found: found, service: service, retry: { search(request?.query ?? input) }) { albums in
+                        ReserveCatalogResults(albums: albums, model: model, selection: $selection)
+                    }
+                    .id(foundID)
+                    .entryTransition()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
             }
-            .id(foundID)
-            .entryTransition()
         }
     }
 

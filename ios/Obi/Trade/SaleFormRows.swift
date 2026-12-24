@@ -18,11 +18,11 @@ struct TradeAlbumName: View {
                 if copyLink != nil {
                     ArtistNameLink(name: artist).entryTransition()
                 } else {
-                    Text(artist).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
+                    Text(artist).foregroundStyle(ObiInk.muted).contentTransition(.opacity).entryTransition()
                 }
             }
             if let label = record?.label?.whenFilled {
-                Text(label).obiType(.caption).foregroundStyle(.secondary).contentTransition(.opacity).entryTransition()
+                Text(label).obiType(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity).entryTransition()
             }
         }
         .accessibilityElement(children: copyLink == nil ? .combine : .contain)

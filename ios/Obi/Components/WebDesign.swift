@@ -18,6 +18,7 @@ extension ObiInk {
     static let black = pair(0x1e2430ff, 0x1e2430ff)
     static let link = pair(0x82740aff, 0xd8c227ff)
     static let highlight = pair(0x1e2430ff, 0xecd84aff)
+    static let wash = pair(0xfaf6d8ff, 0x2b2a1aff)
     static let green = pair(0x178a56ff, 0x5dd39eff)
     static let blue = pair(0x2f6cd8ff, 0x6ea8feff)
     static let violet = pair(0x8250d8ff, 0xc9adffff)

@@ -63,7 +63,7 @@ extension View {
     /// 下拉选项的当前值同样固定用 17 号字，标题另放一侧以免一起被缩小。
     func obiMenuRow(_ title: String) -> some View {
         LabeledContent {
-            pickerStyle(.menu).labelsHidden().tint(.secondary).obiCompactPicker()
+            pickerStyle(.menu).labelsHidden().tint(ObiInk.muted).obiCompactPicker()
         } label: { Text(title).accessibilityHidden(true) }
     }
 }

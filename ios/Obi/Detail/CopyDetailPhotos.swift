@@ -56,7 +56,7 @@ struct CopyDetailPhotos: View {
                     Button("保存全部实物照片", systemImage: "arrow.down.to.line") {
                         sharing = ShareSelection(originals: originals)
                     }
-                    .labelStyle(.iconOnly).buttonStyle(.bordered).tint(.secondary)
+                    .labelStyle(.iconOnly).buttonStyle(.bordered).tint(ObiInk.muted)
                     .entryTransition()
                 }
             }

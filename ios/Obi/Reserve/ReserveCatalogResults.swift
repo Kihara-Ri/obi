@@ -12,10 +12,12 @@ struct ReserveCatalogResults: View {
     private var rows: [ReserveCatalogPick] { albums.map { ReserveCatalogPick(album: $0) } }
 
     var body: some View {
-        ForEach(rows) { row in
-            ReserveCatalogResultRow(album: row.album, model: model, selected: selection.contains(row.album),
-                                    zoom: { gallery = row }, toggle: { selection.toggle(row.album) })
-                .entryTransition()
+        VStack(spacing: 0) {
+            ForEach(rows) { row in
+                ReserveCatalogResultRow(album: row.album, model: model, selected: selection.contains(row.album),
+                                        zoom: { gallery = row }, toggle: { selection.toggle(row.album) })
+                    .entryTransition()
+            }
         }
         .fullScreenCover(item: $gallery) { initial in
             ReserveCatalogCovers(rows: rows, model: model, initialID: initial.id)
@@ -33,20 +35,20 @@ private struct ReserveCatalogResultRow: View {
     @State private var expanded = false
 
     var body: some View {
-        Group {
-            HStack {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
                 Button(action: zoom) { LookupAlbumArtwork(album: album, model: model) }
                     .accessibilityLabel("查看《\(album.title)》封面")
                 Button { expanded.toggle() } label: {
-                    VStack(alignment: .leading) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(album.title).obiType(.body, .semibold)
                         Text([album.artist, album.year, album.kindLabel].filter { !$0.isEmpty }.joined(separator: " · "))
-                            .foregroundStyle(.secondary)
+                            .obiType(.caption).foregroundStyle(ObiInk.muted)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(.rect)
                 }
-                .foregroundStyle(.primary)
+                .foregroundStyle(ObiInk.text)
                 .accessibilityValue(expanded ? "已展开" : "已收起")
                 Button(action: toggle) {
                     Image(systemName: selected ? "checkmark.circle.fill" : "plus.circle")
@@ -63,6 +65,8 @@ private struct ReserveCatalogResultRow: View {
                     .entryTransition()
             }
         }
+        .padding(.vertical, 8)
+        .overlay(alignment: .top) { ObiInk.line.frame(height: 1) }
         .ledgerAnimation(value: expanded)
         .ledgerAnimation(value: selected)
     }

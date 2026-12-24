@@ -89,7 +89,7 @@ struct OperationActivity: View {
             HStack {
                 VStack(alignment: .leading) {
                     Text(title).obiType(.control)
-                    Text(subtitle).obiType(.caption).foregroundStyle(.secondary)
+                    Text(subtitle).obiType(.caption).foregroundStyle(ObiInk.muted)
                 }
                 Spacer()
                 Text(outcome).obiType(.caption).foregroundStyle(ObiInk.link)

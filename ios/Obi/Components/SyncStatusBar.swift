@@ -29,7 +29,7 @@ struct SyncStatusBar: View {
                     .transition(.opacity)
                 } else {
                     label
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ObiInk.muted)
                         .transition(.opacity)
                 }
             }
@@ -38,7 +38,7 @@ struct SyncStatusBar: View {
                 let needsReview = model.pending.contains { $0.state != .waiting }
                 let title = "\(model.pending.count) 项" + (needsReview ? "待处理" : "待发送")
                 Text(isInline ? "\(model.pending.count) " + (needsReview ? "待处理" : "待发") : title)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ObiInk.muted)
                     .lineLimit(1)
                     .contentTransition(.numericText())
                     .accessibilityLabel(title)

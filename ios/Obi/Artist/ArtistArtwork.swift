@@ -26,6 +26,7 @@ struct ArtistArtworkView: View {
     let remotePath: String?
     let page: ArtistPageState
     let side: CGFloat
+    var radius: CGFloat = 10
     var onMissing: (() -> Void)?
 
     @State private var loaded: Loaded?
@@ -43,12 +44,12 @@ struct ArtistArtworkView: View {
                 if let loaded {
                     Image(uiImage: loaded.image).resizable().scaledToFill().id(loaded.key).transition(.opacity)
                 } else {
-                    Text(String(title.prefix(1))).obiType(.body, .semibold).foregroundStyle(.secondary).transition(.opacity)
+                    Text(String(title.prefix(1))).obiType(.page, .semibold).foregroundStyle(ObiInk.muted).transition(.opacity)
                 }
             }
             .frame(width: side, height: side)
-            .background(.quaternary)
-            .clipShape(.rect(cornerRadius: 8))
+            .background(ObiInk.surface3)
+            .clipShape(.rect(cornerRadius: radius))
             .accessibilityHidden(true)
             .ledgerAnimation(value: loaded?.key)
             .task(id: key) {

@@ -29,6 +29,8 @@ struct LookupCandidateRow: View {
             header
             if open { expanded.entryTransition() }
         }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .obiPanel(16, fill: album == nil ? ObiInk.track : ObiInk.panel)
         .onChange(of: targetID) { _, _ in
             if request?.action == .adopt { request = nil }
             asksMedium = false
@@ -61,17 +63,13 @@ struct LookupCandidateRow: View {
         }
         let fallback = publicArt.flatMap(URL.init(string:)).flatMap { $0.scheme == "https" ? $0 : nil } ?? album?.caaURL
         return Button { open.toggle() } label: {
-            HStack(alignment: .center) {
-                LookupThumbnailFallback(primary: own, fallback: fallback).accessibilityHidden(true)
+            HStack(spacing: 12) {
+                LookupThumbnailFallback(primary: own, fallback: fallback, side: 48).accessibilityHidden(true)
                 EntryReleaseSummary(title: summary.catalogNumber?.whenFilled ?? candidate.title, artist: "",
                                     info: candidate.releaseInfo, sources: candidateSources(candidate).joined(separator: " · "),
                                     tag: tag)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: open ? "chevron.down" : "chevron.right")
-                    .obiType(.control, .semibold)
-                    .foregroundStyle(.tertiary)
-                    .contentTransition(.opacity)
-                    .accessibilityHidden(true)
+                ObiFoldMark(open: open)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -83,13 +81,19 @@ struct LookupCandidateRow: View {
     }
 
     private var expanded: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let artist = candidate.artist.whenFilled {
-                Text(artist).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text([displayReleaseTitle(candidate.title), candidate.artist].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .obiType(.control).foregroundStyle(ObiInk.muted)
+                if let url = URL(string: candidate.url), url.scheme == "https", url.host != nil {
+                    HStack(spacing: 4) {
+                        Text("资料来源")
+                        entrySourceLink((sourceOf(candidate.id).label, url))
+                    }
+                    .obiType(.caption).foregroundStyle(ObiInk.muted).tint(ObiInk.link)
+                }
             }
-            if let url = URL(string: candidate.url), url.scheme == "https", url.host != nil {
-                entrySourceLink((sourceOf(candidate.id).label, url)).buttonStyle(.borderless)
-            }
+            EntryReleaseFacts(info: candidate.releaseInfo)
             detailDisclosure
             if asksMedium && targetID != nil {
                 Picker("实物介质", selection: $chosen) {
@@ -99,33 +103,23 @@ struct LookupCandidateRow: View {
                 .obiMenuRow("实物介质")
                 .entryTransition()
             }
-            HStack(spacing: 12) {
-                Menu("复制", systemImage: "doc.on.doc") { copyActions }
-                    .buttonStyle(.bordered)
-                    .disabled(busy)
-                Spacer(minLength: 0)
-                Button {
-                    start(.adopt)
-                } label: {
-                    Text(LookupPresentation.candidateAction(candidate, confirming: targetID != nil, busy: busy))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .contentTransition(.opacity)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(!LookupPresentation.actionAllowed(busy: busy, locked: context.session.verificationLocked,
-                                                            asksMedium: asksMedium, chosen: chosen))
+            HStack(spacing: 8) { copyActions }.buttonStyle(DrawerButton())
+            Button { start(.adopt) } label: {
+                Text(LookupPresentation.candidateAction(candidate, confirming: targetID != nil, busy: busy))
+                    .fixedSize(horizontal: false, vertical: true).contentTransition(.opacity)
             }
-            .controlSize(.regular)
+            .buttonStyle(DrawerButton(primary: true))
+            .disabled(!LookupPresentation.actionAllowed(busy: busy, locked: context.session.verificationLocked,
+                                                        asksMedium: asksMedium, chosen: chosen))
         }
-        .padding(.top, 8)
-        .padding(.bottom, 6)
+        .padding(.top, 14).padding(.bottom, 4)
     }
 
     private var detailDisclosure: some View {
-        DisclosureGroup("曲目与版本资料", isExpanded: $showDetails) {
-            if showDetails {
-                if busy && details == nil { ProgressView("读取详情中…").entryTransition() }
-                if let detailError { Text(detailError).obiType(.control).entryTransition() }
+        EntryFoldBox(title: "曲目与版本资料", open: $showDetails) {
+            VStack(alignment: .leading, spacing: 6) {
+                if busy && details == nil { ObiBanner("读取详情中…", tone: .busy).entryTransition() }
+                if let detailError { ObiBanner(detailError).entryTransition() }
                 let info = ReleaseInfo(current)
                 fact("包装", info.packaging)
                 fact("版次说明", info.edition)
@@ -135,6 +129,7 @@ struct LookupCandidateRow: View {
                     CopyTracklist(discs: info.trackDiscs, reference: isDigitalReference(current)).entryTransition()
                 }
             }
+            .obiType(.control)
         }
         .onChange(of: showDetails) { _, expanded in
             if expanded && details == nil { start(.details) }

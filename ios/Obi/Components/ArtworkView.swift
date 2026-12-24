@@ -46,7 +46,7 @@ struct ArtworkView: View {
         let item = current
         let expanded = expansion?.wrappedValue == true
         let tile = RoundedRectangle(cornerRadius: radius)
-            .fill(.quaternary)
+            .fill(ObiInk.surface3)
             .overlay {
                 if let item {
                     Image(uiImage: expanded && full?.id == item.id ? full?.image ?? item.image : item.image)
@@ -55,7 +55,7 @@ struct ArtworkView: View {
                         .transition(.opacity)
                 } else {
                     Image(systemName: "opticaldisc")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ObiInk.muted)
                         .transition(.opacity)
                 }
             }

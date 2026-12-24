@@ -20,7 +20,7 @@ struct PurchaseDraftsRow: View {
             if !drafts.isEmpty {
                 Button { shown = true } label: {
                     HStack(alignment: .firstTextBaseline) {
-                        Image(systemName: "tray").foregroundStyle(.secondary).accessibilityHidden(true)
+                        Image(systemName: "tray").foregroundStyle(ObiInk.muted).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
                             ViewThatFits(in: .horizontal) {
                                 HStack { title; countBadge }
@@ -28,12 +28,12 @@ struct PurchaseDraftsRow: View {
                             }
                             Text("Agent 记下的，核对后保存才入账")
                                 .obiType(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(ObiInk.muted)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right").obiType(.control, .semibold)
-                            .foregroundStyle(.tertiary).accessibilityHidden(true)
+                            .foregroundStyle(ObiInk.faint).accessibilityHidden(true)
                     }
                     .padding(.vertical, 4)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -66,13 +66,13 @@ struct PurchaseDraftsRow: View {
     }
 
     private var title: some View {
-        Text("待确认买入").obiType(.body, .semibold).foregroundStyle(.primary)
+        Text("待确认买入").obiType(.body, .semibold).foregroundStyle(ObiInk.text)
     }
 
     private var countBadge: some View {
         Text(drafts.count, format: .number)
             .obiType(.caption, .semibold).monospacedDigit()
-            .foregroundStyle(.primary)
+            .foregroundStyle(ObiInk.text)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
             .background(.quaternary, in: Capsule())
