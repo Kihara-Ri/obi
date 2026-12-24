@@ -40,7 +40,7 @@
 
 - 网页与 iOS 同时改：卡片、统计、「定金与发货」「收到尾款」「发货」、记录售出和委托交付。请求逐字节比对（`SaleProgressTests.swift`）。
 - 网页看过手机宽度的浅色和深色，走通等尾款、收尾款、待合并发货、交付时一起发出。
-- iOS：ObiKit 测试通过，应用和测试包编译通过。模拟器上看过浅色的卡片、统计、「收到尾款」和「定金与发货」。共用模拟器排队中，还没做：改正后的单元测试复跑、新定金行、「发货」、交付时合并发出、深色。
+- iOS：ObiKit 和应用单元测试（109 项）通过。模拟器用固定样本看过浅色的卡片、统计、「收到尾款」「定金与发货」「发货」，以及深色的卡片和委托交付。交付时勾选一起发，排队的请求带 `shipWith` 和整包运费。样本离线，不出预估，运费分摊由单元测试核对。
 - 只改一边的文件：
   - `ios/Obi/Components/ObiChips.swift` 给日期块加「可以不填」。`web/src/forms/fields.tsx` 不用改，网页的尾款日用自带清除的日期输入框，在 `SaleProgressRows.tsx`。
   - `ios/Obi/Components/WebDesign.swift` 由生成器补出 `accent-text`。该颜色在 `web/src/styles/tokens.css` 里早已有，不用改。
