@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from domain import ValidationError
-from server.release_catalog import ReleaseCatalog, display_release_title
+from server.catalog.release_catalog import ReleaseCatalog, display_release_title
 
 FIELDS = {'title': '', 'artist': '', 'releaseInfo': {'barcode': '1234567890123', 'catalogNumber': 'TEST-002'}}
 
@@ -18,7 +18,7 @@ class ReleaseCatalogTests(unittest.TestCase):
             'artist-credit': [{'name': 'Fixture Artist'}], 'country': 'JP', 'date': '2001-02-03', 'media': [{'format': 'CD'}],
             'label-info': [{'catalog-number': 'TEST-002', 'label': {'name': 'Fixture Label'}}]},
             {'id': '22222222-2222-2222-2222-222222222222', 'media': [{'format': 'Vinyl'}]}]}
-        with patch('server.release_catalog.read_json', return_value=releases) as request:
+        with patch('server.catalog.release_catalog.read_json', return_value=releases) as request:
             candidates = self.service.catalog(FIELDS)
         self.assertEqual(len(candidates), 1)
         self.assertTrue(candidates[0]['identifierMatch'])
@@ -55,7 +55,7 @@ class ReleaseCatalogTests(unittest.TestCase):
         for typed, other in (('0888837168618', '888837168618'), ('888837168618', '0888837168618')):
             with self.subTest(typed=typed):
                 service = ReleaseCatalog()
-                with patch('server.release_catalog.read_json', return_value={'releases': [release]}) as request:
+                with patch('server.catalog.release_catalog.read_json', return_value={'releases': [release]}) as request:
                     [found] = service.catalog({'title': '', 'artist': '', 'releaseInfo': {'barcode': typed}})
                 query = parse_qs(urlsplit(request.call_args.args[0]).query)['query'][0]
                 self.assertEqual(query, f'barcode:("{typed}" OR "{other}")')
@@ -63,7 +63,7 @@ class ReleaseCatalogTests(unittest.TestCase):
 
     def test_japanese_ean_is_queried_as_is(self):
         from urllib.parse import parse_qs, urlsplit
-        with patch('server.release_catalog.read_json', return_value={'releases': []}) as request:
+        with patch('server.catalog.release_catalog.read_json', return_value={'releases': []}) as request:
             ReleaseCatalog().catalog({'title': '', 'artist': '', 'releaseInfo': {'barcode': '4988064291892'}})
         self.assertEqual(parse_qs(urlsplit(request.call_args.args[0]).query)['query'][0], 'barcode:"4988064291892"')
 
@@ -109,7 +109,7 @@ class ReleaseCatalogTests(unittest.TestCase):
                    'label-info': [{'catalog-number': 'TEST-002', 'label': {'name': 'Fixture Label'}}],
                    'media': [{'format': 'CD', 'position': 1, 'title': 'Part I', 'tracks': [{'number': '1', 'title': 'First track', 'length': 241000}]},
                              {'format': 'CD', 'position': 2, 'tracks': [{'number': '1', 'recording': {'title': 'Second disc'}}]}]}
-        with patch('server.release_catalog.read_json', return_value=release) as request:
+        with patch('server.catalog.release_catalog.read_json', return_value=release) as request:
             details = self.service.release_details(ident)
             self.assertEqual(details['tracklist'], ['1-1 First track', '2-1 Second disc'])
             self.assertEqual(details['discCount'], '2')
@@ -121,7 +121,7 @@ class ReleaseCatalogTests(unittest.TestCase):
             self.assertEqual(request.call_count, 1)
         with self.assertRaises(ValidationError):
             self.service.release_details('../outside')
-        with patch('server.release_catalog.read_json', return_value={'media': [{'format': 'Vinyl'}]}):
+        with patch('server.catalog.release_catalog.read_json', return_value={'media': [{'format': 'Vinyl'}]}):
             # 只取资料（保存时核对）不看介质；选用候选时带上所选介质才核对
             self.assertEqual(self.service.release_details('22222222-2222-2222-2222-222222222222')['format'], 'Vinyl')
             self.assertEqual(self.service.release_details('22222222-2222-2222-2222-222222222222', 'vinyl')['format'], 'Vinyl')

@@ -15,10 +15,10 @@ import unittest
 
 from app import build
 from server import make_handler
-from server import insight_stats as st
-from server.insight_api import clean_candidate, profile, ranking
-from server.insight_data import load
-from server.insight_model import Model
+from server.insights import insight_stats as st
+from server.insights.insight_api import clean_candidate, profile, ranking
+from server.insights.insight_data import load
+from server.insights.insight_model import Model
 from server import client_admin as obi_client
 from tools.seed_samples import RECORDS, open_store, seed_purchase_review
 

@@ -12,14 +12,14 @@ const {TwinControls} = require(join(output, 'components/TwinControls.js'));
 const calibration = require('@diedu/album-engine/calibration');
 const editor = require('@diedu/album-engine/editor');
 const runtime = {...calibration, editionMaterialSources: editor.editionMaterialSources};
-const {AppContext} = require(join(output, 'state/AppContext.js'));
+const {AppProvider} = require(join(output, 'state/AppContext.js'));
 
 const id = 'e618bce6-8e08-4628-9574-2d8f53b20db7';
 const record = {id: 'copy', title: 'Islands', artist: 'King Crimson', version: 'Jewel Case', revision: 1,
   releaseInfo: {barcode: '4988013047105', musicBrainzReleaseId: id}};
 function render(props = {}, configured = true, job = null, installed = true) {
   const app = {albumEngine: {runtime: installed ? runtime : null, status: {installed}}, twins: {jobs: job ? {copy: job} : {}, configured}, twinSyncError: ''};
-  return renderToStaticMarkup(createElement(AppContext.Provider, {value: app},
+  return renderToStaticMarkup(createElement(AppProvider, {value: app},
     createElement(TwinControls, {record, releaseId: id, ...props})));
 }
 function button(markup, label) {

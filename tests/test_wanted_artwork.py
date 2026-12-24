@@ -2,8 +2,8 @@
 from unittest.mock import Mock, patch
 from test_wanted_parity import WantedFixture, ALBUM
 from tools.seed_samples import wanted_group
-from server.wanted_edits import BASE
-from server.wanted_artwork import enrich
+from server.reservations.wanted_edits import BASE
+from server.reservations.wanted_artwork import enrich
 
 GID = wanted_group()['id']
 BASE_URL = 'https://coverartarchive.org/release/' + GID
@@ -22,7 +22,7 @@ class Artwork(WantedFixture):
 
     def ref(self):
         hit = dict(PICK, id=PICK['albumId'])
-        with patch('server.wanted_catalog.query', return_value=dict(albums=[hit], sources={})):
+        with patch('server.reservations.wanted_catalog.query', return_value=dict(albums=[hit], sources={})):
             return self.call('search_albums', text=ALBUM['title'])['candidates'][0]['candidate']
 
     def add(self):

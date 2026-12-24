@@ -1,5 +1,5 @@
 // 「接口」页 A 面：MCP 接入、权限、工具与场景模板。
-// 与 server/mcp_tools.py（工具名、权限、参数）、server/mcp_prompts.py（模板）、docs/MCP接入.md 同步；改一处要改另一处。
+// 与 server/mcp_tools.py（工具名、权限、参数）、server/mcp/mcp_prompts.py（模板）、docs/MCP接入.md 同步；改一处要改另一处。
 export interface Field { k: string; v: string; need?: boolean }
 export interface Tool { name: string; title: string; scope: string; write?: boolean; http: string; does: string; args: Field[]; ret: string }
 export interface ToolGroup { id: string; title: string; tools: Tool[] }

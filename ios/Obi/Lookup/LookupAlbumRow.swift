@@ -11,6 +11,7 @@ struct LookupAlbumRow: View {
     @State private var requestedVersions = false
     @State private var versions: [ReleaseCandidate]?
     @State private var moreVersions = false
+    @State private var place = UUID().uuidString
 
     private var album: CatalogAlbum { match.album }
     private var confirming: Bool { context.session.target != nil }
@@ -48,6 +49,7 @@ struct LookupAlbumRow: View {
             Button { open.toggle() } label: {
                 HStack(alignment: .top) {
                     LookupAlbumArtwork(album: album, model: context.session.ledger)
+                        .modifier(ShelfCoverSource(id: match.copies.first?.id, place: place))
                     VStack(alignment: .leading) {
                         Text(album.title).obiType(.body, .semibold).foregroundStyle(.primary)
                         Text(album.artist).foregroundStyle(.secondary)
@@ -62,8 +64,8 @@ struct LookupAlbumRow: View {
             }
             .buttonStyle(.borderless)
             .accessibilityValue(open ? "已展开" : "已收起")
-            if let id = match.copies.first?.id {
-                NavigationLink("库里已有", value: CopyLink(id))
+            if let copy = match.copies.first, let id = copy.id {
+                CopyRouteLink(copy: CopyLink(id), cover: copy.cover, place: place) { Text("库里已有") }
                     .obiType(.caption, .semibold)
                     .buttonStyle(.borderless)
                     .entryTransition()

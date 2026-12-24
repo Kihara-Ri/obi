@@ -17,7 +17,6 @@ import shutil
 import tempfile
 import zipfile
 import uuid
-from contextlib import closing
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
@@ -96,7 +95,7 @@ def restore(store, source):
         with z:
             return _restore(store, z, staged)
     finally:
-        with closing(store.connect()) as db:
+        with store.reader() as db:
             pending = store.meta_get(db, 'archive-restore-v1')
         if pending != staged.name: shutil.rmtree(staged, ignore_errors=True)
 

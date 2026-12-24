@@ -1,6 +1,6 @@
 // 查询页的结果卡片 = 共用发行版卡片 + 复制 / 入库操作（复制前先取全详情）。
 import {useLayoutEffect, useRef, useState} from 'react';
-import {useApp} from '../state/AppContext';
+import {useFeedback} from '../state/AppContext';
 import {copyText} from '../core/clipboard';
 import {askText, releaseText} from '../core/lookup-text';
 import {ReleaseCandidateCard} from '../components/ReleaseCandidateCard/ReleaseCandidateCard';
@@ -13,7 +13,7 @@ export function LookupCard({c, owned, tag, fallbackArt, medium, confirming, onAd
   c: ReleaseCandidate; owned: string; tag?: string; fallbackArt?: string; medium: LookupMedium;
   confirming?: boolean; onAdd: (info: ReleaseInfo) => void;
 }) {
-  const app = useApp();
+  const app = useFeedback();
   const [needsMedium, setNeedsMedium] = useState(false);
   const [chosen, setChosen] = useState<Medium | ''>('');
   const selection = useRef(0);

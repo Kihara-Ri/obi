@@ -6,7 +6,6 @@
 不含买入金额、日期、渠道，成本保持 null。备注即指引文字，用户可直接改写或移入回收站。
 决策见 docs/DECISIONS.md D-006。
 """
-from contextlib import closing
 
 
 STARTER_META_KEY = 'starter-seeded'
@@ -31,10 +30,10 @@ STARTER_ALBUMS = [
 
 def seed_starter(store):
     """空库写入示例专辑，返回写入条数；已写过或库中已有记录则返回 0。"""
-    with closing(store.connect()) as db, db:
-        if db.execute('SELECT 1 FROM meta WHERE key=?', (STARTER_META_KEY,)).fetchone():
+    with store.transaction() as db:
+        if store.meta_exists(db, STARTER_META_KEY):
             return 0
-        has_records = db.execute('SELECT 1 FROM records LIMIT 1').fetchone()
+        has_records = store.has_records(db)
     if has_records:
         # 已有数据的实例只记标记，之后即使清空也不再注入示例
         _mark(store)
@@ -42,11 +41,11 @@ def seed_starter(store):
     items = [{**a, 'currency': 'CNY', 'status': 'domestic'} for a in STARTER_ALBUMS]
     store.save({'items': items})
     _mark(store)
-    with closing(store.connect()) as db, db:
-        db.execute("INSERT OR REPLACE INTO meta VALUES(?, 'true')", (SETUP_PENDING_KEY,))
+    with store.transaction() as db:
+        store.meta_put(db, SETUP_PENDING_KEY, True)
     return len(items)
 
 
 def _mark(store):
-    with closing(store.connect()) as db, db:
-        db.execute("INSERT OR REPLACE INTO meta VALUES(?, 'true')", (STARTER_META_KEY,))
+    with store.transaction() as db:
+        store.meta_put(db, STARTER_META_KEY, True)

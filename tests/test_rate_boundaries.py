@@ -129,7 +129,7 @@ class RateBoundaryTests(unittest.TestCase):
     def test_financial_http_route_prepares_outside_global_write_lock(self):
         from types import SimpleNamespace
         from server import write_control
-        from server import http_ledger, http_system
+        from server.handlers import http_ledger, http_system
         def fetch(start, end):
             self.assertFalse(write_control.WRITE_LOCK.locked())
             return {end: '4.7'}
@@ -144,7 +144,7 @@ class RateBoundaryTests(unittest.TestCase):
     def test_cold_csv_export_does_not_fetch(self):
         from types import SimpleNamespace
         from server import write_control
-        from server import http_ledger, http_system
+        from server.handlers import http_ledger, http_system
         self.store.rates = RateService(fetch=lambda s,e:self.fail('CSV must not fetch'))
         replies = []
         handler = SimpleNamespace(path='/api/export', send=lambda body, **kwargs: replies.append(body))

@@ -95,6 +95,7 @@ struct OrderFlightLayer: ViewModifier {
     let history: Bool
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var positions = OrderPositions()
+    @State private var opening = CoverFlight()
     @State private var flights: [OrderFlight] = []
     @State private var arrivals: [LedgerPage: UUID] = [:]
 
@@ -102,6 +103,9 @@ struct OrderFlightLayer: ViewModifier {
         content
             .environment(\.orderArrivals, arrivals)
             .environment(\.orderPositions, positions)
+            .environment(\.coverFlight, opening)
+            .overlay { CoverFlightLayer(flight: opening).ignoresSafeArea() }
+            .onChange(of: covers.map(ObjectIdentifier.init), initial: true) { opening.covers = covers }
             .onChange(of: model.snapshot.records) { previous, current in
                 guard !reduced, page == .trade || page == .transit || (page == .more && history) else { return }
                 let all = Array(positions.points.values)

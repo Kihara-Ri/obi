@@ -7,14 +7,14 @@ from urllib.parse import urlencode, urlsplit
 import zipfile
 
 from domain import ValidationError
-from server import mcp_files
+from server.mcp import mcp_files
 from tools.seed_samples import open_store
 from mcp_fixture import ALL, McpCase
 
 
 class McpTests(McpCase):
     def test_connector_icon(self):
-        from server.mcp_server import initialize
+        from server.mcp.mcp_server import initialize
         self.assertNotIn('icons', initialize({})['serverInfo'])
         info = initialize({}, 'https://obi.example')['serverInfo']
         self.assertEqual(info['icons'], [{'src': 'https://obi.example/icon-192.png',

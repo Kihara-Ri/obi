@@ -3,7 +3,7 @@ import json
 from unittest.mock import patch
 from mcp_fixture import McpCase
 from server.activity import Journal
-from server.mcp_receipts import ICONS, STATES, public
+from server.mcp.mcp_receipts import ICONS, STATES, public
 
 
 class ReceiptTests(McpCase):

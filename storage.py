@@ -16,6 +16,7 @@ from contextlib import closing, contextmanager
 from domain import ValidationError, ConflictError, clean_record, clean_release_info, clean_modules, clean_start_page, clean_showcase_group, clean_showcase_groups, clean_listing, validate_packaging_photos, MODULE_NAMES, cost, number, money, day, allocate, ship_share, sale_prices, set_sale_amount, set_return_postage, STATUSES
 from domain import clean_listing_details, ModuleDisabledError, NotFoundError, batch_code, copy_label, label_order
 from decimal import Decimal
+import twins
 import financial_rates
 import domain_trade_sync as trade_sync
 import audit_actor
@@ -29,7 +30,8 @@ from twins import TWIN_KEY, SKILL_VERSION, ID as TWIN_ID, ASSET as TWIN_ASSET, U
 
 SCHEMA = 4; RETIRED_META = ('rym-links', 'rym-token')  # 已退役功能留下的设置键：启动迁移删除，恢复备份时丢弃
 # 随 /api/state 下发的设置：前端只读展示分组（core/gallery.ts）。新增前端读取的设置要在这里登记。
-STATE_SETTINGS = ('showcase-groups-v1', 'reservations-v1', 'purchase-drafts-v1')
+DRAFT_KEY = 'purchase-drafts-v1'
+STATE_SETTINGS = ('showcase-groups-v1', 'reservations-v1', DRAFT_KEY)
 # Metadata-only editor contract; never accepts purchase/status/derived money.
 RECORD_METADATA_FIELDS = ('title', 'artist', 'cover', 'coverSource', 'version', 'packaging',
                           'pressing', 'obi', 'note', 'noteAlbum', 'storage', 'releaseInfo', 'vinyl')
@@ -195,6 +197,85 @@ class Store:
         db = sqlite3.connect(self.path, timeout=10)
         db.row_factory = sqlite3.Row
         return db
+
+    def reader(self):
+        """Read without committing any implicit transaction on exit."""
+        return closing(self.connect())
+
+    @contextmanager
+    def transaction(self, *, immediate=False):
+        with self.reader() as db, db:
+            if immediate:
+                db.execute('BEGIN IMMEDIATE')
+            yield db
+
+    @contextmanager
+    def snapshot(self):
+        """Pin all reads to the same SQLite snapshot, starting at the first SELECT."""
+        with self.transaction() as db:
+            db.execute('BEGIN')
+            yield db
+
+    def check_connection(self):
+        with self.reader() as db:
+            db.execute('SELECT 1').fetchone()
+
+    def meta_exists(self, db, key):
+        return db.execute('SELECT 1 FROM meta WHERE key=?', (key,)).fetchone() is not None
+
+    def has_records(self, db):
+        return db.execute('SELECT 1 FROM records LIMIT 1').fetchone() is not None
+
+    def meta_values(self, db, prefix):
+        rows = db.execute('SELECT data FROM meta WHERE substr(key,1,?)=?', (len(prefix), prefix))
+        return [json.loads(row['data']) for row in rows]
+
+    def plan_rows(self, db, ignored):
+        """Return raw stored text in stable order for the plan fingerprint."""
+        for table in ('records', 'sales', 'shipments'):
+            for row in db.execute(f'SELECT id, data FROM {table} ORDER BY id'):
+                yield (table, *row)
+        marks = ','.join('?' * len(ignored))
+        for row in db.execute(f'SELECT key, data FROM meta WHERE key NOT IN ({marks}) ORDER BY key', ignored):
+            yield ('meta', *row)
+
+    def record_names(self, db, ids):
+        """Fetch only public names, staying below SQLite's legacy parameter limit."""
+        keys = list(dict.fromkeys(ids))
+        names = {}
+        for start in range(0, len(keys), 500):
+            batch = keys[start:start + 500]
+            marks = ','.join('?' * len(batch))
+            rows = db.execute("SELECT id, json_extract(data,'$.title'), json_extract(data,'$.artist') "
+                              f"FROM records WHERE id IN ({marks})", batch)
+            for rid, title, artist in rows:
+                names[rid] = {'title': title, 'artist': artist}
+        return names
+
+    def purchase_candidates(self, db):
+        """Return public copy JSON plus the two private amounts needed for filtering."""
+        return db.execute('''
+            SELECT json_object(
+                'id', id, 'artist', json_extract(data, '$.artist'), 'title', json_extract(data, '$.title'),
+                'revision', COALESCE(json_extract(data, '$.revision'), 1),
+                'status', json_extract(data, '$.status'), 'version', json_extract(data, '$.version'),
+                'pressing', json_extract(data, '$.pressing'), 'obi', json_extract(data, '$.obi'),
+                'releaseInfo', json_object(
+                    'catalogNumber', json_extract(data, '$.releaseInfo.catalogNumber'),
+                    'barcode', json_extract(data, '$.releaseInfo.barcode'),
+                    'country', json_extract(data, '$.releaseInfo.country'),
+                    'edition', json_extract(data, '$.releaseInfo.edition'),
+                    'format', COALESCE(NULLIF(json_extract(data, '$.releaseInfo.format'), ''),
+                        (SELECT group_concat(NULLIF(json_extract(disc.value, '$.format'), ''), ' + ')
+                         FROM json_each(data, '$.releaseInfo.media') AS disc))
+                )
+            ) AS copy, json_extract(data, '$.price') AS price, json_extract(data, '$.actual') AS actual
+            FROM records ORDER BY rowid
+        ''')
+
+    def meta_put(self, db, key, value):
+        db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)', (key, json.dumps(value, ensure_ascii=False)))
+
     def fingerprint(self):
         """Changes on every committed write from any connection: SQLite's header change
         counter (rollback-journal mode, see I-010) plus the file's size and mtime."""
@@ -298,27 +379,32 @@ class Store:
     def record_quotes(self, records):
         # A ledger read never fetches. Missing quotes are prepared through a separate endpoint.
         return self.rates.snapshot(self.rate_days(records)) if self.rates else {}
+    def listing_marks(self, db):
+        """Yield initial listing marks newest first, ignoring edits to active marks."""
+        events = db.execute(
+            "SELECT id, at, action, data FROM audit WHERE action IN "
+            "('list', '保存并标记上架', '登记闲鱼上架回执') AND json_valid(data) ORDER BY id DESC")
+        for audit_id, at, action, raw in events:
+            event = json.loads(raw)
+            if not isinstance(event, dict):
+                continue
+            before = event.get('before')
+            if action == 'list' and isinstance(before, dict) and before.get('listed'):
+                continue
+            # 平台或链接更正属于同一次上架，仍沿用当时核实的时间。
+            stamp = event.get('verifiedAt') if action == '登记闲鱼上架回执' else at
+            yield audit_id, event.get('id'), stamp
+
     def _listing_order(self, db, records):
         """Rank active marks from the full audit, which also travels with backups."""
         pending = {r['id']: r for r in records if r.get('listed')}
         if not pending:
             return
         dated = []
-        events = db.execute(
-            "SELECT id, at, action, data FROM audit WHERE action IN "
-            "('list', '保存并标记上架', '登记闲鱼上架回执') AND json_valid(data) ORDER BY id DESC")
-        for audit_id, at, action, raw in events:
-            event = json.loads(raw)
-            record_id = event.get('id') if isinstance(event, dict) else None
+        for audit_id, record_id, at in self.listing_marks(db):
             if not isinstance(record_id, str) or record_id not in pending:
                 continue
             record = pending[record_id]
-            before = event.get('before')
-            if action == 'list' and isinstance(before, dict) and before.get('listed'):
-                continue  # Updating an existing mark keeps its position.
-            if action == '登记闲鱼上架回执':
-                # 平台或链接更正属于同一次上架，仍沿用当时核实的时间。
-                at = event.get('verifiedAt')
             try:
                 timestamp = datetime.fromisoformat(at).timestamp()
             except (TypeError, ValueError, OverflowError, OSError):
@@ -816,6 +902,36 @@ class Store:
         (self.covers_dir / (digest + ext)).write_bytes(raw)
         r['cover'] = f'/api/cover/{digest}{ext}'
         return r
+    def pending_drafts(self, db):
+        return list((self.meta_get(db, DRAFT_KEY) or {}).get('drafts', []))
+
+
+    def _take_draft(self, db, draft_id):
+        """Store.save 的同一事务里调用：取走草稿，已不在时报冲突。"""
+        drafts = self.pending_drafts(db)
+        draft = next((d for d in drafts if d['id'] == draft_id), None)
+        if draft is None:
+            raise ConflictError('这张买入草稿已经入账或被丢弃，请关闭表单')
+        self.meta_put(db, DRAFT_KEY, {'drafts': [d for d in drafts if d['id'] != draft_id]})
+        return draft
+
+
+    def _link_found(self, db, item_id, record_id):
+        """待确认买入入账时（Store.save 的同一事务）：草稿关联的委托条目若还在待找，记为已找到并关联这张。"""
+        try: self.require_module('trading', db)
+        except ValidationError: return None
+        doc = self._reservations(db)
+        try: owner, _, item = reservation_ops.find(doc, item_id)
+        except ValidationError: return None
+        if item['status'] != 'wanted' or record_id in reservations.linked_ids(doc): return None
+        item['status'] = 'found'; item['recordId'] = record_id; item.pop('lastRecordId', None)
+        before = doc['revision']
+        self._put_reservations(db, doc)
+        self.audit(db, '想要的专辑已入手' if owner['kind'] == 'mine' else '预定已找到',
+                    {'itemId': item_id, 'recordId': record_id, 'from': 'purchaseDraft', 'beforeRevision': before,
+                     'afterRevision': doc['revision']})
+        return owner['name']
+
     def save(self, data, *, metadata_only=False, agent_fields=False):
         if metadata_only: data = metadata_update(data)
         items=data.get('items')
@@ -852,11 +968,9 @@ class Store:
                     r.update(id=uid(),status=status,revision=1,createdAt=now())
                     draft=None
                     if draft_id is not None:
-                        from server.purchase_drafts import take
-                        draft=take(self,db,str(draft_id))
+                        draft=self._take_draft(db,str(draft_id))
                         if draft.get('wantedItemId'):   # 为委托找的：那条若还在待找，同一事务里记为已找到
-                            from server.wanted import link_found
-                            link_found(self,db,draft['wantedItemId'],r['id'])
+                            self._link_found(db,draft['wantedItemId'],r['id'])
                     self.audit(db,'添加专辑' if modules is not None and not modules['acquisition'] else '记录买入',
                                {'id':r['id'],'title':r['title'],**({'draft':draft['id'],'draftVia':draft.get('via')} if draft else {})})
                 if photos is not None:
@@ -1953,8 +2067,7 @@ class Store:
                 self.require_module('showcase', db); record = self.get(db, 'records', job['recordId'])
                 if not same_appearance(record, job['input']): patch = {'status': 'stale', 'error': '生成期间副本资料已修改，旧结果未发布'}
                 else:
-                    from server.album_engine_adapter import prepare_publication
-                    patch['entity'] = prepare_publication(patch['entity'], ident, record['title'], context='generation')
+                    patch['entity'] = twins.prepare_publication(patch['entity'], ident, record['title'], context='generation')
                     folder = self._twin_folder(ident)
                     if not all((folder / name).is_file() for name in entity_assets(patch['entity'])):
                         raise ValidationError('生成资源不完整，结果未发布')
@@ -2004,8 +2117,7 @@ class Store:
                     temp = path.with_suffix('.tmp'); temp.write_bytes(raw); temp.replace(path)
             if parts: job['entity']['components'] = parts
             else: job['entity'].pop('components',None)
-            from server.album_engine_adapter import prepare_publication
-            job['entity'] = prepare_publication(job['entity'], ident, record['title'], context='update')
+            job['entity'] = twins.prepare_publication(job['entity'], ident, record['title'], context='update')
             if not all((folder/name).is_file() for name in entity_assets(job['entity'])):
                 raise ValidationError('附件图片写入失败，实体未修改')
             self._write_twins(db,registry,job)
@@ -2034,8 +2146,7 @@ class Store:
                 raise ValidationError('当前光盘没有可校准的原始贴图')
             if calibration is None: surface.pop('discCalibration', None)
             else: surface['discCalibration'] = calibration
-            from server.album_engine_adapter import prepare_publication
-            job['entity'] = prepare_publication(job['entity'], ident, record['title'], context='update')
+            job['entity'] = twins.prepare_publication(job['entity'], ident, record['title'], context='update')
             self._write_twins(db, registry, job)
             self.audit(db, '校准数字实体盘面', {'id': job['recordId'], 'taskId': ident, 'role': role})
             return {'epoch': registry['epoch'], 'revision': registry['revision'], 'job': self._public_twin(job, record, db=db)}

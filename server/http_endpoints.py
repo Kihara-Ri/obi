@@ -1,36 +1,37 @@
 """应用 HTTP 路由声明，POST 同时声明访问与锁策略。"""
-from . import archive, cover_store, oauth_api as oauth, oauth_device_api as device
+from . import archive, cover_store
+from server.auth import oauth_api as oauth, oauth_device_api as device
 from .activity import api_activity, api_review
-from .cd_catalog import api_cd_catalog, authorize_cd_catalog
-from .client_api import api_client_issue, api_client_revoke, api_client_rotate, api_client_scopes, api_clients
-from .collection_api import api_purchased_copies, authorize_collection_read
-from .discogs_settings import api_discogs, api_discogs_token
-from .domestic_inventory import PATH as DOMESTIC, api_domestic_inventory, authorize_inventory
-from .http_artists import api_artists_artwork, api_artists_bind, api_artists_catalog, api_artists_profile
-from .http_artists import api_artists_release_check, api_artists_resolve, api_artists_work_link
-from .http_artists import api_artists_work_unlink
-from .http_catalog import api_album_about, api_album_search, api_album_versions, api_barcode_lookup
-from .http_catalog import api_catalog_artist_works, api_catalog_artists, api_catalog_number_lookup, api_release
-from .http_catalog import api_verify_barcode
-from .http_ledger import api_bulk, api_listing_details, api_modules, api_record_correction, api_record_metadata
-from .http_ledger import api_records, api_reservations, api_restore, api_restore_archive, api_sale_action
-from .http_ledger import api_sale_update, api_sales, api_shipment_action, api_shipment_update, api_shipments
-from .http_ledger import api_showcase_groups, api_stage_photo
-from .http_media import api_cover, api_covers_download, api_covers_fallback, api_covers_search, api_engine_asset
-from .http_media import api_engine_install, api_engine_plugin, api_engine_uninstall, api_photo
-from .http_media import api_release_front_cover, api_twin_accessories, api_twin_asset, api_twin_disc_calibration
-from .http_media import api_twin_model_asset, api_twin_review_asset, api_twin_source_preview, api_twins
-from .http_system import api_album_favorite, api_album_favorites, api_auth_setup, api_backup, api_export
-from .http_system import api_health, api_login, api_logout, api_prepare_rates, api_purchase_draft_discard
-from .http_system import api_rate, api_shop_brand_icon, api_shop_brands, api_shop_retry, api_state
-from .http_system import api_sync_changes
-from .insight_api import api_insight_evaluate, api_insight_profile, api_insight_release, authorize_insight
-from .listing_agent import api_agent_package, authorize_listing_agent
-from .listing_photos import api_photo_archive
-from .mcp_files import PATH as MCP_PACKAGE, api_mcp_package, open_access
-from .mcp_uploads import PATH as MCP_PHOTO, access as photo_access, api_mcp_photo
-from .mcp_server import api_mcp, authorize_mcp
-from .trading_agent import api_listing_receipt, api_order_settlement, api_paid_order, authorize_trading_agent
+from server.catalog.cd_catalog import api_cd_catalog, authorize_cd_catalog
+from server.auth.client_api import api_client_issue, api_client_revoke, api_client_rotate, api_client_scopes, api_clients
+from server.inventory.collection_api import api_purchased_copies, authorize_collection_read
+from server.catalog.discogs_settings import api_discogs, api_discogs_token
+from server.inventory.domestic_inventory import PATH as DOMESTIC, api_domestic_inventory, authorize_inventory
+from server.handlers.http_artists import api_artists_artwork, api_artists_bind, api_artists_catalog, api_artists_profile
+from server.handlers.http_artists import api_artists_release_check, api_artists_resolve, api_artists_work_link
+from server.handlers.http_artists import api_artists_work_unlink
+from server.handlers.http_catalog import api_album_about, api_album_search, api_album_versions, api_barcode_lookup
+from server.handlers.http_catalog import api_catalog_artist_works, api_catalog_artists, api_catalog_number_lookup, api_release
+from server.handlers.http_catalog import api_verify_barcode
+from server.handlers.http_ledger import api_bulk, api_listing_details, api_modules, api_record_correction, api_record_metadata
+from server.handlers.http_ledger import api_records, api_reservations, api_restore, api_restore_archive, api_sale_action
+from server.handlers.http_ledger import api_sale_update, api_sales, api_shipment_action, api_shipment_update, api_shipments
+from server.handlers.http_ledger import api_showcase_groups, api_stage_photo
+from server.handlers.http_media import api_cover, api_covers_download, api_covers_fallback, api_covers_search, api_engine_asset
+from server.handlers.http_media import api_engine_install, api_engine_plugin, api_engine_uninstall, api_photo
+from server.handlers.http_media import api_release_front_cover, api_twin_accessories, api_twin_asset, api_twin_disc_calibration
+from server.handlers.http_media import api_twin_model_asset, api_twin_review_asset, api_twin_source_preview, api_twins
+from server.handlers.http_system import api_album_favorite, api_album_favorites, api_auth_setup, api_backup, api_export
+from server.handlers.http_system import api_health, api_login, api_logout, api_prepare_rates, api_purchase_draft_discard
+from server.handlers.http_system import api_rate, api_shop_brand_icon, api_shop_brands, api_shop_retry, api_state
+from server.handlers.http_system import api_sync_changes
+from server.insights.insight_api import api_insight_evaluate, api_insight_profile, api_insight_release, authorize_insight
+from server.listing.listing_agent import api_agent_package, authorize_listing_agent
+from server.listing.listing_photos import api_photo_archive
+from server.mcp.mcp_files import PATH as MCP_PACKAGE, api_mcp_package, open_access
+from server.mcp.mcp_uploads import PATH as MCP_PHOTO, access as photo_access, api_mcp_photo
+from server.mcp.mcp_server import api_mcp, authorize_mcp
+from server.trading.trading_agent import api_listing_receipt, api_order_settlement, api_paid_order, authorize_trading_agent
 from photo_uploads import MAX_BYTES
 
 

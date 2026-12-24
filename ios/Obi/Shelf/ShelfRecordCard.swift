@@ -16,7 +16,7 @@ struct ShelfRecordCard: View {
         let sale = StockSale.eligible(record, trading: shelf.modules.trading)
         if let id = record.id {
             VStack(spacing: 0) {
-                ShelfLink(copy: CopyLink(id), artist: record.artist) { content }
+                ShelfLink(copy: CopyLink(id), artist: record.artist, cover: record.cover, radius: 0) { content }
                     .navigationLinkIndicatorVisibility(.hidden)
                     .buttonStyle(.plain)
                     .disabled(selecting)

@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {api} from '../core/api';
 import {loadAlbumEngine} from '../core/album-engine-plugin';
 import type {AlbumEngineRuntime, AlbumEngineStatus} from '../core/album-engine-plugin';
@@ -60,6 +60,7 @@ export function useAlbumEngine() {
   }, [status?.installed, status?.entryUrl, status?.styleUrl, status?.revision, loadAttempt]);
   const runtime = status?.installed && loaded?.entry === status.entryUrl && loaded.revision === status.revision ? loaded.runtime : null;
   const retry = useCallback(async () => {setLoadAttempt(value => value + 1); await refresh();}, [refresh]);
-  return {status, runtime, error: runtimeError || syncError, loading, changing, refresh, retry, install, uninstall};
+  return useMemo(() => ({status, runtime, error: runtimeError || syncError, loading, changing, refresh, retry, install, uninstall}),
+    [status, runtime, runtimeError, syncError, loading, changing, refresh, retry, install, uninstall]);
 }
 export type AlbumEngineState = ReturnType<typeof useAlbumEngine>;

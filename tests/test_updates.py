@@ -23,7 +23,7 @@ def release(tag, **flags):
 def package(version, extra=None):
     output = io.BytesIO()
     with tarfile.open(fileobj=output, mode='w:gz') as archive:
-        for name in ('VERSION', 'app.py', 'rates.py', 'tools/deploy.sh', 'tools/update_release.py',
+        for name in ('VERSION', 'app.py', 'rates.py', 'tools/deploy.sh', 'tools/update_release.py', 'tools/runtime.json',
                      'deploy.toml', '.ai-kit/ship/ship.py'):
             data = version.encode() if name == 'VERSION' else b'# application fixture\n'
             info = tarfile.TarInfo(name); info.size = len(data)

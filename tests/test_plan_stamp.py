@@ -2,7 +2,7 @@
 from contextlib import closing
 
 from mcp_fixture import McpCase
-from server.oauth_device import LIBRARY
+from server.auth.oauth_device import LIBRARY
 from server.shop_brands import CACHE_KEY
 
 

@@ -1,7 +1,7 @@
 // 「更多」：入口列表，样式按 2026-11-17 动效样稿：分组小标题 + 圆角卡片，每行 = 图标块 + 名称 + 右侧数字 + 箭头，没有副标题。
 // 分组：工具（查询、账本）· 记录（交易记录、找专辑）· 管理（设置与备份、外观、安装）。外观行沿用 ThemeToggle，不改。
 // 展示收藏不在这里：它是一级入口（手机底栏「展示」、桌面侧栏「收藏展示」）。
-import {useApp} from '../state/AppContext';
+import {useLedger} from '../state/AppContext';
 import {PageHead} from '../components/PageHead';
 import {InstallNavItem} from '../components/InstallNavItem';
 import {ThemeToggle} from '../components/ThemeToggle';
@@ -22,7 +22,7 @@ const HOLD = 'M7 3h10v18l-5-4-5 4zM10 8h4';
 const GEAR = 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1';
 
 export function MorePage({installEvt, onInstalled}: {installEvt: Event | null; onInstalled: () => void}) {
-  const {modules, state} = useApp();
+  const {modules, state} = useLedger();
   const trades = state.sales.filter(s => s.status === 'complete').length;
   const inStock = state.records.filter(r => ['overseas', 'transit', 'domestic'].includes(r.status)).length;
   const reserve = reservationsOf(state.settings);

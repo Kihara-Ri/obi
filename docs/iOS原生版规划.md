@@ -15,7 +15,7 @@
 | 已有 | 位置 | iOS 怎么用 |
 | --- | --- | --- |
 | 文档行 + `revision` 乐观锁 | `storage.py` `Store.put` / `save`（`revision` 不符即拒） | 离线命令带上基线 revision，冲突由服务端判定 |
-| 账本派生状态与持久增量 | `server/state_sync.py`、`server/sync_feed.py` | iPhone 已使用持久游标；两条读取路径共用派生状态 |
+| 账本派生状态与持久增量 | `server/sync/state_sync.py`、`server/sync/sync_feed.py` | iPhone 已使用持久游标；两条读取路径共用派生状态 |
 | OAuth 授权服务器 + 同意页 | `server/oauth_*.py`、`static/oauth-consent.*` | 原生应用做 PKCE 公共客户端，`ASWebAuthenticationSession` 打开同意页，TOTP 登录也在里面完成 |
 | 条码 / 编号查询 | `POST /api/catalog/barcode` 等 | 扫码在本机，查询仍走服务端（MusicBrainz 节流、Discogs、NDL 都在服务端） |
 | 实物照片 | 原图读取与副本写入接口 | 当前录入和资料编辑将压缩 JPEG 随原正文排队；原图按账户和照片版本读取 |
@@ -90,7 +90,7 @@
 ## 6. 约束与风险
 
 - **推送**：APNs 要 HTTP/2 + ES256 签名，Python 标准库都没有，与红线 1 冲突。P0–P3 不做推送，靠前台同步 + 后台刷新；真要推送，再单独决定是否允许一个仓库外的小中继。
-- **权限兼容**：v3.16 / v3.17 遇到未知 scope 会整体拒绝（`server/client_scope_storage.py` 注释），新 scope 必须走 `laterScopes` 迁移路径，旧服务器不会因为新客户端崩。
+- **权限兼容**：v3.16 / v3.17 遇到未知 scope 会整体拒绝（`server/auth/client_scope_storage.py` 注释），新 scope 必须走 `laterScopes` 迁移路径，旧服务器不会因为新客户端崩。
 - **恢复**：同步索引可重建，数据目录回滚后旧游标触发整份同步。恢复及幂等边界见 [HTTP 接口一览](HTTP接口一览.md)。
 - **版本配对**：新连接要求服务器 `apiLevel >= 1`。能力缺失或版本过低时发现流程报错；已保存的本地副本可离线浏览。
 - **数据泄漏防线**：开发者 Team ID、Bundle ID 前缀、签名证书、`.p8` / `.p12` / `.mobileprovision`、服务器地址都不能进仓库。工程用 `ios/Config/Local.xcconfig`（未跟踪）注入；`.gitignore` 与 `tools/check-data-leak.sh` 的 FILE_RE / CONTENT_RE 同步加模式。

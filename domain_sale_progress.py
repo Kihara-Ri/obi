@@ -8,7 +8,8 @@ awaitingShip 还没发货；shippedDate 发货日期；buyer {personId, name} �
 """
 from decimal import Decimal
 
-from domain import ValidationError, allocate, day, money, number, set_sale_amount
+from domain_accounting import allocate, set_sale_amount
+from domain_common import ValidationError, day, money, number
 
 FIELDS = ('deposit', 'due', 'balancePaid', 'awaitingShip', 'shippedDate', 'buyer')
 

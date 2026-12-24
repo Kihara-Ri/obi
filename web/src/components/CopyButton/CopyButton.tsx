@@ -2,12 +2,12 @@
 // 图标用于资料旁。不要用于会被整行点击覆盖的区域。
 import {useEffect, useRef, useState} from 'react';
 import {copyText} from '../../core/clipboard';
-import {useApp} from '../../state/AppContext';
+import {useFeedback} from '../../state/AppContext';
 import {CheckIco, CopyIco} from '../icons';
 import './CopyButton.css';
 
 export function CopyButton({text, label}: {text: string; label: string}) {
-  const app = useApp();
+  const app = useFeedback();
   const [done, setDone] = useState(false);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);

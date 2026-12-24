@@ -7,9 +7,9 @@ import tempfile
 import unittest
 
 from domain import ValidationError, clean_record, clean_vinyl
-from server import http_ledger
-from server.insight_stats import record_format
-from server.listing_context import public_context
+from server.handlers import http_ledger
+from server.insights.insight_stats import record_format
+from server.listing.listing_context import public_context
 from tools.seed_samples import VINYL_COPY, open_store, seed_vinyl_review
 
 

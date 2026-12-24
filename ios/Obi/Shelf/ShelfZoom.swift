@@ -1,12 +1,15 @@
-// 只为库存的实物封面建立过渡，交易、艺人等入口继续按原方式导航。
+// 从列表封面打开详情的路由和转场来源。库存、在途、售出中和交易记录共用。
 import SwiftUI
 
 struct ShelfZoom: Hashable {
     let copy: CopyLink
     let order: [CopyLink]
+    /// 从哪里打开。返回时缩回同一处的封面。
+    var place = Self.shelf
+    static let shelf = "shelf"
 
     func hash(into hasher: inout Hasher) { hasher.combine(copy) }
-    static func == (lhs: Self, rhs: Self) -> Bool { lhs.copy == rhs.copy && lhs.order == rhs.order }
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.copy == rhs.copy && lhs.order == rhs.order && lhs.place == rhs.place }
 }
 
 extension EnvironmentValues {
@@ -17,12 +20,19 @@ extension EnvironmentValues {
 
 struct ShelfCoverSource: ViewModifier {
     let id: String?
+    var place = ShelfZoom.shelf
     @Environment(\.shelfNamespace) private var namespace
+    @Environment(\.coverFlight) private var flight
+    @State private var last = LastFrame()
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     func body(content: Content) -> some View {
         if let namespace, let id, !reduced {
-            content.matchedTransitionSource(id: CopyLink(id), in: namespace)
+            let key = CoverPlace(copy: CopyLink(id), place: place)
+            content.matchedTransitionSource(id: key, in: namespace)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { last.value = $0 }
+                .onAppear { flight?.add(key, last) }
+                .onDisappear { flight?.remove(key, last) }
         } else {
             content
         }
@@ -47,15 +57,21 @@ extension View {
 struct ShelfLink<Content: View>: View {
     let copy: CopyLink
     let artist: String?
+    let cover: String?
+    var radius: CGFloat = 8
     @ViewBuilder let content: () -> Content
     @Environment(\.shelfOrder) private var order
     @Environment(\.shelfPath) private var path
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.coverFlight) private var flight
 
     private func open(_ name: String? = nil) {
-        guard enabled, let path else { return }
+        guard enabled, let path, RouteGate.open() else { return }
         if let name { path.wrappedValue.append(ArtistRoute(name: name)) }
-        else { path.wrappedValue.append(ShelfZoom(copy: copy, order: order)) }
+        else {
+            flight?.takeOff(CoverPlace(copy: copy, place: ShelfZoom.shelf), cover: cover, radius: radius)
+            path.wrappedValue.append(ShelfZoom(copy: copy, order: order))
+        }
     }
 
     var body: some View {

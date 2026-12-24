@@ -1,14 +1,14 @@
 // 设置 · 数据 · 备份概览卡：专辑数、服务器快照、状态标签与主操作「下载完整备份」（zip，含照片与封面，D-026）。
 // 备份范围（有什么 / 没有什么）收成一行小字，点「备份里有什么」展开清单。
 import {useState} from 'react';
-import {useApp} from '../../state/AppContext';
+import {useLedger} from '../../state/AppContext';
 import {DownloadButton} from '../../components/DownloadButton';
 import {Chevron} from '../../components/ui/Chevron';
 import {Collapse} from '../../components/ui/Collapse';
 import {isLocalSite} from '../../core/backend';
 
 export function BackupSection() {
-  const {state} = useApp();
+  const {state} = useLedger();
   const [scope, setScope] = useState(false);
   const backup = state.service?.backup;
   const albums = state.records.filter(r => r.status !== 'trash').length;

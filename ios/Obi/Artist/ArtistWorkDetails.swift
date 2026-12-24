@@ -120,7 +120,7 @@ struct ArtistUnlinked: View {
                 DisclosureGroup("未关联的本地副本 · \(copies.count) 张", isExpanded: $expanded) {
                     ForEach(copies) { copy in
                         ArtistCopyRow(copy: copy, circulation: page.modules.circulation, showsEdition: false) {
-                            NavigationLink("详情", value: CopyLink(copy.id))
+                            RouteLink(value: CopyLink(copy.id)) { Text("详情") }
                             Button("选作品") { page.pick(for: copy) }
                                 .disabled(!page.library.complete || !page.canEdit(copy))
                         }

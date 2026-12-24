@@ -14,7 +14,7 @@ from unittest.mock import patch
 from app import build
 from auth_fixture import current_code, enroll_test_owner
 from server import make_handler
-from server import agent_clients
+from server.auth import agent_clients
 from tools.seed_samples import seed_purchase_review
 
 
@@ -174,7 +174,7 @@ class PurchaseQueryTests(unittest.TestCase):
                       'q=Moon&offset=-1', 'q=Moon&offset=invalid', 'q=Moon&photos=1',
                       'q=WPCR-0001+%2F+WPCR-0002&by=catalogNumber'):
             self.assertEqual(self.request(PURCHASES + '?' + query, token)[0], 400, query)
-        with patch('server.collection_api.PAGE_SIZE', 1):
+        with patch('server.inventory.collection_api.PAGE_SIZE', 1):
             first = self.search('dark side of the moon')
             self.assertEqual(first['nextOffset'], 1)
             second = self.search('DARK SIDE OF THE MOON', offset=first['nextOffset'])

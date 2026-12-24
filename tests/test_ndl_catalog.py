@@ -5,7 +5,7 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
 from domain import ValidationError
-from server.ndl_catalog import NdlCatalog, tracks
+from server.catalog.ndl_catalog import NdlCatalog, tracks
 
 BIB = '000010099246'
 

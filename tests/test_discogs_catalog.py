@@ -5,7 +5,7 @@ from io import BytesIO
 from urllib.error import HTTPError
 
 from domain import ValidationError
-from server.discogs_catalog import DiscogsCatalog
+from server.catalog.discogs_catalog import DiscogsCatalog
 
 SEARCH = {'results': [
     {'id': 7714607, 'type': 'release', 'title': 'King Crimson - Red', 'catno': 'IECP-50008', 'country': 'Japan',
@@ -83,7 +83,7 @@ class DiscogsCatalogTests(unittest.TestCase):
         self.assertEqual(info['format'], '12" Vinyl')
         self.assertEqual([[(t['position'], t.get('number')) for t in d['tracks']] for d in info['media']],
                          [[(1, 'A1'), (2, 'A2'), (3, 'B1')], [(1, 'C1')]])
-        from server.release_catalog import ReleaseCatalog
+        from server.catalog.release_catalog import ReleaseCatalog
         self.assertEqual(ReleaseCatalog(discogs=catalog(vinyl)[0]).release_details('discogs-7714607', 'vinyl')['format'], '12" Vinyl')
         with self.assertRaisesRegex(ValidationError, 'CD'):
             ReleaseCatalog(discogs=catalog(vinyl)[0]).release_details('discogs-7714607', 'cd')
@@ -109,7 +109,7 @@ class DiscogsTokenTests(unittest.TestCase):
         self.assertEqual(opener.requests[0].get_header('Authorization'), 'Discogs token=abc')
 
     def test_backups_skip_discogs_without_token(self):
-        from server.release_catalog import ReleaseCatalog
+        from server.catalog.release_catalog import ReleaseCatalog
         releases = ReleaseCatalog(mb=None, discogs=DiscogsCatalog())
         self.assertEqual([name for name, _ in releases.backups(barcode='4988017070611')], [])
         self.assertEqual([name for name, _ in releases.backups(catno='BVCR-1')], [])

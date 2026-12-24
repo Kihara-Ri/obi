@@ -31,7 +31,7 @@ private struct ObiPanelFrame: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        NavigationStack { content }
+        RouteStack { content }
             .environment(room)
             .tint(ObiInk.link)
             .presentationDetents(height.map { [.fraction($0), .large] } ?? [.large], selection: $room.detent)

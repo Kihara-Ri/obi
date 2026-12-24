@@ -4,8 +4,8 @@ import subprocess
 import sys
 import unittest
 
-from server.record_requirements import metadata_needs, purchase_needs
-from server.sync_feed import TABLES
+from server.inventory.record_requirements import metadata_needs, purchase_needs
+from server.sync.sync_feed import TABLES
 from tests.sync_feed_fixture import apply_changes
 from tools.ios_contract_fixtures import (DETAIL_FIXTURE, ENTRY_FIXTURE, FIXTURE, FLOW_FIXTURE, GENERATOR,
                                          LISTING_EDIT_FIXTURE, ROOT, TRADE_FIXTURE)

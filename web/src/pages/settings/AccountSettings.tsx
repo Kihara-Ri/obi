@@ -1,7 +1,7 @@
 // 设置 · 账户：登录与安全（动态码状态、退出登录）与安装到主屏幕，同一套分组列表。
 import {api} from '../../core/api';
 import {clearCoverCache} from '../../core/cover-cache';
-import {useApp} from '../../state/AppContext';
+import {useLedger} from '../../state/AppContext';
 import {SettingsGroup, SettingsRow, SI} from '../../components/SettingsList';
 
 // 已从主屏幕启动（PWA）或本身就是安卓应用时不再提示安装
@@ -9,7 +9,7 @@ const installed = () => 'ObiAndroid' in window || window.matchMedia('(display-mo
   || (navigator as Navigator & {standalone?: boolean}).standalone === true;
 
 export function AccountSettings() {
-  const app = useApp();
+  const app = useLedger();
   const loginOn = !!app.state.service?.login;
 
   const logout = async () => {

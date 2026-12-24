@@ -1,20 +1,21 @@
 // 设置 · 数据 · 恢复：危险操作单独一组。点整行选备份文件；先认文件（core/backup-file.ts），
 // 选错成 CSV 表格或旧 albums.json 时直接说明，不进确认框；认对了进确认抽屉。
-import {useApp} from '../../state/AppContext';
+import {useFeedback, useNavigation} from '../../state/AppContext';
 import {inspectBackup} from '../../core/backup-file';
 import {CONFIRM_TITLES, ConfirmForm} from '../../forms/ConfirmForm';
 import {SettingsGroup, SettingsRow, SI} from '../../components/SettingsList';
 
 export function RestoreRow() {
-  const app = useApp();
+  const {toast} = useFeedback();
+  const {openDrawer} = useNavigation();
   const onFile = async (file: File) => {
     try {
       const found = await inspectBackup(file);
-      if (found.kind === 'wrong') { app.toast(found.message, 'err'); return; }
-      app.openDrawer({title: CONFIRM_TITLES.restore, asForm: true, compact: true,
+      if (found.kind === 'wrong') { toast(found.message, 'err'); return; }
+      openDrawer({title: CONFIRM_TITLES.restore, asForm: true, compact: true,
         content: <ConfirmForm kind="restore" restoreData={found.ledger} restoreFile={found.kind === 'archive' ? file : undefined}/>});
     } catch (err) {
-      app.toast(err instanceof Error ? err.message : String(err), 'err');
+      toast(err instanceof Error ? err.message : String(err), 'err');
     }
   };
   return <SettingsGroup label="恢复" note="恢复前会自动保存一份当前状态，之后仍可回到现在。">

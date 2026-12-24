@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 from server import Services, make_handler
-from server.sync_feed import TABLES
+from server.sync.sync_feed import TABLES
 from storage import Store
 from tests.test_ledger import FakeRates
 from tests.test_state_sync import apply_table

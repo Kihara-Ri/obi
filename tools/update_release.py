@@ -16,15 +16,11 @@ CHECKSUM = PACKAGE + '.sha256'
 VERSION_RE = re.compile(r'^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$')
 # 日常部署不打 tag，已装版本是 git describe 构建号（v3.8.5-3-gabc1234[-dirty]），按它所基于的正式版比较
 BUILD_RE = re.compile(VERSION_RE.pattern[:-1] + r'(?:-[0-9]+-g[0-9a-f]+)?(?:-dirty)?$')
-# 必须覆盖 package_app.py 打包的每一个根级文件/目录，否则新包会被旧校验拒收
-# （v2.4.0 加了 musicbrainz.py 却漏在这里，导致之后的补丁更新一直被拒）。
-# tests/test_updates.py 有对账测试防止再次漏加。
-PACKAGE_ROOTS = {'VERSION', 'app.py', 'domain.py', 'domain_listing.py', 'domain_trade_sync.py', 'domain_reservations.py',
-                 'domain_reservation_ops.py', 'domain_sale_progress.py', 'storage.py', 'audit_actor.py', 'op_receipt.py', 'covers.py',
-                 'cjkvariants.py', 'kana.py', 'musicbrainz.py', 'rates.py', 'rate_cache.py', 'rate_provider.py', 'financial_rates.py', 'security.py',
-                 'backups.py', 'twins.py', 'photo_uploads.py', 'README.md', '使用说明.md', '部署说明.md',
-                 'CHANGELOG.md', 'deploy.toml', '.ai-kit', 'server', 'static', 'deploy', 'tools',
-                 'vendor', 'plugins'}
+# 只信任当前安装版随附的清单，不从待安装归档读取允许路径。
+RUNTIME = json.loads(Path(__file__).with_name('runtime.json').read_text(encoding='utf-8'))
+PACKAGE_ROOTS = {'VERSION', *RUNTIME['modules'], *RUNTIME['packages'], PurePosixPath(RUNTIME['vendor']).parts[0],
+                 'README.md', '使用说明.md', '部署说明.md', 'CHANGELOG.md', 'deploy.toml',
+                 '.ai-kit', 'static', 'deploy', 'tools', 'plugins'}
 
 
 def version_tuple(value):
@@ -79,7 +75,7 @@ def validate_package(path, expected_version):
                     or not (member.isfile() or member.isdir()) or member.name in seen):
                 raise ValueError('发布包包含不允许的路径或文件类型')
             seen.add(member.name)
-        for required in ('VERSION', 'app.py', 'rates.py', 'tools/deploy.sh', 'tools/update_release.py',
+        for required in ('VERSION', 'app.py', 'rates.py', 'tools/deploy.sh', 'tools/update_release.py', 'tools/runtime.json',
                          'deploy.toml', '.ai-kit/ship/ship.py'):
             if required not in seen or not archive.getmember(required).isfile():
                 raise ValueError(f'发布包缺少 {required}')

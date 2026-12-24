@@ -4,7 +4,7 @@
 """
 from decimal import Decimal
 
-from domain import ValidationError
+from domain_common import ValidationError
 from domain_reservations import (LIMIT, ME, MINE_LIMIT, _delivered, _id, _list, _text, clean_item, clean_order,
                                  clean_person, find_item, find_order, find_person, item_deposit, linked_ids, mine_owner, picked_album)
 
@@ -160,3 +160,22 @@ def undeliver(doc, sale_id):
         if order.get('depositSaleId') == sale_id:
             order.pop('depositSaleId'); changed = True
     return changed
+
+
+def entries(doc):
+    """(归属, 委托, 条目)：自己想要的 personId = me。"""
+    me = {'kind': 'mine', 'personId': ME, 'name': '我'}
+    for item in doc['mine']:
+        yield me, {'id': ME, 'createdAt': ''}, item
+    for p in doc['people']:
+        owner = {'kind': 'customer', 'personId': p['id'], 'name': p['name']}
+        for o in p['orders']:
+            for item in o['items']:
+                yield owner, o, item
+
+
+def find(doc, item_id):
+    _id(item_id, '条目编号')
+    for owner, order, item in entries(doc):
+        if item['id'] == item_id: return owner, order, item
+    raise ValidationError('委托里没有这条专辑，请重新查询')

@@ -10,7 +10,7 @@ struct TradeAlbumName: View {
     var body: some View {
         VStack(alignment: .leading) {
             if let copyLink {
-                NavigationLink(value: copyLink) { albumTitle }.buttonStyle(.borderless)
+                RouteLink(value: copyLink) { albumTitle }.buttonStyle(.borderless)
             } else {
                 albumTitle
             }

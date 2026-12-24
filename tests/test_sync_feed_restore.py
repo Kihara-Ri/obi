@@ -3,7 +3,7 @@ import json
 from shutil import copyfile
 
 from server import Services
-from server.sync_feed import TABLES
+from server.sync.sync_feed import TABLES
 from storage import Store
 from tests.sync_feed_fixture import SyncFeedTestCase, apply_changes
 

@@ -23,6 +23,9 @@ if [ "${OBI_SKIP_BUILD:-}" != 1 ]; then
   npm --prefix web run build > "${RUN}/build.log" 2>&1 || { cat "${RUN}/build.log"; exit 1; }
 fi
 
+step "网页状态订阅隔离"
+node web/tests/browser/context-acceptance.mjs
+
 step "准备固定样本缓存 ${HOME_DIR}"
 prepare() { OBI_DEV_HOME="$HOME_DIR" python3 tools/preview_samples.py prepare --download > "${RUN}/prepare.log" 2>&1; }
 # 自愈：先只丢掉实例重建（已下载的素材按哈希复用），还不行再整个目录重来。

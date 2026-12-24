@@ -3,8 +3,8 @@ import unittest
 from unittest.mock import patch
 
 from domain import ValidationError
-from server.release_catalog import ReleaseCatalog
-from server.text_search import group_versions, search_albums
+from server.catalog.release_catalog import ReleaseCatalog
+from server.catalog.text_search import group_versions, search_albums
 
 GID = '11111111-1111-1111-1111-111111111111'
 
@@ -20,7 +20,7 @@ class TextSearchTests(unittest.TestCase):
         data = {'release-groups': [{'id': GID, 'title': 'Illinois', 'primary-type': 'Album', 'first-release-date': '2005-07-05',
                                     'artist-credit': [{'name': 'Sufjan Stevens'}]}, {'id': 'bad'}]}
         cat = ReleaseCatalog()
-        with patch('server.release_catalog.read_json', return_value=data) as req:
+        with patch('server.catalog.release_catalog.read_json', return_value=data) as req:
             groups, sources = search_albums(cat, 'illinois sufjan stevens')
         self.assertEqual([(g['title'], g['year'], g['kind']) for g in groups], [('Illinois', '2005', 'album')])
         self.assertIn(GID, groups[0]['cover'])
@@ -31,13 +31,13 @@ class TextSearchTests(unittest.TestCase):
         data = {'releases': [release('22222222-2222-2222-2222-222222222222', 'US', '', '2005'),
                              release('33333333-3333-3333-3333-333333333333', 'JP', '4988000000000', '2006'),
                              {'id': '44444444-4444-4444-4444-444444444444', 'media': [{'format': 'Vinyl'}]}]}
-        with patch('server.release_catalog.read_json', return_value=data):
+        with patch('server.catalog.release_catalog.read_json', return_value=data):
             found = group_versions(ReleaseCatalog(), GID)
         self.assertEqual([c['releaseInfo']['country'] for c in found], ['JP', 'US'])
 
     def test_identical_versions_collapse_and_zero_date_hidden(self):
         data = {'releases': [release('22222222-2222-2222-2222-22222222222%d' % n, 'US', '', '0') for n in range(4)]}
-        with patch('server.release_catalog.read_json', return_value=data):
+        with patch('server.catalog.release_catalog.read_json', return_value=data):
             found = group_versions(ReleaseCatalog(), GID)
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0]['releaseInfo']['releaseDate'], '')
@@ -51,7 +51,7 @@ class TextSearchTests(unittest.TestCase):
             def _get(self, path, params=None):
                 return {'results': [{'id': 7, 'title': 'Sufjan Stevens (2) - Illinois', 'year': '2005'}]}
         cat = ReleaseCatalog(discogs=Discogs())
-        with patch('server.release_catalog.read_json', return_value={'release-groups': []}):
+        with patch('server.catalog.release_catalog.read_json', return_value={'release-groups': []}):
             groups, sources = search_albums(cat, 'illinois sufjan')
         self.assertEqual(groups[0]['id'], 'discogs-m7')
         self.assertEqual(groups[0]['artist'], 'Sufjan Stevens')
@@ -73,7 +73,7 @@ class DiscogsVersionMergeTests(unittest.TestCase):
     MB = {'releases': [release('33333333-3333-3333-3333-333333333333', 'JP', '4988000000000', '2006')]}
 
     def run_merge(self, dc, title='Illinois', artist='Sufjan Stevens'):
-        with patch('server.release_catalog.read_json', return_value=self.MB):
+        with patch('server.catalog.release_catalog.read_json', return_value=self.MB):
             return group_versions(ReleaseCatalog(discogs=dc), GID, title, artist)
 
     def test_same_catalog_number_joins_also_in_and_new_one_listed(self):
@@ -86,7 +86,7 @@ class DiscogsVersionMergeTests(unittest.TestCase):
         self.assertEqual(found[1]['releaseInfo']['catalogNumber'], 'Y-2')
 
     def test_discogs_catalog_numbers_split_and_deduped(self):
-        from server.text_search import _catno_list
+        from server.catalog.text_search import _catno_list
         self.assertEqual(_catno_list('TOCP-8254, TOCP 8254, CDP 8297492'), 'TOCP-8254 / CDP 8297492')
         self.assertEqual(_catno_list('none'), '')
 
@@ -95,7 +95,7 @@ class DiscogsVersionMergeTests(unittest.TestCase):
         lp = {**cd, 'id': '44444444-4444-4444-4444-444444444444', 'media': [{'format': 'Vinyl'}]}
         dc = FakeDiscogs([{'id': 9, 'title': 'Sufjan Stevens - Illinois'}],
                          [{'id': 2, 'catno': 'X-1', 'format': 'Cassette'}])
-        with patch('server.release_catalog.read_json', return_value={'releases': [cd, lp]}):
+        with patch('server.catalog.release_catalog.read_json', return_value={'releases': [cd, lp]}):
             found = group_versions(ReleaseCatalog(discogs=dc), GID, 'Illinois', 'Sufjan Stevens', 'auto')
         self.assertCountEqual([candidate['releaseInfo']['format'] for candidate in found], ['CD', 'Vinyl', 'Cassette'])
 
@@ -125,7 +125,7 @@ if __name__ == '__main__':
 
 class GroupCoverTests(unittest.TestCase):
     def setUp(self):
-        from server import group_covers
+        from server.catalog import group_covers
         self.gc = group_covers
         group_covers._cache.clear()
 

@@ -1,5 +1,6 @@
 // 库存页「列表 / 卡片」视图：记在 localStorage，未手动切换过时按窗口宽度给默认。
 import {useCallback, useState} from 'react';
+import type {ShelfSortChoices} from './AppContext';
 import {MOBILE_QUERY} from '../core/media';
 
 const KEY = 'obi-shelf-view';
@@ -29,4 +30,18 @@ export function useShelfView() {
     } catch { /* 浏览器不允许存储时仍可切换视图 */ }
   }, []);
   return [shelfView, setShelfView] as const;
+}
+
+export const DEFAULT_SHELF_SORT: ShelfSortChoices = {base: 'new', listed: 'listed'};
+
+export function useShelfState() {
+  const [query, setQuery] = useState('');
+  const [shelfSort, setShelfSort] = useState(DEFAULT_SHELF_SORT);
+  const [tradeFilter, setTradeFilter] = useState('all');
+  const [shelfFilter, setShelfFilter] = useState('all');
+  const [shelfView, setShelfView] = useShelfView();
+  const [mobileSelecting, setMobileSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  return {query, setQuery, shelfSort, setShelfSort, tradeFilter, setTradeFilter, shelfFilter, setShelfFilter,
+    shelfView, setShelfView, mobileSelecting, setMobileSelecting, selected, setSelected};
 }

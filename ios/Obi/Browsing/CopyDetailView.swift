@@ -88,9 +88,7 @@ struct CopyDetailView: View {
                 if let shipment = ShipmentReadModel(snapshot: model.snapshot).shipment(for: record),
                    let id = shipment.id {
                     let info = ShipmentPresentation(shipment)
-                    NavigationLink {
-                        ShipmentDetailView(id: id, ledger: model, covers: covers)
-                    } label: { link(info.entryTitle + "  " + (info.entryDate ?? ""), icon: .web(.box)) }
+                    NavigationLink(value: LedgerRoute.shipment(id)) { link(info.entryTitle + "  " + (info.entryDate ?? ""), icon: .web(.box)) }
                     Divider()
                 }
                 Button { managing = true } label: { link("管理", icon: .web(.sliders)) }
@@ -138,6 +136,13 @@ extension View {
     func copyDetails(model: LedgerModel, covers: CoverLoader?) -> some View {
         navigationDestination(for: CopyLink.self) { id in
             CopyDetailView(id: id, model: model, covers: covers)
+        }
+        .navigationDestination(for: LedgerRoute.self) { route in
+            switch route {
+            case .shipment(let id): ShipmentDetailView(id: id, ledger: model, covers: covers)
+            case .trash: TrashView(ledger: model).environment(\.coverLoader, covers)
+            case .lookup(let text): LookupRootView(model: model, covers: covers, initialInput: text)
+            }
         }
         .artistDestination(model: model, covers: covers)
         .lookupVerificationDestination(model: model, covers: covers)

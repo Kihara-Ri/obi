@@ -23,6 +23,7 @@ WORKDIR /app
 # 根目录的 .py 全部是运行时模块（与 tools/package_app.py 同一口径，见 tests/test_runtime_manifest.py）
 COPY *.py ./
 COPY server/ server/
+COPY obi_core/ obi_core/
 COPY vendor/album_data/ vendor/album_data/
 COPY plugins/album-engine/ plugins/album-engine/
 COPY static/ static/

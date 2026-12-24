@@ -30,7 +30,7 @@ struct ShortcutPresenter: ViewModifier {
                     AddRecordView(ledger: ledger, catalog: entryCatalog(ledger: ledger), covers: covers,
                                   reauthorize: reauthorize) { _ in }
                 case .inbox, .lookup, .scan:
-                    NavigationStack {
+                    RouteStack {
                         Group {
                             if target == .inbox { InboxView(ledger: ledger, covers: covers) }
                             else { LookupRootView(model: ledger, covers: covers, openStore: target == .scan) }

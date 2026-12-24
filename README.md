@@ -92,7 +92,9 @@
 flowchart LR
   UI["网页 / PWA<br>React 19 · TypeScript"] --> R["server/<br>路由表 · 登录 · 静态资源"]
   R --> S["storage.py<br>事务 · 审计"]
-  R --> D["domain.py<br>Decimal 金额计算"]
+  R --> D["domain.py<br>领域规则入口"]
+  S --> D
+  D --> RULES["domain_*.py<br>金额分摊 · 发行与副本校验 · 上架 · 设置"]
   S <--> DB[("SQLite<br>data/")]
   R --> EXT["rates · covers · musicbrainz<br>汇率 · 封面 · 发行资料"]
   LOCAL["本机模式 / 安卓 APK<br>Pyodide 运行同一套后端"] --> IDB[("IndexedDB")]
@@ -156,7 +158,10 @@ tools/browser_acceptance.sh                               # 上架记录与照�
 
 ```
 app.py               入口：CLI / 服务组装 / 启动（HOST / PORT / DATA_DIR / PUBLIC_ORIGIN）
-server/              HTTP 层：路由表 · 静态服务 · CSV 导出（加接口只改路由表）
+server/              服务组装、路由与工具注册，按业务分包（见 docs/架构规则.md）
+obi_core/            不依赖服务层的共享实现，包括封面匹配、来源和请求缓存
+contracts/           Python、网页、Swift 共用的介质、金额与状态测试样例
+tools/runtime.json   发布包、本机模式与已安装更新器的运行时清单
 domain*.py           金额计算与校验（Decimal，纯函数）；上架资料与交易同步的输入契约
 storage.py           SQLite 事务与持久化（副本状态 + 包裹 + 销售单 + 审计）
 rates.py rate_*.py   历史汇率：ECB 报价、日缓存；financial_rates.py 负责记账前锁定报价

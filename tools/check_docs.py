@@ -25,7 +25,7 @@ GOVERNED = [
     '.ai-kit/rules.md', 'web/src/components/REGISTRY.md',
     'web/tests/browser/README.md', 'docs/*.md',
 ]
-TOP_DIRS = ('server/', 'web/', 'tools/', 'docs/', 'tests/', 'vendor/', 'plugins/', 'static/',
+TOP_DIRS = ('server/', 'obi_core/', 'contracts/', 'web/', 'tools/', 'docs/', 'tests/', 'vendor/', 'plugins/', 'static/',
             'deploy/', '.ai-kit/', '.githooks/')
 # 文档约定的构建输出目录：生成后即删除，不入库，不做存在性检查
 GENERATED_OUTPUTS = ('static/model-regression/',)

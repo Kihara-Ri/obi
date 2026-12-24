@@ -1,8 +1,8 @@
 # MCP 接入：让 Agent 直接调用 Obi
 
-> 对应代码：`server/mcp_tools.py`、`server/mcp_prompts.py`、`server/mcp_server.py` · 最后核对：2026-12-17
+> 对应代码：`server/mcp_tools.py`、`server/mcp/mcp_prompts.py`、`server/mcp/mcp_server.py` · 最后核对：2026-12-23
 
-> 决策见 D-051、D-058、D-059。OAuth 入口在 `server/oauth_api.py`，`server/mcp_tools.py` 汇总各业务模块的工具声明。发现和调用按同一声明检查权限。
+> 决策见 D-051、D-058、D-059。OAuth 入口在 `server/auth/oauth_api.py`，`server/mcp_tools.py` 汇总各业务模块的工具声明。发现和调用按同一声明检查权限。
 
 服务器版在 `POST /mcp` 提供 Streamable HTTP MCP。支持 OAuth 的客户端发起申请后，由 Obi 所有者在网页审批。脚本可用手工令牌直接调用 HTTP，两边复用同一套业务处理。
 
@@ -337,7 +337,7 @@ codex mcp add obi-library -- python3 "$PWD/tools/obi_codex.py" serve https://you
 
 ## 协议细节
 
-- 会话说明（`instructions`）在 `server/mcp_instructions.py`，只写跨工具规则和每类任务先看哪个工具，上限 1600 字。Claude Code 会截掉 2048 字以后的内容，单个工具说明同样按 2048 字检查。细则写进对应工具的说明。
+- 会话说明（`instructions`）在 `server/mcp/mcp_instructions.py`，只写跨工具规则和每类任务先看哪个工具，上限 1600 字。Claude Code 会截掉 2048 字以后的内容，单个工具说明同样按 2048 字检查。细则写进对应工具的说明。
 
 - 传输采用无状态 Streamable HTTP，响应为 `application/json`，`GET /mcp` 返回 405。`2026-07-28` 客户端可调用 server/discover，也可直接调用工具和模板。请求带协议版本、方法和适用的名称请求头以及匹配的请求元数据，成功结果带 `resultType: complete`。见 [现代 Streamable HTTP 规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)。
 - 旧版客户端继续通过 initialize 协商 `2025-11-25`、`2025-06-18` 或 `2025-03-26`。旧版握手提出其他版本时回 `2025-06-18`。请求头指定不支持的版本时返回 HTTP 400 与 `-32022`，附支持版本列表。

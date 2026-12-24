@@ -3,9 +3,8 @@
 The engine receives capabilities, never a Store, connection, transaction, or
 host domain module. Only storage.py can commit task or entity state.
 """
-from contextlib import closing
 from copy import deepcopy
-from functools import wraps
+from twins import runtime_call as host_call, prepare_publication
 from domain import ValidationError, ConflictError
 from musicbrainz import SourceUnavailable, BadSource
 from vendor.album_data import errors
@@ -42,24 +41,6 @@ def check_engine_installation(root):
     return viewer
 
 
-def host_call(function):
-    @wraps(function)
-    def invoke(*args, **kwargs):
-        try:
-            return function(*args, **kwargs)
-        except (ValidationError, ConflictError):
-            raise
-        except Exception as exc:
-            # Runtime packages are isolated namespaces; their exception classes
-            # are intentionally not the persistence codec's class identities.
-            names = {base.__name__ for base in type(exc).__mro__}
-            if type(exc).__module__.endswith('.errors'):
-                if 'ConflictError' in names: raise ConflictError(str(exc)) from None
-                if 'ValidationError' in names: raise ValidationError(str(exc)) from None
-            raise
-    return invoke
-
-
 class TaskAdapter:
     """Narrow capabilities backed exclusively by existing Store transactions."""
     def __init__(self, store, errors=errors):
@@ -69,7 +50,7 @@ class TaskAdapter:
         except ConflictError as exc: raise self.__errors.ConflictError(str(exc)) from None
         except ValidationError as exc: raise self.__errors.ValidationError(str(exc)) from None
     def task_snapshot(self, ident):
-        with closing(self.__store.connect()) as db:
+        with self.__store.reader() as db:
             from twins import TWIN_KEY
             registry = self.__store.meta_get(db,TWIN_KEY) or {}
             # Do not expose other task or unrelated business data.
@@ -122,7 +103,6 @@ class CatalogAdapter:
         except BadSource as exc: raise self.__errors.BadSource(str(exc)) from None
 
 
-from vendor.album_data import compile_document as _compile, validate_document as _validate, prepare_publication as _publish
+from vendor.album_data import compile_document as _compile, validate_document as _validate
 compile_document = host_call(_compile)
 validate_document = host_call(_validate)
-prepare_publication = host_call(_publish)

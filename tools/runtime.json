@@ -1,0 +1,36 @@
+{
+  "modules": [
+    "app.py",
+    "audit_actor.py",
+    "backups.py",
+    "cjkvariants.py",
+    "covers.py",
+    "domain.py",
+    "domain_accounting.py",
+    "domain_common.py",
+    "domain_listing.py",
+    "domain_record.py",
+    "domain_release.py",
+    "domain_reservation_ops.py",
+    "domain_reservations.py",
+    "domain_sale_progress.py",
+    "domain_settings.py",
+    "domain_trade_sync.py",
+    "financial_rates.py",
+    "kana.py",
+    "musicbrainz.py",
+    "op_receipt.py",
+    "photo_uploads.py",
+    "rate_cache.py",
+    "rate_provider.py",
+    "rates.py",
+    "security.py",
+    "storage.py",
+    "twins.py"
+  ],
+  "packages": [
+    "server",
+    "obi_core"
+  ],
+  "vendor": "vendor/album_data"
+}

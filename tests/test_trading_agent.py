@@ -10,7 +10,7 @@ import tempfile
 import threading
 import unittest
 
-from server import agent_clients
+from server.auth import agent_clients
 from app import build
 from auth_fixture import enroll_test_owner
 from domain import ConflictError

@@ -16,7 +16,7 @@
 - I-008 · storage.py 约 24 处 SQLite 连接未关闭（已解决）
 - I-009 · 裸机补丁自动更新拒收含 `vendor/`、`plugins/` 的补丁包（已解决）
 - I-010 · 发布快照直接复制 SQLite 文件，暂不能开启 WAL
-- I-011 · `server/` 下模块直接 `store.connect()` 读库
+- I-011 · `server/` 下模块直接 `store.connect()` 读库（已解决）
 - I-012 · 本机模式（D-019）的已知缺口
 - I-013 · CI 首次下载固定样本时，Discogs 对 GitHub runner 偶尔返回不同内容
 - I-014 · 黄色主按钮遇到耗时稍长的任务时整个变黑，没有足够的动画支撑（已解决）
@@ -91,11 +91,12 @@
 - **临时处理**：保持默认的 rollback journal；`busy_timeout` 已是 10 秒。
 - **为什么还没修**：ship 由 ai-kit 管理（D-007），需先在 ai-kit 里改用 `sqlite3` 备份 API（或快照前 checkpoint）再开 WAL。
 
-## I-011 · `server/` 下模块直接 `store.connect()` 读库
+## I-011 · `server/` 下模块直接 `store.connect()` 读库（已解决：2026-12-24-ledger-reads.md）
 - **发现于**：2026-10-21
 - **影响**：低（维护）。`routes.py`、`artists.py`、`shop_brands.py`、`starter_albums.py`、`listing_photos.py` 共 12 处绕过 `storage.py` 的方法直接拿连接读 `records` / `meta`（`shop_brands` 还直接写 `meta`），与「写入只走 storage.py」的约定有出入，读路径也没有统一口径。
 - **临时处理**：这次只把连接改为用完即关（I-008）。
-- **为什么还没修**：要给 storage 加对应的读方法并逐个替换，属单独重构。
+- **2026-12-23 进展**：服务层改用 Store 的 reader 和 transaction，账本元数据写入统一通过 meta_put，test_architecture 检查直接连接与写入。部分查询仍在服务层通过已有连接读取，尚未逐条归入专用查询方法。
+- **2026-12-24 解决**：剩余账本查询和显式读事务已归入 Store，服务层不再执行账本 SQL。架构测试检查独立数据库范围和账本表访问。
 
 ## I-012 · 本机模式（D-019）的已知缺口
 - **发现于**：2026-10-22（日志 2026-10-22-local-mode.md）

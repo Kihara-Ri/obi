@@ -1,7 +1,7 @@
 """组合应用路由、OAuth 和对外入口。"""
-from . import oauth_api as oauth
+from server.auth import oauth_api as oauth
 from .http_endpoints import GET, GET_PREFIX, PUBLIC_GET, NAVIGATION_GET, TOKEN_GET, POST, UPLOAD
-from .oauth_protocol import params as form_params
+from server.auth.oauth_protocol import params as form_params
 
 
 def authorize(h, svc, access):

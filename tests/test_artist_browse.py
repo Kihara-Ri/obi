@@ -5,7 +5,7 @@
 import unittest
 
 from domain import ValidationError
-from server.artist_browse import search_artists, browse_works
+from server.artists.artist_browse import search_artists, browse_works
 from server.artists import SourceUnavailableError
 from tests.test_artists import (Harness, MBID_A, MBID_B, RG_1, RG_2, SEARCH_ARTIST, BROWSE_RG,
                                 artist_entry, rg_entry, raise_os_error)

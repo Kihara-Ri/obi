@@ -22,7 +22,7 @@ struct InventoryEntryRow: View {
                     pending(preview, needsAttention: false).entryTransition()
                 }
             case .record(let record):
-                ShelfLink(copy: record.id, artist: record.record.artist) {
+                ShelfLink(copy: record.id, artist: record.record.artist, cover: record.record.cover) {
                     ShelfAlbumRow(record: record.record, covers: covers, lastSynced: lastSynced,
                                   acquisition: acquisition)
                 }

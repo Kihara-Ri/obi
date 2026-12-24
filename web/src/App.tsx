@@ -1,19 +1,19 @@
 // 应用外壳：状态装配与刷新、hash 路由、页面分发。抽屉栈、切页动画、导航、PWA 各在自己的 hook / 组件里。
-import {useCallback, useDeferredValue, useEffect, useRef, useState} from 'react';
+import {useCallback, useDeferredValue, useEffect, useMemo, useRef, useState} from 'react';
 import {ApiError} from './core/api';
-import {useLedgerState} from './state/useLedgerState';
+import {useLedgerState, useLedgerIndexes} from './state/useLedgerState';
 import {homePage, LEGACY_MODULES, normalizeModules, pageEnabled, PRESETS} from './core/modules';
 import {applyThemePref, themePref, type ThemePref} from './core/theme';
 import {ShownPage, useHashRoute} from './hooks/useHashRoute';
 import {usePageTransition} from './hooks/usePageTransition';
 import {useRotationSettle} from './hooks/useRotationSettle';
 import {usePwa} from './hooks/usePwa';
-import {AppContext} from './state/AppContext';
+import {AppProvider} from './state/AppContext';
 import {useDigitalTwins} from './state/useDigitalTwins';
 import {useAlbumEngine} from './state/useAlbumEngine';
 import {useDrawerStack} from './state/useDrawerStack';
-import {useShelfView} from './state/useShelfView';
-import type {AppCtx, ShelfSortChoices, ToastAction, ToastKind} from './state/AppContext';
+import {DEFAULT_SHELF_SORT, useShelfState} from './state/useShelfView';
+import type {AppCtx, ToastAction, ToastKind} from './state/AppContext';
 import {MobileNav, navCounts, Sidebar} from './components/AppNav';
 import {Drawer} from './components/ui/Drawer';
 import {Lightbox} from './components/ui/Lightbox';
@@ -43,26 +43,21 @@ const PAGE_CHUNKS: Record<string, {load(): Promise<unknown>; readonly loaded: bo
   overseas: ShelfPage, domestic: ShelfPage, trash: ShelfPage, transit: TransitPage, shipping: ShippingPage,
   trades: TradesPage, reserve: ReservationsPage, stats: StatsPage, lookup: LookupPage, more: MorePage};
 const pageModule = (page: string, needsSetup: boolean) => needsSetup ? SetupPage : PAGE_CHUNKS[page] ?? SettingsPage;
-const DEFAULT_SHELF_SORT: ShelfSortChoices = {base: 'new', listed: 'listed'};
 
 export default function App() {
   const route = useHashRoute();
   const {state, refresh, applyRecordMetadata} = useLedgerState();
   const [fatal, setFatal] = useState('');
-  const [query, setQuery] = useState('');
-  const [shelfSort, setShelfSort] = useState(DEFAULT_SHELF_SORT);
-  const [tradeFilter, setTradeFilter] = useState('all');
-  const [shelfFilter, setShelfFilter] = useState('all');
-  const [shelfView, setShelfView] = useShelfView();
-  const [mobileSelecting, setMobileSelecting] = useState(false);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const shelf = useShelfState();
+  const {setQuery, setSelected, setShelfSort, setShelfFilter, setMobileSelecting} = shelf;
   const [theme, setThemeState] = useState<ThemePref>(() => themePref());
   const setTheme = useCallback((v: ThemePref) => { applyThemePref(v); setThemeState(v); }, []);
   const [toastMsg, setToastMsg] = useState<{key: number; kind: ToastKind; text: string; action?: ToastAction} | null>(null);
   const [inventoryPage, setInventoryPage] = useState('domestic');
   const shelfPageRef = useRef('');
-  const modules = state?.modules?.needsSetup ? PRESETS[0].enabled
-    : state ? normalizeModules(state.modules?.enabled ?? LEGACY_MODULES) : undefined;
+  const modules = useMemo(() => state?.modules?.needsSetup ? PRESETS[0].enabled
+    : state ? normalizeModules(state.modules?.enabled ?? LEGACY_MODULES) : undefined, [state?.modules, !!state]);
+  const indexes = useLedgerIndexes(state, !!modules?.trading);
   const home = modules ? homePage(state?.modules?.startPage, modules) : 'domestic';
   const target = route === 'ledger' ? 'stats' : route;   // 旧的「账本概览」已并入账本（stats）
   const livePage = !target ? home : modules && !pageEnabled(target, modules) ? 'domestic' : target;
@@ -152,14 +147,9 @@ export default function App() {
 
   const ctx: AppCtx = {
     state, modules, page,
-    query, setQuery,
-    shelfSort, setShelfSort,
-    tradeFilter, setTradeFilter,
-    shelfFilter, setShelfFilter,
-    shelfView, setShelfView, mobileSelecting, setMobileSelecting,
-    selected, setSelected,
+    ...shelf,
     theme, setTheme, toggleRotLog,
-    rec: id => state.records.find(r => r.id === id),
+    ...indexes,
     refresh, applyRecordMetadata, toast, albumEngine, ...twinState,
     openDrawer, closeDrawer, backDrawer, closeDrawerAndGo, setDrawerDirty,
   };
@@ -179,7 +169,7 @@ export default function App() {
 
   return (
     <>
-    <AppContext.Provider value={ctx}>
+    <AppProvider value={ctx}>
       <a className="skip" href="#main">跳至内容</a>
       <div id="shell" className={page === 'gallery' ? 'showcase-shell' : undefined}>
         <Sidebar page={livePage} home={home} modules={modules} counts={counts}
@@ -192,7 +182,7 @@ export default function App() {
                         onClose={() => closeDrawer()} onClosed={drawerExited}/> : null}
       {toastMsg ? <Toast key={toastMsg.key} kind={toastMsg.kind} text={toastMsg.text} action={toastMsg.action} onDone={() => setToastMsg(null)}/> : null}
       <Lightbox/><PhotoLongPress/><PeekUnderlay/><WhatsNew/>
-    </AppContext.Provider>
+    </AppProvider>
     <Splash ready/>
     {veil ? <PageVeil key={page} covers={veil} onDone={() => setVeil(null)}/> : null}
     </>

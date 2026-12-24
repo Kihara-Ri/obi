@@ -23,6 +23,8 @@
 - 合并发货在一个事务里完成。预览改为只算这一单分到的运费，网页和 iOS 同口径。
 - iOS 定金行改成与网页同一句，生成器登记 `accent-text`（`ObiInk.highlight`）。单元测试的操作列表补上 `terms`。
 
+- 合入主分支的分包重构时，新的分层测试拦下了 `domain_sale_progress.py` 对 `domain` 的引用。改为直接引用 `domain_accounting` 和 `domain_common`，并登记到 `tools/runtime.json`，否则安装包会缺这个模块。
+
 ## 可能带来什么新问题
 
 - 一笔交易只有一个订单号，定金和尾款分两个订单时，另一个只能写在备注里。

@@ -15,8 +15,8 @@ from urllib.parse import urlencode
 from auth_fixture import current_code, enroll_test_owner
 from security import Auth
 from server import Services, make_handler
-from server import agent_clients
-from server.agent_clients import ClientRegistry
+from server.auth import agent_clients
+from server.auth.agent_clients import ClientRegistry
 from tools.seed_samples import open_store, seed_legacy_listing_copy, seed_listing_photos
 
 

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from domain import ConflictError, ValidationError
-from server import http_ledger
+from server.handlers import http_ledger
 from tools.seed_samples import seed_listing_photos, open_store
 
 

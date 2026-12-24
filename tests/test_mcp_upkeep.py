@@ -4,9 +4,9 @@ from http.client import HTTPConnection
 from unittest.mock import Mock, patch
 from urllib.parse import urlsplit
 
-from server import agent_clients
-from server.client_scope_storage import SCOPES
-from server.review_summary import describe
+from server.auth import agent_clients
+from server.auth.client_scope_storage import SCOPES
+from server.operations.review_summary import describe
 from tools.seed_samples import seed_models
 from test_mcp_full_access import FullAccessTests as Base
 

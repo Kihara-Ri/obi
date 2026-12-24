@@ -2,9 +2,10 @@
 import re
 from urllib.parse import urlsplit
 
-from . import mcp_activity, routes, static_files
-from .oauth_protocol import APP_SCOPE
-from .oauth_resources import APP_METADATA, APP_RESOURCE, challenge, ready
+from server.mcp import mcp_activity
+from . import routes, static_files
+from server.auth.oauth_protocol import APP_SCOPE
+from server.auth.oauth_resources import APP_METADATA, APP_RESOURCE, challenge, ready
 
 
 class RequestGuard:
