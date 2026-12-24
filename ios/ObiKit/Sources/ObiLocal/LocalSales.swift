@@ -22,9 +22,9 @@ extension LocalStore {
     }
 
     /// 写入一项金额及逐件分摊。日元原币与人民币各自分摊，合计都等于整单。
-    private func setAmount(_ sale: inout LocalRow, _ key: String, _ original: Decimal, _ quote: LocalRow?, _ weights: [Decimal]? = nil) throws {
+    func setAmount(_ sale: inout LocalRow, _ key: String, _ original: Decimal, _ quote: LocalRow?, _ weights: [Decimal]? = nil) throws {
         var items = sale[rows: "items"]
-        let currency = sale.text("currency"), yen = currency == "JPY"
+        let currency = sale["currency"].truthy ? sale.text("currency") : "CNY", yen = currency == "JPY"
         let cny = try yuan(original, currency, quote, date: sale.text("date"))
         let weights = weights ?? Array(repeating: 1, count: items.count)
         sale[key] = LocalMoney.json(cny)
@@ -86,7 +86,7 @@ extension LocalStore {
             sale["reservation"] = LocalRow(dictionaryLiteral: ("personId", person), ("name", .string(name)), ("deposit", .string(deposit))).json
             try audit("预定交付", ["saleId": .string(sale.id), "personId": person])
         }
-        try put(.sales, sale)
+        try startProgress(&sale, body)
         return LocalRow(dictionaryLiteral: ("id", .string(sale.id))).json
     }
 
@@ -116,6 +116,7 @@ extension LocalStore {
         let saved = LocalRow(sale["rateQuote"]).flatMap { LocalRates.isBasis($0, date) ? $0 : nil }
         let quote = try saleQuote(currency, date, needed: !changes.isEmpty, saved: saved)
         for (key, value, weights) in changes { try setAmount(&sale, key, value, quote, weights) }
+        if changes.contains(where: { $0.0 == "gross" }) { try SaleProgressRules.check(sale) }
         if !changes.isEmpty, yen, let quote { sale["rateQuote"] = quote.json }
         try put(.sales, sale)
         try audit("修改销售费用", ["before": old.json, "after": sale.json])

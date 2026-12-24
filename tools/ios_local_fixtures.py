@@ -96,7 +96,7 @@ def compact(steps):
         assert before.keys() <= now.keys()
         for table, value in now.items():
             if table in before and before[table] == value: continue
-            if table in ('records', 'sales', 'shipments'):
+            if table in ('records', 'sales', 'shipments', 'audit'):
                 known = {row['id']: row for row in before.get(table, [])}
                 value = [row['id'] if known.get(row['id']) == row else row for row in value]
             step['state'][table] = value
@@ -219,6 +219,70 @@ def reserving(s, ids):
     s.reserve('delete_person', personId=person['id'], expect=400)
     s.run('/api/sale-action', {'id': sale, 'action': 'cancel'})
     s.run('/api/reservations', {'action': 'delete_person', 'expectedRevision': 1, 'personId': person['id']}, expect=409)
+    progressing(s, ids, person['id'])
     s.run('/api/modules', {'enabled': {'acquisition': False, 'trading': False, 'circulation': False, 'showcase': False}})
     s.run('/api/records', {'title': '只收藏', 'artist': 'Artist D', 'version': 'Jewel Case', 'obi': '无侧标', 'releaseInfo': JP})
     s.run('/api/sales', {'ids': [ids[4]], 'gross': '1', 'date': '2026-12-08'}, expect=400)
+
+
+def progressing(s, ids, person):
+    """定金、尾款、发货与合并发货（D-075）。"""
+    def act(verb, sale, expect=200, **fields): return s.run('/api/sale-action', {'id': sale, 'action': verb, **fields}, expect=expect)
+    def ship(sales, expect=200, **fields): return s.run('/api/sale-action', {'action': 'ship', 'ids': sales, **fields}, expect=expect)
+    base = {'ids': [ids[1]], 'gross': '150', 'postage': '6', 'date': '2026-12-06'}
+    s.run('/api/sales', {**base, 'deposit': '150.01'}, expect=400)
+    s.run('/api/sales', {**base, 'awaitingShip': 'yes'}, expect=400)
+    s.run('/api/sales', {**base, 'buyer': 'nobody'}, expect=400)
+    held = s.run('/api/sales', {**base, 'deposit': '40.005', 'due': '2026-12-20', 'awaitingShip': True, 'buyer': person})['id']
+    act('receive', held, 400, date='2026-12-08')
+    act('pay_balance', held, 400, date='2026-12-05')
+    act('pay_balance', held, 400, date='')
+    act('pay_balance', held, date='2026-12-07')
+    act('pay_balance', held, 400, date='2026-12-08')
+    act('terms', held, 400, due='12-20')
+    act('terms', held, 400, awaitingShip=False, shippedDate='')
+    act('terms', held, 400, awaitingShip=False, shippedDate='2026-12-01')
+    act('terms', held, deposit='', awaitingShip=True)
+    act('terms', held, deposit='40', due='2026-12-20', balancePaid='', buyer='')
+    s.run('/api/sale-update', {'id': held, 'prices': {ids[1]: '39.99'}}, expect=400)
+    s.run('/api/sale-update', {'id': held, 'prices': {ids[1]: '40'}})
+    s.run('/api/sale-update', {'id': held, 'prices': {ids[1]: '120'}})
+
+    pair = s.run('/api/sales', {'ids': [ids[3], ids[5]], 'gross': '90', 'postage': '5', 'date': '2026-12-07'})['id']
+    ship([held, pair], 400, date='2026-12-08')
+    act('terms', pair, awaitingShip=True, shippedDate=None, buyer=person)
+    ship([held, pair], 400, date='2026-12-08')
+    act('terms', held, buyer=person)
+    ship([], 400, date='2026-12-08')
+    ship([held, 'missing'], 400, date='2026-12-08')
+    ship([held, pair], 400, date='2026-12-06')
+    ship([held, pair, held], date='2026-12-08', postage='10.01')
+    ship([held], 400, date='2026-12-08')
+    act('terms', pair, awaitingShip=False, shippedDate='2026-12-08')
+    act('terms', pair, awaitingShip=False, shippedDate='2026-12-09')
+    act('terms', pair, awaitingShip=True)
+
+    delivery = {'ids': [ids[4]], 'gross': '120', 'postage': '20', 'date': '2026-12-08', 'reservation': person}
+    s.run('/api/sales', {**delivery, 'deposit': '1'}, expect=400)
+    s.run('/api/sales', {**delivery, 'shipWith': [held]}, expect=400)
+    given = s.run('/api/sales', {**delivery, 'shipWith': [pair], 'shippedDate': '2026-12-10'})['id']
+    act('terms', given, 400, buyer=person)
+    act('terms', given, deposit='', buyer='', due='2026-12-30')
+    act('receive', held, date='2026-12-11')
+    act('terms', held, 400, due='')
+    act('cancel', pair)
+    act('cancel', given)
+
+    alone = s.run('/api/sales', {'ids': [ids[3]], 'gross': '30', 'postage': '4', 'date': '2026-12-09', 'awaitingShip': True})['id']
+    ship([alone], date='2026-12-10')
+    act('terms', alone, awaitingShip=True)
+    act('refund', alone, refund='30', date='2026-12-11', unshipped=True)
+    act('undo_refund', alone)
+    ship([alone], date='2026-12-11', postage='')
+    act('cancel', alone)
+    yen = s.run('/api/sales', {'ids': [ids[3]], 'gross': '3000', 'currency': 'JPY', 'date': '2026-11-21', 'awaitingShip': True})['id']
+    act('terms', yen, 400, deposit='5')
+    act('terms', yen, deposit='0', buyer=None)
+    ship([yen], 400, date='2026-12-10', postage='1')
+    ship([yen], date='2026-12-10')
+    act('cancel', yen)

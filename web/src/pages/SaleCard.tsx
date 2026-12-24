@@ -9,17 +9,17 @@ import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import type {Sale} from '../types';
 import {SALE_NAMES} from '../types';
-import {daysSince, shipFeeText, sum, yuan} from '../core/format';
+import {shipFeeText, sum, yuan} from '../core/format';
 import {AlbumSummary} from '../components/AlbumSummary';
 import {ShopMark} from '../components/ShopField';
-import {MoreIco, RefundIco, UndoIco} from '../components/icons';
+import {CalendarIco, MoreIco, RefundIco, UndoIco} from '../components/icons';
+import {useAmountTransition} from '../hooks/useAmountTransition';
 import {openDetail} from '../forms/DetailDrawer';
 import {CONFIRM_TITLES, ConfirmForm} from '../forms/ConfirmForm';
 import {rollbackTitle} from '../forms/RollbackBlockers';
 import {destOfStatus} from './cardFly';
-
-/** 售出中超过这么多天还没确认收货，天数徽标变提醒色 */
-export const LONG_WAIT_DAYS = 7;
+import {depositOf, owedOf, saleBadge, stageOf} from '../core/sale-progress';
+import {openBalanceForm, openSaleTermsForm, openShipForm} from '../forms/SaleProgressForm';
 
 function openConfirm(app: AppCtx, kind: keyof typeof CONFIRM_TITLES,
                     opts: {id?: string; sale?: Sale; arriveCount?: number} = {}) {
@@ -36,6 +36,7 @@ function openSaleMore(app: AppCtx, s: Sale) {
     <button type="button" className={cls} onClick={run}>{ico}<span><b>{label}</b><small>{hint}</small></span></button>);
   app.openDrawer({title: s.items.length > 1 ? `${first} 等 ${s.items.length} 张` : first, compact: true, content: (
     <div className="sale-more">
+      {row(CalendarIco, '定金与发货', '已收定金、尾款日、发货状态和归属客户', () => openSaleTermsForm(app, s))}
       {row(RefundIco, '退款 / 退货', '买家退款，或专辑退回到国内库存', () => openConfirm(app, 'refund', {id: s.id, sale: s}))}
       {row(UndoIco, '撤销售出', '记错了或没成交，专辑回到原状态', () => openConfirm(app, 'cancel', {id: s.id}), 'danger')}
     </div>)});
@@ -49,21 +50,25 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
   const net = sum(s.items, 'net');
   const profit = sum(s.items, 'profit');
   const shipping = s.status === 'shipping';
-  const paid = Number(s.reservation?.deposit) || 0;
+  const paid = depositOf(s), owed = owedOf(s), stage = stageOf(s);
   const refunded = s.status === 'refunded' || s.status === 'returned';
-  const days = daysSince(s.date);
+  const wait = saleBadge(s);
   const badge = shipping
-    ? <span className={'pill wait-days' + (days > LONG_WAIT_DAYS ? ' is-long' : '')}
-            title={days > LONG_WAIT_DAYS ? '等待较久，可以催买家确认收货' : undefined}>已 {days} 天</span>
+    ? <span className={'pill wait-days' + (wait.urgent ? ' is-long' : '')}
+            title={wait.hint}>{wait.text}</span>
     : <span className={`pill ${s.status === 'complete' ? 'sold' : 'pending-pill'}`}>{s.unshipped ? '未发货退款' : SALE_NAMES[s.status]}</span>;
   const info = [
     `${s.date} 售出`,
+    s.shippedDate && s.shippedDate !== s.date ? `${s.shippedDate} ${s.shipGroup ? '合并发出' : '发出'}` : '',
+    s.buyer ? `给 ${s.buyer.name}` : '',
     !shipping && s.receivedDate ? `到账 ${s.receivedDate}` : '',
     s.orderId ? `单 ${s.orderId}` : '', s.address || '',
   ].filter(Boolean);
+  // 收尾款、发货、改费用后徽标、说明和按钮一起换：卡片高度平滑过渡，后面的卡片随之移动
+  const card = useAmountTransition<HTMLElement>([stage, wait.text, ...info, paid, owed, s.fees, s.postage, s.packing].join('|'));
   const count = [s.items.length > 1 ? `${s.items.length} 张` : '', s.note || ''].filter(Boolean).join(' · ');
   return (
-    <article className="sale-card" data-id={s.id}>
+    <article className="sale-card" data-id={s.id} ref={card}>
       <div className="sale-top">
         {badge}
         <span className="when info">
@@ -107,7 +112,7 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
           {s.returnPostage ? <>{' '}<span>− 寄回运费 {yuan(s.returnPostage)}</span></> : null}
           {/* 委托交付：成交价里已经先收了定金，售出中写还需收多少（成交价 − 定金） */}
           {paid ? <span className="sale-deposit">已收定金 {yuan(paid)}{shipping
-            ? `，还需收 ${yuan(Number(Math.max(0, Number(s.gross) - paid).toFixed(2)))}` : ''}</span> : null}
+            ? owed ? `，还需收 ${yuan(owed)}` : s.balancePaid ? '，尾款已收' : '' : ''}</span> : null}
         </p>
         {s.items.length > 1 ? <div className="cell total"><span>{shipping ? '预计到手合计' : '到手合计'}</span><b>{yuan(net)}</b></div> : null}
         {s.items.length > 1 && app.modules.acquisition ? <div className="cell total">
@@ -122,7 +127,10 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
             <button className="sale-more-btn" aria-label="更多操作" title="更多操作"
                     onClick={() => openSaleMore(app, s)}>{MoreIco}</button>
             <button onClick={onEditCosts}>修改费用</button>
-            <button className="primary" onClick={() => openConfirm(app, 'receive', {id: s.id, sale: s})}>确认收货</button>
+            {/* 主按钮跟着进度走：等尾款 → 待发货 → 已发出 */}
+            {stage === 'balance' ? <button className="primary" onClick={() => openBalanceForm(app, s)}>收到尾款</button>
+              : stage === 'ship' ? <button className="primary" onClick={() => openShipForm(app, s)}>发货</button>
+                : <button className="primary" onClick={() => openConfirm(app, 'receive', {id: s.id, sale: s})}>确认收货</button>}
           </div>
         )}
         {s.status === 'complete' && (

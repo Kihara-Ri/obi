@@ -20,8 +20,19 @@ public extension TradeLedger {
 
 /// 队列只提取已提交正文的身份，金额和销售状态仍从服务器快照读取。
 public enum TradeRequestTarget: Equatable, Sendable {
-    case copies([String])
+    /// 新售出的副本，with 是一起寄出的已有交易。
+    case copies([String], with: [String] = [])
     case sale(String)
+    /// 一次寄出的几笔交易。
+    case sales([String])
+
+    /// 这次写入会改动的已有交易。
+    public var saleIDs: [String] {
+        switch self {
+        case .copies(_, let ids), .sales(let ids): ids
+        case .sale(let id): [id]
+        }
+    }
 
     public init?(path: String, body: Data) {
         guard ["/api/sales", "/api/sale-update", "/api/sale-action"].contains(path),
@@ -31,8 +42,12 @@ public enum TradeRequestTarget: Equatable, Sendable {
             guard let values = json["ids"]?.arrayValues, !values.isEmpty else { return nil }
             let ids = values.compactMap(\.stringValue)
             guard values.count == ids.count else { return nil }
-            self = .copies(ids)
+            self = .copies(ids, with: (json["shipWith"]?.arrayValues ?? []).compactMap(\.stringValue))
         default:
+            if let ids = json["ids"]?.arrayValues?.compactMap(\.stringValue), !ids.isEmpty {
+                self = .sales(ids)
+                return
+            }
             guard let id = json["id"]?.stringValue, !id.isEmpty else { return nil }
             self = .sale(id)
         }

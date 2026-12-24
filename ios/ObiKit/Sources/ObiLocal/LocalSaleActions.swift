@@ -5,6 +5,10 @@ import ObiCore
 extension LocalStore {
     func saleAction(_ body: LocalRow) throws -> JSONValue {
         try requireModule("trading")
+        if body.text("action") == "ship" {
+            try shipSales(body.uniqueIDs("ids"), date: body["date"], postage: body["postage"])
+            return Self.done
+        }
         var sale = try get(.sales, body["id"])
         let old = sale, action = body.text("action")
         var event = "销售 " + action
@@ -18,9 +22,13 @@ extension LocalStore {
             try ensure(sale.status != "complete", "已确认收货，只能修改销售费用，不能重复收货、撤销或退款")
             try ensure(sale.status == "shipping", "这笔交易已处理，不能重复操作")
             switch action {
+            case "terms": try SaleProgressRules.setTerms(&sale, body, name: customerName)
+            case "pay_balance": try SaleProgressRules.payBalance(&sale, body["date"])
             case "receive":
+                try ensure(!sale["awaitingShip"].truthy, "这笔交易还没登记发货，请先登记发货")
                 sale["status"] = .string("complete")
                 sale["receivedDate"] = .string(try LocalDay.clean(body["date"], "到账日期"))
+                SaleProgressRules.settle(&sale)
                 try eachRecord(of: sale) { $0["status"] = .string("sold") }
             case "cancel":
                 sale["status"] = .string("cancelled")

@@ -75,6 +75,8 @@ struct ObiWrap: Layout {
 struct ObiDateChips: View {
     let title: String
     @Binding var day: String
+    /// 可以不填的日期：不出今天、昨天，填了以后能清掉。
+    var optional = false
     @State private var choosing = false
     @Environment(ObiPanelRoom.self) private var room: ObiPanelRoom?
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -82,11 +84,15 @@ struct ObiDateChips: View {
     var body: some View {
         let today = TradeRules.today()
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now).map { TradeRules.today(now: $0) }
-        let custom = day != today && day != yesterday
+        let custom = !day.isEmpty && (optional || day != today && day != yesterday)
         LabeledContent {
             ObiWrap {
-                Button("今天") { pick(today) }.buttonStyle(ObiChipStyle(on: day == today))
-                if let yesterday {
+                if optional {
+                    if !day.isEmpty { Button("不约定") { pick("") }.buttonStyle(ObiChipStyle(on: false)).entryTransition() }
+                } else {
+                    Button("今天") { pick(today) }.buttonStyle(ObiChipStyle(on: day == today))
+                }
+                if let yesterday, !optional {
                     Button("昨天") { pick(yesterday) }.buttonStyle(ObiChipStyle(on: day == yesterday))
                 }
                 Button(custom ? Self.short(day) : "选日期") { animate { choosing.toggle() } }
@@ -104,10 +110,7 @@ struct ObiDateChips: View {
         }
     }
 
-    static func short(_ day: String) -> String {
-        let parts = day.split(separator: "-").compactMap { Int($0) }
-        return parts.count == 3 ? "\(parts[1])月\(parts[2])日" : day
-    }
+    static func short(_ day: String) -> String { TradeRules.monthDay(day) }
 
     private func pick(_ value: String) {
         ObiHaptics.selection(from: day, to: value)

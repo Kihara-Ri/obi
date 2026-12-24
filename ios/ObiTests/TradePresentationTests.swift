@@ -38,7 +38,7 @@ import Testing
     #expect(queue.entry(forSale: "other") == nil)
     let sale = Sale(.object([JSONMember("id", .string("sale")), JSONMember("status", .string("shipping"))]))
     let card = TradeLedger.card(for: sale, in: LedgerSnapshot(), today: "2026-12-12")
-    #expect(TradePresentation.visibleActions(card, hasPendingWrite: false) == [.editCosts, .receive, .refund, .cancel])
+    #expect(TradePresentation.visibleActions(card, hasPendingWrite: false) == [.editCosts, .receive, .terms, .refund, .cancel])
     #expect(TradePresentation.visibleActions(card, hasPendingWrite: true).isEmpty)
     let summary = TradeLedger.shippingSummary(LedgerSnapshot(), today: "2026-12-12")
     #expect(!TradePresentation.showsShippingAmounts(summary, hasQueuedSales: true))

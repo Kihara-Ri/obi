@@ -27,10 +27,10 @@ private func expanded(_ data: JSONValue) -> JSONValue {
     var tables: [String: JSONValue] = [:]
     let steps = data["steps"]!.arrayValues!.map { step -> JSONValue in
         for member in step["state"]!.objectMembers! {
-            guard ["records", "sales", "shipments"].contains(member.key) else { tables[member.key] = member.value; continue }
+            guard ["records", "sales", "shipments", "audit"].contains(member.key) else { tables[member.key] = member.value; continue }
             let known = tables[member.key]?.arrayValues ?? []
             tables[member.key] = .array(member.value.arrayValues!.map { row in
-                row.stringValue.map { id in known.first { $0["id"]?.stringValue == id }! } ?? row
+                row.objectMembers == nil ? known.first { $0["id"] == row }! : row
             })
         }
         return replacing("state", in: step, with: .object(tables.map { JSONMember($0.key, $0.value) }))

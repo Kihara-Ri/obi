@@ -19,16 +19,14 @@ extension Sale {
     /// 与网页销售单卡片一致的操作入口。
     public var allowedActions: [SaleAction] {
         switch status {
-        case "shipping": [.editCosts, .receive, .refund, .cancel]
+        case "shipping": [.editCosts, stage == .balance ? .payBalance : stage == .ship ? .ship : .receive,
+                          .terms, .refund, .cancel]
         case "complete": [.editCosts]
         case "refunded": [.undoRefund]
         case "returned": [.undoRefund, .returnPostage]
         default: []
         }
     }
-
-    /// 委托交付中已收的人民币定金，已包含在成交额中。
-    public var deposit: Money? { Money(json: json["reservation"]?["deposit"]) }
 }
 
 /// 购买记录和服务器销售明细的关联，保留副本身份及历史金额。
@@ -96,20 +94,35 @@ public struct SaleCardModel: Equatable, Sendable {
     public let showsProfit: Bool
     /// 售出中才有待收货天数。
     public let waitDays: Int?
-    /// 是否超过待收货阈值。
-    public var isOverdue: Bool { (waitDays ?? 0) > Self.longWaitDays }
+    /// 约定的尾款日已到。
+    var dueArrived = false
+    /// 需要提醒：寄出超过七天，或尾款日已到。
+    public var isOverdue: Bool {
+        sale.stage == .balance ? dueArrived : sale.stage == .sent && (waitDays ?? 0) > Self.longWaitDays
+    }
     /// 卡片徽标的网页文案。
     public var badge: String? {
-        if let waitDays { return "已 \(waitDays) 天" }
+        if let waitDays {
+            switch sale.stage {
+            case .balance: return "等尾款" + (sale.due.map { " · " + TradeRules.monthDay($0) } ?? "")
+            case .ship: return sale.buyer == nil ? "待发货" : "待合并发货"
+            case .sent: return "已 \(waitDays) 天"
+            }
+        }
         return sale.unshipped == true ? "未发货退款" : sale.status.flatMap(saleStatusLabel)
     }
-    /// 久等时提示催收货。
-    public var overdueHint: String? { isOverdue ? "等待较久，可以催买家确认收货" : nil }
+    /// 久等时提示催收货，尾款日到了提示联系买家。
+    public var overdueHint: String? {
+        guard isOverdue else { return nil }
+        return sale.stage == .balance ? "约定的尾款日到了，可以联系买家" : "等待较久，可以催买家确认收货"
+    }
     /// 平台图标辅助阅读文案。
     public var channelLabel: String? { sale.channel.nonEmpty.map { "平台 \($0)" } }
     /// 售出日期、非售出中的到账日期、订单号和地址，按卡片顺序。
     public var info: [String] {
         [sale.date.nonEmpty.map { "\($0) 售出" },
+         sale.shippedDate.flatMap { $0 == sale.date ? nil : "\($0) \(sale.isMerged ? "合并发出" : "发出")" },
+         sale.buyer.map { "给 \($0.name)" },
          waitDays == nil ? sale.receivedDate.nonEmpty.map { "到账 \($0)" } : nil,
          sale.orderId.nonEmpty.map { "单 \($0)" }, sale.address.nonEmpty].compactMap { $0 }
     }
@@ -142,11 +155,10 @@ public struct SaleCardModel: Equatable, Sendable {
     public var returnPostageTitle: String? {
         sale.status == "returned" ? (sale.returnPostage == nil ? "填寄回运费" : "修改寄回运费") : nil
     }
-    /// 售出中的委托交付仍需支付的成交额，展示公式来自 SaleCard.tsx。
+    /// 售出中收过定金、仍需支付的成交额。尾款已收为 nil。
     public var remainingAfterDeposit: Decimal? {
-        guard waitDays != nil, let deposit = sale.deposit?.decimal, deposit != 0,
-              let gross = sale.gross?.decimal else { return nil }
-        return TradeRules.rounded(max(0, gross - deposit), scale: 2)
+        guard waitDays != nil, let deposit = sale.deposit?.decimal, deposit != 0, sale.balancePaid == nil else { return nil }
+        return sale.owed
     }
     /// 成交、扣费、运费、打包、退款和寄回运费，零值费用按网页规则隐藏。
     public var charges: [SaleCharge] {

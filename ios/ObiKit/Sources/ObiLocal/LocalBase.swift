@@ -46,7 +46,9 @@ enum LocalBase {
         switch path {
         case "/api/records", "/api/records/metadata", "/api/records/correction": return ids("record", body["id"])
         case "/api/listing/details": return (body["entries"]?.arrayValues ?? []).flatMap { ids("record", $0["id"]) }
-        case "/api/sale-update", "/api/sale-action": return ids("sale", body["id"])
+        case "/api/sale-update", "/api/sale-action":
+            return ids("sale", body["id"]) + (body["ids"]?.arrayValues ?? []).flatMap { ids("sale", $0) }
+        case "/api/sales": return (body["shipWith"]?.arrayValues ?? []).flatMap { ids("sale", $0) }
         case "/api/shipment-update", "/api/shipment-action": return ids("shipment", body["id"])
         case "/api/showcase/groups": return ids("group", body["id"])
         case "/api/reservations":

@@ -5,6 +5,15 @@ from domain import ValidationError, sale_prices
 from . import mcp_ledger_reads as reads
 from server.operations.operation_refs import fields
 
+PROGRESS = ['deposit','due','balancePaid','awaitingShip','shippedDate','buyer']
+SALE_FIELDS = 'id status method date gross cost currency postage ' + ' '.join(PROGRESS)
+
+
+def need_customer(h, a):
+    """归属客户会读到客户资料，和交付同一口径。"""
+    if a.get('buyer') and not {'customer:write','reserve:read'} <= set(h.mcp_caller[1]):
+        raise ValidationError('归属客户需要客户与定金及查委托权限')
+
 
 def transaction(h, store, kind, a):
     op = a.pop('action')
@@ -25,7 +34,7 @@ def transaction(h, store, kind, a):
         else:
             table = 'sales'
             if op == 'sell':
-                fields(a,['ids','date','currency','channel'],['gross','prices','fees','postage','packing','reservation','orderId'])
+                fields(a,['ids','date','currency','channel'],['gross','prices','fees','postage','packing','reservation','orderId',*PROGRESS,'shipWith'])
                 if ('prices' in a) == ('gross' in a):
                     raise ValidationError('总价与逐张成交价二选一')
                 sale_prices(a.get('prices'), a['ids'])
@@ -35,6 +44,7 @@ def transaction(h, store, kind, a):
                     doc = reads.reservations(store)
                     used = deliver(doc, a['reservation'], set(a['ids']), 'preview')
                     summaries.append(dict(personId=a['reservation'],deposit=used))
+                need_customer(h, a)
                 method = 'sell'
             elif op == 'update':
                 fields(a,['id'],['fees','postage','packing','prices'])
@@ -44,10 +54,16 @@ def transaction(h, store, kind, a):
                     fields(a,['id','date','refund'],['returned','unshipped','returnPostage'])
                     if a.get('returned') and a.get('unshipped'):
                         raise ValidationError('退货和未发货不可同时选择')
+                elif op == 'terms':
+                    fields(a,['id'],PROGRESS)
+                    if len(a) == 1: raise ValidationError('请提供要修改的字段')
+                    need_customer(h, a)
+                elif op == 'ship':
+                    fields(a,['ids','date'],['postage'])
                 elif op == 'return_postage':
                     fields(a,['id','returnPostage'])
                 else:
-                    fields(a, ['id','date'] if op == 'receive' else ['id'])
+                    fields(a, ['id','date'] if op in ('receive','pay_balance') else ['id'])
                 a['action'] = op
                 method = 'sale_action'
         if op == 'update' and len(a) == 1:
@@ -58,8 +74,10 @@ def transaction(h, store, kind, a):
                 raise ValidationError('这笔销售已交付客户，需要客户与定金权限')
             if before.get('xianyuOrder') and op == 'receive':   # 收货与到账是两项事实，由专用工具核对
                 raise ValidationError('闲鱼订单请用 record_settlement 登记收货与到账')
-            summaries.append(reads.pick(before,'id status method date gross cost currency'))
-        for rid in a.get('ids',[])+a.get('add',[])+a.get('remove',[]):
+            summaries.append(reads.pick(before,SALE_FIELDS))
+        for sid in (a['ids'] if op == 'ship' else a.get('shipWith',[])):
+            summaries.append(reads.pick(store.get(db,'sales',sid),SALE_FIELDS))
+        for rid in ([] if op == 'ship' else a.get('ids',[]))+a.get('add',[])+a.get('remove',[]):
             r = store.get(db, 'records', rid)
             summaries.append(reads.pick(r,'id revision title artist label status'))
     options = {}

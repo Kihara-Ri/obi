@@ -6,6 +6,12 @@ import ObiCore
 public enum SaleAction: String, Equatable, Sendable {
     /// 编辑共享费用，允许时也改合单逐张价格。
     case editCosts
+    /// 登记收到尾款。
+    case payBalance = "pay_balance"
+    /// 登记寄出，可与同一位客户的其他交易合并。
+    case ship
+    /// 修改定金、尾款日、发货状态和归属客户。
+    case terms
     /// 确认收货和到账。
     case receive
     /// 撤销售出。
@@ -21,6 +27,9 @@ public enum SaleAction: String, Equatable, Sendable {
     public var title: String {
         switch self {
         case .editCosts: "修改费用"
+        case .payBalance: "收到尾款"
+        case .ship: "发货"
+        case .terms: "定金与发货"
         case .receive: "确认收货"
         case .cancel: "撤销售出"
         case .refund: "退款 / 退货"
@@ -51,6 +60,11 @@ public enum SaleActionPayload {
     /// 确认买家收货，登记到账日。
     public static func receive(_ sale: Sale, date: String, title: String) throws -> TradeRequest {
         try make(sale, action: .receive, date: date, summary: "确认到账 · \(title)")
+    }
+
+    /// 登记收到尾款的日期。
+    public static func payBalance(_ sale: Sale, date: String, title: String) throws -> TradeRequest {
+        try make(sale, action: .payBalance, date: date, summary: "收到尾款 · \(title)")
     }
 
     /// 撤销售出，沿用网页附带的日期字段。
@@ -106,8 +120,9 @@ public enum SaleActionPayload {
                 result.append(issue)
             }
         }
-        if action == .receive || action == .refund {
-            if let issue = TradeRules.dateIssue(date, action == .receive ? "到账日期" : "退款日期") {
+        if [.receive, .refund, .payBalance].contains(action) {
+            let label = action == .receive ? "到账日期" : action == .refund ? "退款日期" : "收款日期"
+            if let issue = TradeRules.dateIssue(date, label) {
                 result.append(issue)
             }
         }

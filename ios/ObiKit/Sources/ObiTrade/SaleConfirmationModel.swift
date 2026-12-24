@@ -44,6 +44,7 @@ public final class SaleConfirmationModel {
     public var confirmationTitle: String {
         switch action {
         case .receive: "确认收货"
+        case .payBalance: "收到尾款"
         case .refund: mode == .returned ? "确认退货" : "确认退款"
         case .returnPostage: "保存"
         default: "确认"
@@ -64,7 +65,8 @@ public final class SaleConfirmationModel {
             return try SaleActionPayload.refundUnshipped(sale, refund: refund, date: date, title: title)
         case .undoRefund: return try SaleActionPayload.undoRefund(sale, date: date, title: title)
         case .returnPostage: return try SaleActionPayload.returnPostage(sale, postage: returnPostage, title: title)
-        case .editCosts: throw TradeIssue(.sale, "请打开修改销售费用表单")
+        case .payBalance: return try SaleActionPayload.payBalance(sale, date: date, title: title)
+        case .editCosts, .ship, .terms: throw TradeIssue(.sale, "请打开对应的表单")
         }
     }
 }
