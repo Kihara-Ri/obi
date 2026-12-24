@@ -1,4 +1,4 @@
-// 包裹显示已入账金额及原生展开按钮，对照 web/src/pages/ShipmentCard.tsx 和 ShipmentStack.tsx。
+// 包裹的批次、日期和已入账金额，对照 web/src/pages/ShipmentCard.tsx。
 import ObiFlow
 import SwiftUI
 
@@ -80,10 +80,7 @@ struct ShipmentCosts: View {
     private func cell(_ label: String, _ amount: AmountLines, first: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).obiType(.detail, .medium).foregroundStyle(ObiInk.muted)
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 5) { amountText(amount) }
-                VStack(alignment: .leading, spacing: 1) { amountText(amount) }
-            }
+            FitRow(gap: 5, lineGap: 1) { amountText(amount) }
             .monospacedDigit().contentTransition(.numericText())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -97,70 +94,5 @@ struct ShipmentCosts: View {
         if let converted = amount.converted {
             Text(converted).obiType(.caption).foregroundStyle(ObiInk.muted).lineLimit(1).entryTransition()
         }
-    }
-}
-
-struct ShipmentStackButton: View {
-    let stack: ShipmentStackState
-    let copies: [ShipmentCopy]
-    let covers: CoverLoader?
-    let lastSynced: Date?
-    let toggle: () -> Void
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private var side: CGFloat { stack.expanded ? 28 : 64 }
-
-    var body: some View {
-        Button(action: toggle) {
-            HStack {
-                HStack(spacing: stack.expanded ? -18 : -42) {
-                    ForEach(Array(stack.preview(in: copies).enumerated()), id: \.element.record.id) { index, copy in
-                        ArtworkView(source: copy.record.cover.map(ArtworkReference.cover), label: "封面",
-                                    loader: covers, lastSynced: lastSynced, side: side, radius: stack.expanded ? 4 : 6)
-                            .orderPosition(record: copy.record.id, page: .transit)
-                            .background(ObiInk.panel, in: RoundedRectangle(cornerRadius: stack.expanded ? 4 : 6))
-                            .overlay { RoundedRectangle(cornerRadius: stack.expanded ? 4 : 6).strokeBorder(ObiInk.line) }
-                            .shadow(color: ObiInk.scrim.opacity(0.13), radius: 3, x: 2)
-                            .rotationEffect(.degrees(stack.expanded ? 0 : Double(index - 2) * 1.2))
-                            .offset(y: stack.expanded ? 0 : CGFloat(index)).zIndex(Double(5 - index))
-                    }
-                }
-                .accessibilityHidden(true)
-                let remaining = stack.remaining(in: copies)
-                if remaining > 0 { Text("+\(remaining)").accessibilityHidden(true).entryTransition() }
-                Spacer()
-                Image(systemName: "chevron.down").rotationEffect(.degrees(stack.expanded ? 180 : 0))
-            }
-            .padding(.horizontal, 4).padding(.vertical, 6).frame(minHeight: 44)
-            .foregroundStyle(ObiInk.muted).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(stack.expanded ? "收起专辑列表" : "展开 \(copies.count) 张专辑")
-        .accessibilityValue(stack.expanded ? "已展开" : "已收起")
-        .animation(reduceMotion ? nil : LedgerMotion.stack, value: stack.expanded)
-        .ledgerAnimation(value: copies)
-    }
-}
-
-// 保持同一个内容树，让反向操作直接从当前高度收放。
-struct ShipmentContents: View {
-    let copies: [ShipmentCopy]
-    let info: ShipmentPresentation
-    let covers: CoverLoader?
-    let lastSynced: Date?
-    let expanded: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(copies, id: \.record.id) { copy in
-                OrderAlbum(record: copy.record, covers: covers, lastSynced: lastSynced,
-                           iconOnly: info.shipment.status != "arrived") { EmptyView() }
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(height: expanded ? nil : 0, alignment: .top)
-        .clipped().opacity(expanded ? 1 : 0)
-        .allowsHitTesting(expanded).accessibilityHidden(!expanded)
-        .ledgerAnimation(value: copies)
     }
 }

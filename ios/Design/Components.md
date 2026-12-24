@@ -43,7 +43,7 @@
 [forms/shipShared.tsx](../../web/src/forms/shipShared.tsx) | [Flow/ShipmentFields.swift](../Obi/Flow/ShipmentFields.swift) | 运费、打包费、关税各选币种
 [pages/ShipmentCard.tsx](../../web/src/pages/ShipmentCard.tsx) | [Flow/ShipmentCardView.swift](../Obi/Flow/ShipmentCardView.swift) | 包裹头部、动作与签收回滚
 [components/ShipmentCosts/ShipmentCosts.tsx](../../web/src/components/ShipmentCosts/ShipmentCosts.tsx) | [Flow/ShipmentCardContent.swift](../Obi/Flow/ShipmentCardContent.swift) | 运费、打包、关税与每张分摊金额区。日元折合与「每张约」
-[components/ShipmentStack/ShipmentStack.tsx](../../web/src/components/ShipmentStack/ShipmentStack.tsx) | [Flow/ShipmentCardContent.swift](../Obi/Flow/ShipmentCardContent.swift) | 叠放封面与展开列表
+[components/ShipmentStack/ShipmentStack.tsx](../../web/src/components/ShipmentStack/ShipmentStack.tsx) | [Flow/ShipmentStack.swift](../Obi/Flow/ShipmentStack.swift) | 叠放封面与展开列表
 [components/AlbumSummary.tsx](../../web/src/components/AlbumSummary.tsx) | [Components/OrderAlbum.swift](../Obi/Components/OrderAlbum.swift) | 包裹与售出单专辑行。标题、艺人、编号与版本标签
 [pages/SaleCard.tsx](../../web/src/pages/SaleCard.tsx) | [Trade/SaleCard.swift](../Obi/Trade/SaleCard.swift) | 售出单金额、成本与利润
 [forms/DetailDrawer.tsx](../../web/src/forms/DetailDrawer.tsx) | [Browsing/CopyDetailView.swift](../Obi/Browsing/CopyDetailView.swift) | 详情摘要、已上架标记、发行资料与管理入口、底部三个操作

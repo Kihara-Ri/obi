@@ -23,27 +23,68 @@ struct OrderFlight: Identifiable {
     }
 }
 
-private struct FlightPoint: Equatable {
+private struct FlightPoint {
     let record: String?
     let dock: LedgerPage?
     let page: LedgerPage?
     let frame: CGRect
 }
 
-private struct OrderPositions: PreferenceKey {
-    static var defaultValue: [FlightPoint] { [] }
-    static func reduce(value: inout [FlightPoint], nextValue: () -> [FlightPoint]) { value += nextValue() }
+/// 封面和底栏图标的位置表。展开、滚动时位置每帧都变，只记下来，不触发界面更新，起飞时才读取。
+@MainActor final class OrderPositions {
+    fileprivate private(set) var points: [UUID: FlightPoint] = [:]
+
+    private var leaving: Set<UUID> = []
+
+    fileprivate func put(_ id: UUID, _ point: FlightPoint) {
+        points[id] = point
+        leaving.remove(id)
+    }
+
+    /// 等本轮更新结束再删，起飞时还能读到刚离开的封面。
+    fileprivate func remove(_ id: UUID) {
+        leaving.insert(id)
+        Task { if leaving.remove(id) != nil { points[id] = nil } }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var orderPositions: OrderPositions? = nil
+}
+
+/// 封面自己最近一次的位置，改动不触发界面更新。
+@MainActor final class LastFrame {
+    var value: CGRect?
+}
+
+private struct OrderPosition: ViewModifier {
+    let record: String?
+    let dock: LedgerPage?
+    let page: LedgerPage?
+    @State private var id = UUID()
+    @State private var last = LastFrame()
+    @Environment(\.orderPositions) private var positions
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                last.value = frame
+                put(frame)
+            }
+            // 从详情返回时位置没变，不会再触发上面的记录。
+            .onAppear { if let frame = last.value { put(frame) } }
+            .onDisappear { positions?.remove(id) }
+    }
+
+    private func put(_ frame: CGRect) {
+        positions?.put(id, FlightPoint(record: record, dock: dock, page: page, frame: frame))
+    }
 }
 
 extension View {
-    func orderPosition(record: String? = nil, dock: LedgerPage? = nil, page: LedgerPage? = nil) -> some View {
-        background {
-            GeometryReader { proxy in
-                Color.clear.preference(key: OrderPositions.self, value: [
-                    FlightPoint(record: record, dock: dock, page: page, frame: proxy.frame(in: .global))
-                ])
-            }
-        }
+    /// 没有所属页面的封面不会起飞，不必记录。
+    @ViewBuilder func orderPosition(record: String? = nil, dock: LedgerPage? = nil, page: LedgerPage? = nil) -> some View {
+        if dock == nil && page == nil { self } else { modifier(OrderPosition(record: record, dock: dock, page: page)) }
     }
 }
 
@@ -53,24 +94,26 @@ struct OrderFlightLayer: ViewModifier {
     let page: LedgerPage
     let history: Bool
     @Environment(\.accessibilityReduceMotion) private var reduced
-    @State private var positions: [FlightPoint] = []
+    @State private var positions = OrderPositions()
     @State private var flights: [OrderFlight] = []
     @State private var arrivals: [LedgerPage: UUID] = [:]
 
     func body(content: Content) -> some View {
         content
             .environment(\.orderArrivals, arrivals)
-            .onPreferenceChange(OrderPositions.self) { positions = $0 }
+            .environment(\.orderPositions, positions)
             .onChange(of: model.snapshot.records) { previous, current in
                 guard !reduced, page == .trade || page == .transit || (page == .more && history) else { return }
-                let points = positions.filter { $0.page == page && $0.record != nil }
+                let all = Array(positions.points.values)
+                let points = all.filter { $0.page == page && $0.record != nil }
+                    .sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }
                 guard !points.isEmpty else { return }
                 let before = index(previous), after = index(current)
                 var next: [OrderFlight] = []
                 for point in points {
                     guard let id = point.record, let old = before[id], let new = after[id],
                           let destination = OrderFlight.destination(from: old.status, to: new.status, page: page),
-                          let target = positions.first(where: { $0.dock == destination })?.frame,
+                          let target = all.first(where: { $0.dock == destination })?.frame,
                           point.frame.midY > 0, point.frame.midY < target.minY else { continue }
                     next.append(OrderFlight(source: point.frame, destination: destination, target: CGPoint(x: target.midX, y: target.midY),
                                             cover: old.cover, delay: 0.07 * Double(next.count)))

@@ -1,0 +1,99 @@
+// 包裹里一摞封面和展开后的专辑列表，对照 web/src/components/ShipmentStack/ShipmentStack.tsx。
+import ObiFlow
+import SwiftUI
+
+/// 展开状态只放在这里，点一下不会重算整张包裹卡片。
+struct ShipmentStack: View {
+    let copies: [ShipmentCopy]
+    let iconOnly: Bool
+    let covers: CoverLoader?
+    let lastSynced: Date?
+    @State private var stack: ShipmentStackState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(copies: [ShipmentCopy], iconOnly: Bool, covers: CoverLoader?, lastSynced: Date?, expanded: Bool) {
+        self.copies = copies
+        self.iconOnly = iconOnly
+        self.covers = covers
+        self.lastSynced = lastSynced
+        _stack = State(initialValue: ShipmentStackState(expanded: expanded))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // 封面、箭头和列表共用一条曲线，高度不会先缩后涨。
+            Button { withAnimation(reduceMotion ? nil : LedgerMotion.layout) { stack.toggle() } } label: {
+                HStack {
+                    ShipmentPile(copies: Array(stack.preview(in: copies)), small: stack.expanded,
+                                 covers: covers, lastSynced: lastSynced)
+                    let remaining = stack.remaining(in: copies)
+                    if remaining > 0 { Text("+\(remaining)").accessibilityHidden(true).entryTransition() }
+                    Spacer()
+                    Image(systemName: "chevron.down").rotationEffect(.degrees(stack.expanded ? 180 : 0))
+                }
+                .padding(.horizontal, 4).padding(.vertical, 6).frame(minHeight: 44)
+                .foregroundStyle(ObiInk.muted).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(stack.expanded ? "收起专辑列表" : "展开 \(copies.count) 张专辑")
+            .accessibilityValue(stack.expanded ? "已展开" : "已收起")
+            // 保持同一个内容树，让反向操作直接从当前高度收放。
+            ShipmentAlbums(copies: copies, iconOnly: iconOnly, covers: covers, lastSynced: lastSynced)
+                .geometryGroup()
+                .frame(height: stack.expanded ? nil : 0, alignment: .top)
+                .clipped().opacity(stack.expanded ? 1 : 0)
+                .allowsHitTesting(stack.expanded).accessibilityHidden(!stack.expanded)
+        }
+        .ledgerAnimation(value: copies.map(\.record.id))
+    }
+}
+
+/// 封面始终按 64 排版，变小只用缩放和位移，动画期间不重新排版。
+private struct ShipmentPile: View {
+    let copies: [ShipmentCopy]
+    let small: Bool
+    let covers: CoverLoader?
+    let lastSynced: Date?
+    private let full: CGFloat = 64
+
+    var body: some View {
+        let side: CGFloat = small ? 28 : full
+        let scale = side / full
+        let step: CGFloat = small ? 10 : 22
+        // 缩放后的圆角和描边与展开前后的目标尺寸一致。
+        let shape = RoundedRectangle(cornerRadius: (small ? 4 : 6) / scale)
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(copies.enumerated()), id: \.element.record.id) { index, copy in
+                ArtworkView(source: copy.record.cover.map(ArtworkReference.cover), label: "封面",
+                            loader: covers, lastSynced: lastSynced, side: full, radius: (small ? 4 : 6) / scale)
+                    .background { shape.fill(ObiInk.panel).shadow(color: ObiInk.scrim.opacity(0.13), radius: 3 / scale, x: 2 / scale) }
+                    .overlay { shape.strokeBorder(ObiInk.line, lineWidth: 1 / scale) }
+                    .rotationEffect(.degrees(small ? 0 : Double(index - 2) * 1.2))
+                    .scaleEffect(scale, anchor: .topLeading)
+                    .offset(x: CGFloat(index) * step, y: small ? 0 : CGFloat(index))
+                    .orderPosition(record: copy.record.id, page: .transit)
+                    .zIndex(Double(5 - index))
+            }
+        }
+        .frame(width: side + CGFloat(max(0, copies.count - 1)) * step, height: side, alignment: .topLeading)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 不接收展开状态，收放时整列原样保留。
+private struct ShipmentAlbums: View {
+    let copies: [ShipmentCopy]
+    let iconOnly: Bool
+    let covers: CoverLoader?
+    let lastSynced: Date?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(copies, id: \.record.id) { copy in
+                OrderAlbum(record: copy.record, covers: covers, lastSynced: lastSynced, iconOnly: iconOnly) { EmptyView() }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .ledgerAnimation(value: copies)
+    }
+}

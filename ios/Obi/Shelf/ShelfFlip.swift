@@ -51,14 +51,22 @@ struct ShelfCoverFrame: ViewModifier {
     let display: ShelfDisplay
     @Environment(\.movingShelfCovers) private var moving
     @Environment(\.shelfPositions) private var positions
+    @State private var last = LastFrame()
 
     func body(content: Content) -> some View {
         content.opacity(id.map(moving.contains) == true ? 0 : 1)
             .animation(nil, value: moving)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                if let id { positions?.put(ShelfFrame(id: id, cover: cover, display: display, frame: frame)) }
+                last.value = frame
+                put(frame)
             }
+            // 从详情返回时位置没变，不会再触发上面的记录。
+            .onAppear { if let frame = last.value { put(frame) } }
             .onDisappear { if let id { positions?.remove(id, display) } }
+    }
+
+    private func put(_ frame: CGRect) {
+        if let id { positions?.put(ShelfFrame(id: id, cover: cover, display: display, frame: frame)) }
     }
 }
 

@@ -1,4 +1,4 @@
-// 包裹动作与历史批次详情，对照 web/src/pages/ShipmentCard.tsx、ShipmentDrawer.tsx 和 ShipmentStack.tsx。
+// 包裹动作与历史批次详情，对照 web/src/pages/ShipmentCard.tsx、ShipmentDrawer.tsx。
 import ObiCore
 import ObiFlow
 import ObiSync
@@ -9,8 +9,6 @@ struct ShipmentCardView: View {
     private let detail: Bool
     let ledger: LedgerModel
     let covers: CoverLoader?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var stack: ShipmentStackState
     @State private var sheet: ShipmentSheet?
     @State private var cancelling = false
     @State private var submission = FlowSubmission()
@@ -20,7 +18,6 @@ struct ShipmentCardView: View {
         detail = expanded
         self.ledger = ledger
         self.covers = covers
-        _stack = State(initialValue: ShipmentStackState(expanded: expanded))
     }
 
     var body: some View {
@@ -45,12 +42,8 @@ struct ShipmentCardView: View {
                     .accessibilityHint("查看原因")
                 }
                 if !copies.isEmpty {
-                    ShipmentStackButton(stack: stack, copies: copies, covers: covers,
-                                        lastSynced: ledger.lastSynced) {
-                        withAnimation(reduceMotion ? nil : LedgerMotion.swipe) { stack.toggle() }
-                    }
-                    ShipmentContents(copies: copies, info: info, covers: covers,
-                                     lastSynced: ledger.lastSynced, expanded: stack.expanded)
+                    ShipmentStack(copies: copies, iconOnly: shipment.status != "arrived", covers: covers,
+                                  lastSynced: ledger.lastSynced, expanded: detail)
                 }
             }
             .obiType(.control)
@@ -68,10 +61,7 @@ struct ShipmentCardView: View {
 
     @ViewBuilder private func actions(_ actions: [ShipmentReadModel.CardAction], waiting: Bool) -> some View {
         if !actions.isEmpty {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 7) { actionControls(actions, waiting: waiting) }
-                VStack(alignment: .leading) { actionControls(actions, waiting: waiting) }
-            }
+            FitRow(gap: 7, lineGap: 8, stretch: true) { actionControls(actions, waiting: waiting) }
             .entryTransition()
             .ledgerAnimation(value: actions)
         }
