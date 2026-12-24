@@ -72,10 +72,10 @@ struct AddRecordView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollViewReader { proxy in
-                ObiForm {
-                    ReserveEntryBanner(context: reserve)
+        ScrollViewReader { proxy in
+            ObiList {
+                Group {
+                    if reserve != nil { Section { ReserveEntryBanner(context: reserve) }.obiBareRows() }
                     EntryPhotoSection(model: model, importing: $photoImporting, announced: $announced)
                     RecordLookupSection(model: model, catalog: catalog, covers: covers,
                                         requiresLogin: ledger.phase == .needsLogin, focus: $focus,
@@ -90,24 +90,19 @@ struct AddRecordView: View {
                     }
                     EntryRemarks(model: model, focus: $focus)
                 }
-                .id(recovery.generation)
-                .environment(\.entryInputFocus, inputFocus)
-                .disabled(saving)
-                .scrollDismissesKeyboard(.interactively)
-                .ledgerAnimation(value: model.showCopyCard)
-                .safeAreaInset(edge: .bottom, spacing: 0) { footer(proxy) }
+                .obiFormRows()
             }
-            .navigationTitle("添加专辑")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") {
-                        if edited { confirmDiscard = true } else { abandon() }
-                    }
-                    .disabled(saving)
-                }
-            }
+            .obiFormCard()
+            .id(recovery.generation)
+            .environment(\.entryInputFocus, inputFocus)
+            .disabled(saving)
+            .scrollDismissesKeyboard(.interactively)
+            .ledgerAnimation(value: model.showCopyCard)
+            .safeAreaInset(edge: .bottom, spacing: 0) { footer(proxy) }
         }
+        .navigationTitle("添加专辑")
+        .navigationBarTitleDisplayMode(.inline)
+        .obiEditPanel()
         .modifier(EntryRecoveryModifier(recovery: recovery, ledger: ledger, key: draftKey,
                                         model: model, value: EntryCheckpoint(model), dirty: edited, saving: saving))
         .task(id: recovery.ready && recovery.saved == nil) {
@@ -115,13 +110,6 @@ struct AddRecordView: View {
         }
         .reserveMatchDialog($reserveMatch, ledger: ledger, confirm: confirmReserve, cancel: finishSaving)
         .interactiveDismissDisabled(edited || saving)
-        .confirmationDialog("放弃这次录入？", isPresented: $confirmDiscard, titleVisibility: .visible) {
-            Button("保存草稿并退出") {
-                recovery.finish(EntryCheckpoint(model)) { model.cancelSearch(); dismiss() }
-            }.disabled(photoImporting || model.photos.contains { $0.state == .processing })
-            Button("放弃录入", role: .destructive, action: abandon)
-            Button("继续录入", role: .cancel) {}
-        }
         .alert("保存并入库", isPresented: Binding(
             get: { preparationError != nil }, set: { if !$0 { preparationError = nil } }
         )) {
@@ -135,37 +123,43 @@ struct AddRecordView: View {
     }
 
     private func footer(_ proxy: ScrollViewProxy) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if ledger.phase == .needsLogin {
-                ReserveEntryAuthorization(ledger: ledger, reauthorize: reauthorize).entryTransition()
+        VStack(spacing: 0) {
+            Divider()
+            VStack(alignment: .leading, spacing: 6) {
+                if ledger.phase == .needsLogin {
+                    ReserveEntryAuthorization(ledger: ledger, reauthorize: reauthorize).entryTransition()
+                }
+                NeedChipsBar(items: needs.map { NeedChip(key: $0.key, label: $0.label) }) { key in
+                    if let need = EntryNeed(rawValue: key) { go(to: need, proxy: proxy) }
+                }
+                if let queueError {
+                    Label(queueError, systemImage: "exclamationmark.circle").obiType(.control).foregroundStyle(ObiInk.red)
+                        .contentTransition(.opacity).entryTransition()
+                }
             }
-            NeedChipsBar(items: needs.map { NeedChip(key: $0.key, label: $0.label) }) { key in
-                if let need = EntryNeed(rawValue: key) { go(to: need, proxy: proxy) }
+            .padding(.horizontal, 16)
+            DrawerBar {
+                Button("取消") { if edited { confirmDiscard = true } else { abandon() } }
+                    .confirmationDialog("放弃这次录入？", isPresented: $confirmDiscard, titleVisibility: .visible) {
+                        Button("保存草稿并退出") {
+                            recovery.finish(EntryCheckpoint(model)) { model.cancelSearch(); dismiss() }
+                        }.disabled(photoImporting || model.photos.contains { $0.state == .processing })
+                        Button("放弃录入", role: .destructive, action: abandon)
+                        Button("继续录入", role: .cancel) {}
+                    }
+                Button(saving ? "正在保存…" : "保存并入库") {
+                    queueError = nil
+                    if let first = needs.first { go(to: first, proxy: proxy) }
+                    else { submit() }
+                }
+                .contentTransition(.opacity)
+                .buttonStyle(DrawerButton(primary: needs.isEmpty))
             }
-            .disabled(saving)
-            if let queueError {
-                Text(queueError).obiType(.control).foregroundStyle(Color(uiColor: .systemRed))
-                    .contentTransition(.opacity).entryTransition()
-            }
-            Button {
-                queueError = nil
-                if let first = needs.first { go(to: first, proxy: proxy) }
-                else { submit() }
-            } label: {
-                Text(saving ? "正在保存…" : "保存并入库")
-                    .contentTransition(.opacity)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(needs.isEmpty ? .accentColor : .gray)
-            .disabled(saving)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 6)
-        .background(.bar)
-        .ledgerAnimation(value: needs.isEmpty)
+        .background(ObiInk.panel).disabled(saving)
+        .ledgerAnimation(value: saving)
+        .ledgerAnimation(value: needs)
         .ledgerAnimation(value: queueError)
         .ledgerAnimation(value: ledger.phase == .needsLogin)
     }
-
 }

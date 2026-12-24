@@ -67,12 +67,10 @@ enum InventoryFlowSheet: Identifiable {
     }
 
     @MainActor @ViewBuilder func content(ledger: LedgerModel, onQueue: @escaping () -> Void) -> some View {
-        NavigationStack {
-            switch self {
-            case .ship(let ids): ShipFormView(ledger: ledger, ids: ids, onQueue: onQueue)
-            case .join(let ids): JoinShipmentView(ledger: ledger, ids: ids, onQueue: onQueue)
-            case .listing(let ids): BulkListingView(ledger: ledger, ids: ids, onQueue: onQueue)
-            }
+        switch self {
+        case .ship(let ids): ShipFormView(ledger: ledger, ids: ids, onQueue: onQueue)
+        case .join(let ids): JoinShipmentView(ledger: ledger, ids: ids, onQueue: onQueue)
+        case .listing(let ids): BulkListingView(ledger: ledger, ids: ids, onQueue: onQueue)
         }
     }
 }

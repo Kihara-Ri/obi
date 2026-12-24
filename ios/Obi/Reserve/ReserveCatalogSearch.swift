@@ -3,14 +3,16 @@ import ObiCatalog
 import ObiSync
 import SwiftUI
 
+/// 直接放进表单的列表，不另开一页。
 struct ReserveCatalogSearch: View {
     let model: LedgerModel
     @Binding var selection: ReserveCatalogSelection
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduced
     @FocusState private var focused: Bool
     @State private var input = ""
     @State private var request: Request?
     @State private var found: CatalogTextResults?
+    @State private var foundID: UUID?
     @State private var busy = false
     @State private var error: String?
 
@@ -22,98 +24,103 @@ struct ReserveCatalogSearch: View {
     private var service: LookupService { .init(entry: entryCatalog(ledger: model)) }
 
     var body: some View {
-        ObiList {
-            Section {
+        Section {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").foregroundStyle(ObiInk.faint).accessibilityHidden(true)
+                TextField("专辑名或艺人", text: $input)
+                    .focused($focused).submitLabel(.search).autocorrectionDisabled()
+                    .onSubmit { search(input) }
+                    .accessibilityLabel("搜索专辑")
+                Button { search(input) } label: {
+                    Group { if busy { ProgressView() } else { Image(systemName: "chevron.right") } }
+                        .foregroundStyle(blank ? ObiInk.faint : ObiInk.black)
+                        .frame(width: 44, height: 34)
+                        .background(blank ? ObiInk.track : ObiInk.yellow, in: .rect(cornerRadius: 10))
+                }
+                .buttonStyle(.borderless).disabled(busy || blank)
+                .accessibilityLabel(busy ? "搜索中" : "搜索")
+            }
+            .obiType(.body)
+            .ledgerAnimation(value: busy).ledgerAnimation(value: blank)
+            .task(id: request) { await load() }
+            .sensoryFeedback(.selection, trigger: selection.picks.map(\.id))
+            if let error {
                 HStack {
-                    TextField("专辑名或艺人", text: $input)
-                        .focused($focused)
-                        .submitLabel(.search)
-                        .onSubmit { search(input) }
-                        .accessibilityLabel("搜索专辑")
-                    Button("搜索", systemImage: "magnifyingglass") { search(input) }
-                        .labelStyle(.iconOnly).buttonStyle(.borderless)
-                        .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Text(error).foregroundStyle(ObiInk.red)
+                    Spacer()
+                    Button("重试") { search(request?.query ?? input) }.buttonStyle(.borderless)
                 }
+                .obiType(.control).entryTransition()
             }
-            if busy {
-                ProgressView("搜索中…").entryTransition()
-            } else if let error {
-                Text(error).entryTransition()
-                Button("重试") { search(request?.query ?? input) }.entryTransition()
-            } else if let found {
-                LookupTextResults(found: found, service: service, retry: { search(request?.query ?? input) }) { albums in
-                    ReserveCatalogResults(albums: albums, model: model, selection: $selection)
-                }
-                .id(request?.id)
-                .entryTransition()
-            }
+        } footer: {
+            if found == nil { ReserveSearchGuide().obiFormMargin(top: 20, bottom: 6).entryTransition() }
         }
-        .navigationTitle("选专辑")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("完成") { dismiss() }
+        if let found {
+            LookupTextResults(found: found, service: service, retry: { search(request?.query ?? input) }) { albums in
+                ReserveCatalogResults(albums: albums, model: model, selection: $selection)
             }
+            .id(foundID)
+            .entryTransition()
         }
-        .task(id: request) {
-            guard let request else { return }
-            do {
-                let response = try await service.search(.text(request.query), medium: .auto)
-                try Task.checkCancellation()
-                found = response.text
-            } catch {
-                guard !Task.isCancelled else { return }
-                self.error = error.localizedDescription
-            }
-            busy = false
-        }
-        .sensoryFeedback(.selection, trigger: selection.picks.map(\.id))
-        .ledgerAnimation(value: busy)
-        .ledgerAnimation(value: found)
-        .ledgerAnimation(value: error)
     }
+
+    private var blank: Bool { input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     private func search(_ value: String) {
         let query = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return }
         focused = false
         busy = true
-        found = nil
-        error = nil
+        animate { error = nil }
         request = Request(query: query)
     }
+
+    // 旧结果留到新结果回来再换，高度只变一次。
+    private func load() async {
+        guard let request else { return }
+        do {
+            let response = try await service.search(.text(request.query), medium: .auto)
+            try Task.checkCancellation()
+            animate {
+                found = response.text
+                foundID = request.id
+            }
+        } catch {
+            guard !Task.isCancelled else { return }
+            animate { self.error = error.localizedDescription }
+        }
+        busy = false
+    }
+
+    // 结果是列表里的多行，增减要用显式动画。
+    private func animate(_ change: () -> Void) { withAnimation(reduced ? nil : LedgerMotion.layout, change) }
 }
 
-struct ReserveSelectedAlbums: View {
-    @Binding var selection: ReserveCatalogSelection
-    let model: LedgerModel
-    let withDeposit: Bool
-    @Environment(\.coverLoader) private var covers
-
+/// 还没搜时的图标引导，对照网页 SearchGuide。
+private struct ReserveSearchGuide: View {
     var body: some View {
-        ReserveGroupedRows(items: selection.picks) { pick, grouped in
-            let sources = [pick.album.cover, pick.album.caaURL?.absoluteString].compactMap { $0 }.filter { !$0.isEmpty }
-            ExpandableArtwork(source: nil, loader: covers, lastSynced: model.lastSynced,
-                              catalogSources: sources, title: pick.album.title, side: 44) {
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text(pick.album.title).obiType(.body, .semibold)
-                        let subtitle = [grouped ? "" : pick.artist, pick.album.year].filter { !$0.isEmpty }
-                        if !subtitle.isEmpty { Text(subtitle.joined(separator: " · ")).foregroundStyle(.secondary) }
-                    }
-                    Spacer()
-                    Button(role: .destructive) { selection.toggle(pick.album) } label: {
-                        Image(systemName: "xmark.circle")
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("移除《\(pick.album.title)》")
-                }
-            }
-            .entryTransition()
-            if withDeposit {
-                ReserveDepositRow(value: Binding(get: { pick.deposit }, set: { selection.updateDeposit($0, for: pick.id) }))
-                    .entryTransition()
-            }
+        HStack(alignment: .top, spacing: 10) {
+            step("艺人", "person")
+            arrow
+            step("专辑", "opticaldisc")
+            arrow
+            step("到手扫码", "barcode.viewfinder")
         }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("按艺人或专辑名搜索，版本等买到后扫条码确定")
+    }
+
+    private func step(_ title: String, _ icon: ObiGlyph) -> some View {
+        VStack(spacing: 6) {
+            ObiIcon(icon, 22).foregroundStyle(ObiInk.text).frame(width: 46, height: 46)
+                .background(ObiInk.track, in: Circle())
+            Text(title).obiType(.caption).foregroundStyle(ObiInk.muted)
+        }
+        .frame(minWidth: 56)
+    }
+
+    private var arrow: some View {
+        Image(systemName: "chevron.right").obiType(.control).foregroundStyle(ObiInk.faint).frame(height: 46)
     }
 }

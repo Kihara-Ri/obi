@@ -91,3 +91,37 @@ import Testing
     #expect(model.rateDate == "2026-09-26")
     _ = try model.save()
 }
+
+@MainActor @Test func creationPreviewSplitsFreightAcrossCopies() throws {
+    let model = ShipFormModel(ids: ["a", "b"], draft: .init(date: "2026-09-26", currency: .cny))
+    #expect(model.creationPreview.title == "2 张 · 运费 待填")
+    #expect(model.creationPreview.detail == "待费用确定后按张数分摊。")
+    model.draft.cost = "80"
+    #expect(model.creationPreview.title == "2 张 · 运费 ¥80.00")
+    #expect(model.creationPreview.detail.contains("运费均摊到每张成本：+¥40.00"))
+    model.draft.packing = "10"
+    #expect(model.creationPreview.title == "2 张 · 运输合计 ¥90.00")
+    #expect(model.creationPreview.detail.contains("运费与打包费均摊到每张成本：+¥45.00"))
+    model.draft.cost = "0"
+    model.draft.packing = "0"
+    #expect(model.creationPreview.detail == "未填运费则不增加成本。")
+    model.draft.switchCurrency(to: .jpy)
+    model.draft.cost = "2300"
+    #expect(model.creationPreview.title == "2 张 · 运费 2300 円")
+}
+
+@MainActor @Test func joiningAndEditingKeepTheShipmentTotal() throws {
+    let shipment = Shipment(try JSONValue(data: Data("""
+    {"id":"h","method":"EMS","currency":"CNY","date":"2026-09-26","status":"transit",
+     "cost":"110.00","packing":"10.00","items":[{"recordId":"a"},{"recordId":"b"}]}
+    """.utf8)))
+    let info = ShipmentPresentation(shipment)
+    #expect(info.joinDetail.hasSuffix("2 张 · 运输合计 ¥120.00"))
+    #expect(info.joinAllocation(adding: 1) == "运费与打包费总额不变，重新平摊：每张 ¥60.00 → ¥40.00。")
+    let edit = ShipmentEditModel(shipment: shipment)
+    #expect(edit.allocationLine.contains("当前每张 ¥60.00"))
+    edit.toggleRemove(id: "a")
+    #expect(edit.allocationLine == "运输费用总额不变，重新平摊：每张 ¥60.00 → ¥120.00，保存后各张成本随之调整。")
+    let pending = ShipmentPresentation(Shipment(try JSONValue(data: Data(#"{"id":"p","date":"2099-01-01","ratePending":true}"#.utf8))))
+    #expect(pending.joinAllocation(adding: 1) == "折算后按张数均摊到成本。")
+}

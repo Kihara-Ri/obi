@@ -19,9 +19,10 @@ struct ObiChipStyle: ButtonStyle {
     }
 }
 
-/// 一行放不下就换行，每行靠右对齐。
+/// 一行放不下就换行，每行默认靠右对齐。
 struct ObiWrap: Layout {
     var gap: CGFloat = 7
+    var leading = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = rows(proposal.width ?? .infinity, subviews)
@@ -32,7 +33,7 @@ struct ObiWrap: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = bounds.minY
         for row in rows(bounds.width, subviews) {
-            var x = bounds.maxX - row.width
+            var x = leading ? bounds.minX : bounds.maxX - row.width
             for index in row.items {
                 let size = size(subviews[index], bounds.width)
                 subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: .init(size))
@@ -75,6 +76,7 @@ struct ObiDateChips: View {
     let title: String
     @Binding var day: String
     @State private var choosing = false
+    @Environment(ObiPanelRoom.self) private var room: ObiPanelRoom?
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
@@ -93,6 +95,7 @@ struct ObiDateChips: View {
             }
         } label: { Text(title) }
             .ledgerAnimation(value: day)
+            .onChange(of: choosing) { room?.needs(choosing) }
         if choosing {
             DatePicker(title, selection: Binding(
                 get: { EntryPurchaseDay.parse(day) ?? .now }, set: { pick(TradeRules.today(now: $0)) }

@@ -7,8 +7,6 @@ import SwiftUI
 struct ShipmentEditView: View {
     let ledger: LedgerModel
     @State private var form: ShipmentEditModel
-    @State private var submission = FlowSubmission()
-    @Environment(\.dismiss) private var dismiss
 
     init(ledger: LedgerModel, shipment: Shipment) {
         self.ledger = ledger
@@ -23,41 +21,34 @@ struct ShipmentEditView: View {
         let candidates = form.candidates(in: ledger.snapshot.records.map(Record.init))
         let quote = ShipmentQuoteTask(date: form.rateDate, ledger: ledger)
         let current = form.shipment.id.flatMap(read.shipment(id:))
-        ObiForm {
+        FlowPanel(title: "编辑包裹", submitTitle: "保存修改", canSubmit: form.canSubmit && current?.status == "transit",
+                  edited: form.isEdited, ledger: ledger, request: form.save) {
             ShipmentFields(draft: $form.draft, rateLine: form.rateLine(online: quote.available))
-            Section {
-                ForEach(members, id: \.id) { record in
-                    if let id = record.id {
-                        ShipmentMemberRow(record: record, action: form.removed.contains(id) ? "保留" : "移出") {
-                            form.toggleRemove(id: id)
+            Section {} header: {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("包内专辑 · \(form.count) 张").obiSectionTitle().contentTransition(.numericText())
+                    ForEach(members, id: \.id) { record in
+                        if let id = record.id {
+                            let out = form.removed.contains(id)
+                            ShipmentMemberRow(record: record, action: out ? "保留" : "移出", removed: out) { form.toggleRemove(id: id) }
                         }
                     }
-                }
-                ForEach(added, id: \.id) { record in
-                    ShipmentMemberRow(record: record, action: "取消添加") { form.toggleAdd(record) }
-                        .entryTransition()
-                }
-                Button(form.isPicking ? "收起" : "添加专辑",
-                       icon: form.isPicking ? "chevron.up" : .web(.plus)) { form.isPicking.toggle() }
-                    .contentTransition(.opacity)
-                if form.isPicking {
-                    if candidates.isEmpty { Text("海外库存里没有可加入的专辑。").entryTransition() }
-                    ForEach(candidates, id: \.id) { record in
-                        FlowSelectionRow(selected: record.id.map(form.added.contains) == true,
-                                         toggle: { form.toggleAdd(record) }) {
-                            FlowCopyTitle(record: record)
-                        }
-                        .entryTransition()
+                    ForEach(added, id: \.id) { record in
+                        ShipmentMemberRow(record: record, action: "取消") { form.toggleAdd(record) }.entryTransition()
                     }
+                    Button { form.isPicking.toggle() } label: {
+                        Text(form.isPicking ? "收起" : "＋ 添加专辑").obiType(.control, .medium).foregroundStyle(ObiInk.text)
+                            .contentTransition(.opacity).frame(maxWidth: .infinity, minHeight: 42)
+                            .obiPanel(10, fill: ObiInk.track).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).accessibilityValue(form.isPicking ? "已展开" : "已收起")
+                    if form.isPicking { picker(candidates).entryTransition() }
+                    ShipmentNote(form.allocationLine).padding(.top, 4)
                 }
-            } header: {
-                Text("包内专辑 · \(form.count) 张").obiSectionTitle().contentTransition(.numericText())
-            } footer: {
-                Text("修改运费、打包费、关税或日元发货日期会重算成本分摊。")
+                .obiFormMargin()
             }
         }
-        .navigationTitle("编辑包裹")
-        .navigationBarTitleDisplayMode(.inline)
+        .obiEditPanel()
         .task(id: quote) {
             guard let client = ledger.apiClient else { return }
             await form.refreshRate(using: ShipmentRateService(client: client), online: quote.available)
@@ -67,9 +58,17 @@ struct ShipmentEditView: View {
         .ledgerAnimation(value: members)
         .ledgerAnimation(value: candidates)
         .ledgerAnimation(value: added)
-        .flowToolbar(title: "保存修改", disabled: !form.canSubmit || current?.status != "transit",
-                     submission: submission, dirty: form.isEdited, cancel: { dismiss() }) {
-            Task { if await submission.send(form.save, to: ledger) { dismiss() } }
+    }
+
+    private func picker(_ candidates: [Record]) -> some View {
+        VStack(spacing: 8) {
+            if candidates.isEmpty { ShipmentNote("海外库存里没有可加入的专辑。").entryTransition() }
+            ForEach(candidates, id: \.id) { record in
+                ObiPickCard(on: record.id.map(form.added.contains) == true) { form.toggleAdd(record) } label: {
+                    SaleAlbumLine(record: record, showsCost: false)
+                }
+                .entryTransition()
+            }
         }
     }
 }
@@ -77,20 +76,19 @@ struct ShipmentEditView: View {
 private struct ShipmentMemberRow: View {
     let record: Record
     let action: String
+    var removed = false
     let toggle: () -> Void
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack { FlowCopyTitle(record: record); Spacer(); button }
-            VStack(alignment: .leading) { FlowCopyTitle(record: record); button }
-        }
-    }
-
-    private var button: some View {
-        Button(action, action: toggle)
-            .buttonStyle(.borderless)
-            .fixedSize(horizontal: true, vertical: false)
+        HStack(spacing: 10) {
+            SaleAlbumLine(record: record, showsCost: false).opacity(removed ? 0.4 : 1).strikethrough(removed)
+            Button(action: toggle) {
+                Text(action).obiType(.control, .medium).foregroundStyle(ObiInk.text).contentTransition(.opacity)
+                    .padding(.horizontal, 14).frame(minHeight: 38).obiPanel(10, fill: ObiInk.track).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).fixedSize()
             .accessibilityLabel("\(action) \(record.title ?? "未命名专辑")")
-            .contentTransition(.opacity)
+        }
+        .ledgerAnimation(value: removed)
     }
 }

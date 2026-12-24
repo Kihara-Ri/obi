@@ -16,16 +16,13 @@ enum ListingFormRoute: Identifiable {
     }
 
     @MainActor @ViewBuilder func content(ledger: LedgerModel) -> some View {
-        NavigationStack {
-            switch self {
-            case .list(let id): BulkListingView(ledger: ledger, ids: [id], onQueue: {})
-            case .edit(let record):
-                if let id = record.id {
-                    BulkListingView(ledger: ledger, ids: [id], editing: record, onQueue: {})
-                }
+        switch self {
+        case .list(let id): BulkListingView(ledger: ledger, ids: [id], onQueue: {})
+        case .edit(let record):
+            if let id = record.id {
+                BulkListingView(ledger: ledger, ids: [id], editing: record, onQueue: {})
             }
         }
-        .presentationDetents([.medium, .large])
     }
 }
 

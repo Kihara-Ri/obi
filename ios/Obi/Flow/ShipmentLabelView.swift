@@ -1,101 +1,59 @@
-// 系统分享与 AirPrint 使用同一份文件，对照 web/src/forms/LabelSheetForm.tsx 和 core/label-sheet.ts。
-import CoreTransferable
+// 列出一批包裹的标签，生成 PDF 后交给系统分享面板打印或存下，对照 web/src/forms/LabelSheetForm.tsx 和 core/label-sheet.ts。
 import ObiCore
 import ObiFlow
 import SwiftUI
-import UIKit
-import UniformTypeIdentifiers
 
 struct ShipmentLabelView: View {
     let shipment: Shipment
     let read: ShipmentReadModel
 
-    @Environment(\.dismiss) private var dismiss
-    @State private var file: ShipmentLabelPDF?
+    @State private var file: SharedFile?
+    @State private var sharing: SharedFile?
     @State private var generating = false
+    @State private var leaving = false
     @State private var error: String?
 
     var body: some View {
         let labels = LabelSheet.labels(for: shipment, in: read)
-        ObiList {
+        ObiPanelForm(title: "打印标签", submitTitle: generating ? "正在生成…" : file == nil ? "生成 PDF" : "分享 PDF",
+                     canSubmit: !labels.isEmpty, busy: generating, message: error, leaving: $leaving,
+                     submit: { if let file { sharing = file } else { generate(labels) } }) {
             Section {
-                Text(LabelSheet.instructions(count: labels.count))
-                    .obiType(.control)
                 ForEach(Array(labels.enumerated()), id: \.offset) { _, label in
-                    VStack(alignment: .leading) {
-                        Text(label.code).obiType(.body, .semibold).monospacedDigit()
-                        Text("\(label.artist) — \(label.title)")
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(label.code).obiType(.control, .semibold).monospacedDigit().foregroundStyle(ObiInk.text).fixedSize()
+                        Text("\(label.artist) — \(label.title)").obiType(.control).foregroundStyle(ObiInk.muted).lineLimit(1)
                     }
+                    .accessibilityElement(children: .combine)
                 }
-            }
-            if let file {
-                ShareLink(item: file, preview: SharePreview(Text(file.name))) {
-                    Label("分享 PDF", systemImage: "square.and.arrow.up")
-                }
-                .entryTransition()
-                if UIPrintInteractionController.isPrintingAvailable {
-                    Button("打印 PDF", systemImage: "printer") { printPDF(file) }.entryTransition()
-                }
-            }
+            } header: { ShipmentNote(LabelSheet.instructions(count: labels.count)).obiFormMargin(bottom: 12) }
         }
-        .navigationTitle("打印标签")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(file == nil ? "取消" : "完成") { dismiss() }.disabled(generating)
+        .obiEditPanel(height: 0.62)
+        // 系统分享面板里自带「打印」，取消分享后文件留着，按钮仍可再点。
+        .sheet(item: $sharing) { file in
+            FileShareSheet(file: file) { done, failed in
+                sharing = nil
+                if failed { error = "分享失败，请重试" } else if done { leaving = true }
             }
-            if file == nil {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(generating ? "正在生成…" : "生成 PDF") { generate(labels) }
-                        .disabled(generating || labels.isEmpty)
-                }
-            }
+            .presentationDetents([.medium, .large])
         }
-        .alert("操作失败", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("好") { error = nil }
-        } message: { Text(error ?? "") }
-        .ledgerAnimation(value: file != nil)
-        .ledgerAnimation(value: generating)
         .sensoryFeedback(.success, trigger: file != nil)
         .sensoryFeedback(.error, trigger: error) { _, message in message != nil }
-        .interactiveDismissDisabled(generating)
     }
 
     private func generate(_ labels: [ShipmentLabel]) {
         generating = true
+        error = nil
         Task {
             defer { generating = false }
             do {
                 let data = try await Task.detached { try LabelSheet.render(labels) }.value
-                file = ShipmentLabelPDF(data: data, name: LabelSheet.filename(batch: shipment.batch ?? ""))
+                let ready = try SharedFile(data: data, name: LabelSheet.filename(batch: shipment.batch ?? ""))
+                file = ready
+                sharing = ready
             } catch {
                 self.error = error.localizedDescription
             }
         }
-    }
-
-    private func printPDF(_ file: ShipmentLabelPDF) {
-        let controller = UIPrintInteractionController.shared
-        let info = UIPrintInfo(dictionary: nil)
-        info.jobName = file.name
-        info.orientation = .portrait
-        info.outputType = .general
-        controller.printInfo = info
-        controller.printingItem = file.data
-        if !controller.present(animated: true, completionHandler: { _, _, failure in
-            if let failure { error = failure.localizedDescription }
-        }) {
-            error = "无法打开系统打印"
-        }
-    }
-}
-
-private struct ShipmentLabelPDF: Transferable {
-    let data: Data
-    let name: String
-
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .pdf) { $0.data }
-            .suggestedFileName { $0.name }
     }
 }

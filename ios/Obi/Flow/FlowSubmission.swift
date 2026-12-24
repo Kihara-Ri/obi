@@ -1,4 +1,4 @@
-// 把原生确认页接到持久化写队列，对照 web/src/forms/shared.ts、ConfirmForm.tsx。
+// 写操作的提交状态、失败提示和排队状态，对照 web/src/forms/shared.ts、ConfirmForm.tsx。
 import ObiFlow
 import ObiSync
 import SwiftUI
@@ -53,44 +53,6 @@ extension View {
     func flowFeedback(_ submission: FlowSubmission, blocksDismissal: Bool = false) -> some View {
         modifier(FlowFeedback(submission: submission, blocksDismissal: blocksDismissal))
     }
-
-    /// 表单关闭后由调用者显示账本反馈，关闭前只反馈持久化入队。
-    func flowToolbar(title: String, disabled: Bool, submission: FlowSubmission, dirty: Bool = false,
-                     cancel: @escaping () -> Void, save: @escaping () -> Void) -> some View {
-        modifier(FlowFormToolbar(title: title, disabled: disabled, submission: submission, dirty: dirty,
-                                 cancel: cancel, save: save))
-    }
-}
-
-private struct FlowFormToolbar: ViewModifier {
-    let title: String
-    let disabled: Bool
-    let submission: FlowSubmission
-    let dirty: Bool
-    let cancel: () -> Void
-    let save: () -> Void
-    @State private var confirmDiscard = false
-
-    func body(content: Content) -> some View {
-        content
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") {
-                        if dirty { confirmDiscard = true } else { cancel() }
-                    }
-                    .disabled(submission.busy)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(title, action: save).disabled(disabled || submission.busy)
-                }
-            }
-            .confirmationDialog("还没有保存，确定放弃这次修改吗？", isPresented: $confirmDiscard,
-                                titleVisibility: .visible) {
-                Button("放弃修改", role: .destructive, action: cancel)
-                Button("取消", role: .cancel) {}
-            }
-            .flowFeedback(submission, blocksDismissal: dirty)
-    }
 }
 
 struct FlowQueueStatus: View {
@@ -114,6 +76,9 @@ struct FlowQueueStatus: View {
                     .entryTransition()
             }
         }
+        .obiType(.body)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
         .contentTransition(.opacity)
         .sensoryFeedback(.error, trigger: feedback) { _, next in next == .rejected }
         .ledgerAnimation(value: feedback)

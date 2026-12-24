@@ -44,8 +44,8 @@ import Testing
     let (file, omitted) = await doc.render([StockSection(id: "国内现货", rows: [missing]),
                                             StockSection(id: "海外", rows: [known])], covers: nil)
     #expect(!omitted)
-    let data = try #require(file?.data)
-    let pdf = try #require(PDFDocument(data: data))
+    let url = try #require(file?.url)
+    let pdf = try #require(PDFDocument(url: url))
     #expect(pdf.pageCount == 2)
     #expect(pdf.page(at: 0)?.string?.contains("询价") == true)
     #expect(pdf.page(at: 1)?.string?.contains("61") == true)

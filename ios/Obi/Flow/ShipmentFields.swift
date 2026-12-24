@@ -4,23 +4,12 @@ import ObiFlow
 import ObiSync
 import SwiftUI
 
-struct FlowDateField: View {
-    let title: String
-    @Binding var text: String
-
-    var body: some View {
-        LabeledContent {
-            DatePicker(title, selection: Binding(
-                get: { FlowDay.pickerDate(text) ?? .now },
-                set: { text = FlowDay.today(now: $0) }
-            ), displayedComponents: .date).labelsHidden().obiCompactPicker()
-        } label: { Text(title).accessibilityHidden(true) }
-    }
-}
-
-struct ShipmentFields: View {
+struct ShipmentFields<Lead: View, Note: View>: View {
     @Binding var draft: ShipmentDraft
     let rateLine: String?
+    /// 行组上方的说明和专辑，备注下方的预览框。
+    @ViewBuilder let lead: () -> Lead
+    @ViewBuilder let note: () -> Note
 
     private func charge(_ label: String, _ field: ShipmentDraft.AmountField, _ unit: Currency, _ value: String) -> some View {
         LabeledContent(label) {
@@ -47,37 +36,41 @@ struct ShipmentFields: View {
                 }
             }
             .obiMenuRow("运输方式")
-            FlowDateField(title: "发货日期", text: $draft.date)
+            ObiDateChips(title: "发货日期", day: $draft.date)
             charge("运费", .cost, draft.currency, draft.cost)
             charge("打包费", .packing, draft.packingCurrency, draft.packing)
             charge("关税", .duty, draft.dutyCurrency, draft.duty)
+        } header: { lead() } footer: {
             if let rateLine {
-                Text(rateLine).obiType(.control).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .entryTransition()
+                Text(rateLine).obiType(.filter).foregroundStyle(ObiInk.muted).monospacedDigit().contentTransition(.opacity)
+                    .fixedSize(horizontal: false, vertical: true).dashedNote(vertical: 7)
+                    .obiFormMargin(top: 10).entryTransition()
             }
-            TextField("备注", text: $draft.note, axis: .vertical)
-                .lineLimit(1...5)
         }
+        Section {
+            TradeTextField(title: "备注", prompt: "选填", value: draft.note, multiline: true) { draft.note = $0 }
+        } footer: { note().obiFormMargin(top: 12) }
         .ledgerAnimation(value: rateLine)
         .ledgerAnimation(value: draft.currency)
         .ledgerAnimation(value: draft.note)
     }
 }
 
-struct FlowCopyTitle: View {
-    let record: Record
+/// 面板里不进卡片的说明句。
+struct ShipmentNote: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Text(record.title?.whenFilled ?? "未命名专辑")
-            if let artist = record.artist?.whenFilled {
-                Text(artist).obiType(.control).foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .contentTransition(.opacity)
+        Text(text).obiType(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
+            .fixedSize(horizontal: false, vertical: true).ledgerAnimation(value: text)
+    }
+}
+
+extension ShipmentFields where Lead == EmptyView, Note == EmptyView {
+    init(draft: Binding<ShipmentDraft>, rateLine: String?) {
+        self.init(draft: draft, rateLine: rateLine, lead: { EmptyView() }, note: { EmptyView() })
     }
 }
 

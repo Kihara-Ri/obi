@@ -72,11 +72,7 @@ struct CopyEditView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            Group {
-                // 买入和更正是短表单，用行组卡片。编辑专辑和换封面沿用整宽列表。
-                if route.kind.sheetHeight != nil { ObiList { fields }.obiFormCard() }
-                else { ObiList { fields.listSectionSeparator(.hidden, edges: .top) }.listStyle(.plain) }
-            }.id(recovery.generation)
+            ObiList { fields.obiFormRows() }.obiFormCard().id(recovery.generation)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     VStack(spacing: 0) {
                         Divider()
@@ -135,8 +131,7 @@ struct CopyEditView: View {
             EntryPhotoSection(model: model, importing: $photoImporting, announced: $announced, covers: covers)
             RecordLookupSection(model: model, catalog: catalog, covers: covers,
                                 requiresLogin: ledger.phase == .needsLogin, focus: $focus,
-                                announced: $announced, coverEditing: $coverEditing,
-                                reportEditError: { error = $0 })
+                                announced: $announced, coverEditing: $coverEditing)
             EntryCopySection(model: model, focus: $focus, announced: $announced)
             EntryRemarks(model: model, focus: $focus)
         case .correction:
@@ -149,7 +144,7 @@ struct CopyEditView: View {
                     TextField("唱片编号", text: $catalogNumber).multilineTextAlignment(.trailing)
                         .accessibilityLabel("唱片编号").autocorrectionDisabled()
                 } label: { Text("唱片编号").accessibilityHidden(true) }
-            }.obiFormRows()
+            }
         case .purchase:
             EntryPurchaseSection(model: model, catalog: catalog, records: ledger.snapshot.records,
                                  focus: $focus, announced: $announced, title: CopyDetailPresentation.title(record))
@@ -158,8 +153,11 @@ struct CopyEditView: View {
                     .contentTransition(.opacity).entryTransition().ledgerAnimation(value: postage)
             }
         case .cover:
-            EntryCoverPanel(model: model, catalog: catalog, covers: covers, editing: $coverEditing)
-                .id(EntryAnchor.cover)
+            Section {
+                EntryCoverPanel(model: model, catalog: catalog, covers: covers, editing: $coverEditing)
+                    .id(EntryAnchor.cover)
+            }
+            .obiBareRows()
         }
     }
 

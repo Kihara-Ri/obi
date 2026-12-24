@@ -1,138 +1,110 @@
-// 已确认摘要和封面更换，对照 web/src/forms/record/{CoverPanel,useCoverSearch}。
+// 已确认版本卡：摘要、换封面和更正资料，对照 web/src/forms/record/{CoverPanel,useCoverSearch,ReleaseDetails}。
 import ObiCore
 import ObiEntry
 import PhotosUI
 import SwiftUI
 
-struct EntryCoverPanel: View {
+struct EntryCoverPanel<Fix: View>: View {
     let model: RecordEntryModel
     let catalog: CatalogService
     let covers: CoverLoader?
     @Binding var editing: Bool
+    /// 有内容时状态行多一个「更正资料」。
+    var canFix = false
+    @ViewBuilder let fix: () -> Fix
 
     @State private var library = false
     @State private var selectedPhoto: PhotosPickerItem?
+    @State private var ways = false
     @State private var urlOpen = false
     @State private var url = ""
     @State private var expanded = false
+    @State private var fixing = false
     @State private var candidates: [CoverChoice] = []
     @State private var status: String?
     @State private var fault = 0
-
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .body) private var thumbSide = 76.0
+    @Environment(\.accessibilityReduceMotion) private var reduced
 
     private var busy: Bool { model.coverBusy || editing }
     private var caption: String { status ?? (model.coverStatus.whenFilled ?? "还没有封面") }
     private var draft: RecordDraft { model.draft }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            summary
-            HStack {
-                if busy { ProgressView().accessibilityHidden(true).entryTransition() }
-                Text(caption).obiType(.control).foregroundStyle(.secondary).contentTransition(.opacity)
-                Spacer()
-                Menu("换封面") {
-                    Button("自动查找") { start(.search) }
-                    Button("上传图片") { library = true }
-                    Button("从网址") { urlOpen = true }
-                }
-                .disabled(busy)
+        VStack(alignment: .leading, spacing: 12) {
+            EntryConfirmedHead(model: model, covers: covers)
+            EntryReleaseFacts(info: draft.releaseInfo, copy: true)
+            bar
+            if ways { wayRow.entryTransition() }
+            if urlOpen { urlRow.entryTransition() }
+            if !candidates.isEmpty {
+                EntryCoverChoices(candidates: candidates, expanded: $expanded, busy: busy) { start(.download($0)) }.entryTransition()
             }
-            if candidates.count > 1 {
-                DisclosureGroup(expanded ? "收起候选" : "\(candidates.count) 张候选，点开选择", isExpanded: $expanded) {
-                    candidateRows.entryTransition()
-                }
-                .entryTransition()
-            } else if !candidates.isEmpty {
-                candidateRows.entryTransition()
+            if canFix && fixing {
+                VStack(spacing: 0) { Rectangle().fill(ObiInk.line).frame(height: 1); fix() }.entryTransition()
             }
         }
-        .padding(14)
-        .background(DrawerPalette.surface, in: .rect(cornerRadius: 16))
+        .padding(14).obiPanel(16, fill: ObiInk.track)
         .photosPicker(isPresented: $library, selection: $selectedPhoto, matching: .images, preferredItemEncoding: .current)
         .onChange(of: selectedPhoto) { if let image = selectedPhoto { start(.upload(image)); selectedPhoto = nil } }
-        .alert("从网址", isPresented: $urlOpen) {
-            TextField("粘贴封面图片地址（专辑页右键封面 → 复制图片地址）", text: $url)
-                .accessibilityLabel("封面图片地址")
-                .keyboardType(.URL)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-            Button("使用") { useURL() }.disabled(url.whenFilled == nil)
-            Button("取消", role: .cancel) { url = "" }
+        .onAppear {
+            // 名称或艺人缺失时先展开，好让人补上。
+            if canFix, model.originalRecord != nil, draft.title.whenFilled == nil || draft.artist.whenFilled == nil { fixing = true }
         }
         .sensoryFeedback(.error, trigger: fault)
         .ledgerAnimation(value: caption)
         .ledgerAnimation(value: busy)
         .ledgerAnimation(value: candidates)
         .ledgerAnimation(value: expanded)
+        .ledgerAnimation(value: canFix)
     }
 
-    private var summary: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading))
-            : AnyLayout(HStackLayout(alignment: .top))
-        return layout {
-            VStack(alignment: .leading, spacing: 4) {
-                if let inline = inlineCover {
-                    Image(uiImage: inline).resizable().scaledToFit()
-                        .frame(width: thumbSide, height: thumbSide)
-                        .accessibilityLabel("封面").entryTransition()
-                } else {
-                    ArtworkView(source: draft.cover.map(ArtworkReference.cover), label: "封面",
-                                loader: covers, lastSynced: nil, side: thumbSide).entryTransition()
-                }
-                if let origin = coverOrigin { Text(origin).obiType(.caption).foregroundStyle(.secondary) }
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                EntryReleaseSummary(title: draft.title, artist: draft.artist, info: draft.releaseInfo, physical: true)
-                if let url = model.selectedReleaseURL {
-                    entrySourceLink((sourceName(draft.releaseInfo), url)).obiType(.control)
-                } else if let kind = model.entryKind {
-                    Text(kind.label).obiType(.control).foregroundStyle(.secondary)
-                }
-            }
-        }
-        .ledgerAnimation(value: draft.cover)
-    }
-
-    private var inlineCover: UIImage? {
-        let prefix = "data:image/jpeg;base64,"
-        guard let cover = draft.cover, cover.hasPrefix(prefix),
-              let data = Data(base64Encoded: String(cover.dropFirst(prefix.count))) else { return nil }
-        return UIImage(data: data)
-    }
-
-    private var coverOrigin: String? {
-        let provider = draft.coverSource?["provider"]?.stringValue ?? ""
-        if provider == "upload" { return "上传" }
-        if provider.localizedCaseInsensitiveContains("iTunes") { return "iTunes" }
-        if provider.contains("此版本") { return "此版本" }
-        if provider.contains("Cover Art Archive") { return "同专辑" }
-        if provider.contains("Deezer") || provider.contains("Bandcamp") { return "资料库" }
-        return nil
-    }
-
-    private var candidateRows: some View {
-        ForEach(candidates) { cover in
-            Button { start(.download(cover.id)) } label: {
-                HStack {
-                    EntryThumbnail(url: cover.thumbnail, side: thumbSide)
-                    VStack(alignment: .leading) {
-                        Text(cover.title)
-                        Text(cover.subtitle).obiType(.control).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Text("使用")
-                }
-            }
-            .buttonStyle(.borderless)
-            .disabled(busy)
+    private var bar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { barStatus; Spacer(minLength: 0); barButtons }
+            VStack(alignment: .leading, spacing: 8) { barStatus; HStack(spacing: 8) { barButtons } }
         }
     }
+
+    private var barStatus: some View {
+        HStack(spacing: 6) {
+            if busy { ProgressView().controlSize(.small).accessibilityHidden(true).entryTransition() }
+            Text(caption).obiType(.filter).foregroundStyle(busy ? ObiInk.text : ObiInk.muted).contentTransition(.opacity)
+        }
+    }
+
+    @ViewBuilder private var barButtons: some View {
+        EntryBarButton(title: "换封面", open: ways) { animate { ways.toggle() } }
+        if canFix { EntryBarButton(title: "更正资料", open: fixing) { animate { fixing.toggle() } }.entryTransition() }
+    }
+
+    private var wayRow: some View {
+        HStack(spacing: 8) {
+            Button("自动查找") { animate { ways = false }; start(.search) }
+            Button("上传图片") { animate { ways = false }; library = true }
+            Button("从网址") { animate { ways = false; urlOpen = true } }
+        }
+        .buttonStyle(DrawerButton()).disabled(busy)
+    }
+
+    private var urlRow: some View {
+        VStack(spacing: 8) {
+            TextField("粘贴封面图片地址", text: $url)
+                .accessibilityLabel("封面图片地址").accessibilityHint("专辑页右键封面，复制图片地址")
+                .keyboardType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never)
+                .submitLabel(.done).onSubmit(useURL).entryBox()
+            HStack(spacing: 8) {
+                Button("取消") { animate { urlOpen = false; url = "" } }
+                Button("使用", action: useURL).disabled(busy || url.whenFilled == nil)
+            }
+            .buttonStyle(DrawerButton())
+        }
+    }
+
+    private func animate(_ change: () -> Void) { withAnimation(reduced ? nil : LedgerMotion.layout, change) }
 
     private func useURL() {
-        defer { url = "" }
+        guard url.whenFilled != nil else { return }
+        defer { animate { url = ""; urlOpen = false } }
         let token = model.originalRecord != nil ? CoverImportURL.token(url) : url.whenFilled
         guard let token, let address = URL(string: token), address.scheme?.lowercased() == "https", address.host != nil else {
             status = "封面地址不受支持：请粘贴 Bandcamp / Deezer / iTunes 的图片地址"
@@ -143,11 +115,17 @@ struct EntryCoverPanel: View {
     }
 }
 
-extension EntryCoverPanel {
-    fileprivate enum CoverWork: Equatable {
-        case search, upload(PhotosPickerItem), download(String)
+extension EntryCoverPanel where Fix == EmptyView {
+    init(model: RecordEntryModel, catalog: CatalogService, covers: CoverLoader?, editing: Binding<Bool>) {
+        self.init(model: model, catalog: catalog, covers: covers, editing: editing) { EmptyView() }
     }
+}
 
+private enum CoverWork: Equatable {
+    case search, upload(PhotosPickerItem), download(String)
+}
+
+extension EntryCoverPanel {
     fileprivate func start(_ action: CoverWork) {
         guard !busy else { return }
         editing = true

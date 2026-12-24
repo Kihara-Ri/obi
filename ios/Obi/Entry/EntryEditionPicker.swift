@@ -19,22 +19,26 @@ struct EntryEditionPicker: View {
     }
 
     var body: some View {
-        Menu("版本标签") {
+        ObiWrap(leading: true) {
             ForEach(EntryEdition.options, id: \.label) { option in
-                Toggle(option.label, isOn: Binding(get: { tags.contains(option.label) }, set: { enabled in
+                let on = tags.contains(option.label)
+                Button(option.label) {
                     var next = tags
-                    if enabled { next.insert(option.label) } else { next.remove(option.label) }
+                    if on { next.remove(option.label) } else { next.insert(option.label) }
+                    ObiHaptics.selection(from: tags, to: next)
                     tags = next
                     publish(tags: next, extra: extra)
-                }))
+                }
+                .buttonStyle(ObiChipStyle(on: on))
             }
         }
-        .menuActionDismissBehavior(.disabled)
+        .accessibilityElement(children: .contain).accessibilityLabel("版本标签")
         TextField("其他说明，如 SHM-CD", text: $extra)
             .accessibilityLabel("其他说明，如 SHM-CD")
             .autocorrectionDisabled()
             .entryInputFocus(focus, at: .edition)
             .onChange(of: extra) { _, value in publish(tags: tags, extra: value) }
+            .entryBox()
     }
 
     private func publish(tags: Set<String>, extra: String) {

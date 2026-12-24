@@ -12,7 +12,6 @@ struct EntryPurchaseSection: View {
     /// 单独编辑时显示专辑名。
     let title: String?
 
-    @State private var location: String
     @State private var quote: EntryRate?
     @State private var quotedDay: String?
 
@@ -24,7 +23,6 @@ struct EntryPurchaseSection: View {
         self.records = records
         self.focus = focus
         self.announced = announced
-        _location = State(initialValue: model.draft.location)
     }
 
     private var draft: RecordDraft { model.draft }
@@ -35,26 +33,25 @@ struct EntryPurchaseSection: View {
         Section {
             if model.modules.acquisition {
                 moneyRows
-                shop
+                EntryShopField(model: model, locations: records.compactMap { $0["location"]?.stringValue },
+                               focus: focus, announced: announced)
             }
             if model.modules.circulation && model.originalRecord == nil {
-                VStack(alignment: .leading) {
-                    Text("入库位置")
-                    Picker("入库位置", selection: Binding(get: { draft.status }, set: model.setStatus)) {
-                        Text("海外库存").tag("overseas")
-                        Text("国内库存").tag("domestic")
-                    }
-                    .pickerStyle(.segmented)
-                    .focusable()
-                    .focused(focus, equals: .status)
-                    .accessibilityFocused(announced, equals: .status)
+                LabeledContent("入库位置") {
+                    ObiSegments(values: ["overseas", "domestic"], selection: Binding(get: { draft.status }, set: model.setStatus),
+                                height: 30) { Text($0 == "overseas" ? "海外库存" : "国内库存") }
+                        .frame(maxWidth: 190)
                 }
+                .focusable()
+                .focused(focus, equals: .status)
+                .accessibilityFocused(announced, equals: .status)
                 .id(EntryAnchor.status)
             }
         } header: {
-            if let title { ObiFormTitle(text: title) } else { ObiSectionTitle(text: "购买信息") }
+            if let title { ObiFormTitle(text: title) } else {
+                ObiSectionTitle(text: "购买信息").listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 6, trailing: 0))
+            }
         }
-        .obiFormRows(title != nil)
         .environment(\.exchangeDay, draft.date)
         .ledgerAnimation(value: jpy)
         .ledgerAnimation(value: paidHint)
@@ -69,7 +66,7 @@ struct EntryPurchaseSection: View {
         amount("买入运费", draft.buyPostage, model.setBuyPostage, anchor: .buyPostage)
         amount("优惠", draft.coupon, model.setCoupon, anchor: .coupon)
         if let paidHint {
-            Text(paidHint).obiType(.control).foregroundStyle(.secondary)
+            Text(paidHint).obiType(.caption).foregroundStyle(ObiInk.muted)
                 .contentTransition(.opacity).entryTransition()
         }
         LabeledContent {
@@ -88,45 +85,10 @@ struct EntryPurchaseSection: View {
         }
         amount("额外费用", draft.fees, model.setFees, anchor: .fees, integer: false)
         if jpy && (model.originalRecord == nil || quoteDay?.isEmpty == false) {
-            Text(model.originalRecord == nil ? costText : referenceRate).obiType(.control).foregroundStyle(.secondary)
+            Text(model.originalRecord == nil ? costText : referenceRate).obiType(.caption).foregroundStyle(ObiInk.muted)
                 .contentTransition(.opacity).entryTransition()
                 .ledgerAnimation(value: costText)
         }
-    }
-
-    private var shop: some View {
-        let locations = records.compactMap { $0["location"]?.stringValue }
-        let all = EntryShopSuggestions.sorted(locations)
-        let matches = EntryShopSuggestions.sorted(locations, matching: location)
-        let suggestions = focus.wrappedValue == .location && !matches.isEmpty ? matches : all
-        return VStack(alignment: .leading, spacing: 8) {
-            LabeledContent {
-                TextField("店铺名称，可搜已有店铺", text: $location)
-                    .accessibilityLabel("购买渠道")
-                    .multilineTextAlignment(.trailing)
-                    .autocorrectionDisabled()
-                    .entryInputFocus(focus, at: .location)
-                    .accessibilityFocused(announced, equals: .location)
-                    .onChange(of: location) { _, value in
-                        if value != draft.location { model.setLocation(value) }
-                    }
-            } label: { Text("购买渠道") }
-            if !suggestions.isEmpty {
-                Menu("已有店铺") {
-                    ForEach(suggestions, id: \.self) { name in
-                        Button(name) {
-                            if focus.wrappedValue == .location { focus.wrappedValue = nil }
-                            location = name
-                            model.setLocation(name)
-                        }
-                    }
-                }
-                .obiType(.control)
-                .entryTransition()
-            }
-        }
-        .ledgerAnimation(value: suggestions)
-        .id(EntryAnchor.location)
     }
 
     private func amount(_ title: String, _ value: String, _ set: @escaping @MainActor @Sendable (String) -> Void,

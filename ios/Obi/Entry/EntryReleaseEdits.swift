@@ -6,33 +6,33 @@ struct EntryReleaseEdits: View {
     let model: RecordEntryModel
     let focus: FocusState<EntryAnchor?>.Binding
     let announced: AccessibilityFocusState<EntryAnchor?>.Binding
-    let onError: (String) -> Void
-
-    @State private var opened = false
+    @State private var error: String?
 
     var body: some View {
         let fields = EditableReleaseField.fields(for: model.draft.releaseInfo)
-        DisclosureGroup("更正资料", isExpanded: $opened) {
-            EntryCredits(model: model, focus: focus, announced: announced)
-            ForEach(fields) { field in
-                ReleaseEditField(field: field, model: model).entryTransition()
+        VStack(alignment: .leading, spacing: 0) {
+            // 新增时名称和艺人缺了才在「这一张」里补，这里只更正发行资料。
+            if model.originalRecord != nil {
+                EntryCredits(model: model, focus: focus, announced: announced).entryLine()
             }
-            if model.canFillRelease {
+            ForEach(fields) { field in
+                ReleaseEditField(field: field, model: model).entryLine().entryTransition()
+            }
+            if model.originalRecord != nil && model.canFillRelease {
                 Button("从 MusicBrainz 补全缺失发行资料") {
                     Task {
                         do { try await model.fillRelease() }
-                        catch { if !Task.isCancelled { onError(error.localizedDescription) } }
+                        catch { if !Task.isCancelled { self.error = error.localizedDescription } }
                     }
                 }
-                .buttonStyle(.borderless)
-                .disabled(model.busy)
+                .buttonStyle(.borderless).obiType(.filter).foregroundStyle(ObiInk.link)
+                .disabled(model.busy).padding(.top, 10)
                 .entryTransition()
             }
         }
-        .onAppear {
-            if model.draft.title.whenFilled == nil || model.draft.artist.whenFilled == nil { opened = true }
-        }
-        .ledgerAnimation(value: opened)
+        .alert("操作失败", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            Button("好") { error = nil }
+        } message: { Text(error ?? "") }
         .ledgerAnimation(value: fields)
         .ledgerAnimation(value: model.canFillRelease)
     }
@@ -62,6 +62,13 @@ private struct ReleaseEditField: View {
                 .onChange(of: field.value(in: model.draft.releaseInfo)) { _, value in
                     if !focused { text = value }
                 }
-        } label: { Text(field.title) }
+        } label: { EntryRowLabel(title: field.title) }
+    }
+}
+
+extension View {
+    /// 框内自己排的一行，下面带细线。
+    fileprivate func entryLine() -> some View {
+        frame(minHeight: 42).overlay(alignment: .bottom) { Rectangle().fill(ObiInk.line).frame(height: 1) }
     }
 }

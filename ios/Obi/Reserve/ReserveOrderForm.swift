@@ -25,16 +25,10 @@ struct ReserveOrderForm: View {
     let model: LedgerModel
     let revision: Int
     let mode: ReserveOrderMode
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.coverLoader) private var covers
     @State private var orderInput: ReserveOrderInput
     @State private var customerName = ""
-    @State private var customerID: String?
     @State private var albums: [ReserveManualRow] = []
     @State private var selection = ReserveCatalogSelection()
-    @State private var showDelete = false
-    @State private var deleting = false
-    @State private var error: String?
 
     init(model: LedgerModel, revision: Int, mode: ReserveOrderMode) {
         self.model = model
@@ -44,9 +38,9 @@ struct ReserveOrderForm: View {
     }
 
     private var storedOrder: ReserveOrder? { mode.order }
-    private var customer: ReserveCustomer { customerID.map(ReserveCustomer.existing) ?? .named(customerName) }
+    private var customer: ReserveCustomer { .named(customerName) }
     private var albumInputs: [ReserveAlbumInput] { selection.inputs(manual: albums.map(\.input)) }
-    private var waiting: Bool { deleting || ReserveQueue.reserve(model) != nil }
+    private var waiting: Bool { ReserveQueue.reserve(model) != nil }
     private var submitTitle: String {
         switch mode {
         case .edit: "保存"
@@ -72,98 +66,78 @@ struct ReserveOrderForm: View {
         !albumInputs.isEmpty && albumInputs.allSatisfy { ReservePresentation.validDeposit($0.deposit) }
     }
 
+    private var edited: Bool {
+        orderInput != ReserveOrderInput(storedOrder) || !customerName.isEmpty || !albumInputs.isEmpty || !albums.isEmpty
+    }
+
     var body: some View {
-        ReserveSheet(title: mode.title, submitTitle: submitTitle, canSubmit: canSubmit, submit: submit) {
+        ReserveSheet(title: mode.title, submitTitle: submitTitle, canSubmit: canSubmit, edited: edited,
+                     submit: submit, extra: { perform in
+            if case .edit(let person, let order) = mode, order.canDelete {
+                ReserveDeleteButton(message: ReservePresentation.orderConfirmation(order)) {
+                    perform { try await enqueue(.deleteOrder(personID: person.id, orderID: order.id)) }
+                }
+                .disabled(waiting)
+            }
+        }, fields: {
             switch mode {
             case .new(let person):
-                if person == nil { customerFields }
-                metadata
+                metadata(asksCustomer: person == nil)
                 albumFields(withDeposit: true)
             case .edit(_, let order):
-                metadata
-                Section(title: "每张定金") {
-                    ReserveGroupedRows(items: order.items) { item, grouped in
-                        let record = item.recordID.flatMap { id in model.snapshot.records.lazy.map(Record.init).first { $0.id == id } }
-                        ExpandableArtwork(source: record?.cover.map(ArtworkReference.cover), loader: covers,
-                                          lastSynced: model.lastSynced, catalogSources: item.coverSources,
-                                          title: ReservePresentation.rowTitle(item), side: 44) {
-                            Text(grouped ? ReservePresentation.rowTitle(item) : item.label)
-                        }
-                        if item.isLocked {
-                            Label("已交付 · 已抵扣", systemImage: "checkmark")
-                            if let deposit = item.deposit { TradeValue("定金", deposit.formatted(as: .cny)) }
-                        } else {
-                            ReserveDepositRow(value: Binding(
-                                get: { orderInput.deposits[item.id] ?? "" },
-                                set: { orderInput.deposits[item.id] = $0 }
-                            ))
-                        }
+                metadata(asksCustomer: false)
+                ReserveOrderDeposits(items: order.items, legacy: Decimal(string: orderInput.legacy) ?? 0,
+                                     values: $orderInput.deposits, model: model)
+            case .addMine:
+                albumFields(withDeposit: false, reminder: "在想要清单里")
+            case .add(let person, _):
+                albumFields(withDeposit: true, reminder: "\(person.name)预定了这张")
+            }
+        })
+        .ledgerAnimation(value: albums.map(\.id))
+        .ledgerAnimation(value: selection.picks.map(\.id))
+    }
+
+    @ViewBuilder private func albumFields(withDeposit: Bool, reminder: String? = nil) -> some View {
+        let deposits = withDeposit ? selection.picks.map(\.deposit) + albums.map(\.input.deposit) : []
+        Section {
+            ReserveSelectedAlbums(selection: $selection, model: model, withDeposit: withDeposit)
+        } header: {
+            ReserveDepositBadges(title: "要找的专辑", values: deposits, count: selection.picks.count + albums.count)
+                .obiFormMargin(bottom: 6)
+        }
+        ReserveCatalogSearch(model: model, selection: $selection)
+        ReserveManualAlbums(rows: $albums, withDeposit: withDeposit)
+        Section {} header: {
+            VStack(alignment: .leading, spacing: 14) {
+                ReserveManualButton { albums.append(.init()) }
+                if let reminder {
+                    TagLines(gap: 6, centered: true) {
+                        Label("入库对上时提醒", icon: .web(.bell), size: 14).obiType(.caption).foregroundStyle(ObiInk.muted)
+                        ReserveBadge(text: reminder)
                     }
                 }
-                if order.canDelete {
-                    Button("删除", role: .destructive) { showDelete = true }.disabled(waiting)
-                }
-            case .addMine:
-                albumFields(withDeposit: false)
-                Label("入库对上时提醒 · 在想要清单里", icon: .web(.bell))
-            case .add(let person, _):
-                albumFields(withDeposit: true)
-                Label("入库对上时提醒 · \(person.name)预定了这张", icon: .web(.bell))
             }
-            if let error { Text(error).foregroundStyle(.secondary).entryTransition() }
+            .obiFormMargin()
         }
-        .ledgerAnimation(value: albums.map(\.id))
-        .ledgerAnimation(value: customerID)
-        .ledgerAnimation(value: error)
-        .confirmationDialog(storedOrder.map(ReservePresentation.orderConfirmation) ?? "", isPresented: $showDelete,
-                            titleVisibility: .visible) {
-            Button("删除", role: .destructive, action: delete)
-            Button("取消", role: .cancel) {}
-        }
-        .sensoryFeedback(.error, trigger: error) { _, new in new != nil }
     }
 
-    @ViewBuilder private func albumFields(withDeposit: Bool) -> some View {
-        Section(title: "要找的专辑") {
-            ReserveSelectedAlbums(selection: $selection, model: model, withDeposit: withDeposit)
-            NavigationLink {
-                ReserveCatalogSearch(model: model, selection: $selection)
-            } label: {
-                Label("从公开目录选专辑", icon: "magnifyingglass")
-            }
-        }
-        .ledgerAnimation(value: selection.picks.map(\.id))
-        ReserveManualAlbums(rows: $albums, withDeposit: withDeposit)
-    }
-
-    private var customerFields: some View {
+    private func metadata(asksCustomer: Bool) -> some View {
         Section {
-            Picker("客户", selection: $customerID) {
-                Text("输入称呼").tag(String?.none)
-                ForEach(ReserveLedger(model.snapshot).customers) { person in
-                    Text(person.name).tag(Optional(person.id))
-                }
-            }
-            .obiMenuRow("客户")
-            if customerID == nil {
-                ReserveInputRow(title: "称呼", value: $customerName, prompt: "例如：小林").entryTransition()
-            }
-        }
-    }
-
-    private var metadata: some View {
-        Section {
+            if asksCustomer { ReserveCustomerField(name: $customerName, people: ReserveLedger(model.snapshot).customers) }
             ReserveDueField(day: $orderInput.due)
             if let order = storedOrder, order.showsLegacy {
                 if order.depositSaleID != nil {
-                    TradeValue("整次定金（旧）", order.legacyDeposit?.formatted(as: .cny) ?? "—")
-                    Text("已在交付时抵扣").foregroundStyle(.secondary)
+                    LabeledContent("整次定金（旧）", value: order.legacyDeposit?.formatted(as: .cny) ?? "—")
                 } else {
                     ReserveDepositRow(title: "整次定金（旧）", value: $orderInput.legacy)
-                    Text("旧版整次定金：分到每张后清空").foregroundStyle(.secondary)
                 }
             }
             ReserveInputRow(title: "备注", value: $orderInput.note, prompt: "选填", axis: .vertical)
+        } footer: {
+            if let order = storedOrder, order.showsLegacy {
+                ReserveHint(order.depositSaleID != nil ? "已在交付时抵扣" : "旧版整次定金：分到每张后清空").obiFormMargin(top: 10)
+            }
         }
     }
 
@@ -179,18 +153,10 @@ struct ReserveOrderForm: View {
         case .edit(let person, let order):
             action = .saveOrder(personID: person.id, orderID: order.id, orderInput)
         }
-        try await ReserveQueue.enqueue(model, action, revision: revision)
+        try await enqueue(action)
     }
 
-    private func delete() {
-        guard case .edit(let person, let order) = mode, order.canDelete else { return }
-        deleting = true
-        Task {
-            defer { deleting = false }
-            do {
-                try await ReserveQueue.enqueue(model, .deleteOrder(personID: person.id, orderID: order.id), revision: revision)
-                dismiss()
-            } catch { self.error = error.localizedDescription }
-        }
+    private func enqueue(_ action: ReserveAction) async throws {
+        try await ReserveQueue.enqueue(model, action, revision: revision)
     }
 }

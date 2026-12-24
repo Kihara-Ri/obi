@@ -10,7 +10,6 @@ struct RecordLookupSection: View {
     let focus: FocusState<EntryAnchor?>.Binding
     let announced: AccessibilityFocusState<EntryAnchor?>.Binding
     @Binding var coverEditing: Bool
-    var reportEditError: ((String) -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var query = ""
     @State private var deliveredQuery = ""
@@ -30,17 +29,8 @@ struct RecordLookupSection: View {
     }
 
     var body: some View {
-        Section(title: "专辑资料") {
-            if model.phase != .bound && model.phase != .entry {
-                Picker("检索介质", selection: Binding(get: { model.lookupMedium }, set: { value in
-                    Task { await model.setLookupMedium(value) }
-                })) {
-                    ForEach(LookupMedium.allCases, id: \.self) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .disabled(model.isSearching)
-                .entryTransition()
-            }
+        Section(formTitle: "专辑资料", bare: true) {
+            head
             EntryLookupField(text: $query, editor: editor, placeholder: model.queryPlaceholder, checking: model.isSearching || checking,
                              focus: focus, announced: announced, submit: submit, scan: openScanner)
                 .id(EntryAnchor.lookup)
@@ -60,19 +50,23 @@ struct RecordLookupSection: View {
                 EntryCandidates(model: model, catalog: catalog).entryTransition()
             }
             if showSummary {
-                EntryCoverPanel(model: model, catalog: catalog, covers: covers, editing: $coverEditing)
-                    .accessibilityFocused(announced, equals: .cover)
-                    .id(EntryAnchor.cover)
-                    .entryTransition()
-                if let reportEditError, boundSource(model.draft.releaseInfo) != nil {
-                    EntryReleaseEdits(model: model, focus: focus, announced: announced,
-                                      onError: reportEditError).entryTransition()
+                EntryCoverPanel(model: model, catalog: catalog, covers: covers, editing: $coverEditing,
+                                canFix: boundSource(model.draft.releaseInfo) != nil) {
+                    EntryReleaseEdits(model: model, focus: focus, announced: announced)
                 }
+                .accessibilityFocused(announced, equals: .cover)
+                .id(EntryAnchor.cover)
+                .entryTransition()
             }
         }
+        .obiBareRows()
         .onAppear { if model.originalRecord != nil && deliveredQuery.isEmpty { replaceQuery(with: model.queryText) } }
         .onChange(of: query) { changeQuery(query); if query.isEmpty { inspectPhotos() } }
         .onChange(of: model.photos, initial: true) { inspectPhotos() }
+        // 待确认买入由外层直接查询，把编号补到输入框，重试才有内容。
+        .onChange(of: model.isSearching, initial: true) { _, searching in
+            if searching, query.isEmpty, !editor.isComposing { replaceQuery(with: model.queryText) }
+        }
         .onDisappear { photoLookup.cancel() }
         .ledgerAnimation(value: photoLookup.code)
         .ledgerAnimation(value: model.phase)
@@ -91,6 +85,22 @@ struct RecordLookupSection: View {
         }
     }
 
+    private var head: some View {
+        HStack(spacing: 12) {
+            Text("发行版").obiType(.control, .semibold).foregroundStyle(ObiInk.muted)
+            Spacer(minLength: 0)
+            if model.phase != .bound && model.phase != .entry {
+                ObiSegments(values: LookupMedium.allCases, selection: Binding(get: { model.lookupMedium }, set: { value in
+                    Task { await model.setLookupMedium(value) }
+                }), height: 28) { Text($0.label) }
+                    .frame(maxWidth: 210).disabled(model.isSearching)
+                    .accessibilityElement(children: .contain).accessibilityLabel("检索介质")
+                    .entryTransition()
+            }
+        }
+        .frame(minHeight: 36)
+    }
+
     private var progress: some View {
         VStack(alignment: .leading) {
             HStack {
@@ -98,12 +108,14 @@ struct RecordLookupSection: View {
                 Text(model.statusText.whenFilled ?? "正在查询 \(model.lookupSources.count) 个资料库")
                     .contentTransition(.opacity)
                 Spacer()
-                Button("取消", action: model.cancelSearch).buttonStyle(.borderless)
+                Button("取消", action: model.cancelSearch).buttonStyle(.borderless).foregroundStyle(ObiInk.muted)
             }
+            .obiType(.control, .semibold)
             Text("查找：\(model.lookupSources.map(\.label).joined(separator: "、"))")
-                .obiType(.control).foregroundStyle(.secondary)
+                .obiType(.caption).foregroundStyle(ObiInk.muted)
                 .contentTransition(.opacity)
         }
+        .padding(12).obiPanel(fill: ObiInk.track)
     }
 
     private var status: String {
@@ -117,25 +129,16 @@ struct RecordLookupSection: View {
     }
 
     private var statusLine: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            if checking {
-                ProgressView().accessibilityHidden(true)
-            } else if model.phase != .choosing {
-                let glyph: ObiGlyph = model.phase == .bound ? "checkmark.circle" : model.phase == .entry ? .web(.pen) : "exclamationmark.circle"
-                ObiIcon(glyph, 16)
-            }
-            if !checking, (model.phase == .bound || reference), let url = model.selectedReleaseURL {
-                let source = (sourceName(model.draft.releaseInfo), url)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 4) { Text(status + " ·"); entrySourceLink(source) }.fixedSize()
-                    VStack(alignment: .leading) { Text(status); entrySourceLink(source) }
-                }
-            } else {
-                Text(status)
-            }
+        let linked = !checking && (model.phase == .bound || reference)
+        let mark: EntryStatusLine.Mark = switch model.phase {
+        case _ where checking: .checking
+        case .bound: .bound
+        case .entry: .entry
+        case .choosing: .choosing
+        default: .attention
         }
-        .contentTransition(.opacity)
-        .ledgerAnimation(value: status)
+        return EntryStatusLine(mark: mark, status: status, source: linked
+            ? model.selectedReleaseURL.map { (sourceName(model.draft.releaseInfo), $0) } : nil)
     }
 
     private var actions: some View {
@@ -155,7 +158,7 @@ struct RecordLookupSection: View {
             }
             if model.canLeaveManual && model.originalRecord == nil { Button("改回查询", action: model.leaveManual) }
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(ObiActionStyle(primary: false))
     }
 
     private func changeQuery(_ value: String) {
@@ -180,10 +183,7 @@ struct RecordLookupSection: View {
         scanner = true
     }
 
-    private func scan(_ code: String) {
-        replaceQuery(with: code)
-        Task { await model.scanBarcode(code) }
-    }
+    private func scan(_ code: String) { replaceQuery(with: code); Task { await model.scanBarcode(code) } }
     private func submit() {
         guard !editor.isComposing else { return }
         // Return 与状态观察可能在同一轮交付。提交时先同步本地原文。

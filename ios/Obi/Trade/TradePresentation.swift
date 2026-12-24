@@ -115,6 +115,11 @@ enum TradePresentation {
         }
     }
 
+    /// 确认收货摘要里写全称，售出卡片上用短的。
+    static func chargeTitle(_ label: String) -> String {
+        ["成交": "成交价", "扣费": "平台扣费", "运费": "寄出运费", "打包": "打包费"][label] ?? label
+    }
+
     static func formTitle(bundle: Bool) -> String { bundle ? "合单售出" : "记录售出" }
 
     static func stockName(circulation: Bool) -> String { circulation ? "国内库存" : "我的收藏" }

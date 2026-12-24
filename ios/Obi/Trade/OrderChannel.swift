@@ -14,6 +14,9 @@ struct OrderChannel: View {
         return (try? PropertyListDecoder().decode([Mark].self, from: data)) ?? []
     }()
 
+    /// 内置图标对应的品牌别名，购买渠道按它归组。
+    static var brands: [[String]] { marks.map(\.keys) }
+
     static func icon(_ name: String) -> UIImage? {
         let lower = name.lowercased()
         guard let match = marks.first(where: { $0.keys.contains(where: { lower.contains($0) }) }) else { return nil }

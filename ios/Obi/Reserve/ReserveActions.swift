@@ -57,63 +57,6 @@ enum ReserveSubmissionError: LocalizedError {
     }
 }
 
-struct ReserveSheet<Fields: View>: View {
-    let title: String
-    let submitTitle: String?
-    let canSubmit: Bool
-    var closeTitle = "取消"
-    var submit: (() async throws -> Void)?
-    @ViewBuilder let fields: () -> Fields
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var saving = false
-    @State private var error: String?
-
-    var body: some View {
-        NavigationStack {
-            ObiForm {
-                fields()
-                if let error {
-                    Label(error, systemImage: "exclamationmark.circle")
-                        .foregroundStyle(.secondary).entryTransition()
-                }
-            }
-            .disabled(saving)
-            .ledgerAnimation(value: error)
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(closeTitle) { dismiss() }.disabled(saving)
-                }
-                if let submitTitle, let submit {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(submitTitle) { perform(submit) }
-                            .disabled(saving || !canSubmit)
-                            .contentTransition(.opacity)
-                    }
-                }
-            }
-        }
-        .interactiveDismissDisabled(saving)
-        .sensoryFeedback(.error, trigger: error) { _, new in new != nil }
-    }
-
-    private func perform(_ work: @escaping () async throws -> Void) {
-        guard !saving else { return }
-        saving = true
-        Task {
-            defer { saving = false }
-            do {
-                try await work()
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
-                dismiss()
-            }
-            catch { self.error = error.localizedDescription }
-        }
-    }
-}
-
 struct ReserveQueueRow: View {
     let operation: PendingOperation
     let showPending: () -> Void

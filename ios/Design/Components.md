@@ -55,3 +55,25 @@
 [forms/SalePrices.tsx](../../web/src/forms/SalePrices.tsx) | [Trade/SaleFormRows.swift](../Obi/Trade/SaleFormRows.swift) | 合单逐张定价，封面与成交价同一行。与修改销售费用共用
 [forms/fields.tsx](../../web/src/forms/fields.tsx) | [Components/ObiChips.swift](../Obi/Components/ObiChips.swift) | 今天、昨天、选日期快捷块，日历在行下展开
 [components/ui/Drawer.css](../../web/src/components/ui/Drawer.css) | [Components/ObiEditSheet.swift](../Obi/Components/ObiEditSheet.swift) | 编辑面板高度、拖动条与分组卡片
+[forms/SaleCostsForm.tsx](../../web/src/forms/SaleCostsForm.tsx) | [Trade/SaleCostsSheet.swift](../Obi/Trade/SaleCostsSheet.swift) | 修改销售费用。逐张改价和到手预览与记录售出共用
+[forms/ConfirmForm.tsx](../../web/src/forms/ConfirmForm.tsx) | [Trade/SaleConfirmationSheet.swift](../Obi/Trade/SaleConfirmationSheet.swift) | 确认收货、退款退货和撤销。先选场景，再出相应字段
+[pages/SaleDrawer.tsx](../../web/src/pages/SaleDrawer.tsx) | [Flow/RollbackSaleView.swift](../Obi/Flow/RollbackSaleView.swift) | 回滚受阻时进入的售出单，复用销售单卡片
+[forms/ReservationForms.tsx](../../web/src/forms/ReservationForms.tsx) | [Reserve/ReserveSheet.swift](../Obi/Reserve/ReserveSheet.swift) | 委托各面板的提交、删除与排队状态
+[forms/ReservationOrderForm.tsx](../../web/src/forms/ReservationOrderForm.tsx) | [Reserve/ReserveOrderDeposits.swift](../Obi/Reserve/ReserveOrderDeposits.swift) | 客户输入与逐张定金
+[forms/ReserveFound.tsx](../../web/src/forms/ReserveFound.tsx) | [Reserve/ReserveCopyPicker.swift](../Obi/Reserve/ReserveCopyPicker.swift) | 从库存或在途选实际副本，整行可点
+[forms/ShipForm.tsx](../../web/src/forms/ShipForm.tsx) | [Flow/ShipmentForms.swift](../Obi/Flow/ShipmentForms.swift) | 打包发货与加入在途包裹，费用分摊预览
+[forms/ShipmentEditForm.tsx](../../web/src/forms/ShipmentEditForm.tsx) | [Flow/ShipmentEditView.swift](../Obi/Flow/ShipmentEditView.swift) | 编辑包裹字段与增减副本
+[forms/LabelSheetForm.tsx](../../web/src/forms/LabelSheetForm.tsx) | [Flow/ShipmentLabelView.swift](../Obi/Flow/ShipmentLabelView.swift) | 标签预览。生成 PDF 后直接弹系统分享面板
+[forms/ListingForm.tsx](../../web/src/forms/ListingForm.tsx) | [Flow/BulkListingView.swift](../Obi/Flow/BulkListingView.swift) | 单张与批量上架登记
+[forms/RecordForm.tsx](../../web/src/forms/RecordForm.tsx) | [Entry/AddRecordView.swift](../Obi/Entry/AddRecordView.swift) | 添加专辑的分区顺序、缺项提示与底栏
+[forms/record/ReleaseLookupSection.tsx](../../web/src/forms/record/ReleaseLookupSection.tsx) | [Entry/RecordLookupSection.swift](../Obi/Entry/RecordLookupSection.swift) | 检索介质、查询框、状态行与候选
+[forms/record/CoverPanel.tsx](../../web/src/forms/record/CoverPanel.tsx) | [Entry/EntryCoverPanel.swift](../Obi/Entry/EntryCoverPanel.swift) | 已确认版本卡，换封面与更正资料原地展开
+[forms/record/CopyCard.tsx](../../web/src/forms/record/CopyCard.tsx) | [Entry/EntryCopySection.swift](../Obi/Entry/EntryCopySection.swift) | 「这一张」的实物字段，必选项默认展开
+[components/CopyField/CopyField.tsx](../../web/src/components/CopyField/CopyField.tsx) | [Entry/EntryCopyField.swift](../Obi/Entry/EntryCopyField.swift) | 单行实物确认，点开选、选完收起
+[components/ShopField.tsx](../../web/src/components/ShopField.tsx) | [Entry/EntryShopField.swift](../Obi/Entry/EntryShopField.swift) | 购买渠道两层选择。店铺图标只用内置的，见日志
+[pages/PurchaseDrafts.tsx](../../web/src/pages/PurchaseDrafts.tsx) | [Reserve/PurchaseDraftsView.swift](../Obi/Reserve/PurchaseDraftsView.swift) | 待确认买入列表，核对入账与丢弃
+[forms/detail/ReleasePage.tsx](../../web/src/forms/detail/ReleasePage.tsx) | [Detail/CopyDetailFields.swift](../Obi/Detail/CopyDetailFields.swift) | 发行资料页的身份、规格与曲目，编号可复制
+[components/Tracklist.tsx](../../web/src/components/Tracklist.tsx) | [Detail/CopyTracklist.swift](../Obi/Detail/CopyTracklist.swift) | 按碟卡片式曲目，候选与专辑介绍共用
+[forms/ExportPrices.tsx](../../web/src/forms/ExportPrices.tsx) | [Shelf/CustomerList.swift](../Obi/Shelf/CustomerList.swift) | 逐张调价与合计
+[forms/ShowcaseGroupForm.tsx](../../web/src/forms/ShowcaseGroupForm.tsx) | [Gallery/GalleryGroupEditor.swift](../Obi/Gallery/GalleryGroupEditor.swift) | 展示组。原生拖动排序，网页是上移、下移按钮
+[components/ArtistResolution.tsx](../../web/src/components/ArtistResolution.tsx) | [Artist/ArtistCandidates.swift](../Obi/Artist/ArtistCandidates.swift) | 确认艺人的候选、没找到与连不上

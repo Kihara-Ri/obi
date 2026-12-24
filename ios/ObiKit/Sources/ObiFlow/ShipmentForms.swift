@@ -116,20 +116,26 @@ public final class ShipmentEditModel {
             return "已记日元，待发货日汇率公布后自动折算"
         }
         if reprices && keepsYen(draft) {
-            func value(_ text: String, _ unit: Currency, _ booked: Money?) -> Decimal? {
-                guard let raw = ShipmentDraft.amount(text) else { return nil }
-                return unit == .jpy && raw != 0 ? booked?.decimal : raw
-            }
-            guard let a = value(draft.cost, draft.currency, shipment.cost),
-                  let b = value(draft.packingWire, draft.packingCurrency, shipment.packing),
-                  let c = value(draft.duty, draft.dutyCurrency, shipment.json["duty"]?.moneyValue) else { return nil }
-            return "折合成本 " + shipmentYuan(a + b + c) + (quote.map { " · " + $0.text } ?? "")
+            return bookedOrEstimated.map { "折合成本 " + shipmentYuan($0) + (quote.map { " · " + $0.text } ?? "") }
         }
         if reprices { return draft.rateLine(preview, online: online) }
         guard let stored = shipment.cost else { return nil }
         let amount = shipmentYuan(stored.decimal + (shipment.packing?.decimal ?? 0) + (shipment.json["duty"]?.moneyValue?.decimal ?? 0))
         guard let quote else { return "已记录折合成本 " + amount }
         return "折合成本 " + amount + " · " + quote.text
+    }
+
+    /// 重算后的合计。日元原价和日期没动时沿用已入账的折算。
+    var bookedOrEstimated: Decimal? {
+        guard keepsYen(draft) else { return draft.estimate(rate: quote?.rate?.decimal) }
+        func value(_ text: String, _ unit: Currency, _ booked: Money?) -> Decimal? {
+            guard let raw = ShipmentDraft.amount(text) else { return nil }
+            return unit == .jpy && raw != 0 ? booked?.decimal : raw
+        }
+        guard let a = value(draft.cost, draft.currency, shipment.cost),
+              let b = value(draft.packingWire, draft.packingCurrency, shipment.packing),
+              let c = value(draft.duty, draft.dutyCurrency, shipment.json["duty"]?.moneyValue) else { return nil }
+        return a + b + c
     }
 
     /// 生成编辑请求。空包、无改动或已撤销的包裹不可保存。

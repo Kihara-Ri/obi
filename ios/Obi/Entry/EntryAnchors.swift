@@ -25,14 +25,14 @@ enum EntryAnchor: Hashable {
 
     var acceptsInputFocus: Bool {
         switch self {
-        case .photos, .cover: false
+        case .photos, .cover, .location: false
         default: true
         }
     }
 
     var receivesInputRequest: Bool {
         switch self {
-        case .lookup, .title, .artist, .price, .location: true
+        case .lookup, .title, .artist, .price: true
         default: false
         }
     }

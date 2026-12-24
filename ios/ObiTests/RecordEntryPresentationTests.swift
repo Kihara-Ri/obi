@@ -1,4 +1,4 @@
-// 核对原生新增页的金额、店铺、缺项锚点和库存回执行身份。
+// 核对原生新增页的金额、缺项锚点和库存回执行身份。
 import Foundation
 import ObiCore
 import ObiEntry
@@ -27,19 +27,12 @@ import Testing
     #expect(EntryAmount.paidHint(price: "0", postage: "0", coupon: "", currency: .jpy) == nil)
 }
 
-@Test func entryShopSuggestionsMergeSpellingsAndSortByUse() {
-    let names = [" 样本 店 ", "样本店", "样本店", "分店 B", " 分店 b ", "门店 C", " ", "分店 B"]
-    #expect(EntryShopSuggestions.sorted(names) == ["分店 B", "样本店", "门店 C"])
-    #expect(EntryShopSuggestions.sorted(names, matching: "分 店 b") == ["分店 B"])
-    #expect(EntryShopSuggestions.sorted(names, matching: "新店") == [])
-}
-
 @Test func entryNeedsAlwaysMapToTheCorrespondingFormRow() {
     let expected: [EntryAnchor] = [.lookup, .medium, .title, .artist, .region, .packaging, .obi,
                                    .price, .date, .location, .status, .lookup, .cover, .photos]
     #expect(EntryNeed.allCases.map(EntryAnchor.init) == expected)
-    #expect(expected.filter { !$0.acceptsInputFocus } == [.cover, .photos])
-    #expect(expected.filter(\.receivesInputRequest) == [.lookup, .title, .artist, .price, .location, .lookup])
+    #expect(expected.filter { !$0.acceptsInputFocus } == [.location, .cover, .photos])
+    #expect(expected.filter(\.receivesInputRequest) == [.lookup, .title, .artist, .price, .lookup])
 }
 
 @Test @MainActor func entryReceiptKeepsItsSlotAndDoesNotPairByTitle() throws {

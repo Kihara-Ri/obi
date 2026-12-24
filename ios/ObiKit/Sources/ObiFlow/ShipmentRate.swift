@@ -95,14 +95,7 @@ extension ShipmentDraft {
         guard currency == .jpy || needsJPYRate, online else { return nil }
         let quote = preview.quote
         if quote?.status == "future" { return "先记日元，发货日汇率公布后自动折算" }
-        func convert(_ text: String, _ unit: Currency) -> Decimal? {
-            guard let amount = Self.amount(text) else { return nil }
-            if unit == .cny || amount == 0 { return amount }
-            return quote?.rate.map { Self.rounded(amount * $0.decimal / 100, scale: 2) }
-        }
-        let converted = convert(cost, currency).flatMap { a in
-            convert(packingWire, packingCurrency).flatMap { b in convert(duty, dutyCurrency).map { a + b + $0 } }
-        }
+        let converted = estimate(rate: quote?.rate?.decimal)
         let amount = cost.isEmpty ? "—" : converted.map(shipmentYuan) ?? "待定"
         let showQuote = quote?.rate != nil || !cost.isEmpty && converted == nil
         let source = quote?.text ?? (preview.loading ? "查询汇率…" : "暂无可靠汇率")

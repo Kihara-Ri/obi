@@ -24,11 +24,11 @@ struct EntryCandidates: View {
             EntryCandidateDetails(candidate: candidate, catalog: catalog, medium: model.lookupMedium)
             if let code = model.confirmationBarcode(for: candidate) {
                 Button("确认条码 \(code) 并选用") { Task { await model.choose(candidate, confirmBarcode: true) } }
-                    .buttonStyle(.borderedProminent)
-                Button("只选版本") { Task { await model.choose(candidate) } }.buttonStyle(.bordered)
+                    .buttonStyle(DrawerButton(primary: true))
+                Button("只选版本") { Task { await model.choose(candidate) } }.buttonStyle(DrawerButton())
             } else {
                 Button(model.choiceLabel(for: candidate)) { Task { await model.choose(candidate) } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(DrawerButton(primary: true))
             }
         }
         .disabled(model.busy)
@@ -39,10 +39,10 @@ struct EntryCandidates: View {
         let summary = ReleaseCandidate(head.json.replacingField("releaseInfo", with: mergeGroup(head.releaseInfo, head, group)))
         return EntryCandidateDisclosure(candidate: summary, tag: "\(regions.isEmpty ? group.count : regions.count) 个地区") {
             Button("按同一版保存") { Task { await model.choose(head, group: group) } }
-                .buttonStyle(.borderedProminent)
-            Text("看不出地区时选这个，地区记为「未细分」").obiType(.control).foregroundStyle(.secondary)
-            DisclosureGroup("能看出地区？选具体的一个") {
-                ForEach(group) { card($0) }
+                .buttonStyle(DrawerButton(primary: true))
+            Text("看不出地区时选这个，地区记为「未细分」").obiType(.caption).foregroundStyle(ObiInk.muted)
+            EntryFoldBox(title: "能看出地区？选具体的一个") {
+                VStack(spacing: 8) { ForEach(group) { card($0) } }
             }
         }
         .disabled(model.busy)
@@ -56,25 +56,44 @@ private struct EntryCandidateDisclosure<Content: View>: View {
 
     @State private var open = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .body) private var thumbSide = 52.0
+    @ScaledMetric(relativeTo: .body) private var thumbSide = 48.0
 
     var body: some View {
-        DisclosureGroup(isExpanded: $open) {
-            if open {
-                VStack(alignment: .leading, spacing: 8, content: content)
-                    .padding(.vertical, 4)
-                    .entryTransition()
-            }
-        } label: {
+        ObiFold(open: $open, gap: 12) {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading))
-                : AnyLayout(HStackLayout(alignment: .top))
+                : AnyLayout(HStackLayout(spacing: 12))
             layout {
                 EntryThumbnail(url: URL(string: candidate.coverSmall.whenFilled ?? candidate.cover), side: thumbSide)
-                EntryReleaseSummary(title: displayReleaseTitle(candidate.title), artist: candidate.artist,
-                                    info: candidate.releaseInfo, sources: candidateSources(candidate).joined(separator: " · "), tag: tag)
+                EntryReleaseSummary(title: ReleaseInfo(candidate.releaseInfo).catalogNumber?.whenFilled ?? displayReleaseTitle(candidate.title),
+                                    artist: "", info: candidate.releaseInfo,
+                                    sources: candidateSources(candidate).joined(separator: " · "), tag: tag)
+            }
+        } content: {
+            VStack(alignment: .leading, spacing: 12) {
+                Text([displayReleaseTitle(candidate.title), candidate.artist].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .obiType(.control).foregroundStyle(ObiInk.muted)
+                EntryReleaseFacts(info: candidate.releaseInfo)
+                content()
             }
         }
-        .ledgerAnimation(value: open)
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .obiPanel(16, fill: ObiInk.track)
+    }
+}
+
+/// 卡片里再展开一层的带框按钮，如「曲目与版本资料」。
+struct EntryFoldBox<Content: View>: View {
+    let title: String
+    var open: Binding<Bool>? = nil
+    @ViewBuilder let content: () -> Content
+    @State private var own = false
+
+    var body: some View {
+        ObiFold(open: open ?? $own) {
+            Text(title).obiType(.control, .medium).foregroundStyle(ObiInk.text)
+        } content: { content() }
+            .padding(.horizontal, 12).padding(.vertical, 11)
+            .obiPanel(fill: ObiInk.panel)
     }
 }
 
@@ -89,25 +108,26 @@ private struct EntryCandidateDetails: View {
 
     var body: some View {
         if let url = URL(string: candidate.url), url.scheme == "https" {
-            entrySourceLink((sourceOf(candidate.id).label, url)).obiType(.control)
-        }
-        DisclosureGroup("曲目与版本资料", isExpanded: $open) {
-            if open {
-                VStack(alignment: .leading, spacing: 6) {
-                    if detail == nil && error == nil { ProgressView("读取详情中…") }
-                    if let error { Text(error).foregroundStyle(.secondary) }
-                    let info = detail ?? candidate.releaseInfo
-                    fact("包装", info["packaging"]?.stringValue)
-                    fact("版次说明", info["edition"]?.stringValue)
-                    fact("介质", info["format"]?.stringValue)
-                    if !isDigitalReference(info), let discCount = info["discCount"]?.stringValue {
-                        fact("碟数", discCount.whenFilled.map { $0 + " 张" })
-                    }
-                    TracklistEntry(info: info)
-                }
-                .obiType(.control)
-                .entryTransition()
+            HStack(spacing: 4) {
+                Text("资料来源")
+                entrySourceLink((sourceOf(candidate.id).label, url)).buttonStyle(.borderless)
             }
+            .obiType(.caption).foregroundStyle(ObiInk.muted)
+        }
+        EntryFoldBox(title: "曲目与版本资料", open: $open) {
+            VStack(alignment: .leading, spacing: 6) {
+                if detail == nil && error == nil { ProgressView("读取详情中…") }
+                if let error { Text(error).foregroundStyle(.secondary) }
+                let info = detail ?? candidate.releaseInfo
+                fact("包装", info["packaging"]?.stringValue)
+                fact("版次说明", info["edition"]?.stringValue)
+                fact("介质", info["format"]?.stringValue)
+                if !isDigitalReference(info), let discCount = info["discCount"]?.stringValue {
+                    fact("碟数", discCount.whenFilled.map { $0 + " 张" })
+                }
+                TracklistEntry(info: info)
+            }
+            .obiType(.control)
         }
         .ledgerAnimation(value: detail)
         .ledgerAnimation(value: error)

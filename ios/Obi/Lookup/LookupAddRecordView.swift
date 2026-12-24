@@ -23,20 +23,18 @@ struct LookupAddRecordView: View {
                               prefilledModel: prepared) { _ in onSaved() }
                     .entryTransition()
             } else {
-                NavigationStack {
-                    ProgressView("读取曲目与资料…")
-                        .navigationTitle("添加专辑")
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("取消") { confirmDiscard = true }
-                            }
+                ProgressView("读取曲目与资料…").frame(maxWidth: .infinity, maxHeight: .infinity).background(ObiInk.panel)
+                    .navigationTitle("添加专辑").navigationBarTitleDisplayMode(.inline)
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        DrawerBar {
+                            Button("取消") { confirmDiscard = true }
+                                .confirmationDialog("放弃这次录入？", isPresented: $confirmDiscard, titleVisibility: .visible) {
+                                    Button("放弃录入", role: .destructive) { dismiss() }
+                                    Button("继续录入", role: .cancel) {}
+                                }
                         }
-                }
-                .confirmationDialog("放弃这次录入？", isPresented: $confirmDiscard, titleVisibility: .visible) {
-                    Button("放弃录入", role: .destructive) { dismiss() }
-                    Button("继续录入", role: .cancel) {}
-                }
+                    }
+                    .obiEditPanel()
                 .interactiveDismissDisabled()
                 .entryTransition()
             }

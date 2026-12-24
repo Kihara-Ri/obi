@@ -8,7 +8,7 @@ struct EntryCopySection: View {
     let announced: AccessibilityFocusState<EntryAnchor?>.Binding
 
     var body: some View {
-        Section(title: "这一张") {
+        Section(formTitle: "这一张") {
             if let kind = model.entryKind { entryKind(kind).entryTransition() }
             if showMedium { medium.entryTransition() }
             if showCredits { EntryCredits(model: model, focus: focus, announced: announced).entryTransition() }
@@ -50,24 +50,20 @@ struct EntryCopySection: View {
 
     private func entryKind(_ kind: EntryKind) -> some View {
         EntryCopyField(title: "发行版类型", hint: kind.hint, value: kind.label) {
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(EntryKind.allCases, id: \.self) { option in
-                    entryChoice(option.label, selected: kind == option) { model.setEntryKind(option) }
-                        .disabled(model.lockPending && option != .pending)
-                }
+            EntryChoice(title: "发行版类型", options: EntryKind.allCases.map { ($0.rawValue, $0.label) }, selection: kind.rawValue,
+                        enabled: { !model.lockPending || $0 == EntryKind.pending.rawValue }) { value in
+                if let next = EntryKind(rawValue: value) { model.setEntryKind(next) }
             }
-            .accessibilityLabel("发行版类型")
         }
     }
 
     private var medium: some View {
         EntryCopyField(title: "介质", hint: model.entryKind == nil ? "资料库没写这一版的介质，按实物选" : nil,
                        value: model.physicalMedium?.label ?? "") {
-            ViewThatFits(in: .horizontal) {
-                HStack { mediumChoices }.fixedSize()
-                VStack(alignment: .leading) { mediumChoices }
+            EntryChoice(title: "实物介质", options: ObiEntry.Medium.allCases.map { ($0.rawValue, $0.label) },
+                        selection: model.physicalMedium?.rawValue ?? "") { value in
+                if let next = ObiEntry.Medium(rawValue: value) { model.chooseMedium(next) }
             }
-            .accessibilityLabel("实物介质")
         }
         .focusable()
         .focused(focus, equals: .medium)
@@ -75,14 +71,8 @@ struct EntryCopySection: View {
         .id(EntryAnchor.medium)
     }
 
-    private var mediumChoices: some View {
-        ForEach(ObiEntry.Medium.allCases, id: \.self) { value in
-            entryChoice(value.label, selected: model.physicalMedium == value) { model.chooseMedium(value) }
-        }
-    }
-
     private var region: some View {
-        VStack(alignment: .leading) {
+        LabeledContent {
             Picker("地区", selection: Binding(
                 get: { regionCode(model.draft.releaseInfo["countryOverride"]?.stringValue) == "XU"
                     ? "" : regionCode(model.draft.releaseInfo["countryOverride"]?.stringValue) },
@@ -92,12 +82,11 @@ struct EntryCopySection: View {
                     .disabled(model.originalRecord == nil)
                 ForEach(REGION_CHOICES, id: \.value) { Text($0.label).tag($0.value) }
             }
-            .pickerStyle(.navigationLink)
-            .focusable()
-            .focused(focus, equals: .region)
-            .accessibilityFocused(announced, equals: .region)
-            Text("看外壳背面或侧标上的发行商 / 价格").obiType(.control).foregroundStyle(.secondary)
-        }
+            .pickerStyle(.menu).labelsHidden().tint(ObiInk.muted).obiCompactPicker()
+        } label: { EntryRowLabel(title: "地区", hint: "看外壳背面或侧标上的发行商 / 价格") }
+        .focusable()
+        .focused(focus, equals: .region)
+        .accessibilityFocused(announced, equals: .region)
         .id(EntryAnchor.region)
     }
 
@@ -105,30 +94,12 @@ struct EntryCopySection: View {
         EntryCopyField(title: "侧标（OBI）",
                        hint: model.requiresExplicitObi ? "日版必选" : "外版一般没有，有就改「带侧标」",
                        value: model.effectiveObi) {
-            ViewThatFits(in: .horizontal) {
-                HStack { obiChoices }.fixedSize()
-                VStack(alignment: .leading) { obiChoices }
-            }
-            .accessibilityLabel("侧标状态")
+            EntryChoice(title: "侧标状态", options: ["带侧标", "无侧标"].map { ($0, $0) },
+                        selection: model.effectiveObi, pick: model.setObi)
         }
         .focusable()
         .focused(focus, equals: .obi)
         .accessibilityFocused(announced, equals: .obi)
         .id(EntryAnchor.obi)
-    }
-
-    private var obiChoices: some View {
-        ForEach(["带侧标", "无侧标"], id: \.self) { value in
-            entryChoice(value, selected: model.effectiveObi == value) { model.setObi(value) }
-        }
-    }
-
-    private func entryChoice(_ title: String, selected: Bool, action: @escaping @MainActor () -> Void) -> some View {
-        Button(action: action) {
-            if selected { Label(title, systemImage: "checkmark") }
-            else { Text(title) }
-        }
-        .buttonStyle(.bordered)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

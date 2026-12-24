@@ -1,5 +1,6 @@
 // 按页绘制清单，图片沿用同一账户的版本化缩略图，不写入相册或账本。
 import ObiCore
+import ObiTrade
 import UIKit
 
 @MainActor struct StockRenderer {
@@ -12,8 +13,8 @@ import UIKit
         ListPrice(cost: row.cost?.decimal, ask: row.askPrice?.decimal, rate: rate, fee: fee, profit: profit)
     }
 
-    func render(_ sections: [StockSection], covers: CoverLoader?) async -> (ListPDF?, Bool) {
-        let date = Date.now.formatted(.iso8601.year().month().day())
+    func render(_ sections: [StockSection], covers: CoverLoader?) async -> (SharedFile?, Bool) {
+        let date = TradeRules.today()
         let heading = customer?.name ?? "唱片一览"
         let pending = customer == nil ? "询价" : "待定"
         var missing = false
@@ -81,7 +82,7 @@ import UIKit
                     }
                 }
                 if let customer, section.id == sections.last?.id, start + step >= section.rows.count {
-                    text(customer.totals(self), 32, 710, 548, 13)
+                    text(customer.totals(self).map { $0.label + "  " + $0.value }.joined(separator: "    "), 32, 710, 548, 13)
                 }
                 text(footer, 32, 758, 480, 11)
                 text("\(page)", 552, 758, 40, 11)
@@ -91,6 +92,6 @@ import UIKit
         }
         document.closePDF()
         let safe = heading.components(separatedBy: CharacterSet(charactersIn: "/\\:*?\"<>|")).joined(separator: " ")
-        return (ListPDF(data: output as Data, date: date, title: safe), missing)
+        return (try? SharedFile(data: output as Data, name: "\(safe)-\(date).pdf"), missing)
     }
 }

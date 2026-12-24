@@ -1,4 +1,4 @@
-// 购买行的金额输入、报价预览与本地历史渠道建议。
+// 购买行的金额输入和报价预览。
 import Foundation
 import ObiCore
 
@@ -33,36 +33,6 @@ enum EntryAmount {
     }
 
     static func value(_ text: String) -> Decimal? { Money(forParsing(text))?.decimal }
-}
-
-enum EntryShopSuggestions {
-    /// 同名不同空白／大小写先归并，显示使用最多的写法；同频按已用顺序择写法。
-    static func sorted(_ locations: [String], matching query: String = "") -> [String] {
-        var names: [String: [String: Int]] = [:]
-        var firstSeen: [String: Int] = [:]
-        for (index, raw) in locations.enumerated() {
-            guard let name = raw.whenFilled else { continue }
-            names[key(name), default: [:]][name, default: 0] += 1
-            if firstSeen[name] == nil { firstSeen[name] = index }
-        }
-        let match = key(query)
-        let groups = names.compactMap { normalized, spellings -> (name: String, count: Int)? in
-            guard match.isEmpty || normalized.contains(match) else { return nil }
-            let spelling = spellings.sorted {
-                $0.value == $1.value ? firstSeen[$0.key, default: 0] < firstSeen[$1.key, default: 0] : $0.value > $1.value
-            }.first
-            return spelling.map { ($0.key, spellings.values.reduce(0, +)) }
-        }
-        return groups.sorted { a, b in
-            if a.count != b.count { return a.count > b.count }
-            let order = a.name.compare(b.name, locale: Locale(identifier: "zh"))
-            return order == .orderedSame ? a.name < b.name : order == .orderedAscending
-        }.map(\.name)
-    }
-
-    private static func key(_ name: String) -> String {
-        name.lowercased().filter { !$0.isWhitespace }
-    }
 }
 
 enum EntryPurchaseDay {

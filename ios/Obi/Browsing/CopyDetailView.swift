@@ -81,8 +81,7 @@ struct CopyDetailView: View {
                     }
                 } else {
                     NavigationLink {
-                        ObiList { CopyReleaseFields(metadata: metadata) }
-                            .navigationTitle("发行资料").navigationBarTitleDisplayMode(.inline)
+                        CopyReleasePage(metadata: metadata)
                     } label: { link("发行资料", icon: "info.circle", verify: verify) }
                 }
                 Divider()

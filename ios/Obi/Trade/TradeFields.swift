@@ -99,34 +99,3 @@ struct TradeTextField: View {
         .ledgerAnimation(value: title)
     }
 }
-
-struct TradeDateField: View {
-    let title: String
-    @Binding var day: String
-    @State private var choosingDate = false
-
-    var body: some View {
-        VStack(alignment: .leading) {
-            TradeValue(title, day)
-            Menu("选择\(title)") {
-                Button("今天") { day = TradeRules.today(); choosingDate = false }
-                Button("昨天") {
-                    if let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now) {
-                        day = TradeRules.today(now: yesterday)
-                    }
-                    choosingDate = false
-                }
-                Button(choosingDate ? "收起日期选择" : "选日期") { choosingDate.toggle() }
-            }
-            if choosingDate {
-                DatePicker(title, selection: Binding(
-                    get: { EntryPurchaseDay.parse(day) ?? .now },
-                    set: { day = TradeRules.today(now: $0) }
-                ), displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .entryTransition()
-            }
-        }
-        .ledgerAnimation(value: choosingDate)
-    }
-}

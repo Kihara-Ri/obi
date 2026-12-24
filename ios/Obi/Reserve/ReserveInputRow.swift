@@ -23,8 +23,7 @@ struct ReserveInputRow: View {
                     .accessibilityLabel(title)
             }
         } label: {
-            Text(title).foregroundStyle(.primary)
-                .accessibilityHidden(true)
+            Text(title).accessibilityHidden(true)
         }
         .contentShape(Rectangle())
         .background {
@@ -45,5 +44,17 @@ struct ReserveDepositRow: View {
             input = raw
             value = raw.replacingOccurrences(of: Locale.current.decimalSeparator ?? ".", with: ".")
         }), prompt: "未定", unit: "元")
+    }
+}
+
+/// 行组外的一句说明。
+struct ReserveHint: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).obiType(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
+            .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 2)
     }
 }

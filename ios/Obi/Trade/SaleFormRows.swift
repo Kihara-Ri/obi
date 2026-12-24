@@ -66,7 +66,6 @@ struct SalePriceRows: View {
     let prices: [String: String]
     let currency: Currency
     let showsCost: Bool
-    let editsPrices: Bool
     var reset = 0
     let edit: (String, String) -> Void
     @Environment(\.dynamicTypeSize) private var size
@@ -84,18 +83,16 @@ struct SalePriceRows: View {
                 let entry = entries[index]
                 layout {
                     SaleAlbumLine(record: entry.record, showsCost: showsCost)
-                    if editsPrices, let id = entry.id {
+                    if let id = entry.id {
                         TradeAmountInput(title: "\(TradePresentation.title(entry.record)) 成交价",
                                          currency: currency, integer: currency == .jpy, reset: reset,
                                          value: prices[id] ?? "", edit: { edit(id, $0) })
                             .obiType(.body)
                             .frame(maxWidth: size.isAccessibilitySize ? .infinity : 164)
-                            .entryTransition()
                     }
                 }
             }
         }
-        .ledgerAnimation(value: editsPrices)
     }
 }
 
@@ -116,22 +113,5 @@ struct SaleFeeRows: View {
             }
         }
         .ledgerAnimation(value: showsPlatformFee)
-    }
-}
-
-struct SalePreviewAmounts: View {
-    let preview: SalePreview
-    let netLabel: String
-    let profitLabel: String
-    let unknownLabel: String
-
-    var body: some View {
-        TradeValue(netLabel, TradePresentation.amount(preview.net))
-        if let profit = preview.profit {
-            TradeValue(profitLabel, TradePresentation.amount(profit)).entryTransition()
-        }
-        if preview.hasUnknownCosts {
-            Text(unknownLabel).foregroundStyle(.secondary).entryTransition()
-        }
     }
 }

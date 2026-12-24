@@ -10,6 +10,7 @@ struct EntryPackaging: View {
     @State private var override: Bool?
     @State private var customText: String
     @State private var custom = false
+    @Environment(\.dynamicTypeSize) private var size
 
     init(model: RecordEntryModel, focus: FocusState<EntryAnchor?>.Binding,
          announced: AccessibilityFocusState<EntryAnchor?>.Binding) {
@@ -31,14 +32,12 @@ struct EntryPackaging: View {
 
     var body: some View {
         EntryCopyField(title: "实物包装", value: packagingDisplay(current).name, expanded: open) {
-            Picker("包装", selection: Binding(get: { packagingKind(current) }, set: select)) {
-                Text("请选择").tag("").disabled(true)
-                ForEach(options, id: \.key) { option in
-                    Text(PACKAGING_ZH[option.key] ?? option.label).tag(option.key)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: size.isAccessibilitySize ? 2 : 3), spacing: 8) {
+                ForEach(options + [("other", "其他")], id: \.key) { option in
+                    choice(option.key, option.key == "other" ? "其他" : PACKAGING_ZH[option.key] ?? option.label)
                 }
-                Text("其他").tag("other")
             }
-            .obiMenuRow("包装")
+            .accessibilityElement(children: .contain).accessibilityLabel("包装")
             .focusable()
             .focused(focus, equals: .packaging)
             .accessibilityFocused(announced, equals: .packaging)
@@ -51,6 +50,7 @@ struct EntryPackaging: View {
                         let next = raw.whenFilled == nil ? "Other" : raw
                         if next != model.draft.version { model.setPackaging(label: next) }
                     }
+                    .entryBox()
                     .entryTransition()
             }
         }
@@ -66,9 +66,27 @@ struct EntryPackaging: View {
         .ledgerAnimation(value: custom)
     }
 
+    private func choice(_ key: String, _ label: String) -> some View {
+        let on = packagingKind(current) == key
+        let shape = RoundedRectangle(cornerRadius: WebMetric.smallRadius)
+        return Button { select(key) } label: {
+            VStack(spacing: 5) {
+                ObiIcon(.packaging(key), 28)
+                Text(label).obiType(.metadata, on ? .semibold : .medium).lineLimit(2).multilineTextAlignment(.center)
+            }
+            .foregroundStyle(ObiInk.text).padding(.vertical, 9).padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .background(on ? ObiInk.yellow.opacity(0.18) : ObiInk.panel, in: shape)
+            .overlay { shape.strokeBorder(on ? ObiInk.yellow : ObiInk.line, lineWidth: on ? 1.5 : 1) }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     private func select(_ key: String) {
         if focus.wrappedValue == .customPackaging { focus.wrappedValue = nil }
         let previous = current
+        ObiHaptics.selection(from: packagingKind(previous), to: key)
         custom = key == "other"
         if custom {
             override = true

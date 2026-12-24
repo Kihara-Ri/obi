@@ -70,10 +70,11 @@ struct ReserveEntryBanner: View {
 
     var body: some View {
         if let context {
-            VStack(alignment: .leading) {
-                Text(context.heading).obiType(.body, .semibold)
-                Text(context.message).obiType(.control).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(context.heading).obiType(.control, .semibold).foregroundStyle(ObiInk.text)
+                Text(context.message).obiType(.caption).foregroundStyle(ObiInk.muted)
             }
+            .dashedNote(vertical: 10)
             .accessibilityElement(children: .combine)
             .entryTransition()
         }

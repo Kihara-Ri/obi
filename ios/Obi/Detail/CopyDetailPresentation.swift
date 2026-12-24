@@ -116,7 +116,7 @@ enum CopyEditKind: String, Identifiable {
     var sheetHeight: CGFloat? {
         switch self {
         case .correction: 0.42
-        case .purchase: 0.64
+        case .purchase: 0.86
         case .metadata, .cover: nil
         }
     }

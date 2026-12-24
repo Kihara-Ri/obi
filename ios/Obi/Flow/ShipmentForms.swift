@@ -9,58 +9,52 @@ struct ShipFormView: View {
     let ids: [String]
     let onQueue: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @AppStorage("shipCurrency") private var currency: Currency = .jpy
-    @State private var form: ShipFormModel?
-    @State private var original: ShipmentDraft?
-    @State private var submission = FlowSubmission()
+    @State private var form: ShipFormModel
+    @State private var original: ShipmentDraft
 
-    var body: some View {
-        Group {
-            if let form {
-                contents(form)
-            } else {
-                ProgressView().entryTransition()
-            }
-        }
-        .navigationTitle("打包运输")
-        .navigationBarTitleDisplayMode(.inline)
-        .ledgerAnimation(value: form != nil)
-        .task {
-            if form == nil {
-                let draft = ShipmentDraft(currency: currency)
-                original = draft
-                form = ShipFormModel(ids: ids, draft: draft)
-            }
-        }
+    init(ledger: LedgerModel, ids: [String], onQueue: @escaping () -> Void) {
+        self.ledger = ledger
+        self.ids = ids
+        self.onQueue = onQueue
+        let saved = UserDefaults.standard.string(forKey: "shipCurrency").flatMap(Currency.init) ?? .jpy
+        let draft = ShipmentDraft(currency: saved)
+        _original = State(initialValue: draft)
+        _form = State(initialValue: ShipFormModel(ids: ids, draft: draft))
     }
 
-    private func contents(_ form: ShipFormModel) -> some View {
+    var body: some View {
         @Bindable var form = form
         let read = ShipmentReadModel(snapshot: ledger.snapshot)
         let records = read.records(withIDs: ids)
         let quote = ShipmentQuoteTask(date: form.rateDate, ledger: ledger)
-        return ObiForm {
-            Section {
-                Text(read.creationMessage(count: records.count))
-                ShipmentCopyTitles(records: records)
+        FlowPanel(title: "打包运输", submitTitle: "创建运输",
+                  canSubmit: records.count == ids.count && LedgerModules(ledger.snapshot).circulation,
+                  edited: original != form.draft, ledger: ledger, request: form.save, onQueued: {
+            currency = form.draft.currency
+            onQueue()
+        }) {
+            ShipmentFields(draft: $form.draft, rateLine: form.rateLine(online: quote.available)) {
+                VStack(alignment: .leading, spacing: 12) {
+                    ShipmentNote(read.creationMessage(count: records.count))
+                    FlowAlbums(records: records)
+                }
+                .obiFormMargin(bottom: 14)
+            } note: {
+                let preview = form.creationPreview
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(preview.title).obiType(.control, .semibold).foregroundStyle(ObiInk.text).monospacedDigit()
+                    Text(preview.detail).obiType(.caption).foregroundStyle(ObiInk.muted)
+                }
+                .contentTransition(.opacity).fixedSize(horizontal: false, vertical: true)
+                .dashedNote(vertical: 10).ledgerAnimation(value: preview)
             }
-            ShipmentFields(draft: $form.draft, rateLine: form.rateLine(online: quote.available))
         }
+        .obiEditPanel()
         .ledgerAnimation(value: records)
         .task(id: quote) {
             guard let client = ledger.apiClient else { return }
             await form.refreshRate(using: ShipmentRateService(client: client), online: quote.available)
-        }
-        .flowToolbar(title: "创建运输", disabled: records.count != ids.count || !LedgerModules(ledger.snapshot).circulation,
-                     submission: submission, dirty: original != form.draft, cancel: { dismiss() }) {
-            Task {
-                if await submission.send(form.save, to: ledger) {
-                    currency = form.draft.currency
-                    onQueue()
-                    dismiss()
-                }
-            }
         }
     }
 }
@@ -69,11 +63,8 @@ struct JoinShipmentView: View {
     let ledger: LedgerModel
     let ids: [String]
     let onQueue: () -> Void
-
-    @Environment(\.dismiss) private var dismiss
     @State private var choice: String?
     @State private var picked = false
-    @State private var submission = FlowSubmission()
 
     init(ledger: LedgerModel, ids: [String], onQueue: @escaping () -> Void) {
         self.ledger = ledger
@@ -86,45 +77,39 @@ struct JoinShipmentView: View {
         let read = ShipmentReadModel(snapshot: ledger.snapshot)
         let records = read.records(withIDs: ids)
         let parcels = read.joinCandidates
-        let chosen = parcels.first { $0.id == choice }?.id
-        ObiForm {
-            Section {
-                Text(read.joinMessage(count: records.count))
-                ShipmentCopyTitles(records: records)
-            }
-            Section(title: "选择包裹") {
-                if parcels.isEmpty { Text("当前没有在途包裹。").entryTransition() }
-                ForEach(parcels, id: \.id) { shipment in
-                    JoinShipmentRow(shipment: shipment, selected: shipment.id == choice) {
-                        choice = shipment.id
-                        picked = true
+        let chosen = parcels.first { $0.id == choice }
+        FlowPanel(title: "加入已有包裹", submitTitle: "加入包裹",
+                  canSubmit: chosen != nil && records.count == ids.count && LedgerModules(ledger.snapshot).circulation,
+                  edited: picked, ledger: ledger,
+                  request: { try FlowPayload.joinShipment(id: chosen?.id ?? "", add: ids) }, onQueued: onQueue) {
+            Section {} header: {
+                VStack(alignment: .leading, spacing: 12) {
+                    ShipmentNote(read.joinMessage(count: records.count))
+                    FlowAlbums(records: records)
+                    Text("选择包裹").obiSectionTitle().padding(.top, 8)
+                    if parcels.isEmpty { ShipmentNote("当前没有在途包裹。").entryTransition() }
+                    ForEach(parcels, id: \.id) { shipment in
+                        JoinShipmentCard(shipment: shipment, selected: shipment.id == choice) {
+                            choice = shipment.id
+                            picked = true
+                        }
+                        .entryTransition()
+                    }
+                    if let chosen {
+                        ShipmentNote(ShipmentPresentation(chosen).joinAllocation(adding: records.count)).entryTransition()
                     }
                 }
-            }
-            if chosen != nil {
-                Text("运输费用总额不变，保存后重新分摊。")
-                    .obiType(.control).foregroundStyle(.secondary).entryTransition()
+                .obiFormMargin()
             }
         }
-        .navigationTitle("加入已有包裹")
-        .navigationBarTitleDisplayMode(.inline)
+        .obiEditPanel()
         .ledgerAnimation(value: records)
         .ledgerAnimation(value: parcels)
         .ledgerAnimation(value: choice)
-        .flowToolbar(title: "加入包裹", disabled: chosen == nil || records.count != ids.count ||
-                     !LedgerModules(ledger.snapshot).circulation, submission: submission, dirty: picked, cancel: { dismiss() }) {
-            guard let chosen else { return }
-            Task {
-                if await submission.send({ try FlowPayload.joinShipment(id: chosen, add: ids) }, to: ledger) {
-                    onQueue()
-                    dismiss()
-                }
-            }
-        }
     }
 }
 
-private struct JoinShipmentRow: View {
+private struct JoinShipmentCard: View {
     let shipment: Shipment
     let selected: Bool
     let select: () -> Void
@@ -132,25 +117,22 @@ private struct JoinShipmentRow: View {
     var body: some View {
         let info = ShipmentPresentation(shipment)
         Button(action: select) {
-            VStack(alignment: .leading) {
-                Label(info.method, systemImage: selected ? "checkmark.circle.fill" : "circle")
-                if let batch = info.batch { Text(batch) }
-                if let date = info.shipped { Text(date) }
-                Text("\(info.count) 张 · 运费 \(info.freight)")
-                if let duty = info.dutyLines { Text("关税 \(duty.main)") }
-                if let amount = info.packing { Text("打包 \(amount)") }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(info.method).obiType(.body, .semibold).foregroundStyle(ObiInk.text)
+                Text(info.joinDetail).obiType(.caption).monospacedDigit().foregroundStyle(ObiInk.muted)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .contentTransition(.opacity)
+            .contentTransition(.opacity).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .background(ObiInk.track, in: .rect(cornerRadius: WebMetric.smallRadius))
+            .overlay {
+                RoundedRectangle(cornerRadius: WebMetric.smallRadius)
+                    .strokeBorder(selected ? ObiInk.yellow : ObiInk.line, lineWidth: selected ? 2 : 1)
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-struct ShipmentCopyTitles: View {
-    let records: [Record]
-
-    var body: some View {
-        ForEach(records, id: \.id) { record in FlowCopyTitle(record: record).entryTransition() }
+        .ledgerAnimation(value: selected)
     }
 }

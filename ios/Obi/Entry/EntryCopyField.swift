@@ -1,7 +1,6 @@
-// 单行实物确认，展开缺项并保留选填项编辑状态。
+// 单行实物确认，对照 web/src/components/CopyField/CopyField.tsx。空的必选项默认展开，选填项自行收起。
 import SwiftUI
 
-/// 实物确认行，空的必选项默认展开，选填项自行收起。
 struct EntryCopyField<Content: View>: View {
     let title: String
     var hint: String? = nil
@@ -17,29 +16,52 @@ struct EntryCopyField<Content: View>: View {
     }
 
     var body: some View {
-        DisclosureGroup(isExpanded: open) {
-            if open.wrappedValue {
-                VStack(alignment: .leading, spacing: 8, content: content)
-                    .padding(.vertical, 4)
-                    .entryTransition()
-            }
-        } label: {
+        ObiFold(open: open) {
             LabeledContent {
                 Text(value.whenFilled ?? (required ? "必选" : "选填"))
-                    .contentTransition(.opacity)
-            } label: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                    if let hint {
-                        Text(hint).obiType(.control).foregroundStyle(.secondary)
-                            .contentTransition(.opacity)
-                    }
-                }
-            }
+                    .foregroundStyle(!value.isEmpty ? ObiInk.muted : required ? ObiInk.warning : ObiInk.faint)
+                    .fontWeight(value.isEmpty && required ? .semibold : .regular)
+                    .multilineTextAlignment(.trailing).contentTransition(.opacity)
+            } label: { EntryRowLabel(title: title, hint: hint) }
+        } content: {
+            VStack(alignment: .leading, spacing: 10, content: content)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 6)
         }
+        .frame(minHeight: 36)
         .onChange(of: value) { if required && expanded == nil { override = nil } }
-        .ledgerAnimation(value: open.wrappedValue)
         .ledgerAnimation(value: value)
         .ledgerAnimation(value: hint)
+    }
+}
+
+/// 「这一张」每行的项目名，提示在下一行。
+struct EntryRowLabel: View {
+    let title: String
+    var hint: String? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).obiType(.body, .medium).foregroundStyle(ObiInk.text)
+            if let hint {
+                Text(hint).obiType(.metadata).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
+            }
+        }
+    }
+}
+
+/// 展开后的单选分段。再点已选的一项由调用方决定是否清空。
+struct EntryChoice: View {
+    let title: String
+    let options: [(value: String, label: String)]
+    let selection: String
+    var enabled: (String) -> Bool = { _ in true }
+    let pick: (String) -> Void
+
+    var body: some View {
+        ObiSegments(values: options.map(\.value), selection: Binding(get: { selection }, set: pick), height: 32,
+                    enabled: enabled) { value in
+            Text(options.first { $0.value == value }?.label ?? value).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel(title)
     }
 }

@@ -1,9 +1,8 @@
-// 库存与客户委托清单，价格口径对照 core/price-list.ts。生成的文件只交给系统分享面板。
+// 库存与客户委托清单，对照 web/src/forms/ExportListForm.tsx，价格口径对照 core/price-list.ts。文件只交给系统分享面板。
 import ObiCore
 import ObiReserve
 import ObiSync
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct ListPrice {
     let shown: Decimal?
@@ -43,16 +42,6 @@ struct StockSection: Identifiable {
     }
 }
 
-struct ListPDF: Transferable {
-    let data: Data
-    let date: String
-    var title = "唱片一览"
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .pdf) { (item: ListPDF) in item.data }
-            .suggestedFileName { "\($0.title)-\($0.date).pdf" }
-    }
-}
-
 struct StockExport: View {
     let model: LedgerModel
     let covers: CoverLoader?
@@ -60,9 +49,13 @@ struct StockExport: View {
     @State private var drafts: [String: PriceDraft] = [:]
     @State private var message: String?
     @State private var operation: UUID?
-    private func customer(_ snapshot: LedgerSnapshot) -> CustomerList? {
+    /// 草稿里的定价也算进合计，保存前就能核对。
+    private func customer(_ snapshot: LedgerSnapshot, _ drafts: [String: PriceDraft] = [:]) -> CustomerList? {
         guard let customerID, let person = ReserveLedger(snapshot).people.first(where: { $0.id == customerID }) else { return nil }
-        return CustomerList(person, records: snapshot.records.map(Record.init))
+        return CustomerList(person, records: snapshot.records.map { json in
+            guard let draft = json["id"]?.stringValue.flatMap({ drafts[$0] }) else { return Record(json) }
+            return Record(.object((json.objectMembers ?? []).filter { $0.key != "askPrice" } + [JSONMember("askPrice", .string(draft.value))]))
+        })
     }
     private func renderer(_ order: CustomerList?) -> StockRenderer {
         StockRenderer(price: price, cost: cost, photos: customerID == nil && photos, profit: Decimal(string: profit) ?? 0,
@@ -74,81 +67,57 @@ struct StockExport: View {
     @AppStorage("list-profit") private var profit = "50"
     @AppStorage("list-rate") private var rate = "15"
     @AppStorage("list-fee") private var fee = "10"
-    @State private var footer = ""
-    @State private var pdf: ListPDF?
+    @AppStorage("list-footer") private var footer = ""
+    @State private var pdf: SharedFile?
+    @State private var sharing: SharedFile?
+    @State private var leaving = false
     @State private var busy = false
     @State private var failed = false
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let order = customer(model.snapshot)
+        let order = customer(model.snapshot, drafts)
         let sections = customerID == nil ? StockSection.sections(model.snapshot) : order?.sections ?? []
-        let priced = sections.flatMap(\.rows).filter { $0.id != nil }
+        let priced = customer(model.snapshot)?.sections.flatMap(\.rows).filter { $0.id != nil } ?? sections.flatMap(\.rows)
         let values = [price ? profit : "", price || cost ? rate : "", price || cost ? fee : ""]
         let valid = values.allSatisfy { $0.isEmpty || $0.wholeMatch(of: /[0-9]{1,9}/) != nil }
-        VStack {
-            HStack {
-                Text(order?.name ?? "导出唱片一览").obiType(.body, .semibold)
-                Spacer()
-                Button("关闭", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).frame(width: 40, height: 40)
-            }.padding(.top)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        ForEach(sections) { section in
-                            HStack(spacing: 5) {
-                                Circle().fill(section.id == "国内现货" ? ObiInk.green :
-                                                section.id == "在途" ? ObiInk.warning : ObiInk.faint).frame(width: 7, height: 7)
-                                Text(section.id)
-                                Text(String(section.rows.count)).bold()
-                            }.obiType(.caption).padding(8).background(ObiInk.track, in: Capsule())
-                        }
-                        if sections.isEmpty { Text("没有可以列出的专辑") }
-                    }
-                    VStack(spacing: 14) {
-                        Toggle("显示售价", isOn: $price)
-                        if price { amount("每张利润", $profit, "元").entryTransition() }
-                        Divider()
-                        Toggle("显示成本", isOn: $cost)
-                        if order == nil { Toggle("附实物照片", isOn: $photos) }
-                        if price || cost {
-                            amount("人工费比例", $rate, "%").entryTransition()
-                            amount("每张固定人工费", $fee, "元").entryTransition()
-                        }
-                    }.padding().obiPanel(14)
-                    if price || cost {
-                        Text("对外成本含人工费，售价优先使用单独定价。成本未补且未定价的标为「" + (order == nil ? "询价" : "待定") + "」。")
-                            .obiType(.caption).foregroundStyle(ObiInk.muted).entryTransition()
-                    }
-                    Text("页脚说明（每页底部）").obiType(.caption, .semibold).foregroundStyle(ObiInk.muted)
-                    TextField("如：微信 xxx，价格 12 月内有效", text: $footer).padding(10).obiPanel(10, fill: ObiInk.track)
-                    if price && !priced.isEmpty {
-                        IndividualPrices(records: priced, renderer: renderer(order), drafts: $drafts).entryTransition()
-                    }
-                    if let message { Text(message).foregroundStyle(ObiInk.red).entryTransition() }
-                    if !valid { Text("请输入不超过 9 位的非负整数").foregroundStyle(ObiInk.red) }
-                    if failed { Text("部分图片未能读取，已略过。可联网后重新生成。").foregroundStyle(ObiInk.warning) }
-                }.obiType(.control).tint(ObiInk.yellow).disabled(busy)
-            }.scrollDismissesKeyboard(.interactively)
-            HStack {
-                if pdf == nil { Button("取消") { dismiss() }.buttonStyle(ObiActionStyle(primary: false)) }
-                Button(busy ? "正在生成…" : pdf == nil ? "导出 PDF" : "重新生成") {
-                    busy = true
-                }.disabled(!valid || busy || sections.isEmpty).buttonStyle(ObiActionStyle(primary: pdf == nil))
-                if let pdf {
-                    ShareLink(item: pdf, preview: SharePreview(pdf.title)) { Text("分享 PDF") }
-                        .buttonStyle(ObiActionStyle(primary: true)).entryTransition()
-                }
+        ObiPanelForm(title: order.map { "导出 \($0.person.name) 的委托" } ?? "导出唱片一览",
+                     submitTitle: busy ? "正在生成…" : pdf == nil ? "导出 PDF" : "分享 PDF",
+                     canSubmit: valid && !sections.isEmpty, busy: busy,
+                     message: message ?? (valid ? nil : "请输入不超过 9 位的非负整数"), leaving: $leaving,
+                     submit: { if let pdf { sharing = pdf } else { busy = true } }) {
+            StockExportOptions(sections: sections, customer: order != nil, price: $price, cost: $cost, photos: $photos,
+                               profit: $profit, rate: $rate, fee: $fee, footer: $footer)
+            if price && !priced.isEmpty {
+                IndividualPrices(records: priced, renderer: renderer(order), drafts: $drafts)
             }
-        }.padding(.horizontal, 16).foregroundStyle(ObiInk.text).background(ObiInk.panel)
-        .presentationDetents([.fraction(0.77), .large]).presentationDragIndicator(.visible)
-        .ledgerAnimation(value: price).ledgerAnimation(value: cost).ledgerAnimation(value: busy)
-        .ledgerAnimation(value: pdf != nil).ledgerAnimation(value: valid).ledgerAnimation(value: failed)
+            if price, let totals = order?.totals(renderer(order)), !totals.isEmpty { StockTotals(rows: totals) }
+            if failed {
+                Section {} footer: {
+                    HStack {
+                        Text("部分图片未能读取，已略过。").foregroundStyle(ObiInk.warning)
+                        Button("联网后重新生成") { busy = true }.foregroundStyle(ObiInk.link)
+                    }
+                    .obiType(.caption).obiFormMargin()
+                }
+                .entryTransition()
+            }
+        }
+        .obiEditPanel(height: 0.77)
+        // 取消分享后文件留着，按钮仍可再点。
+        .sheet(item: $sharing) { file in
+            FileShareSheet(file: file) { done, failed in
+                sharing = nil
+                if failed { message = "分享失败，请重试" } else if done { leaving = true }
+            }
+            .presentationDetents([.medium, .large])
+        }
+        .sensoryFeedback(.success, trigger: pdf != nil) { _, ready in ready }
+        .ledgerAnimation(value: price).ledgerAnimation(value: cost)
+        .ledgerAnimation(value: pdf != nil).ledgerAnimation(value: failed)
         .onChange(of: [String(price), String(cost), String(photos), profit, rate, fee, footer]) { pdf = nil }
         .onChange(of: model.snapshot.records) { pdf = nil }
         .onChange(of: model.snapshot.settings) { pdf = nil }
         .onChange(of: drafts) { pdf = nil; message = nil }
-        .ledgerAnimation(value: message).interactiveDismissDisabled(busy)
         .task(id: busy) {
             guard busy else { return }
             defer { busy = false }
@@ -181,19 +150,8 @@ struct StockExport: View {
                 guard snapshot.records == model.snapshot.records, snapshot.settings == model.snapshot.settings
                 else { throw PriceDraft.Failure.stale }
                 (pdf, failed) = result
+                sharing = result.0
             } catch { message = error.localizedDescription }
-        }
-    }
-
-    private func amount(_ title: String, _ text: Binding<String>, _ unit: String) -> some View {
-        HStack {
-            Text(title)
-            Spacer()
-            if unit == "%" {
-                TextField("0", text: text).accessibilityLabel(title).keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing).frame(width: 92).textFieldStyle(.roundedBorder)
-                Text(unit)
-            } else { ExchangeAmount(title: title, value: text, whole: true).frame(width: 165) }
         }
     }
 }

@@ -36,14 +36,13 @@ struct SaleSheet: View {
         TradeRatePreview(ledger: ledger, quoteDate: { form.quoteDate(isOnline: $0) }) { online, quote in
             let preview = form.preview(isOnline: online, quote: quote, showsProfit: acquisition)
             TradeForm(ledger: ledger, title: delivery.map { "交付给 \($0.name)" } ?? TradePresentation.formTitle(bundle: form.isBundle),
-                      submitTitle: "确认售出", panel: true, edited: initial != form.draft,
+                      submitTitle: "确认售出", edited: initial != form.draft,
                       issue: form.issues.first, request: request, onQueued: rememberChannel) {
                 if form.isBundle {
                     SalePriceRows(entries: form.records.map { .init(id: $0.id, record: $0) },
                                   prices: form.draft.prices, currency: form.draft.currency,
-                                  showsCost: acquisition, editsPrices: true, reset: priceReset,
+                                  showsCost: acquisition, reset: priceReset,
                                   edit: { form.setPrice($1, for: $0) })
-                        .obiFormRows()
                 }
                 Section {
                     priceAndCurrency
@@ -64,8 +63,7 @@ struct SaleSheet: View {
                                     quote: quote, gross: preview?.gross) : nil)
                         .obiFormMargin(top: 12)
                 }
-                .obiFormRows()
-                more.obiFormRows()
+                more
             }
         }
         .obiEditPanel()

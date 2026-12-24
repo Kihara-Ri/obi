@@ -1,4 +1,4 @@
-// 从库存或在途选择实际副本，使用库存行，对照 web/src/forms/ReserveFound.tsx。
+// 从库存或在途选择实际副本，对照 web/src/forms/ReserveFound.tsx。
 import ObiCore
 import ObiReserve
 import ObiSync
@@ -27,31 +27,28 @@ struct ReserveCopyPicker: View {
         _selected = State(initialValue: ReserveRules.preselectedCopy(in: records, item: target.item))
     }
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         ReserveSheet(title: target.isMine ? "入手了" : "找到了", submitTitle: target.associationLabel,
-                     canSubmit: selected != nil && ReserveQueue.reserve(model) == nil, submit: submit) {
-            Section(title: "库里已有") {
-                ForEach(records.compactMap(ShelfEntry.init)) { entry in
-                    Button {
-                        selected = entry.record.id
-                    } label: {
-                        HStack {
-                            CopyRow(record: entry.record, covers: covers, lastSynced: model.lastSynced,
-                                    amount: nil, amountLabel: "")
-                            Spacer()
-                            Image(systemName: selected == entry.record.id ? "checkmark.circle.fill" : "circle")
-                                .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
-                                .accessibilityHidden(true)
+                     canSubmit: selected != nil && ReserveQueue.reserve(model) == nil,
+                     height: records.count > 2 ? nil : 0.5, submit: submit) {
+            Section {} header: {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("库里已有").obiType(.control).foregroundStyle(ObiInk.muted)
+                    ForEach(records, id: \.id) { record in
+                        ObiPickCard(on: selected == record.id) { selected = record.id } label: {
+                            SaleAlbumLine(record: record, showsCost: false)
                         }
+                        .entryTransition()
                     }
-                    .accessibilityAddTraits(selected == entry.record.id ? [.isSelected] : [])
+                    Button(action: addRecord) {
+                        Label("入库新的一张", icon: .web(.plus), size: 15).obiType(.control).foregroundStyle(ObiInk.link)
+                            .frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
+                .obiFormMargin()
             }
-            Button("入库新的一张", icon: .web(.plus), action: addRecord)
         }
-        .ledgerAnimation(value: selected)
         .ledgerAnimation(value: records)
     }
 

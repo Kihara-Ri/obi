@@ -92,6 +92,8 @@ struct ObiSegments<Value: Hashable, Content: View>: View {
                     .shadow(color: ObiInk.shadowInk, radius: 3, y: 2)
                     .frame(width: max(0, step - gap))
                     .offset(x: step * CGFloat(values.firstIndex(of: selection) ?? 0))
+                    // 还没选时不显示滑块，免得像已选第一项。
+                    .opacity(values.contains(selection) ? 1 : 0)
             }
         }
         .padding(location ? 3 : 4)

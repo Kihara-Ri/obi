@@ -11,15 +11,12 @@ struct BulkListingView: View {
     let onQueue: () -> Void
 
     @AppStorage("listingChannel") private var rememberedChannel = "闲鱼"
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var channel = ""
     @State private var url = ""
     @State private var customizing = false
     @State private var initialChannel = ""
     @State private var initialized = false
-    @State private var submission = FlowSubmission()
-
-    private enum Platform: Hashable { case saved(String), custom }
 
     var body: some View {
         let records = ShipmentReadModel(snapshot: ledger.snapshot).records(withIDs: ids)
@@ -32,28 +29,43 @@ struct BulkListingView: View {
             ListingPresentation.blocksAction(ListingPresentation.operations(ledger.pending, id: id), busy: false)
         }
         let eligible = editing == nil ? available.canList(ids) : dirty
-        ObiForm {
-            if records.count == 1 { ShipmentCopyTitles(records: editing.map { [$0] } ?? records) }
+        let choicesShown = choices + (customizing || channel.isEmpty || choices.contains(channel) ? [] : [channel])
+        FlowPanel(title: ListingPresentation.title(count: ids.count, editing: editing != nil),
+                  submitTitle: editing == nil ? "确认上架" : "保存",
+                  canSubmit: initialized && records.count == ids.count && trading && eligible && !hasQueued,
+                  edited: dirty, ledger: ledger, request: {
+            if let editing { return try FlowPayload.editListing(record: editing, draft: draft) }
+            return try FlowPayload.markListed(records: records, channel: draft.channel)
+        }, onQueued: {
+            if editing == nil, let saved = draft.channel.whenFilled { rememberedChannel = saved }
+            onQueue()
+        }) {
             Section {
-                platformPicker(choices)
+                LabeledContent {
+                    ObiWrap {
+                        ForEach(choicesShown, id: \.self) { name in
+                            Button(name) { pick(name) }
+                                .buttonStyle(ObiChipStyle(on: channel == name && !customizing)).entryTransition()
+                        }
+                        Button("＋") { customize(choices) }.buttonStyle(ObiChipStyle(on: customizing))
+                            .accessibilityLabel("自定义平台")
+                    }
+                } label: { Text("平台") }
+                    .ledgerAnimation(value: choicesShown)
                 if customizing {
-                    TextField("其他平台", text: $channel, prompt: Text("输入平台名称"))
-                        .entryTransition()
+                    TradeTextField(title: "其他平台", prompt: "输入平台名称", value: channel) { channel = $0 }.entryTransition()
                 }
+                if editing != nil {
+                    TradeTextField(title: "商品链接", prompt: "选填", value: url) { url = $0 }
+                        .keyboardType(.URL).textContentType(.URL).textInputAutocapitalization(.never)
+                }
+            } header: {
+                if records.count == 1 { FlowAlbums(records: editing.map { [$0] } ?? records).obiFormMargin(bottom: 12) }
+            } footer: {
+                if records.count > 1 { FlowAlbums(records: records).obiFormMargin(top: 16) }
             }
-            if editing != nil {
-                Section {
-                    TextField("商品链接", text: $url, prompt: Text("选填"))
-                        .keyboardType(.URL)
-                        .textContentType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                } header: { ObiSectionTitle(text: "商品链接") }
-            }
-            if records.count > 1 { ShipmentCopyTitles(records: records) }
         }
-        .navigationTitle(ListingPresentation.title(count: ids.count, editing: editing != nil))
-        .navigationBarTitleDisplayMode(.inline)
+        .obiEditPanel(height: records.count > 1 ? nil : editing == nil ? 0.42 : 0.48)
         .onAppear {
             guard !initialized else { return }
             let original = editing.map(ListingEdit.init)
@@ -62,48 +74,22 @@ struct BulkListingView: View {
             url = original?.url ?? ""
             initialized = true
         }
-        .ledgerAnimation(value: customizing)
-        .ledgerAnimation(value: choices)
         .ledgerAnimation(value: records)
-        .flowToolbar(title: editing == nil ? "确认上架" : "保存",
-                     disabled: !initialized || records.count != ids.count || !trading || !eligible || hasQueued,
-                     submission: submission, dirty: dirty, cancel: { dismiss() }) {
-            Task { await save(records: records, draft: draft) }
+    }
+
+    private func pick(_ name: String) {
+        ObiHaptics.selection(from: channel, to: name)
+        animate { channel = name; customizing = false }
+    }
+
+    private func customize(_ choices: [String]) {
+        animate {
+            if !customizing, choices.contains(channel) { channel = "" }
+            else if customizing, channel.isEmpty { channel = initialChannel }
+            customizing.toggle()
         }
     }
 
-    private func platformPicker(_ choices: [String]) -> some View {
-        Picker("平台", selection: Binding(
-            get: { customizing ? .custom : .saved(channel) },
-            set: { (choice: Platform) in
-                switch choice {
-                case .saved(let name):
-                    channel = name
-                    customizing = false
-                case .custom:
-                    if choices.contains(channel) { channel = "" }
-                    customizing = true
-                }
-            }
-        )) {
-            ForEach(choices, id: \.self) { Text($0).tag(Platform.saved($0)) }
-            if !customizing && !choices.contains(channel) {
-                Text(channel.whenFilled ?? "未记录").tag(Platform.saved(channel))
-            }
-            Text("自定义平台").tag(Platform.custom)
-        }
-        .obiMenuRow("平台")
-    }
-
-    private func save(records: [Record], draft: ListingEdit) async {
-        let queued = await submission.send({
-            if let editing { return try FlowPayload.editListing(record: editing, draft: draft) }
-            return try FlowPayload.markListed(records: records, channel: draft.channel)
-        }, to: ledger)
-        if queued {
-            if editing == nil, let saved = draft.channel.whenFilled { rememberedChannel = saved }
-            onQueue()
-            dismiss()
-        }
-    }
+    // 输入行是列表里的单独一行，增减要用显式动画。
+    private func animate(_ change: () -> Void) { withAnimation(reduced ? nil : LedgerMotion.layout, change) }
 }

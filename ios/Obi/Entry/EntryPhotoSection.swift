@@ -21,11 +21,15 @@ struct EntryPhotoSection: View {
     }
 
     var body: some View {
+        Section { content }.obiBareRows()
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("实物照片").obiType(.body, .semibold).accessibilityFocused(announced, equals: .photos)
                 Spacer()
-                Text(status).obiType(.caption).monospacedDigit().foregroundStyle(.secondary).contentTransition(.opacity)
+                Text(status).obiType(.caption).monospacedDigit().foregroundStyle(ObiInk.muted).contentTransition(.opacity)
             }
             .ledgerAnimation(value: status)
             PhotoStrip(photos: model.photos.map(tile), onAdd: model.addPhotos, onRemove: model.removePhoto,
@@ -36,7 +40,7 @@ struct EntryPhotoSection: View {
             })
             if failures != 0 {
                 Button("重试上传 \(failures) 张", action: model.retryFailedPhotos)
-                    .buttonStyle(.borderless)
+                    .buttonStyle(ObiActionStyle(primary: false))
                     .entryTransition()
             }
         }

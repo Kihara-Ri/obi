@@ -35,8 +35,8 @@ struct CustomerList {
                     StockSection(id: "还在找", rows: wanted.sorted(by: StockSection.ordered))].filter { !$0.rows.isEmpty }
     }
 
-    @MainActor func totals(_ renderer: StockRenderer) -> String {
-        guard renderer.price else { return "" }
+    @MainActor func totals(_ renderer: StockRenderer) -> [(label: String, value: String)] {
+        guard renderer.price else { return [] }
         let rows = sections.flatMap(\.rows).filter { $0.id != nil }
         let priced = rows.compactMap { row -> (String, Decimal)? in
             guard let id = row.id, let price = renderer.pricing(row).price else { return nil }
@@ -51,14 +51,14 @@ struct CustomerList {
             paid += hits.compactMap { $0.deposit?.decimal }.reduce(0, +)
             if order.depositSaleID == nil { paid += order.legacyDeposit?.decimal ?? 0 }
         }
-        var parts: [String] = []
+        var parts: [(label: String, value: String)] = []
         if !priced.isEmpty {
-            parts.append("合计 \(priced.count) 张  ¥\(sum)")
-            if paid > 0 { parts.append("已付定金  −¥\(paid)") }
-            parts.append("还需支付  ¥\(max(0, sum - paid))")
+            parts.append(("合计 \(priced.count) 张", "¥\(sum)"))
+            if paid > 0 { parts.append(("已付定金", "−¥\(paid)")) }
+            parts.append(("还需支付", "¥\(max(0, sum - paid))"))
         }
-        if priced.count < rows.count { parts.append("另有 \(rows.count - priced.count) 张价格待定") }
-        return parts.joined(separator: "    ")
+        if priced.count < rows.count { parts.append(("另有 \(rows.count - priced.count) 张", "价格待定")) }
+        return parts
     }
 }
 
@@ -97,36 +97,60 @@ struct IndividualPrices: View {
     let renderer: StockRenderer
     @Binding var drafts: [String: PriceDraft]
     @State private var expanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
     var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
-            ForEach(records.compactMap(ShelfEntry.init)) { item in
-                if let id = item.record.id, let revision = item.record.revision {
-                    let row = item.record
-                    let auto = ListPrice(cost: row.cost?.decimal, ask: nil, rate: renderer.rate, fee: renderer.fee, profit: renderer.profit)
-                    let field = Binding(get: { drafts[id]?.value ?? PriceDraft.text(row) }, set: { value in
-                        drafts[id] = PriceDraft(revision: drafts[id]?.revision ?? revision, value: value)
-                    })
-                    Divider()
-                    HStack {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(row.title ?? "").bold()
-                            Text("成本 \(money(row.cost?.decimal)) · 对外 \(money(auto.shown))").foregroundStyle(ObiInk.muted)
-                            if !field.wrappedValue.isEmpty {
-                                Button("恢复自动 \(money(auto.price))") { field.wrappedValue = "" }.foregroundStyle(ObiInk.link)
-                            }
-                        }.obiType(.caption)
-                        Spacer()
-                        ExchangeAmount(title: (row.title ?? "") + " 的售价", value: field,
-                                       whole: true, placeholder: money(auto.price)).frame(width: 165)
-                    }.padding(.vertical, 6)
+        let rows = records.compactMap(ShelfEntry.init)
+        let custom = records.count { !text($0).isEmpty }
+        Section {
+            Button { withAnimation(reduced ? nil : LedgerMotion.layout) { expanded.toggle() } } label: {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("调整个别价格").obiType(.body, .semibold).foregroundStyle(ObiInk.text)
+                        Text(custom > 0 ? "\(custom) 张手动定价，其余按自动价" : "\(records.count) 张都按自动价，点开可逐张改")
+                            .obiType(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if custom > 0 {
+                        Text(String(custom)).obiType(.caption, .semibold).monospacedDigit().foregroundStyle(ObiInk.black)
+                            .padding(.horizontal, 7).padding(.vertical, 2).background(ObiInk.yellow, in: Capsule()).entryTransition()
+                    }
+                    ObiFoldMark(open: expanded)
                 }
+                .frame(minHeight: 42).contentShape(Rectangle())
             }
-        } label: {
-            VStack(alignment: .leading) {
-                Text("调整个别价格").bold()
-                Text("共 \(records.count) 张，导出时保存调价").obiType(.caption).foregroundStyle(ObiInk.muted)
-            }
-        }.tint(ObiInk.muted).padding().obiPanel(12).ledgerAnimation(value: expanded).ledgerAnimation(value: drafts)
+            .buttonStyle(.plain).accessibilityValue(expanded ? "已展开" : "已收起")
+            if expanded { ForEach(rows) { row($0.record).entryTransition() } }
+        }
+        .ledgerAnimation(value: expanded).ledgerAnimation(value: drafts)
     }
+
+    private func text(_ row: Record) -> String { row.id.flatMap { drafts[$0]?.value } ?? PriceDraft.text(row) }
+
+    @ViewBuilder private func row(_ row: Record) -> some View {
+        if let id = row.id, let revision = row.revision {
+            let auto = ListPrice(cost: row.cost?.decimal, ask: nil, rate: renderer.rate, fee: renderer.fee, profit: renderer.profit)
+            let field = Binding(get: { text(row) }, set: { value in
+                drafts[id] = PriceDraft(revision: drafts[id]?.revision ?? revision, value: value)
+            })
+            let own = !field.wrappedValue.isEmpty
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row.title ?? "").obiType(.album, .semibold).foregroundStyle(ObiInk.text).lineLimit(1)
+                    Text("成本 \(money(row.cost?.decimal)) · 对外 \(money(auto.shown))" + (own ? "" : " · 自动 \(money(auto.price))"))
+                        .foregroundStyle(ObiInk.muted).contentTransition(.opacity)
+                    if own {
+                        Button("恢复自动 \(money(auto.price))") { field.wrappedValue = "" }
+                            .fontWeight(.semibold).foregroundStyle(ObiInk.link).underline().buttonStyle(.borderless).entryTransition()
+                    }
+                }
+                .obiType(.caption).monospacedDigit().frame(maxWidth: .infinity, alignment: .leading)
+                ExchangeAmount(title: (row.title ?? "") + " 的售价", value: field,
+                               whole: true, placeholder: auto.price.map { "\($0)" } ?? "待定").frame(width: 165)
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
     private func money(_ value: Decimal?) -> String { value.map { "¥\($0)" } ?? "待定" }
 }

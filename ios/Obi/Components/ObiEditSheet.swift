@@ -2,6 +2,43 @@
 // 对照 web/src/components/ui/Drawer.css 的手机抽屉与 forms/fields.css 的 .row-group。
 import SwiftUI
 
+/// 行内要展开日历这类高内容时让面板升到全高，收起后还原。
+@MainActor @Observable
+final class ObiPanelRoom {
+    fileprivate(set) var detent: PresentationDetent
+    private let short: PresentationDetent?
+    private var raised = false
+
+    init(height: CGFloat?) {
+        short = height.map { .fraction($0) }
+        detent = short ?? .large
+    }
+
+    func needs(_ more: Bool) {
+        guard let short else { return }
+        if more, detent != .large { raised = true; detent = .large }
+        else if !more, raised { raised = false; detent = short }
+    }
+}
+
+private struct ObiPanelFrame: ViewModifier {
+    let height: CGFloat?
+    @State private var room: ObiPanelRoom
+
+    init(height: CGFloat?) {
+        self.height = height
+        _room = State(initialValue: ObiPanelRoom(height: height))
+    }
+
+    func body(content: Content) -> some View {
+        NavigationStack { content }
+            .environment(room)
+            .tint(ObiInk.link)
+            .presentationDetents(height.map { [.fraction($0), .large] } ?? [.large], selection: $room.detent)
+            .presentationDragIndicator(.visible)
+    }
+}
+
 extension View {
     /// 短表单露出下面的页面，需要时可拉到全高。长表单传空的 height 直接用全高。
     func obiEditSheet<Item: Identifiable, Content: View>(
@@ -12,10 +49,7 @@ extension View {
 
     /// 已由别处的 sheet 弹出时，内容自己套上同一个面板。
     func obiEditPanel(height: CGFloat? = nil) -> some View {
-        NavigationStack { self }
-            .tint(ObiInk.link)
-            .presentationDetents(height.map { [.fraction($0), .large] } ?? [.large])
-            .presentationDragIndicator(.visible)
+        modifier(ObiPanelFrame(height: height))
     }
 
     /// 面板里的行组卡片：小号灰标签在左，输入值在右。
@@ -29,7 +63,8 @@ extension View {
 extension View {
     @ViewBuilder func obiFormRows(_ enabled: Bool = true) -> some View {
         if enabled { listRowBackground(ObiInk.page).listRowSeparatorTint(ObiInk.line)
-            .listRowInsets(EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14)) } else { self }
+            .listRowInsets(EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14))
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] } } else { self }
     }
 }
 

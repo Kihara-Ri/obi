@@ -12,6 +12,7 @@ struct SaleConfirmationSheet: View {
     private let initialDate: String
     private let initialRefund: String
     private let initialPostage: String
+    @Environment(\.accessibilityReduceMotion) private var reduced
 
     init(ledger: LedgerModel, card: SaleCardModel, action: SaleAction, onQueued: @escaping () -> Void = {}) {
         self.onQueued = onQueued
@@ -25,33 +26,50 @@ struct SaleConfirmationSheet: View {
     }
 
     var body: some View {
-        @Bindable var model = form
         let modules = LedgerModules(ledger.snapshot)
         TradeForm(ledger: ledger, title: form.action.title, submitTitle: form.confirmationTitle,
-                  role: form.action == .cancel ? .destructive : nil,
                   canSubmit: form.canConfirm, edited: edited,
                   issue: form.issues.first, request: request, onQueued: onQueued) {
-            if form.action == .receive {
-                receiveSummary(acquisition: modules.acquisition)
-                Section {
-                    TradeDateField(title: "到账日期", day: $model.date)
+            fields(modules: modules)
+        }
+        .obiEditPanel(height: height)
+        .environment(\.exchangeDay, form.date)
+    }
+
+    private var height: CGFloat {
+        switch form.action {
+        case .receive, .refund: 0.52
+        case .returnPostage: 0.42
+        default: 0.36
+        }
+    }
+
+    @ViewBuilder private func fields(modules: LedgerModules) -> some View {
+        @Bindable var model = form
+        let note = TradePresentation.confirmationNote(form.action, sale: card.sale, acquisition: modules.acquisition)
+        switch form.action {
+        case .receive:
+            Section {
+                ObiDateChips(title: "到账日期", day: $model.date)
+            } header: {
+                receiveSummary(acquisition: modules.acquisition).obiFormMargin(bottom: 12)
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    hint(note)
+                    hint("确认后不再支持退款操作。", ink: ObiInk.warning).fontWeight(.medium)
                 }
+                .obiFormMargin(top: 10)
             }
-            if form.action == .refund {
-                refundFields(modules: modules)
-            } else {
-                Section {
-                    Text(TradePresentation.confirmationNote(form.action, sale: card.sale, acquisition: modules.acquisition))
-                        .contentTransition(.opacity)
-                    if form.action == .receive {
-                        Label("确认后不再支持退款操作。", systemImage: "exclamationmark.triangle")
-                    }
-                    if form.showsReturnPostage { postageField }
-                }
-                .ledgerAnimation(value: modules.acquisition)
+        case .refund:
+            refundFields(modules: modules)
+        case .returnPostage:
+            Section { postageField } header: { hint(note).obiFormMargin(bottom: 12) }
+        default:
+            Section {} header: {
+                Text(note).obiType(.body).foregroundStyle(ObiInk.text)
+                    .fixedSize(horizontal: false, vertical: true).obiFormMargin()
             }
         }
-        .environment(\.exchangeDay, form.date)
     }
 
     private var edited: Bool {
@@ -59,42 +77,48 @@ struct SaleConfirmationSheet: View {
     }
 
     private func receiveSummary(acquisition: Bool) -> some View {
-        Section {
-            TradeValue("到手", TradePresentation.amount(card.net))
-            if acquisition {
-                TradeValue("利润", card.hasUnknownProfits ? "待补" : TradePresentation.amount(card.profit))
-                    .entryTransition()
-            }
-            if card.details.count > 1 { Text("\(card.details.count) 张合计") }
-            ForEach(card.charges, id: \.label) { charge in
-                TradeValue(charge.label, TradePresentation.originalAmount(yen: charge.yen, cny: charge.cny))
-            }
+        VStack(alignment: .leading, spacing: 4) {
+            TradeAmountLine(net: card.net, netLabel: "到手", profit: acquisition ? card.profit : nil, profitLabel: "利润",
+                            missing: acquisition && card.hasUnknownProfits ? "利润待补" : nil,
+                            suffix: card.details.count > 1 ? "\(card.details.count) 张合计" : nil)
+            Text(card.charges.map { "\(TradePresentation.chargeTitle($0.label)) \(TradePresentation.originalAmount(yen: $0.yen, cny: $0.cny))" }
+                .joined(separator: " − ")).obiType(.metadata)
             Text(([card.sale.channel?.whenFilled, card.sale.date?.whenFilled.map { "\($0) 售出" }])
-                .compactMap { $0 }.joined(separator: " · "))
-                .foregroundStyle(.secondary)
+                .compactMap { $0 }.joined(separator: " · ")).obiType(.metadata)
         }
+        .monospacedDigit().foregroundStyle(ObiInk.muted)
+        .fixedSize(horizontal: false, vertical: true)
+        .dashedNote(vertical: 9)
         .ledgerAnimation(value: acquisition)
     }
 
     private func refundFields(modules: LedgerModules) -> some View {
         @Bindable var model = form
+        // 寄回运费是列表里的单独一行，增减要用显式动画。
+        let mode = Binding(get: { form.mode }, set: { value in
+            withAnimation(reduced ? nil : LedgerMotion.layout) { form.mode = value }
+        })
         return Section {
-            Picker("退款场景", selection: $model.mode) {
-                Text("请选择").tag(nil as SaleRefundMode?)
-                ForEach(SaleRefundMode.allCases, id: \.self) { mode in
-                    Text(mode.title).tag(Optional(mode))
-                }
-            }
-            .obiMenuRow("退款场景")
-            Text(TradePresentation.refundNote(form.mode, circulation: modules.circulation))
-                .foregroundStyle(.secondary).contentTransition(.opacity)
             TradeAmountField(title: "退款总额", currency: .cny, integer: false,
                              value: form.refund, edit: { form.refund = $0 })
             if form.showsReturnPostage { postageField.entryTransition() }
-            TradeDateField(title: "处理日期", day: $model.date)
+            ObiDateChips(title: "处理日期", day: $model.date)
+        } header: {
+            VStack(alignment: .leading, spacing: 10) {
+                ObiSegments(values: SaleRefundMode.allCases.map(Optional.some), selection: mode) {
+                    Text($0?.title ?? "")
+                }
+                .accessibilityElement(children: .contain).accessibilityLabel("退款场景")
+                hint(TradePresentation.refundNote(form.mode, circulation: modules.circulation))
+            }
+            .obiFormMargin(bottom: 12)
         }
-        .ledgerAnimation(value: form.mode)
-        .ledgerAnimation(value: modules.circulation)
+    }
+
+    private func hint(_ text: String, ink: Color = ObiInk.muted) -> some View {
+        Text(text).obiType(.caption).foregroundStyle(ink).contentTransition(.opacity)
+            .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 2)
+            .ledgerAnimation(value: text)
     }
 
     private var postageField: some View {

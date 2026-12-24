@@ -16,7 +16,7 @@ struct EntryRemarks: View {
     }
 
     var body: some View {
-        Section(title: "备注") {
+        Section(formTitle: "备注") {
             remark("备注 · 这张副本", text: $note, anchor: .note)
                 .onChange(of: note) { _, value in
                     if value != model.draft.note { model.setNote(value) }
@@ -29,10 +29,10 @@ struct EntryRemarks: View {
     }
 
     private func remark(_ label: String, text: Binding<String>, anchor: EntryAnchor) -> some View {
-        VStack(alignment: .leading) {
-            Text(label).obiType(.control)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).obiType(.control, .medium).foregroundStyle(ObiInk.muted)
             TextField("", text: text, axis: .vertical)
-                .accessibilityLabel(label)
+                .accessibilityLabel(label).obiType(.body)
                 .entryInputFocus(focus, at: anchor)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
         }

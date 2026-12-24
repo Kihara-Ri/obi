@@ -41,7 +41,7 @@ struct EntryCredits: View {
                 .autocorrectionDisabled()
                 .entryInputFocus(focus, at: anchor)
                 .accessibilityFocused(announced, equals: anchor)
-        } label: { Text(label) }
+        } label: { EntryRowLabel(title: label) }
         .id(anchor)
         .entryTransition()
     }

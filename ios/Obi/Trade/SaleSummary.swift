@@ -1,4 +1,4 @@
-// 记录售出表单的渠道快捷块和到手预览，对照 web/src/forms/SaleForm.tsx 与 fields.css 的 .sale-preview。
+// 交易表单的渠道快捷块、到手预览和金额摘要，对照 web/src/forms/SaleForm.tsx 与 fields.css 的 .sale-preview。
 import ObiReserve
 import ObiTrade
 import SwiftUI
@@ -60,30 +60,48 @@ struct SaleSummary: View {
     }
 
     private var amounts: some View {
-        // 单个文本自然折行，数字变大或字号调大时不会截断。
-        var line = AttributedString(TradePresentation.amount(preview?.net))
-        line.font = .system(size: net, weight: .bold)
+        let unknown = acquisition && form.records.contains { $0.cost == nil }
+        return TradeAmountLine(net: preview?.net, netLabel: "预计到手", profit: acquisition ? preview?.profit : nil,
+                               profitLabel: "预估利润", missing: unknown ? "成本待补，利润稍后自动补齐" : nil,
+                               suffix: form.isBundle ? "扣费、运费、打包费按张数平摊" : nil)
+    }
+}
+
+/// 到手和利润连成一行。单个文本自然折行，数字变大或字号调大时不会截断。
+struct TradeAmountLine: View {
+    let net: Decimal?
+    let netLabel: String
+    let profit: Decimal?
+    let profitLabel: String
+    /// 成本未知时代替利润。
+    var missing: String?
+    var suffix: String?
+
+    var body: some View {
+        var line = AttributedString(TradePresentation.amount(net))
+        line.font = .system(size: large, weight: .bold)
         line.foregroundColor = ObiInk.text
-        line += AttributedString(" 预计到手")
-        if acquisition, form.records.contains(where: { $0.cost == nil }) {
-            line += AttributedString(" · 成本待补，利润稍后自动补齐")
-        } else if acquisition, let profit = preview?.profit {
-            line += AttributedString(" · 预估利润 ")
+        line += AttributedString(" " + netLabel)
+        if let missing {
+            line += AttributedString(" · " + missing)
+        } else if let profit {
+            line += AttributedString(" · \(profitLabel) ")
             var value = AttributedString(TradePresentation.amount(profit))
             value.foregroundColor = profit < 0 ? ObiInk.red : ObiInk.green
             value.font = .system(size: hint, weight: .semibold)
             line += value
         }
-        if form.isBundle { line += AttributedString(" · 扣费、运费、打包费按张数平摊") }
+        if let suffix { line += AttributedString(" · " + suffix) }
         return Text(line).obiType(.filter).monospacedDigit().contentTransition(.opacity)
+            .ledgerAnimation(value: net).ledgerAnimation(value: profit)
     }
 
-    @ScaledMetric(relativeTo: .body) private var net = ObiType.page.rawValue
+    @ScaledMetric(relativeTo: .body) private var large = ObiType.page.rawValue
     @ScaledMetric(relativeTo: .body) private var hint = ObiType.filter.rawValue
 }
 
-private extension View {
-    /// 虚线框表示这里是估算，不是输入。
+extension View {
+    /// 虚线框里是算出来的数字，不是输入。
     func dashedNote(vertical: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: WebMetric.smallRadius)
         return frame(maxWidth: .infinity, alignment: .leading)
