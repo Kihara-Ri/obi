@@ -3,6 +3,7 @@
 import {type ReactNode, useEffect, useId, useState} from 'react';
 import {Chevron} from '../ui/Chevron';
 import {Collapse} from '../ui/Collapse';
+import {McpMark} from './McpMark';
 import {type Connection, ago} from './scopes';
 
 export function McpGroup({conns, leaving, children}: {conns: Connection[]; leaving: boolean; children: ReactNode}) {
@@ -14,7 +15,7 @@ export function McpGroup({conns, leaving, children}: {conns: Connection[]; leavi
   const seen = ago(Math.max(0, ...conns.map(c => c.lastUsed ?? 0)));
   return <Collapse open={shown && !leaving} className="mcp-group">
     <button type="button" className="mcp-conn-head" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-      <span className="mcp-avatar is-oauth" aria-hidden="true">{first.mark}</span>
+      <McpMark conn={first}/>
       <span className="mcp-conn-text"><strong><bdi>{first.name}</bdi></strong>
         <small>{conns.length} 个授权{seen ? ` · ${seen}` : ''}</small></span>
       <Chevron dir="right" open={open}/>

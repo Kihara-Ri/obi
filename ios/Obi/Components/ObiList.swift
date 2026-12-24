@@ -3,10 +3,12 @@
 import SwiftUI
 
 struct ObiList<Content: View>: View {
+    /// 画卡片上下沿的列表要传 0，否则沿也会被撑到 40。
+    var minRow: CGFloat = 40
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        List { Group(content: content).listRowInsets(.vertical, 9) }.modifier(DenseRows())
+        List { Group(content: content).listRowInsets(.vertical, 9) }.modifier(DenseRows(minRow: minRow))
     }
 }
 
@@ -18,18 +20,10 @@ struct ObiForm<Content: View>: View {
     }
 }
 
-extension View {
-    /// 页面上的卡片行：底色、分隔线和左右边距与网页卡片一致。不写就是系统的灰底和 20 的边距。
-    func obiCardRows() -> some View {
-        listRowBackground(ObiInk.panel).listRowSeparatorTint(ObiInk.line).listRowInsets(.horizontal, 14)
-            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-            .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
-    }
-}
-
 private struct DenseRows: ViewModifier {
+    var minRow: CGFloat = 40
     func body(content: Content) -> some View {
-        content.environment(\.defaultMinListRowHeight, 40).environment(\.defaultMinListHeaderHeight, 30)
+        content.environment(\.defaultMinListRowHeight, minRow).environment(\.defaultMinListHeaderHeight, 30)
             .listSectionSpacing(14)
     }
 }

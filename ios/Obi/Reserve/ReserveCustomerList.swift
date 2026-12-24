@@ -26,7 +26,7 @@ struct ReserveCustomerList: View {
         } else {
             Section {
                 ReserveCustomerSummary(active: doc.activeCount, wanted: doc.wantedCount, found: doc.foundCount)
-                    .entryTransition()
+                    .obiCardRow(.whole).entryTransition()
             }
             ForEach(doc.customers) { person in
                 Section {
@@ -36,7 +36,7 @@ struct ReserveCustomerList: View {
                         ReserveCustomerHeader(person: person).padding(.top, 5)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityHint("编辑客户").listRowSeparator(.hidden, edges: .bottom)
+                    .accessibilityHint("编辑客户").obiCardRow(.top).listRowSeparator(.hidden)
                     actions(person)
                     ForEach(person.openOrders) { order in orderRows(person, order) }
                     if !person.completedOrders.isEmpty {
@@ -45,6 +45,7 @@ struct ReserveCustomerList: View {
                         }
                         .entryTransition()
                     }
+                    ObiCardEdge(.bottom)
                 }
             }
         }
@@ -76,6 +77,7 @@ struct ReserveCustomerList: View {
         Group {
             ReserveOrderHeader(order: order, waiting: waiting, edit: { open(.order(person, order)) },
                                add: { open(.add(person, order)) })
+                .listRowSeparator(.visible, edges: .top)
             ReserveGroupedRows(items: order.items) { item, grouped in
                 let target = ReserveTarget(personID: person.id, orderID: order.id, name: person.name, item: item)
                 ReserveItemRow(target: target, grouped: grouped,
@@ -89,18 +91,23 @@ struct ReserveCustomerList: View {
 
 struct ReserveGroupedRows<Item: ReserveArtistEntry & Identifiable, Row: View>: View {
     let items: [Item]
+    /// 紧跟在卡片上沿后面时收掉标头上方的空白。
+    var leads = false
     @ViewBuilder let row: (Item, Bool) -> Row
 
     var body: some View {
-        ForEach(ReserveRules.group(items), id: \.artist) { group in
+        let groups = ReserveRules.group(items)
+        let last = groups.last?.items.last?.id
+        ForEach(groups, id: \.artist) { group in
+            let tight = leads && group.artist == groups.first?.artist
             if items.count > 1 {
                 HStack(spacing: 6) {
                     ObiIcon("person", 14)
                     Text(group.label).lineLimit(1).monospacedDigit().contentTransition(.opacity)
                 }
                 .obiType(.caption, .semibold).foregroundStyle(ObiInk.muted)
-                .frame(maxWidth: .infinity, minHeight: 28, alignment: .bottomLeading)
-                .listRowInsets(.top, 10).listRowInsets(.bottom, 0)
+                .frame(maxWidth: .infinity, minHeight: tight ? 18 : 28, alignment: .bottomLeading)
+                .listRowInsets(.top, tight ? 0 : 10).listRowInsets(.bottom, 0)
                 .listRowSeparator(.hidden, edges: .bottom)
                 .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                 .accessibilityAddTraits(.isHeader).entryTransition()
@@ -109,6 +116,8 @@ struct ReserveGroupedRows<Item: ReserveArtistEntry & Identifiable, Row: View>: V
             ForEach(group.items) { item in
                 row(item, items.count > 1)
                     .listRowSeparator(items.count > 1 && item.id == group.items.first?.id ? .hidden : .automatic, edges: .top)
+                    // 整张卡片的最后一行不画底线。后面还有内容时，由下一行自己画顶线。
+                    .listRowSeparator(item.id == last ? .hidden : .automatic, edges: .bottom)
                     .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
             }
         }
@@ -142,12 +151,14 @@ struct ReserveHistory<Rows: View>: View {
             }
             .buttonStyle(.plain)
             .accessibilityValue(expanded ? "已展开" : "已收起")
+            .listRowSeparator(.visible, edges: .top).listRowSeparator(.hidden, edges: .bottom)
             if expanded { rows() }
         } else {
             DisclosureGroup(isExpanded: $expanded) {
                 rows().entryTransition()
             } label: {
                 Text(title).contentTransition(.opacity)
+                    .listRowSeparator(.visible, edges: .top).listRowSeparator(.hidden, edges: .bottom)
             }
             .ledgerAnimation(value: expanded)
             .ledgerAnimation(value: title)

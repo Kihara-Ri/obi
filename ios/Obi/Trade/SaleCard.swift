@@ -27,7 +27,7 @@ struct SaleCard: View {
                 TradeQueueRow(entry: queueEntry, showSummary: false, openPending: context.openPending)
                     .entryTransition()
             } else {
-                amounts.entryTransition()
+                amounts(terms: actions.contains(.terms)).entryTransition()
                 if !actions.isEmpty {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 7) { buttons(actions) }
@@ -42,6 +42,7 @@ struct SaleCard: View {
         .sheet(item: $sheet) { sheet in
             switch sheet.action {
             case .editCosts: SaleCostsSheet(ledger: context.ledger, card: card)
+            case .terms: SaleTermsSheet(ledger: context.ledger, card: card)
             case .ship: SaleShipSheet(ledger: context.ledger, card: card)
             default: SaleConfirmationSheet(ledger: context.ledger, card: card, action: sheet.action)
             }
@@ -108,17 +109,20 @@ struct SaleCard: View {
         return "已收定金 \(deposit)" + (card.waitDays == nil || card.sale.balancePaid == nil ? "" : "，尾款已收")
     }
 
-    private var amounts: some View {
+    private func amounts(terms: Bool) -> some View {
         VStack(alignment: .leading) {
             if !card.charges.isEmpty {
                 Divider()
-                TagLines(gap: 5) {
-                    ForEach(card.charges.indices, id: \.self) { index in
-                        let charge = card.charges[index]
-                        Text((index == 0 ? "" : "− ") + charge.label + " " +
-                             TradePresentation.originalAmount(yen: charge.yen, cny: charge.cny))
-                    }
-                }.obiType(.caption).foregroundStyle(ObiInk.muted).frame(minHeight: 18)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    TagLines(gap: 5) {
+                        ForEach(card.charges.indices, id: \.self) { index in
+                            let charge = card.charges[index]
+                            Text((index == 0 ? "" : "− ") + charge.label + " " +
+                                 TradePresentation.originalAmount(yen: charge.yen, cny: charge.cny))
+                        }
+                    }.obiType(.caption).foregroundStyle(ObiInk.muted).frame(maxWidth: .infinity, minHeight: 18, alignment: .leading)
+                    if terms { termsLink.entryTransition() }
+                }
             }
             if let deposit = card.sale.deposit, deposit.decimal != 0 {
                 Text(depositLine(deposit.formatted(as: .cny))).obiType(.caption, .semibold)
@@ -137,15 +141,28 @@ struct SaleCard: View {
         }
     }
 
+    /// 直接写在金额旁边：收进「⋯」时，想记定金或等着一起寄的人找不到。
+    private var termsLink: some View {
+        Button { sheet = ActionSheet(action: .terms) } label: {
+            HStack(spacing: 3) {
+                Text("定金与发货")
+                Image(systemName: "chevron.right").imageScale(.small).accessibilityHidden(true)
+            }
+            .obiType(.caption, .semibold).foregroundStyle(ObiInk.text).fixedSize()
+            .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
+        }
+        .accessibilityHint("已收定金、尾款日、发货状态和归属客户")
+    }
+
     @ViewBuilder private func buttons(_ actions: [SaleAction]) -> some View {
-        let more = actions.filter { [.terms, .refund, .cancel].contains($0) }
+        let more = actions.filter { [.refund, .cancel].contains($0) }
         if !more.isEmpty {
             Button { moreOpen = true } label: {
                 Label("更多操作", systemImage: "ellipsis").labelStyle(.iconOnly)
                     .frame(width: 42, height: 42).obiPanel(10, fill: ObiInk.track)
             }
         }
-        ForEach(actions.filter { !more.contains($0) }, id: \.self) { action in
+        ForEach(actions.filter { !more.contains($0) && $0 != .terms }, id: \.self) { action in
             Button(TradePresentation.actionTitle(action, card: card)) {
                 sheet = ActionSheet(action: action)
             }

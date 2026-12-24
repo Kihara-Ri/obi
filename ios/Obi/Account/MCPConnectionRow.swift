@@ -93,12 +93,18 @@ struct MCPConnectionRow: View {
     }
 }
 
+/// 图标只认服务端按已验证回调来源给的标记，不按自报名称。对应网页 McpMark。
 struct MCPMark: View {
+    private static let logos: [String: WebIcon] = ["iOS": .apple, "CL": .claude, "GPT": .openai]
     let text: String
     var token = false
     var body: some View {
         let ink = token ? ObiInk.green : ObiInk.violet
-        Text(text).obiType(.caption, .semibold).foregroundStyle(ink).frame(width: 32, height: 32)
+        Group {
+            if !token, let logo = Self.logos[text] { ObiIcon(.web(logo), 19) }
+            else { Text(text).obiType(.caption, .semibold) }
+        }
+            .foregroundStyle(ink).frame(width: 32, height: 32)
             .background(ink.opacity(0.16), in: Circle()).accessibilityHidden(true)
     }
 }

@@ -12,6 +12,7 @@ struct InventoryResultRows: View {
 
     var body: some View {
         results.environment(\.showsShelfListingStatus, shelf.modules.trading)
+            .environment(\.reserveHolds, page.holds)
             .environment(\.shelfOrder, page.order)
     }
 

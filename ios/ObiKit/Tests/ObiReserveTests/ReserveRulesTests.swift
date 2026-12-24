@@ -56,3 +56,17 @@ import Testing
     let mine = try target(status: "wanted", associated: false, mine: true)
     #expect(ReservePresentation.itemConfirmation(mine) == "从想要清单里删除这张？")
 }
+
+@Test func holdsNameTheCustomerAndWhetherDepositIsPaid() throws {
+    let settings = try JSONValue(data: Data(#"""
+        {"reservations-v1":{"revision":1,"mine":[{"id":"m","status":"found","recordId":"mine"}],"people":[{"id":"p","name":"样本客户","orders":[
+          {"id":"a","items":[{"id":"1","status":"found","recordId":"paid","deposit":"32.00"},{"id":"2","status":"found","recordId":"unpaid"},
+            {"id":"3","status":"found"},{"id":"4","status":"delivered","recordId":"done"}]},
+          {"id":"b","deposit":"50.00","items":[{"id":"5","status":"found","recordId":"whole"}]},
+          {"id":"c","deposit":"50.00","depositSaleId":"s","items":[{"id":"6","status":"found","recordId":"used"}]}]}]}}
+        """#.utf8))
+    let holds = ReserveLedger(settings: settings).holds
+    #expect(holds.mapValues(\.paid) == ["paid": true, "unpaid": false, "whole": true, "used": false])
+    #expect(holds["paid"]?.title == "已预定 · 样本客户")
+    #expect(holds["unpaid"]?.depositTitle == "定金未结")
+}

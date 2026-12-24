@@ -24,6 +24,7 @@ struct StockExportOptions: View {
                     HStack(spacing: 4) {
                         Text("成本 ×").obiType(.control).foregroundStyle(ObiInk.muted)
                         TextField("0", text: $rate).accessibilityLabel("人工费占成本的百分比").keyboardType(.numberPad)
+                            .overwriteOnFocus()
                             .multilineTextAlignment(.trailing).monospacedDigit().frame(width: 48)
                         Text("%").obiType(.control).foregroundStyle(ObiInk.muted)
                     }

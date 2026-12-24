@@ -1,6 +1,7 @@
 // 库存页的分组、筛选和排序结果。输入没变时沿用上一次，勾选、左滑和切页不再重算整本账。
 import ObiCore
 import ObiFlow
+import ObiReserve
 import ObiShelf
 import ObiSync
 
@@ -25,6 +26,7 @@ struct ShelfPageData {
     let visible: [Record]
     let order: [CopyLink]
     let available: ListingAvailability
+    let holds: [String: ReserveHold]
 
     @MainActor init(_ input: Input) {
         modules = LedgerModules(modules: input.context.modules)
@@ -39,6 +41,7 @@ struct ShelfPageData {
         visible = results.records
         order = visible.compactMap { $0.id.map(CopyLink.init) }
         available = ListingAvailability(records: visible, context: input.context)
+        holds = modules.trading ? ReserveLedger(settings: input.context.settings).holds : [:]
     }
 }
 

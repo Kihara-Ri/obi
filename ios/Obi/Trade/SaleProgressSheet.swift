@@ -7,21 +7,19 @@ import SwiftUI
 struct SaleTermsSheet: View {
     let ledger: LedgerModel
     let card: SaleCardModel
-    let onQueued: () -> Void
     @State private var form: SaleTermsModel
     @Environment(\.accessibilityReduceMotion) private var reduced
 
-    init(ledger: LedgerModel, card: SaleCardModel, onQueued: @escaping () -> Void = {}) {
+    init(ledger: LedgerModel, card: SaleCardModel) {
         self.ledger = ledger
         self.card = card
-        self.onQueued = onQueued
         _form = State(initialValue: SaleTermsModel(sale: card.sale, title: TradePresentation.saleTitle(card)))
     }
 
     var body: some View {
         @Bindable var model = form
         TradeForm(ledger: ledger, title: "定金与发货", submitTitle: "保存", edited: form.edited, issue: form.issues.first,
-                  request: request, onQueued: onQueued) {
+                  request: request) {
             Section {
                 SaleProgressRows(draft: $model.draft, people: ledger.saleCustomers, fixed: form.isFixed,
                                  takesDeposit: form.takesDeposit, showsShipped: true)

@@ -3,6 +3,7 @@ import ObiCore
 import ObiCatalog
 import ObiFlow
 import ObiSync
+import ObiReserve
 import SwiftUI
 
 struct CopyDetailView: View {
@@ -59,6 +60,9 @@ struct CopyDetailView: View {
             }
             if modules.trading && ListingDetails(record).listed {
                 Label("已上架", systemImage: "checkmark").labelStyle(ListedPill()).entryTransition()
+            }
+            if modules.trading, record.status != .trash, let id = record.id, let hold = ReserveLedger(model.snapshot).holds[id] {
+                ReserveTag(hold: hold, style: .pill).entryTransition()
             }
             CopySummaryRows(metadata: metadata, model: model)
             CopyDetailPhotos(record: record, model: model, covers: covers)

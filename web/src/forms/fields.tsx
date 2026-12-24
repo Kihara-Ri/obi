@@ -10,7 +10,8 @@ import type {Currency, RateQuote} from '../types';
 import {today, yesterday} from '../core/format';
 import {MOBILE_QUERY} from '../core/media';
 
-// 金额输入：清空后回到 0（费用类金额 0 是合法值），0 在聚焦时整体选中，直接输入即覆盖而不是接在 0 后面。
+// 金额输入：清空后回到 0（费用类金额 0 是合法值），聚焦时整体选中，直接输入即覆盖，不用先删掉原来的数。
+// 已在编辑时再点一下照常移动光标，可以只改其中一位。
 // 成本/买入价「未知 = null」的字段传 zeroOnEmpty={false}，保持可留空。
 type AmountProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> &
   {exchange?: Currency; currency?: Currency; onCurrency?: (unit: Currency) => void; currencyLabel?: string; day?: string; frozen?: RateQuote; value: string; onValue: (v: string) => void; integer?: boolean; zeroOnEmpty?: boolean};
@@ -40,9 +41,10 @@ export function AmountInput({exchange, day, frozen, currency, onCurrency, curren
     observer.observe(digits);
     return () => observer.disconnect();
   }, [x.input, x.raw, x.hint]);
-  const selectZero = (el: HTMLInputElement) => {
-    if (el.value !== '' && Number(el.value) === 0) requestAnimationFrame(() => el.select());
-  };
+  // 等一帧：点按会在聚焦之后再放光标。期间焦点已移走就不选，免得把焦点抢回来。
+  const selectAll = (el: HTMLInputElement) => requestAnimationFrame(() => {
+    if (document.activeElement === el) el.select();
+  });
   const change = (e: ChangeEvent<HTMLInputElement>) => {
     const el = e.currentTarget;
     let raw = whole ? el.value.split('.')[0].replace(/[^\d]/g, '') : el.value;
@@ -51,13 +53,13 @@ export function AmountInput({exchange, day, frozen, currency, onCurrency, curren
     if (raw === '' && zeroOnEmpty) raw = '0';
     else raw = raw.replace(/^0+(?=\d)/, '');
     x.change(raw);
-    if (raw === '0') requestAnimationFrame(() => el.select());
+    if (raw === '0') selectAll(el);
   };
   // 手机抽屉里也是就地输入：键盘与对齐由 Drawer 的 useInPlaceFields 负责（2026-12-07 用户定案）
   const field = <input {...rest} ref={x.input} type="number" value={x.raw} onChange={change}
     max={x.foreign ? undefined : rest.max} step={x.foreign ? (whole ? '1' : '0.01') : rest.step}
     inputMode={x.foreign ? (whole ? 'numeric' : 'decimal') : rest.inputMode}
-    onFocus={(e: FocusEvent<HTMLInputElement>) => { selectZero(e.currentTarget); rest.onFocus?.(e); }}/>;
+    onFocus={(e: FocusEvent<HTMLInputElement>) => { selectAll(e.currentTarget); rest.onFocus?.(e); }}/>;
   const unit = currency ?? x.source;
   if (!unit) return field;
   if (rest.disabled) return <>{field}<span className="unit">{unit === 'JPY' ? '円' : '元'}</span></>;

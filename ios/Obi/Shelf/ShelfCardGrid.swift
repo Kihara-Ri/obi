@@ -13,8 +13,10 @@ struct ShelfCard: View {
     let circulation: Bool
     /// 回收站里的艺人名不能点，不画下划线。
     var linksArtist = true
+    @Environment(\.reserveHolds) private var holds
 
     var body: some View {
+        let hold = record.id.flatMap { holds[$0] }
         VStack(alignment: .leading, spacing: 0) {
             Color.clear.aspectRatio(1, contentMode: .fit)
                 .overlay {
@@ -25,10 +27,11 @@ struct ShelfCard: View {
                             .modifier(ShelfCoverSource(id: record.id))
                             .accessibilityHidden(true)
                             .overlay(alignment: .topLeading) {
-                                HStack(spacing: 3) {
+                                ObiWrap(gap: 4, leading: true) {
                                     if circulation && record.status == .overseas { Text("海外").obiBadge(ObiInk.blue) }
                                     if trading && record.listed == true { Text("✓ 已上架").obiType(.tag, .semibold).foregroundStyle(.white).padding(.horizontal, 8).frame(height: 21).background(ObiInk.green, in: Capsule()) }
                                     if record.cover?.whenFilled == nil { Text("待抓取").obiBadge(ObiInk.muted) }
+                                    if let hold { ReserveTag(hold: hold, style: .cover).entryTransition() }
                                 }.padding(8)
                             }
                             .overlay(alignment: .bottomLeading) { ShelfPhotoFlag(count: record.photoCount, compact: false) }
@@ -56,6 +59,7 @@ struct ShelfCard: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)
         .ledgerAnimation(value: record)
+        .ledgerAnimation(value: hold)
         .ledgerAnimation(value: acquisition)
         .ledgerAnimation(value: trading)
     }
@@ -112,8 +116,10 @@ struct ShelfAlbumRow: View {
     let acquisition: Bool
     @Environment(\.showsShelfListingStatus) private var trading
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.reserveHolds) private var holds
 
     var body: some View {
+        let hold = record.id.flatMap { holds[$0] }
         let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
         layout {
@@ -153,9 +159,10 @@ struct ShelfAlbumRow: View {
                     }
                 }
                 ShelfFacts(record: record)
+                if let hold { ReserveTag(hold: hold).entryTransition() }
             }
         }
         .foregroundStyle(ObiInk.text).accessibilityElement(children: .combine)
-        .ledgerAnimation(value: record).ledgerAnimation(value: type)
+        .ledgerAnimation(value: record).ledgerAnimation(value: hold).ledgerAnimation(value: type)
     }
 }
