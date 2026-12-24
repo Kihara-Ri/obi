@@ -39,7 +39,6 @@ export function WantedList() {
   return <article className="reserve-card reserve-mine">
     {wanted.length ? <ul className="reserve-items"><ArtistGroups items={wanted} row={row}/></ul>
       : <p className="reserve-hint">想要的都已入手。</p>}
-    <button type="button" className="link-button reserve-add-item" onClick={add}>＋ 添加专辑</button>
     {got.length ? <>
       <button type="button" className="reserve-history" aria-expanded={history} onClick={() => setHistory(h => !h)}>
         已入手 {got.length} 张<i aria-hidden="true">›</i>

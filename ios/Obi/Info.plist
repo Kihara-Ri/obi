@@ -35,6 +35,8 @@
 	<array><string>processing</string></array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array><string>$(PRODUCT_BUNDLE_IDENTIFIER).outbox</string></array>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>把唱片实物照片保存到相册</string>
 	<key>NSCameraUsageDescription</key>
 	<string>扫描条码和拍摄唱片实物照片</string>
 	<key>CFBundleDevelopmentRegion</key>

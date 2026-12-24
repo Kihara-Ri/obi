@@ -33,10 +33,11 @@ struct ReserveCustomerList: View {
                     Button {
                         open(.person(person))
                     } label: {
-                        ReserveCustomerHeader(person: person)
+                        ReserveCustomerHeader(person: person).padding(.top, 5)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityHint("编辑客户")
+                    .accessibilityHint("编辑客户").listRowSeparator(.hidden, edges: .bottom)
+                    actions(person)
                     ForEach(person.openOrders) { order in orderRows(person, order) }
                     if !person.completedOrders.isEmpty {
                         ReserveHistory(title: "已完成 \(person.completedOrders.count) 次委托") {
@@ -44,45 +45,43 @@ struct ReserveCustomerList: View {
                         }
                         .entryTransition()
                     }
-                    Button("新委托", icon: .web(.plus)) { open(.newOrder(person)) }.disabled(waiting)
-                    if !person.openOrders.isEmpty {
-                        Button("导出委托清单", icon: "square.and.arrow.up") { exportPerson = person }.entryTransition()
-                    }
-                    if let delivery = ReserveDelivery(person, records: records) {
-                        let queue = TradeQueuePresentation(model.pending)
-                        if let entry = delivery.recordIDs.compactMap({ queue.entry(forCopy: $0) }).first {
-                            TradeQueueRow(entry: entry, showSummary: false, openPending: showPending).entryTransition()
-                        } else {
-                            Button("交付 \(delivery.recordIDs.count) 张", icon: .web(.box)) {
-                                open(.deliver(delivery))
-                            }
-                            .disabled(waiting)
-                            .entryTransition()
-                        }
-                    }
                 }
             }
         }
     }
 
+    /// 放在客户名字下面：专辑一多，压在最后就要滑到底才找得到。
+    @ViewBuilder private func actions(_ person: ReservePerson) -> some View {
+        let delivery = ReserveDelivery(person, records: records)
+        let queue = TradeQueuePresentation(model.pending)
+        let entry = delivery?.recordIDs.compactMap { queue.entry(forCopy: $0) }.first
+        FitRow(gap: 8, lineGap: 8) {
+            if let delivery, entry == nil {
+                Button("交付 \(delivery.recordIDs.count) 张") { open(.deliver(delivery)) }
+                    .buttonStyle(ObiActionStyle(primary: true)).entryTransition()
+            }
+            Button("新委托") { open(.newOrder(person)) }.buttonStyle(ObiActionStyle(primary: false))
+            if !person.openOrders.isEmpty {
+                Button("导出") { exportPerson = person }.buttonStyle(ObiActionStyle(primary: false))
+                    .accessibilityLabel("导出 \(person.name) 的委托清单").entryTransition()
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .disabled(waiting)
+        .ledgerAnimation(value: delivery?.recordIDs)
+        if let entry { TradeQueueRow(entry: entry, showSummary: false, openPending: showPending).entryTransition() }
+    }
+
     private func orderRows(_ person: ReservePerson, _ order: ReserveOrder) -> some View {
         Group {
-            Button {
-                open(.order(person, order))
-            } label: {
-                ReserveOrderHeader(order: order)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("编辑这次委托")
+            ReserveOrderHeader(order: order, waiting: waiting, edit: { open(.order(person, order)) },
+                               add: { open(.add(person, order)) })
             ReserveGroupedRows(items: order.items) { item, grouped in
                 let target = ReserveTarget(personID: person.id, orderID: order.id, name: person.name, item: item)
                 ReserveItemRow(target: target, grouped: grouped,
                                record: records.first { item.recordID != nil && $0.id == item.recordID },
                                covers: covers, lastSynced: model.lastSynced, waiting: waiting,
                                open: { open(.item(target)) }, toggle: { toggle(target) }, delete: { delete(target) })
-            }
-            if order.isOpen {
-                Button("添加专辑", icon: .web(.plus)) { open(.add(person, order)) }.disabled(waiting)
             }
         }
     }

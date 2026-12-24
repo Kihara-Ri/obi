@@ -55,32 +55,51 @@ struct ReserveCustomerHeader: View {
     }
 }
 
+/// 点标题编辑这次委托，右边的「添加」往里加专辑，两个入口互不触发。
 struct ReserveOrderHeader: View {
     let order: ReserveOrder
+    let waiting: Bool
+    let edit: () -> Void
+    let add: () -> Void
 
     var body: some View {
         let got = order.found + order.delivered
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("委托 " + ReserveRules.workDate(order.createdAt))
-                        .obiType(.body, .semibold).foregroundStyle(ObiInk.text)
-                    let detail = ReservePresentation.orderDetail(order)
-                    if !detail.isEmpty {
-                        Text(detail).obiType(.caption).foregroundStyle(ObiInk.muted).entryTransition()
+            HStack(spacing: 10) {
+                Button(action: edit) { title(got) }.buttonStyle(.plain).accessibilityHint("编辑这次委托")
+                if order.isOpen {
+                    Button(action: add) {
+                        HStack(spacing: 4) { ObiIcon(.web(.plus), 14); Text("添加") }
+                            .obiType(.control, .medium).foregroundStyle(ObiInk.text)
+                            .padding(.horizontal, 12).frame(minHeight: 34).obiPanel(10, fill: ObiInk.track)
+                            .frame(minHeight: 44).contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain).disabled(waiting).accessibilityLabel("添加专辑").entryTransition()
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Text("\(Text("\(got)").foregroundStyle(ObiInk.text).fontWeight(.semibold))/\(order.items.count)")
-                    .obiType(.body).monospacedDigit().foregroundStyle(ObiInk.muted).contentTransition(.numericText())
-                    .accessibilityLabel("已找到 \(got) 张，共 \(order.items.count) 张")
-                ReserveRowChevron()
             }
             ReserveProgress(delivered: order.delivered, found: order.found, total: order.items.count)
         }
-        .contentShape(Rectangle())
         .contentTransition(.opacity)
         .ledgerAnimation(value: order)
+    }
+
+    private func title(_ got: Int) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("委托 " + ReserveRules.workDate(order.createdAt))
+                    .obiType(.body, .semibold).foregroundStyle(ObiInk.text)
+                let detail = ReservePresentation.orderDetail(order)
+                if !detail.isEmpty {
+                    Text(detail).obiType(.caption).foregroundStyle(ObiInk.muted).entryTransition()
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text("\(Text("\(got)").foregroundStyle(ObiInk.text).fontWeight(.semibold))/\(order.items.count)")
+                .obiType(.body).monospacedDigit().foregroundStyle(ObiInk.muted).contentTransition(.numericText())
+                .accessibilityLabel("已找到 \(got) 张，共 \(order.items.count) 张")
+            ReserveRowChevron()
+        }
+        .contentShape(Rectangle())
     }
 }
 

@@ -1,0 +1,11 @@
+/* 委托客户卡的操作按钮：名字下面一行，和每次委托标题右边的「添加」。颜色只用 token。 */
+.reserve-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.reserve-actions button{min-height:38px}
+/* 列宽 0fr ↔ 1fr 过渡，负右距抵掉收起时多出的 gap */
+.reserve-slot{display:grid;grid-template-columns:0fr;margin-right:-8px;opacity:0;
+  transition:grid-template-columns var(--dur-slow) var(--ease-out),margin var(--dur-slow) var(--ease-out),opacity var(--dur) var(--ease-soft)}
+.reserve-slot.is-open{grid-template-columns:1fr;margin-right:0;opacity:1}
+.reserve-slot>span{min-width:0;overflow:hidden}
+.reserve-slot button{white-space:nowrap}
+.reserve-order-top{display:flex;align-items:center;gap:12px}
+.reserve-add{flex:none;min-height:34px;padding:0 12px;font-size:13px}

@@ -61,7 +61,7 @@ struct CopyDetailView: View {
                 Label("已上架", systemImage: "checkmark").labelStyle(ListedPill()).entryTransition()
             }
             CopySummaryRows(metadata: metadata, model: model)
-            CopyDetailPhotos(record: record, model: model, covers: covers, trading: modules.trading)
+            CopyDetailPhotos(record: record, model: model, covers: covers)
             if record.note?.whenFilled != nil || record.noteAlbum?.whenFilled != nil {
                 Button { managing = true } label: {
                     HStack {

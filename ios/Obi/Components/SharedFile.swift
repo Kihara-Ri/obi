@@ -16,12 +16,22 @@ final class SharedFile: Identifiable {
 }
 
 struct FileShareSheet: UIViewControllerRepresentable {
-    let file: SharedFile
+    let urls: [URL]
     /// 是否已分享，是否出错。
     let completion: @MainActor (Bool, Bool) -> Void
 
+    init(urls: [URL], completion: @escaping @MainActor (Bool, Bool) -> Void) {
+        self.urls = urls
+        self.completion = completion
+    }
+
+    /// 文件由调用方的状态持有，面板关闭后才释放。
+    init(file: SharedFile, completion: @escaping @MainActor (Bool, Bool) -> Void) {
+        self.init(urls: [file.url], completion: completion)
+    }
+
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        let controller = UIActivityViewController(activityItems: [file.url], applicationActivities: nil)
+        let controller = UIActivityViewController(activityItems: urls, applicationActivities: nil)
         controller.completionWithItemsHandler = { _, done, _, error in completion(done, error != nil) }
         return controller
     }

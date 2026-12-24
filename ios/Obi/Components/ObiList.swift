@@ -18,6 +18,15 @@ struct ObiForm<Content: View>: View {
     }
 }
 
+extension View {
+    /// 页面上的卡片行：底色、分隔线和左右边距与网页卡片一致。不写就是系统的灰底和 20 的边距。
+    func obiCardRows() -> some View {
+        listRowBackground(ObiInk.panel).listRowSeparatorTint(ObiInk.line).listRowInsets(.horizontal, 14)
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+            .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
+    }
+}
+
 private struct DenseRows: ViewModifier {
     func body(content: Content) -> some View {
         content.environment(\.defaultMinListRowHeight, 40).environment(\.defaultMinListHeaderHeight, 30)

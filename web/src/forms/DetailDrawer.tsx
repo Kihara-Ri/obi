@@ -127,8 +127,7 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
             <StripPhoto key={src} src={src} alt={`实物照片 ${i + 1}`}/>
           ))}
         </div>
-        {modules.trading && ['overseas', 'domestic'].includes(r.status)
-          ? <PhotoDownload id={r.id} count={r.photoCount} revision={r.photoRevision ?? 0} artist={r.artist} title={r.title}/> : null}
+        <PhotoDownload id={r.id} count={r.photoCount} revision={r.photoRevision ?? 0} artist={r.artist} title={r.title}/>
       </div> : null}
       {r.note || r.noteAlbum ? <button type="button" className="detail-notes" aria-label="查看备注全文"
         onClick={() => openManagePage(app, id)}>
