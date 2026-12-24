@@ -4,6 +4,7 @@
 // 2026-12-03：合单逐件定价，打包费（有才显示）与扣费、运费一样整单共享。
 // 2026-12-05：扣费、运费为 0 也不显示（私人渠道没有平台扣费）。
 // 售出中只露「修改费用」「确认收货」（2026-11-19：修改费用最常用，换到外面），「退款 / 退货」「撤销售出」收进「⋯」；单张不写「1 张」。
+// 2026-12-25：「定金与发货」从「⋯」移到金额旁边，收在里面时用户找不到。
 import type {ReactNode} from 'react';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
@@ -12,7 +13,7 @@ import {SALE_NAMES} from '../types';
 import {shipFeeText, sum, yuan} from '../core/format';
 import {AlbumSummary} from '../components/AlbumSummary';
 import {ShopMark} from '../components/ShopField';
-import {CalendarIco, MoreIco, RefundIco, UndoIco} from '../components/icons';
+import {MoreIco, RefundIco, UndoIco} from '../components/icons';
 import {useAmountTransition} from '../hooks/useAmountTransition';
 import {openDetail} from '../forms/DetailDrawer';
 import {CONFIRM_TITLES, ConfirmForm} from '../forms/ConfirmForm';
@@ -36,7 +37,6 @@ function openSaleMore(app: AppCtx, s: Sale) {
     <button type="button" className={cls} onClick={run}>{ico}<span><b>{label}</b><small>{hint}</small></span></button>);
   app.openDrawer({title: s.items.length > 1 ? `${first} 等 ${s.items.length} 张` : first, compact: true, content: (
     <div className="sale-more">
-      {row(CalendarIco, '定金与发货', '已收定金、尾款日、发货状态和归属客户', () => openSaleTermsForm(app, s))}
       {row(RefundIco, '退款 / 退货', '买家退款，或专辑退回到国内库存', () => openConfirm(app, 'refund', {id: s.id, sale: s}))}
       {row(UndoIco, '撤销售出', '记错了或没成交，专辑回到原状态', () => openConfirm(app, 'cancel', {id: s.id}), 'danger')}
     </div>)});
@@ -114,6 +114,9 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
           {paid ? <span className="sale-deposit">已收定金 {yuan(paid)}{shipping
             ? owed ? `，还需收 ${yuan(owed)}` : s.balancePaid ? '，尾款已收' : '' : ''}</span> : null}
         </p>
+        {/* 写在金额旁边：收进「⋯」时，想记定金或等着一起寄的人找不到 */}
+        {shipping ? <button type="button" className="sale-terms" title="已收定金、尾款日、发货状态和归属客户"
+          onClick={() => openSaleTermsForm(app, s)}>定金与发货<i aria-hidden="true">›</i></button> : null}
         {s.items.length > 1 ? <div className="cell total"><span>{shipping ? '预计到手合计' : '到手合计'}</span><b>{yuan(net)}</b></div> : null}
         {s.items.length > 1 && app.modules.acquisition ? <div className="cell total">
           <span>{shipping ? '预估利润' : '利润'}</span>

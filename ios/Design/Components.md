@@ -8,6 +8,7 @@
 [components/McpSettings/McpIssueForm.tsx](../../web/src/components/McpSettings/McpIssueForm.tsx) | [Account/MCPForm.swift](../Obi/Account/MCPForm.swift) | 服务端三档权限、自定义展开与收起
 [components/McpSettings/McpConnection.tsx](../../web/src/components/McpSettings/McpConnection.tsx) | [Account/MCPConnectionRow.swift](../Obi/Account/MCPConnectionRow.swift) | 连接等级、活动、权限调整、补齐和撤销
 [components/McpSettings/McpConnectionList.tsx](../../web/src/components/McpSettings/McpConnectionList.tsx) | [Account/MCPConnectionList.swift](../Obi/Account/MCPConnectionList.swift) | 客户端分组、闲置区与批量撤销
+[components/McpSettings/McpMark.tsx](../../web/src/components/McpSettings/McpMark.tsx) | [Account/MCPConnectionRow.swift](../Obi/Account/MCPConnectionRow.swift) | 客户端标志，iOS、Claude、ChatGPT 用各自图标
 [components/McpSettings/McpScopes.tsx](../../web/src/components/McpSettings/McpScopes.tsx) | [Account/MCPConnectionRow.swift](../Obi/Account/MCPConnectionRow.swift) | 可写与只读权限分行收起
 [components/McpSettings/McpSettings.tsx](../../web/src/components/McpSettings/McpSettings.tsx) | [Account/MCPSettings.swift](../Obi/Account/MCPSettings.swift) | 概况、连接方式、签发与确认
 [styles/tokens.css](../../web/src/styles/tokens.css) | [Components/WebDesign.swift](../Obi/Components/WebDesign.swift) | 双主题、圆角、阴影及动效参数生成。系统主题和手动切换
@@ -46,6 +47,7 @@
 [components/ShipmentStack/ShipmentStack.tsx](../../web/src/components/ShipmentStack/ShipmentStack.tsx) | [Flow/ShipmentStack.swift](../Obi/Flow/ShipmentStack.swift) | 叠放封面与展开列表
 [core/cover-fly.ts](../../web/src/core/cover-fly.ts) | [Components/CoverFlight.swift](../Obi/Components/CoverFlight.swift) | 封面飞进详情。落点、首次打开和减少动态效果
 [components/AlbumSummary.tsx](../../web/src/components/AlbumSummary.tsx) | [Components/OrderAlbum.swift](../Obi/Components/OrderAlbum.swift) | 包裹与售出单专辑行。标题、艺人、编号与版本标签
+[components/ReserveTag.tsx](../../web/src/components/ReserveTag.tsx) | [Components/ReserveTag.swift](../Obi/Components/ReserveTag.swift) | 已预定客户与定金状态。库存列表、网格和专辑详情共用
 [pages/SaleCard.tsx](../../web/src/pages/SaleCard.tsx) | [Trade/SaleCard.swift](../Obi/Trade/SaleCard.swift) | 售出单金额、成本与利润
 [components/PhotoDownload/PhotoDownload.tsx](../../web/src/components/PhotoDownload/PhotoDownload.tsx) | [Detail/PhotoSaveButton.swift](../Obi/Detail/PhotoSaveButton.swift) | 有实物照片就显示，一次把全部原图存进相册
 [forms/DetailDrawer.tsx](../../web/src/forms/DetailDrawer.tsx) | [Browsing/CopyDetailView.swift](../Obi/Browsing/CopyDetailView.swift) | 详情摘要、已上架标记、发行资料与管理入口、底部三个操作

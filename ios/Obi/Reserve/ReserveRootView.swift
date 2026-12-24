@@ -33,13 +33,18 @@ struct ReserveRootView: View {
 
     var body: some View {
         if trading {
-            ObiList {
+            ObiList(minRow: 0) {
                 Group {
-                    ForEach(reserveOperations) { operation in
-                        ReserveQueueRow(operation: operation) { showsPending = true }.entryTransition()
-                    }
-                    if let feedback, let error = feedback.error {
-                        Label(error, systemImage: "exclamationmark.circle").entryTransition()
+                    if !reserveOperations.isEmpty || feedback?.error != nil {
+                        ObiCardEdge(.top).entryTransition()
+                        ForEach(reserveOperations) { operation in
+                            ReserveQueueRow(operation: operation) { showsPending = true }
+                                .listRowSeparator(.hidden, edges: .bottom).entryTransition()
+                        }
+                        if let feedback, let error = feedback.error {
+                            Label(error, systemImage: "exclamationmark.circle").listRowSeparator(.hidden, edges: .bottom).entryTransition()
+                        }
+                        ObiCardEdge(.bottom).entryTransition()
                     }
                     if tab == .mine { wanted.entryTransition() }
                     else {
@@ -50,6 +55,7 @@ struct ReserveRootView: View {
                     }
                 }.obiCardRows()
             }
+            .listStyle(.plain)
             .contentMargins(.top, 8, for: .scrollContent).navigationTitle("找专辑")
             .safeAreaInset(edge: .top, spacing: 0) {
                 ZStack {
@@ -103,18 +109,20 @@ struct ReserveRootView: View {
                 ReserveEmpty(orders: false, waiting: waiting) { open(.addMine) }
                     .listRowBackground(Color.clear).entryTransition()
             } else {
+                ObiCardEdge(.top)
                 if doc.wanted.isEmpty { Text("想要的都已入手。").foregroundStyle(ObiInk.muted).entryTransition() }
-                wantedRows(doc.wanted)
+                wantedRows(doc.wanted, leads: true)
                 if !doc.acquired.isEmpty {
                     ReserveHistory(title: "已入手 \(doc.acquired.count) 张") { wantedRows(doc.acquired) }
                         .entryTransition()
                 }
+                ObiCardEdge(.bottom)
             }
         }
     }
 
-    private func wantedRows(_ items: [ReserveItem]) -> some View {
-        ReserveGroupedRows(items: items) { item, grouped in
+    private func wantedRows(_ items: [ReserveItem], leads: Bool = false) -> some View {
+        ReserveGroupedRows(items: items, leads: leads) { item, grouped in
             let target = ReserveTarget(mine: item)
             ReserveItemRow(target: target, grouped: grouped, record: record(item.recordID), covers: covers,
                            lastSynced: model.lastSynced, waiting: waiting,
@@ -188,13 +196,5 @@ struct ReserveRootView: View {
         guard let deferredEntry, trading else { return }
         self.deferredEntry = nil
         open(.entry(deferredEntry))
-    }
-}
-
-private enum ReserveTab: String {
-    case mine, orders
-    var action: String { self == .mine ? "添加" : "新委托" }
-    func label(count: Int) -> String {
-        (self == .mine ? "想要" : "委托") + (count > 0 ? " \(count)" : "")
     }
 }

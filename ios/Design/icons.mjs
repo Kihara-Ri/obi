@@ -18,7 +18,7 @@ for (const name of ['disc', 'grid', 'receipt', 'tag', 'plane', 'list', 'yen', 't
   out['module-' + name] = render(<ModuleIcon name={name}/>);
 for (const name of ['jewel', 'slimline', 'multi', 'card-sleeve', 'mini-lp', 'gatefold', 'digisleeve', 'digipak', 'digibook',
   'rigid-box', 'lp-single', 'lp-gatefold', 'lp-box', 'other']) out['pack-' + name] = render(<PackagingIcon kind={name}/>);
-for (const name of ['history', 'restore', 'musicbrainz', 'discogs', 'obi']) out[name] = render(SI[name]);
+for (const name of ['history', 'restore', 'musicbrainz', 'discogs', 'obi', 'apple', 'claude', 'openai']) out[name] = render(SI[name]);
 module.exports = out;
 `
 // 这几个图标写在页面里，没有导出，按路径原文取。

@@ -56,6 +56,7 @@ struct ExchangeAmount: View {
                     .accessibilityLabel(title + (source == .jpy ? "（日元）" : "（人民币）"))
                     .multilineTextAlignment(.trailing)
                     .keyboardType(source == .jpy || (whole && raw == nil) ? .numberPad : .decimalPad)
+                    .overwriteOnFocus()
                     .disabled(loading)
                     .monospacedDigit()
                     .autocorrectionDisabled()

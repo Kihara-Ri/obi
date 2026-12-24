@@ -7,6 +7,7 @@ import {Activity} from './Activity';
 import {Chevron} from '../ui/Chevron';
 import {Collapse} from '../ui/Collapse';
 import {McpIssueForm} from './McpIssueForm';
+import {McpMark} from './McpMark';
 import {McpScopes} from './McpScopes';
 import {type Catalog, type Connection, ago, day, grantSource, remaining, accessLabel, levelGap, stamp} from './scopes';
 
@@ -53,7 +54,7 @@ export function McpConnection({conn, busy, act, catalog, inGroup = false, leavin
     <div className={'mcp-conn' + (open ? ' is-open' : '')}>
       <button type="button" className="mcp-conn-head" aria-expanded={open} aria-controls={id}
         onClick={() => { setOpen(!open); setConfirm(false); setEditing(false); }}>
-        <span className={`mcp-avatar is-${conn.kind}`} aria-hidden="true">{conn.mark}</span>
+        <McpMark conn={conn}/>
         <span className="mcp-conn-text">
           <strong>{inGroup ? `${stamp(conn.createdAt)} 批准` : <bdi>{conn.name}</bdi>}</strong>
           <small>{conn.idle === 'superseded' ? '已有更新的授权' : source}{seen ? ` · ${seen}` : conn.idle ? ' · 未见使用' : ''}</small>

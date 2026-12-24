@@ -8,6 +8,7 @@ struct LedgerMoneyCharts: View {
     private var sell: Bool { modules.trading }
     private var profit: Bool { buy && sell }
     @ScaledMetric(relativeTo: .body) private var column: CGFloat = 47
+    @ScaledMetric(relativeTo: .body) private var month: CGFloat = 80
     private var peak: Decimal {
         months.reduce(Decimal(1)) { max($0, buy ? $1.buy : 0, sell ? $1.net : 0) }
     }
@@ -16,8 +17,9 @@ struct LedgerMoneyCharts: View {
         VStack(spacing: 12) {
             chart
             ViewThatFits(in: .horizontal) {
-                table
-                ScrollView(.horizontal) { table.fixedSize(horizontal: true, vertical: false) }
+                table(.filter)
+                table(.detail)
+                ScrollView(.horizontal) { table(.detail).fixedSize(horizontal: true, vertical: false) }
             }
             .padding(.horizontal, 16).padding(.vertical, 12).obiPanel(14)
         }
@@ -103,10 +105,18 @@ struct LedgerMoneyCharts: View {
         [sell && m.sold > 0 ? "卖 \(m.sold)" : nil, buy && m.buyCount > 0 ? "买 \(m.buyCount)" : nil,
          sell && m.returned > 0 ? "退货 \(m.returned)" : nil,
          buy && m.buyUnknown > 0 ? "\(m.buyUnknown) 张成本待补" : nil,
-         profit && m.unknownCost > 0 ? "\(m.unknownCost) 张未计利润" : nil].compactMap { $0 }.joined(separator: " · ")
+         profit && m.unknownCost > 0 ? "\(m.unknownCost) 张未计利润" : nil].compactMap { $0 }
+            .map(Self.unbroken).joined(separator: " · ")
     }
 
-    private var table: some View {
+    /// 每项内部不断开，列窄时只在两项之间换行。
+    private static func unbroken(_ text: String) -> String {
+        let letters = text.map { $0 == " " ? "\u{00A0}" : String($0) }
+        return letters.joined(separator: "\u{2060}")
+    }
+
+    /// 月份列的理想宽度只算「2026年12月」，张数说明自己折行，三列金额才排得下；仍不够时先缩小一号字，最后才横向滚动。
+    private func table(_ size: ObiType) -> some View {
         Grid(alignment: .topTrailing, horizontalSpacing: 8, verticalSpacing: 12) {
             GridRow {
                 Text("月份").frame(maxWidth: .infinity, alignment: .leading)
@@ -122,16 +132,15 @@ struct LedgerMoneyCharts: View {
                         let note = details(m)
                         if !note.isEmpty {
                             Text(note).obiType(.detail).foregroundStyle(ObiInk.faint)
-                            .lineSpacing(3).frame(width: 114, alignment: .leading)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                         }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    }.frame(minWidth: month, idealWidth: month, maxWidth: .infinity, alignment: .leading)
                     if buy { Text(m.buyCount > 0 ? formatAmount(m.buy) : "—").fixedSize() }
                     if sell { Text(m.sold > 0 ? formatAmount(m.net) : "—").fixedSize() }
                     if profit {
                         Text(m.hasRealizedSales ? signedAmount(m.profit) : "—").fixedSize().foregroundStyle(tone(m.profit))
                     }
-                }.obiType(.filter).accessibilityElement(children: .combine)
+                }.obiType(size).accessibilityElement(children: .combine)
             }
             if months.count > 1 {
                 ObiInk.text.frame(height: 1.5).gridCellUnsizedAxes(.horizontal)
@@ -143,7 +152,7 @@ struct LedgerMoneyCharts: View {
                         let total = months.reduce(Decimal.zero) { $0 + $1.profit }
                         Text(signedAmount(total)).fixedSize().foregroundStyle(tone(total))
                     }
-                }.obiType(.caption, .bold)
+                }.obiType(size == .filter ? .caption : size, .bold)
             }
         }
     }
