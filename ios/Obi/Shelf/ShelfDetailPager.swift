@@ -11,14 +11,17 @@ struct ShelfDetailPager: View {
     @State private var viewed: CopyLink?
     @Environment(\.accessibilityReduceMotion) private var reduced
     private var active: CopyLink { viewed ?? route.copy }
+    private var source: CoverPlace { CoverPlace(copy: active, place: route.place) }
+    /// 只有一张时不接管横滑。
+    private var swipe: ((Int) -> Void)? { route.order.count > 1 ? { step($0) } : nil }
 
     var body: some View {
-        let detail = CopyDetailView(id: active, model: model, covers: covers, stepShelfCopy: step)
+        let detail = CopyDetailView(id: active, model: model, covers: covers, stepShelfCopy: swipe)
             .id(active).transition(.opacity)
         if reduced {
             detail
         } else {
-            detail.navigationTransition(.zoom(sourceID: active, in: namespace))
+            detail.navigationTransition(.zoom(sourceID: source, in: namespace))
         }
     }
 

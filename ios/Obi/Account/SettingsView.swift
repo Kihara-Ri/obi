@@ -61,7 +61,7 @@ struct SettingsView: View {
             }
         }
         panel("记录") {
-            NavigationLink { TrashView(ledger: model) } label: {
+            NavigationLink(value: LedgerRoute.trash) {
                 row("回收站", "trash", count > 0 ? "\(count) 张  ›" : "空  ›")
             }
             Divider()

@@ -11,7 +11,7 @@ struct CopyDetailHeader: View {
 
     var body: some View {
         ExpandableArtwork(source: record.cover.map(ArtworkReference.cover), loader: covers,
-                          lastSynced: model.lastSynced) {
+                          lastSynced: model.lastSynced, landing: record.id.map(CopyLink.init)) {
             VStack(alignment: .leading) {
                 let title = CopyDetailPresentation.title(record)
                 Text(title ?? "未命名专辑").obiType(.page, .semibold)
@@ -50,6 +50,8 @@ struct ExpandableArtwork<Content: View>: View {
     var found = false
     var subdued = false
     var photoCount: Int?
+    /// 从列表飞来的封面落在这里。
+    var landing: CopyLink?
     @ViewBuilder let content: () -> Content
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -85,6 +87,7 @@ struct ExpandableArtwork<Content: View>: View {
         return ArtworkView(source: source, label: title.map { "《\($0)》封面" } ?? "封面",
                            loader: loader, lastSynced: lastSynced, side: side,
                            fillSquare: title != nil, catalogSources: catalogSources, expansion: expansion)
+            .modifier(CoverLanding(copy: landing))
             .overlay {
                 if found {
                     RoundedRectangle(cornerRadius: 8).strokeBorder(ObiInk.green, lineWidth: 2)

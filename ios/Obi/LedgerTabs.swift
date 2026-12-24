@@ -118,13 +118,14 @@ struct LedgerTabs: View {
             }
             .overlay { StatusFade() }
             .ignoresSafeArea(.keyboard, edges: selection == .stock && verticalSize == .regular ? .bottom : [])
-            .environment(\.shelfNamespace, shelfZoom).environment(\.shelfPath, $path)
             .navigationDestination(for: ShelfZoom.self) { route in
                 ShelfDetailPager(route: route, model: model, covers: covers, namespace: shelfZoom)
             }
             .copyDetails(model: model, covers: covers)
             .navigationDestination(for: Route.self) { _ in PendingOperationsView(model: model) }
         }
+        // 传给整个导航，推入的二级页也要能追加路由。
+        .environment(\.shelfNamespace, shelfZoom).environment(\.shelfPath, $path)
         .background { PagePlaybackClock(stage: stage) }
         .task(id: selection) {
             let target = selection

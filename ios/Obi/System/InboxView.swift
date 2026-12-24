@@ -32,9 +32,7 @@ struct InboxView: View {
                 Text("仅保存在此 iPhone，不随账本切换。点选后可编辑查询内容，左滑删除。")
             }
             ForEach(items) { item in
-                NavigationLink {
-                    LookupRootView(model: ledger, covers: covers, initialInput: item.text)
-                } label: {
+                NavigationLink(value: LedgerRoute.lookup(item.text)) {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(item.text).lineLimit(3)
                         Text(item.date, style: .date).obiType(.caption).foregroundStyle(ObiInk.muted)

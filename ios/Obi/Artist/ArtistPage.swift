@@ -20,7 +20,7 @@ struct ArtistNameLink: View {
     var ink: Color = .secondary
 
     var body: some View {
-        NavigationLink(value: ArtistRoute(name: name)) {
+        RouteLink(value: ArtistRoute(name: name)) {
             Text(name)
                 .foregroundStyle(ink)
                 .contentTransition(.opacity)

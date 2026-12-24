@@ -10,6 +10,7 @@ struct OrderAlbum<MoneyColumn: View>: View {
     var flightPage: LedgerPage? = nil
     @ViewBuilder let money: () -> MoneyColumn
     @Environment(\.dynamicTypeSize) private var size
+    @State private var place = UUID().uuidString
 
     var body: some View {
         let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading))
@@ -20,6 +21,7 @@ struct OrderAlbum<MoneyColumn: View>: View {
                             loader: covers, lastSynced: lastSynced, side: 64)
                     .overlay(alignment: .bottomLeading) { ShelfPhotoFlag(count: record.photoCount, compact: true) }
                     .orderPosition(record: record.id, page: flightPage)
+                    .modifier(ShelfCoverSource(id: record.id, place: place))
                     .accessibilityLabel("查看" + (record.title?.whenFilled ?? "专辑"))
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -48,9 +50,9 @@ struct OrderAlbum<MoneyColumn: View>: View {
         .ledgerAnimation(value: record).ledgerAnimation(value: size)
     }
 
-    @ViewBuilder private func link<Label: View>(@ViewBuilder label: () -> Label) -> some View {
+    @ViewBuilder private func link<Label: View>(@ViewBuilder label: @escaping () -> Label) -> some View {
         if let id = record.id {
-            NavigationLink(value: CopyLink(id), label: label).buttonStyle(.plain)
+            CopyRouteLink(copy: CopyLink(id), cover: record.cover, place: place, label: label).buttonStyle(.plain)
         } else { label() }
     }
 }
