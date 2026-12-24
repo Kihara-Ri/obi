@@ -2,6 +2,7 @@
 import Foundation
 import Observation
 import ObiCore
+import ObiLocal
 import ObiNetwork
 
 /// 一个已登录服务器的本地账本。界面只读它的属性、调用它的方法；所有状态改动在主线程发布。
@@ -12,7 +13,10 @@ import ObiNetwork
 @MainActor @Observable
 public final class LedgerModel {
     /// 当前本地副本（服务器权威数据的镜像，不含尚未发送的本地修改）。
-    public internal(set) var snapshot: LedgerSnapshot
+    public internal(set) var snapshot: LedgerSnapshot {
+        didSet { tables.update(snapshot) }
+    }
+    public let tables: LedgerTables
     /// 当前同步阶段。
     public internal(set) var phase: SyncPhase
     /// 写操作队列，按入队顺序。
@@ -22,6 +26,12 @@ public final class LedgerModel {
     public internal(set) var lastSynced: Date?
     /// 所属账户；预览模型为 nil。
     public internal(set) var account: AccountInfo?
+    /// 账本只存在这台手机上，没有连接服务器。
+    public var isLocal: Bool { account?.isLocal == true }
+    /// 还没并入服务器的离线操作数，不在合并时为 0。
+    public internal(set) var mergeRemaining = 0
+    /// 手机上有一份离线账本等着并入当前服务器。
+    @ObservationIgnored var needsMerge = false
     /// 当前连接的共享 API 客户端，账本、资料库与图片共用同一续期提供者。
     public var apiClient: APIClient? { isSigningOut ? nil : connection?.api }
     /// 本次会话中已收到回执的新增副本，用于在增量到达时接续原列表行。
@@ -29,6 +39,7 @@ public final class LedgerModel {
 
     /// 预览 / 测试用：不连服务器，只展示给定副本。`refresh` 等方法什么也不做。
     public init(preview snapshot: LedgerSnapshot, pending: [PendingOperation] = [], phase: SyncPhase = .idle) {
+        tables = LedgerTables(snapshot)
         self.snapshot = snapshot
         self.pending = pending
         self.phase = phase
@@ -56,17 +67,9 @@ public final class LedgerModel {
     /// 离线验收副本有独立的磁盘队列，不创建服务器连接。
     public var isLocalSample: Bool { disk != nil && connection == nil && !isSigningOut }
 
-    #if DEBUG
-    /// 仅供调试包从已准备好的样本目录打开。不会使用钥匙串或网络。
-    public static func openLocalSample(directory: URL) async throws -> LedgerModel? {
-        let disk = LedgerDisk(directory: directory)
-        guard let local = try await disk.open() else { return nil }
-        return LedgerModel(local, disk: disk, connection: nil)
-    }
-    #endif
-
     init(_ local: StoredLedger, disk: LedgerDisk, connection: LedgerConnection?) {
         account = connection == nil ? nil : local.account
+        tables = LedgerTables(local.snapshot)
         snapshot = local.snapshot
         lastSynced = local.lastSynced
         pending = local.pending
@@ -75,6 +78,7 @@ public final class LedgerModel {
         self.connection = connection
         outboxFailure = local.outboxFailure
         requiresFullPull = local.requiresFullPull
+        needsMerge = local.needsMerge
         connection?.authorization.ledger = self
     }
 
@@ -152,6 +156,14 @@ public final class LedgerModel {
         await connection?.api.suspendAuthorization()
     }
 
+    /// 留下本机副本时先停住同步，授权仍可用来下载图片。
+    func pauseRefresh() async {
+        suspended = true
+        rateRefreshRequested = false
+        ratePreparation.cancel(reset: true)
+        await refreshTask?.value
+    }
+
     func resume(with connection: LedgerConnection, full: Bool = false) {
         self.connection = connection
         connection.authorization.ledger = self
@@ -167,6 +179,8 @@ public final class LedgerModel {
         pending = []
         newRecordHandoffs = []
         lastSynced = nil
+        needsMerge = false
+        mergeRemaining = 0
         phase = .needsLogin
         // 已发出的磁盘操作可能还有未恢复的主线程续体。
         appliedQueueRevision = .max

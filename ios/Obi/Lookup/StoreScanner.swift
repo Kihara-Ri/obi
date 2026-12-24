@@ -56,9 +56,9 @@ struct StoreScanner: View {
                     }.disabled(history.codes.isEmpty)
                 }
             }
-            .onChange(of: model.snapshot.records) { refresh() }
-            .onChange(of: model.snapshot.settings) { refresh() }
-            .onChange(of: model.snapshot.modules) { refresh() }
+            .onChange(of: model.tables.records) { refresh() }
+            .onChange(of: model.tables.settings) { refresh() }
+            .onChange(of: model.tables.modules) { refresh() }
         }
     }
 

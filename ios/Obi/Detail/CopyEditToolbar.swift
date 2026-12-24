@@ -33,7 +33,7 @@ struct CopyDetailFooter: View {
 
     var body: some View {
         @Bindable var actions = actions
-        let trading = LedgerModules(ledger.snapshot).trading
+        let trading = LedgerModules(modules: ledger.tables.modules).trading
         let stock = record.status == .domestic || record.status == .overseas
         VStack(spacing: 0) {
             Divider()

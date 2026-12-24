@@ -1,6 +1,6 @@
 # Obi iOS 原生客户端
 
-SwiftUI 原生应用，只支持 iOS 26、只做 iPhone（D-066）。服务器是唯一权威：手机保存本地只读副本，写操作排队发送，同步与授权协议见 [HTTP 接口一览](../docs/HTTP接口一览.md#持久增量同步)、[写请求幂等](../docs/HTTP接口一览.md#写请求幂等)、[原生应用授权](../docs/MCP接入.md#obi-原生应用授权)。
+SwiftUI 原生应用，只支持 iOS 26、只做 iPhone（D-066）。连接服务器时手机保存本地副本并排队发送写操作。本机模式由手机独立记账，连接后按顺序合并。同步与授权协议见 [HTTP 接口一览](../docs/HTTP接口一览.md#持久增量同步)、[写请求幂等](../docs/HTTP接口一览.md#写请求幂等)、[原生应用授权](../docs/MCP接入.md#obi-原生应用授权)。
 
 主应用图标在 `Obi/Assets.xcassets/AppIcon.appiconset`，沿用 `static/favicon.svg` 的唱片图案，外框圆角交给系统裁切。Debug 和 Release 均指定 AppIcon。
 
@@ -10,8 +10,15 @@ SwiftUI 原生应用，只支持 iOS 26、只做 iPhone（D-066）。服务器�
 
 - [`Obi.xcodeproj`](Obi.xcodeproj) 与 [`Obi/`](Obi/) 提供 iPhone 应用，包含登录、库存及副本详情、添加专辑、在途、运输与签收、交易、回收站、统计、公开查询、找专辑、艺人、账户和待处理队列。
 - [`ObiTests/`](ObiTests/) 使用 Swift Testing 验证库存检索、统计口径、图片请求、录入表单、交易展示、流转确认语、批量条动作、库存工具条和上架队列反馈，以及查询、找专辑与艺人页面的展示。
-- `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。`ObiEntry` 按 D-064 管理新增录入、资料库查询、照片压缩和保存正文。`ObiTrade` 负责交易表单、售出日汇率、写入正文及销售单读取。`ObiFlow` 提供运输和库存流转的请求、表单校验、回滚预检、上架请求和标签 PDF。`ObiShelf` 提供库存与回收站共用的检索、筛选、排序和分组，并汇总已知的服务器成本。`ObiCatalog` 提供公开目录与发行版核对。 `ObiReserve` 读取委托与草稿并构建写入请求。 `ObiArtist` 提供艺人资料、作品与副本关联。
+- `ObiKit/`：Swift 包，不含界面。`ObiCore` 是模型、金额与增量拼装（纯值类型），`ObiNetwork` 是服务器发现、OAuth 与接口调用，`ObiLocal` 是不连服务器时的本机账本，用 Swift 实现与服务器相同的写入规则并回答同样的接口（[D-074](../docs/DECISIONS.md)）。`ObiSync` 是登录入口、本地副本落盘、写操作队列与界面观察的 `LedgerModel`。`ObiEntry` 按 D-064 管理新增录入、资料库查询、照片压缩和保存正文。`ObiTrade` 负责交易表单、售出日汇率、写入正文及销售单读取。`ObiFlow` 提供运输和库存流转的请求、表单校验、回滚预检、上架请求和标签 PDF。`ObiShelf` 提供库存与回收站共用的检索、筛选、排序和分组，并汇总已知的服务器成本。`ObiCatalog` 提供公开目录与发行版核对。 `ObiReserve` 读取委托与草稿并构建写入请求。 `ObiArtist` 提供艺人资料、作品与副本关联。
 - [`ObiKit/Tests/ObiCoreTests/Fixtures/`](ObiKit/Tests/ObiCoreTests/Fixtures/README.md)：由 [`tools/ios_contract_fixtures.py`](../tools/ios_contract_fixtures.py) 从固定样本库生成的契约样例，供手机端逐步核对拼装结果与服务器的三张表是否一致。
+
+## 依赖和读取边界
+
+- 库存与录入在 `ObiCore` 共用介质和发行来源规则。`ObiShelf` 无需导入录入模块，旧的 `ObiEntry` 调用入口继续可用。
+- SwiftUI 只经 `ObiSync` 使用本机账本。单表读取使用 `LedgerModel.tables`，库存筛选缓存只接收副本、包裹、设置及模块配置。需要全量状态时读取 `snapshot`，磁盘格式不变。
+- `ObiLocal/Storage` 负责 SQL、事务和操作回执。离线写入、审计和回执原子提交，合并时先保存发送正文，再请求服务器。重发使用已保存的字节。
+- 运行 `python3 tools/run_tests.py test_ios_architecture` 检查依赖方向。在仓库根目录运行 `python3 tools/ios_contract_fixtures.py --check` 核对跨端样本。
 
 ## 唱片店与库存浏览
 
@@ -32,6 +39,14 @@ SwiftUI 原生应用，只支持 iOS 26、只做 iPhone（D-066）。服务器�
 - 「更多 → 设置与备份」在「功能」选择预设、微调模块并保存。关闭购入记录会同时关闭海外周转。关闭展示保留原首页选择。「账户」可检查待处理和退出登录。「高级」按资料来源、扩展、关于分组。登录后可核对或移除 Discogs 令牌、安装或卸载服务器的 Album Engine、复制 MCP 连接命令、管理手工令牌及网页授权。可按仅查看、协助管理、完整管理或自定义权限设置通用连接，固定范围的授权只可查看与撤销。令牌操作不进离线队列。反馈链接仅在点按后打开 GitHub。
 - 登录后可在「数据」下载完整 ZIP、导出 CSV、看最近操作或进回收站。恢复须选择完整备份并核对摘要，在线且待处理为空时勾选并确认。ZIP 替换账本及照片，旧版完整 JSON 只替换账本。恢复不进入离线重试队列。若中断，先刷新确认结果。
 - 「更多 → 账本 → 导出」与「更多 → 交易记录 → 导出」分别从登录的服务器下载库存和交易 CSV，点按直接保存到「文件」，长按可选择「分享 CSV」。保留服务器提供的 sales-YYYYMMDD.csv 或 albums-YYYYMMDD.csv 文件名。取消分享不会显示成功提示，离线样本不能下载 CSV。
+
+## 不连服务器使用
+
+登录页「服务器地址」下方点「先不连服务器，在本机使用」。账本保存在 `ObiKit/Sources/ObiLocal` 管理的 SQLite 文件里，与照片、封面一起放在账户目录的 `local-ledger/`，随系统备份。录入、编辑、运输、售出、委托、展示组、统计和 CSV 导出都可用，日元汇率直接取自 Frankfurter，没取到时成本显示「—」。条码与资料库查询、艺人资料、联网找封面、完整备份与恢复、MCP 需要服务器。
+
+在「更多 → 设置与备份 → 账户 → 连接服务器」登录后，本机操作按原顺序并入服务器，中断后下次继续。服务器须为 `apiLevel` 2 或更高。退出登录时可选「留在本机继续用」或「清除本机数据并退出」。留在本机后再次连接只并入这期间的改动，两边都改过的同一条进入「待处理」。
+
+改动服务器写入规则后，同步修改 `ObiLocal`，运行 `python3 tools/ios_contract_fixtures.py` 重新生成对照样例，再运行 `swift test`。
 
 ## 离线样本与正式登录
 

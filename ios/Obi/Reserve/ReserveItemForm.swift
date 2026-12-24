@@ -28,11 +28,11 @@ struct ReserveItemForm: View {
     private var doc: ReserveLedger { ReserveLedger(model.snapshot) }
     private var record: Record? {
         guard let id = target.item.recordID else { return nil }
-        return model.snapshot.records.map(Record.init).first { $0.id == id }
+        return model.tables.firstCopy(matching: id)
     }
     private var waiting: Bool { ReserveQueue.reserve(model) != nil }
     private var candidates: [Record] {
-        ReserveRules.stockMatches(in: doc, records: model.snapshot.records.map(Record.init), item: target.item)
+        ReserveRules.stockMatches(in: doc, records: model.tables.copies, item: target.item)
     }
 
     var body: some View {
@@ -56,7 +56,7 @@ struct ReserveItemForm: View {
             Section { fields.disabled(target.item.isLocked) } header: {
                 VStack(alignment: .leading, spacing: 12) {
                     ReserveItemHead(target: target, record: record, covers: covers, lastSynced: model.lastSynced,
-                                    showsCost: LedgerModules(model.snapshot).acquisition)
+                                    showsCost: LedgerModules(modules: model.tables.modules).acquisition)
                     if target.item.recordID != nil && record == nil {
                         ReserveHint("关联的专辑已不在库里").entryTransition()
                     }

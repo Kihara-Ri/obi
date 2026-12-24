@@ -6,7 +6,7 @@ import SwiftUI
 
 extension LedgerModel {
     func setting(_ path: String, body: Data? = nil, session: APIClient?) async throws -> JSONValue {
-        guard let session, session === apiClient, !isLocalSample else { throw APIError.requiresLogin }
+        guard let session, session === apiClient, !isLocalSample, !isLocal else { throw APIError.requiresLogin }
         let response: APIResponse
         if let body { response = try await session.post(path, body: body) }
         else { response = try await session.get(path) }
@@ -25,7 +25,7 @@ struct OnlineSetting: View {
     @State private var token = ""
     private var active: Bool { state?[engine ? "installed" : "enabled"]?.boolValue == true }
     private var path: String { engine ? "/api/plugins/album-engine" : "/api/settings/discogs" }
-    private var online: Bool { !model.isLocalSample && model.apiClient != nil }
+    private var online: Bool { !model.isLocalSample && !model.isLocal && model.apiClient != nil }
     private var row: AdvancedRow {
         let pill = state == nil ? (online ? "—" : "离线") : (engine ? (active ? "已安装" : "未安装") : (active ? "开启" : "未开启"))
         if engine {
@@ -39,7 +39,7 @@ struct OnlineSetting: View {
 
     var body: some View {
         AdvancedDisclosure(row: row, onClose: { token = "" }) {
-            if !online { Text("登录账本后可查看和管理。") }
+            if !online { Text("连接服务器后可查看和管理。") }
             else if state != nil {
                 if engine { plugin } else { discogs }
             }

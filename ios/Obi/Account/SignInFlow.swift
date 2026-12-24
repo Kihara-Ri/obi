@@ -65,6 +65,15 @@ final class SignInFlow {
         }
     }
 
+    /// 不连服务器直接开始用。
+    func start(_ local: () async throws -> Void) async {
+        guard !busy, !finished else { return }
+        busy = true
+        problem = nil
+        defer { busy = false }
+        do { try await local() } catch { problem = Self.message(error) }
+    }
+
     func changeServer() {
         guard !busy, !locked else { return }
         clearCode()

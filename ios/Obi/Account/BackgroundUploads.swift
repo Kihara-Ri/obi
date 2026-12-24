@@ -33,14 +33,15 @@ import UIKit
     }
 
     static func reconcile(_ ledger: LedgerModel) {
-        guard ledger.apiClient != nil else { return }
+        // 本机账本不用联网，写入当场完成。
+        guard ledger.apiClient != nil, !ledger.isLocal else { return }
         if ledger.hasUploads { schedule() }
         else { BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier) }
     }
 
     func continueUpload(_ ledger: LedgerModel) {
         guard lease == .invalid, ledger.hasUploads || (ledger.apiClient != nil && ledger.phase == .syncing) else { return }
-        if ledger.hasUploads { Self.schedule() }
+        if ledger.hasUploads, !ledger.isLocal { Self.schedule() }
         lease = UIApplication.shared.beginBackgroundTask(withName: "Obi 同步") { [weak self] in
             self?.endLease()
         }

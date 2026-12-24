@@ -139,9 +139,9 @@ def _without_listing_copy(raw):
         return raw
     return dumps(document) if _strip_listing_copy(document) else raw
 
-def uid(): return uuid.uuid4().hex
+def uid(): return op_receipt.next_id() or uuid.uuid4().hex
 
-def now(): return datetime.now().isoformat(timespec='seconds')
+def now(): return (op_receipt.occurred_at() or datetime.now()).isoformat(timespec='seconds')
 
 def dumps(x): return json.dumps(x, ensure_ascii=False)
 
@@ -972,6 +972,10 @@ class Store:
                             self._link_found(db,draft['wantedItemId'],r['id'])
                     self.audit(db,'添加专辑' if modules is not None and not modules['acquisition'] else '记录买入',
                                {'id':r['id'],'title':r['title'],**({'draft':draft['id'],'draftVia':draft.get('via')} if draft else {})})
+                    if db.execute('SELECT 1 FROM records WHERE id=?',(r['id'],)).fetchone():
+                        # 编号由操作标识推导：回执过期后重发同一操作，不能覆盖已入库并改过的副本。
+                        # 审计已登记回执，并发重发会先在那里认出原操作。
+                        raise ConflictError('这张专辑已经入库，请同步账本后核对')
                 if photos is not None:
                     plan=self.prepare_photos(r['id'],photos)
                     plans.append((r['id'],plan))

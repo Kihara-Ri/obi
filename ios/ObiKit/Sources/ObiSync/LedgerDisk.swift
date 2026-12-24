@@ -5,12 +5,15 @@ import ObiNetwork
 
 struct StoredLedger: Sendable {
     let account: AccountInfo
-    let server: DiscoveredServer
+    /// 本机账本为 nil。
+    let server: DiscoveredServer?
     let snapshot: LedgerSnapshot
     let lastSynced: Date?
     let pending: [PendingOperation]
     let outboxFailure: String?
     let requiresFullPull: Bool
+    /// 手机上还有离线账本没有并入服务器。
+    var needsMerge = false
 }
 
 struct ClientRegistrationRecord: Codable {
@@ -29,7 +32,7 @@ actor LedgerDisk {
     private var pending: [PendingOperation] = []
     private var revision = 0
     private var outboxFailure: String?
-    private(set) var queueClosed = false
+    var queueClosed = false
     private var unreadableOutbox = false
 
     init(directory: URL) {
@@ -38,9 +41,8 @@ actor LedgerDisk {
 
     func open() throws -> StoredLedger? {
         guard let account = try read(AccountInfo.self, "account.json") else { return nil }
-        guard let server = try read(DiscoveredServer.self, "server.json"),
-              try server.isValid(for: account.origin)
-        else { throw APIError.invalidMetadata }
+        let server = account.isLocal ? nil : try read(DiscoveredServer.self, "server.json")
+        guard try account.isLocal || server?.isValid(for: account.origin) == true else { throw APIError.invalidMetadata }
 
         let snapshot: LedgerSnapshot?
         do {
@@ -80,7 +82,8 @@ actor LedgerDisk {
         let fullPullMarker = directory.appending(path: "full-sync.json")
         return StoredLedger(account: account, server: server, snapshot: snapshot ?? LedgerSnapshot(),
                             lastSynced: savedAt, pending: pending, outboxFailure: outboxFailure,
-                            requiresFullPull: FileManager.default.fileExists(atPath: fullPullMarker.path))
+                            requiresFullPull: FileManager.default.fileExists(atPath: fullPullMarker.path),
+                            needsMerge: !account.isLocal && hasLocalLedger)
     }
 
     func registration(for origin: URL, scheme: String) -> String? {
@@ -123,7 +126,8 @@ actor LedgerDisk {
             unreadableOutbox = false
         }
         try QuarantinedOutbox.retainAfterSignOut(in: directory)
-        for name in ["entry-drafts", "outbox.json", "snapshot.json", "full-sync.json", "account.json", "server.json"] {
+        for name in ["entry-drafts", "outbox.json", "snapshot.json", "full-sync.json", "account.json", "server.json",
+                     Self.localName, Self.copyName] {
             try remove(name)
         }
         pending = []
@@ -164,7 +168,7 @@ actor LedgerDisk {
         if full { try remove("full-sync.json") }
     }
 
-    private func read<Value: Decodable>(_ type: Value.Type, _ name: String) throws -> Value? {
+    func read<Value: Decodable>(_ type: Value.Type, _ name: String) throws -> Value? {
         do {
             let data = try Data(contentsOf: directory.appending(path: name))
             return try JSONDecoder().decode(type, from: data)
@@ -173,7 +177,7 @@ actor LedgerDisk {
         }
     }
 
-    private func write<Value: Encodable>(_ value: Value, _ name: String) throws {
+    func write<Value: Encodable>(_ value: Value, _ name: String) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try JSONEncoder().encode(value).write(
             to: directory.appending(path: name),
@@ -181,7 +185,7 @@ actor LedgerDisk {
         )
     }
 
-    private func remove(_ name: String) throws {
+    func remove(_ name: String) throws {
         do {
             try FileManager.default.removeItem(at: directory.appending(path: name))
         } catch let error as CocoaError where error.code == .fileNoSuchFile {

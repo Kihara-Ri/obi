@@ -95,7 +95,7 @@ struct InventoryUndoRow: View {
     }
 
     private var availableReceipt: InventoryMoveReceipt? {
-        guard LedgerModules(ledger.snapshot).circulation,
+        guard LedgerModules(modules: ledger.tables.modules).circulation,
               let receipt = flow.receipt,
               FlowQueuePresentation.operations(ledger.pending, paths: ["/api/bulk"], id: receipt.ids.first,
                                                action: receipt.action).isEmpty,

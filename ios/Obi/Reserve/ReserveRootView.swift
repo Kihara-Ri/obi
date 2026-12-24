@@ -21,9 +21,9 @@ struct ReserveRootView: View {
     @State private var confirmation: ReserveMatch?
     @State private var deferredEntry: ReserveEntryContext?
 
-    private var trading: Bool { LedgerModules(model.snapshot).trading }
+    private var trading: Bool { LedgerModules(modules: model.tables.modules).trading }
     private var doc: ReserveLedger { ReserveLedger(model.snapshot) }
-    private var records: [Record] { model.snapshot.records.map(Record.init) }
+    private var records: [Record] { model.tables.copies }
     private var waiting: Bool { saving || ReserveQueue.reserve(model) != nil }
 
     private var reserveOperations: [PendingOperation] {

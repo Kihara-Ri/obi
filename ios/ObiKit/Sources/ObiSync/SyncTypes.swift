@@ -1,5 +1,6 @@
 // ObiSync 对外的值类型：写操作队列项、同步阶段、账户信息。App 界面只依赖这里和 LedgerModel。
 import Foundation
+import ObiLocal
 import ObiNetwork
 
 /// 写操作队列里的一项。发出前就分配好操作标识，重发时路径、正文字节、标识都不变（D-066）。
@@ -20,6 +21,8 @@ public struct PendingOperation: Codable, Identifiable, Equatable, Sendable {
     public internal(set) var undoUntil: Date?
     /// 用户从委托条目发起入库时，由同一份待发文件持久化关联请求。
     public let reservationLink: PendingReservationLink?
+    /// 离线期间按手机上的版本号写成的操作，发送前要换成服务器当前的版本号（D-074）。
+    var rebase: PendingRebase?
 
     /// 创建一项新的待发送操作。
     public init(id: UUID = UUID(), path: String, body: Data, summary: String,
@@ -33,6 +36,11 @@ public struct PendingOperation: Codable, Identifiable, Equatable, Sendable {
         self.state = state
         self.reservationLink = reservationLink
     }
+}
+
+/// 版本号改写的进度。改写后先落盘再发送，断线重发时正文不变。
+enum PendingRebase: Codable, Equatable, Sendable {
+    case needed, done
 }
 
 /// 队列项的状态。
@@ -84,6 +92,11 @@ public struct AccountInfo: Codable, Equatable, Sendable {
         self.clientID = clientID
         self.signedInAt = signedInAt
     }
+
+    /// 账本只存在这台手机上，没有连接服务器。
+    public var isLocal: Bool { origin == LocalLedger.origin }
+
+    static func local() -> AccountInfo { AccountInfo(origin: LocalLedger.origin, clientID: "local", signedInAt: Date()) }
 }
 
 /// 登录过程中给用户看的错误。

@@ -1,6 +1,7 @@
 // 串联服务器发现、授权和账户恢复，并为同一数据目录协调登录与退出。
 import Foundation
 import ObiCore
+import ObiLocal
 import ObiNetwork
 import Synchronization
 
@@ -16,11 +17,11 @@ public struct AccountSession {
     /// 动态注册时报给服务器的名字，会显示在服务器设置页「MCP 服务」的连接列表里。
     public let clientName: String
 
-    private let disk: LedgerDisk
-    private let session: URLSession
-    private let state = State()
+    let disk: LedgerDisk
+    let session: URLSession
+    let state = State()
 
-    private final class State {
+    final class State {
         var model: LedgerModel?
         var busy = false
     }
@@ -72,19 +73,23 @@ public struct AccountSession {
             } else {
                 existing = try await disk.open().map(open)
             }
-            if let account = existing?.account, account.origin != origin {
+            let wasLocal = existing?.isLocal == true
+            if let account = existing?.account, !wasLocal, account.origin != origin {
                 throw SignInError.failed("请先退出当前服务器账户")
             }
+            if wasLocal { try await checkLocalLedger(against: origin) }
             if let existing, existing.connection == nil || existing.isSigningOut {
                 throw SignInError.failed("请先完成当前账户的退出")
             }
 
             let server = try await ServerDiscovery(session: session).discover(address)
-            let clientID = try await registeredClient(for: server, account: existing?.account)
+            if wasLocal, server.apiLevel < 2 { throw SignInError.failed("服务器版本过旧，不能并入这台手机的账本，请先升级服务器") }
+            let clientID = try await registeredClient(for: server, account: wasLocal ? nil : existing?.account)
             let credentials = try await authorize(at: server, clientID: clientID, web: web)
             let account = AccountInfo(origin: server.origin, clientID: clientID, signedInAt: Date())
             let connection = connect(server)
             if let existing { await existing.suspendRefresh() }
+            if wasLocal { try await existing?.markOfflineQueue() }
             do {
                 try await disk.saveAccount(account, server: server, tokens: credentials, store: tokens)
             } catch {
@@ -96,6 +101,7 @@ public struct AccountSession {
             }
             if let existing {
                 existing.account = account
+                if wasLocal { existing.needsMerge = true }
                 existing.resume(with: connection, full: true)
                 return existing
             }
@@ -112,23 +118,23 @@ public struct AccountSession {
     /// 授权失效后在同一服务器上重新登录，保留本地副本与队列。
     public func reauthorize(_ model: LedgerModel, web: any WebAuthenticating) async throws {
         guard !state.busy, state.model === model, !model.isSigningOut,
-              let account = model.account, let connection = model.connection
+              let account = model.account, let connection = model.connection, let server = connection.server
         else { throw SignInError.failed("无法重新授权当前账户") }
         state.busy = true
         defer { state.busy = false }
         do {
-            let credentials = try await authorize(at: connection.server, clientID: account.clientID, web: web)
+            let credentials = try await authorize(at: server, clientID: account.clientID, web: web)
             let renewed = AccountInfo(origin: account.origin, clientID: account.clientID, signedInAt: Date())
             await model.suspendRefresh()
             do {
-                try await disk.saveAccount(renewed, server: connection.server, tokens: credentials, store: tokens)
+                try await disk.saveAccount(renewed, server: server, tokens: credentials, store: tokens)
             } catch {
                 await connection.api.resumeAuthorization()
                 model.resume(with: connection)
                 throw error
             }
             model.account = renewed
-            model.resume(with: connect(connection.server))
+            model.resume(with: connect(server))
         } catch {
             throw signInError(error)
         }
@@ -153,8 +159,8 @@ public struct AccountSession {
         }
     }
 
-    private func open(_ local: StoredLedger) -> LedgerModel {
-        let model = LedgerModel(local, disk: disk, connection: connect(local.server))
+    func open(_ local: StoredLedger) -> LedgerModel {
+        let model = LedgerModel(local, disk: disk, connection: local.server.map(connect) ?? LedgerConnection(local: disk.localDirectory))
         state.model = model
         return model
     }

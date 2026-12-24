@@ -7,7 +7,8 @@ import ObiSync
 struct ShelfPageData {
     struct Input: Equatable {
         // 数组未改动时共用存储，相等比较不必逐行进行。
-        let snapshot: LedgerSnapshot
+        let records: [JSONValue]
+        let context: InventoryContext
         let overseas: Bool
         let query: String
         let medium: ShelfMedium
@@ -26,18 +27,18 @@ struct ShelfPageData {
     let available: ListingAvailability
 
     @MainActor init(_ input: Input) {
-        modules = LedgerModules(input.snapshot)
-        groups = SharedGroups.of(input.snapshot.records)
+        modules = LedgerModules(modules: input.context.modules)
+        groups = SharedGroups.of(input.records)
         overseas = modules.circulation && input.overseas
         records = overseas ? groups[.overseas] : groups.domesticShelf(circulationEnabled: modules.circulation)
         listedScope = input.filter.effective(trading: modules.trading) == .listed
-        hasVinyl = ShelfMedium.hasVinyl(in: input.snapshot.records)
+        hasVinyl = ShelfMedium.hasVinyl(in: input.records)
         medium = hasVinyl ? input.medium : .all
         results = ShelfResults(records, query: input.query, medium: medium, filter: input.filter,
                                sort: input.sorts[listedScope], acquisition: modules.acquisition, trading: modules.trading)
         visible = results.records
         order = visible.compactMap { $0.id.map(CopyLink.init) }
-        available = ListingAvailability(records: visible, snapshot: input.snapshot)
+        available = ListingAvailability(records: visible, context: input.context)
     }
 }
 

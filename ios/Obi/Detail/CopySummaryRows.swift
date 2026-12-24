@@ -26,13 +26,13 @@ struct CopySummaryRows: View {
             }
             row("唱片编号", metadata.catalogNumber, copy: info?.catalogNumber)
             row("条码", info?.barcode, copy: info?.barcode)
-            if LedgerModules(model.snapshot).acquisition {
+            if LedgerModules(modules: model.tables.modules).acquisition {
                 if model.pending.contains(where: {
                     record.id != nil && RecordChanges.purchaseTarget(path: $0.path, body: $0.body) == record.id
                 }) {
                     CopyPurchaseDetails(record: record, model: model)
                 } else {
-                    let fields = CopyDetailPresentation.purchaseFields(record, shipments: model.snapshot.shipments)
+                    let fields = CopyDetailPresentation.purchaseFields(record, shipments: model.tables.shipments)
                     let price = fields.first { $0.0 == "实付" }?.1 ?? fields.first { $0.0 == "金额" }?.1
                     row("买入", price, term: ShelfPayment(record).converted, date: record.price == nil ? nil : record.date?.whenFilled)
                     row("渠道", record.location)

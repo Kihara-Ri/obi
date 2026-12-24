@@ -22,6 +22,7 @@ from tools.ios_entry_fixtures import build_record_needs  # noqa: E402
 from tools.ios_trade_fixtures import build_trades  # noqa: E402
 from tools.ios_fixture_support import FIXED_TIME, GENERATOR, Response  # noqa: E402
 from tools.ios_flow_fixtures import build_flow  # noqa: E402
+from tools.ios_local_fixtures import build_local  # noqa: E402
 from tools import seed_samples  # noqa: E402
 
 FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiCoreTests/Fixtures/sync-sequence.json'
@@ -33,6 +34,7 @@ DETAIL_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiEntryTests/Fixtures/copy-detail.jso
 LOOKUP_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiCatalogTests/Fixtures/release-verification.json'
 RESERVE_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiReserveTests/Fixtures/reservations.json'
 ARTIST_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiArtistTests/Fixtures/artist-writes.json'
+LOCAL_FIXTURE = ROOT / 'ios/ObiKit/Tests/ObiLocalTests/Fixtures/operations.json'
 FIXED_TIMESTAMP = int(FIXED_TIME.timestamp())
 
 
@@ -156,6 +158,13 @@ def generate(builder=build_sequence, *, indent=0):
     return (json.dumps(sequence, ensure_ascii=False, sort_keys=True, indent=indent) + '\n').encode('utf-8')
 
 
+def generate_local():
+    """本机账本的对照样例：编号与时间由操作标识和发生时刻推导，不替换 storage 的 uid 与 now。"""
+    with TemporaryDirectory(prefix='obi-ios-local-') as data_dir:
+        operations = build_local(data_dir)
+    return (json.dumps(operations, ensure_ascii=False, sort_keys=True, indent=0) + '\n').encode('utf-8')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='检查已生成的样例是否为最新字节，不写入文件')
@@ -169,6 +178,7 @@ def main():
         (LOOKUP_FIXTURE, generate(build_lookup_verification)),
         (RESERVE_FIXTURE, generate(build_reserve)),
         (ARTIST_FIXTURE, generate(build_artist, indent=2)),
+        (LOCAL_FIXTURE, generate_local()),
         (ENTRY_FIXTURE, (json.dumps(build_record_needs(), ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode()),
     ]
     for fixture, generated in fixtures:

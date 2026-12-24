@@ -43,12 +43,16 @@ public struct ListingAvailability: Sendable {
     private let actions: [String: ListingDetails.Action]
 
     public init(records: [Record], snapshot: LedgerSnapshot) {
+        self.init(records: records, context: InventoryContext(snapshot))
+    }
+
+    public init(records: [Record], context: InventoryContext) {
         var selection = InventorySelection()
         selection.toggleAll(in: records)
         var actions: [String: ListingDetails.Action] = [:]
         for shelf: InventoryShelf in [.domestic, .overseas] {
             for action in InventoryBulkAction.available(selection: selection, results: records,
-                                                         shelf: shelf, snapshot: snapshot) {
+                                                         shelf: shelf, context: context) {
                 switch action.kind {
                 case .list: for id in action.ids { actions[id] = .list }
                 case .unlist: for id in action.ids { actions[id] = .unlist }

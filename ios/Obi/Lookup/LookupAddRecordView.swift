@@ -42,7 +42,7 @@ struct LookupAddRecordView: View {
         .ledgerAnimation(value: prepared != nil)
         .task(id: selection.id) {
             guard prepared == nil else { return }
-            let modules = EntryModules(Modules(ledger.snapshot.modules ?? .object([])))
+            let modules = EntryModules(Modules(ledger.tables.modules ?? .object([])))
             let entry = RecordEntryModel(catalog: catalog, modules: modules)
             await entry.prefillCatalogRelease(selection.candidate, details: selection.details, medium: selection.medium)
             if !Task.isCancelled { prepared = entry }

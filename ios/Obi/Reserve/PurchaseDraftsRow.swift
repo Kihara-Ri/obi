@@ -12,7 +12,7 @@ struct PurchaseDraftsRow: View {
     @State private var error: String?
 
     private var drafts: [PurchaseDraft] {
-        LedgerModules(model.snapshot).acquisition ? PurchaseDraft.read(model.snapshot) : []
+        LedgerModules(modules: model.tables.modules).acquisition ? PurchaseDraft.read(model.snapshot) : []
     }
 
     var body: some View {
@@ -60,7 +60,7 @@ struct PurchaseDraftsRow: View {
         .task(id: model.pendingRecordMatchIDs) { resumeEntry() }
         .onChange(of: model.snapshot.cursor) { _, _ in resumeEntry() }
         .ledgerAnimation(value: drafts.count)
-        .onChange(of: LedgerModules(model.snapshot).acquisition) { _, enabled in
+        .onChange(of: LedgerModules(modules: model.tables.modules).acquisition) { _, enabled in
             if !enabled { shown = false }
         }
     }

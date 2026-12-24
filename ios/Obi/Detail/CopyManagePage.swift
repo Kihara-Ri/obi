@@ -12,7 +12,7 @@ struct CopyManagePage: View {
     @State private var edit: CopyEditRoute?
 
     var body: some View {
-        let modules = LedgerModules(model.snapshot)
+        let modules = LedgerModules(modules: model.tables.modules)
         ObiDetailPage(title: "管理") {
             if let record {
                 let editable = record.revision != nil && record.status != .trash

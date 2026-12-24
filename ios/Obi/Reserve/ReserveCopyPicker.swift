@@ -54,7 +54,7 @@ struct ReserveCopyPicker: View {
 
     private func submit() async throws {
         let latest = ReserveLedger(model.snapshot)
-        guard let selected, let copy = model.snapshot.records.map(Record.init).first(where: { $0.id == selected }),
+        guard let selected, let copy = model.tables.firstCopy(matching: selected),
               let current = latest.targets.first(where: { $0.id == target.id && $0.personID == target.personID }),
               ReserveRules.canAssociate(copy, to: current, in: latest) else { throw ReserveSubmissionError.selectionChanged }
         try await ReserveQueue.enqueue(model, .found(current, recordID: selected), revision: revision)

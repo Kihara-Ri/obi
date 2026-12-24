@@ -44,7 +44,7 @@ class IosP0FlowTests(OAuthFixture, unittest.TestCase):
 
     def test_phone_write_is_applied_once_and_arrives_as_delta(self):
         health = self.call('/api/health')[1]
-        self.assertEqual(health['apiLevel'], 1)
+        self.assertEqual(health['apiLevel'], 2)
 
         first = self.pull()
         self.assertTrue(first['reset'])

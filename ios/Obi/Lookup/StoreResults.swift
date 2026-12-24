@@ -18,7 +18,7 @@ struct StoreResults: View {
     }
 
     var body: some View {
-        let modules = LedgerModules(model.snapshot)
+        let modules = LedgerModules(modules: model.tables.modules)
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label(headline.0, systemImage: headline.1).obiType(.body, .semibold).foregroundStyle(headline.2)

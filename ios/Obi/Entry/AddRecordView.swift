@@ -41,9 +41,10 @@ struct AddRecordView: View {
         self.reauthorize = reauthorize
         self.onSaved = onSaved
         self.reserve = reserve
-        let modules = EntryModules(Modules(ledger.snapshot.modules ?? .object([])))
+        let modules = EntryModules(Modules(ledger.tables.modules ?? .object([])))
         fromCatalog = prefilledModel != nil
         let model = prefilledModel ?? RecordEntryModel(catalog: catalog, modules: modules)
+        model.withoutCatalog = ledger.isLocal
         if let reserve { model.applyPrefill(reserve.prefill) }
         _model = State(initialValue: model)
         _initial = State(initialValue: model.draft)
@@ -85,7 +86,7 @@ struct AddRecordView: View {
                             .entryTransition()
                     }
                     if model.modules.acquisition || model.modules.circulation {
-                        EntryPurchaseSection(model: model, catalog: catalog, records: ledger.snapshot.records,
+                        EntryPurchaseSection(model: model, catalog: catalog, records: ledger.tables.records,
                                              focus: $focus, announced: $announced)
                     }
                     EntryRemarks(model: model, focus: $focus)

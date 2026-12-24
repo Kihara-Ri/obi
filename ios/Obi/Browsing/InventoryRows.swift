@@ -15,7 +15,7 @@ extension InventoryView {
 
     private func makeRows(for visible: [Record], previews: [PendingRecordPreview],
                           handoffs: [NewRecordHandoff]) -> [InventoryEntryItem] {
-        let syncedIDs: Set<CopyLink> = handoffs.isEmpty ? [] : Set(model.snapshot.records.compactMap {
+        let syncedIDs: Set<CopyLink> = handoffs.isEmpty ? [] : Set(model.tables.records.compactMap {
             $0["id"]?.stringValue.map(CopyLink.init)
         })
         let receipts = Dictionary(uniqueKeysWithValues: handoffs.map { ($0.preview.id, CopyLink($0.recordID)) })

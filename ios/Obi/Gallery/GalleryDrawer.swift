@@ -55,7 +55,7 @@ struct GalleryDrawer: View {
             .presentationDetents([.fraction(0.66), .large])
             .sheet(item: $editing) { group in
                 GalleryGroupEditor(group: group, records: records, model: model,
-                                   revision: model.snapshot.settings["showcase-groups-v1"]?["revision"]?.intValue ?? 0, art: art)
+                                   revision: model.tables.settings["showcase-groups-v1"]?["revision"]?.intValue ?? 0, art: art)
             }
     }
 

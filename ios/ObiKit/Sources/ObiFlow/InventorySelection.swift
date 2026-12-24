@@ -103,7 +103,13 @@ public struct InventoryBulkAction: Equatable, Sendable {
     public static func available(
         selection: InventorySelection, results: [Record], shelf: InventoryShelf, snapshot: LedgerSnapshot
     ) -> [Self] {
-        let modules = snapshot.modules.map(Modules.init)
+        available(selection: selection, results: results, shelf: shelf, context: InventoryContext(snapshot))
+    }
+
+    public static func available(
+        selection: InventorySelection, results: [Record], shelf: InventoryShelf, context: InventoryContext
+    ) -> [Self] {
+        let modules = context.modules.map(Modules.init)
         let circulation = modules?.circulation ?? true
         let trading = modules?.trading ?? true
         let scoped = results.filter { record in
@@ -115,7 +121,7 @@ public struct InventoryBulkAction: Equatable, Sendable {
         if shelf == .overseas {
             guard circulation else { return [] }
             actions.append(.init(kind: .ship, label: "打包运输", ids: selected))
-            if snapshot.shipments.contains(where: { $0["status"]?.stringValue == "transit" }) {
+            if context.shipments.contains(where: { $0["status"]?.stringValue == "transit" }) {
                 actions.append(.init(kind: .joinShipment, label: "加入已有包裹", ids: selected))
             }
         } else if trading {
@@ -123,7 +129,7 @@ public struct InventoryBulkAction: Equatable, Sendable {
         }
         if trading {
             let listed = Set(scoped.filter { $0.listed == true }.compactMap(\.id))
-            let held = reservedIDs(in: snapshot.settings)
+            let held = reservedIDs(in: context.settings)
             let on = selected.filter(listed.contains)
             let off = selected.filter { !listed.contains($0) && !held.contains($0) }
             let mixed = !on.isEmpty && !off.isEmpty

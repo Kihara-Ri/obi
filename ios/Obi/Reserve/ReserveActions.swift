@@ -34,7 +34,7 @@ import SwiftUI
     }
 
     static func enqueue(_ model: LedgerModel, _ action: ReserveAction, revision: Int) async throws {
-        guard LedgerModules(model.snapshot).trading else { throw ReserveSubmissionError.tradingDisabled }
+        guard LedgerModules(modules: model.tables.modules).trading else { throw ReserveSubmissionError.tradingDisabled }
         guard reserve(model) == nil else { throw ReserveSubmissionError.revisionPending }
         try await enqueue(model, action.request(revision: revision))
     }

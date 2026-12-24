@@ -26,7 +26,7 @@ struct SaleConfirmationSheet: View {
     }
 
     var body: some View {
-        let modules = LedgerModules(ledger.snapshot)
+        let modules = LedgerModules(modules: ledger.tables.modules)
         TradeForm(ledger: ledger, title: form.action.title, submitTitle: form.confirmationTitle,
                   canSubmit: form.canConfirm, edited: edited,
                   issue: form.issues.first, request: request, onQueued: onQueued) {

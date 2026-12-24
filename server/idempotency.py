@@ -2,6 +2,8 @@
 import hashlib
 import json
 import re
+from datetime import datetime
+from time import time
 
 from domain import ConflictError, ValidationError
 import op_receipt
@@ -88,6 +90,14 @@ def _execute(h, svc, operation, fn, needs_lock, body):
     return data, status, options
 
 
+def _occurred_at(h):
+    """离线操作带上发生时刻（Unix 秒），只影响 createdAt 与审计时间。未来或无效的值按收到时计。"""
+    text = h.headers.get('Operation-Time') or ''
+    if not re.fullmatch(r'[0-9]{9,11}', text) or int(text) > time():
+        return None
+    return datetime.fromtimestamp(int(text))
+
+
 def dispatch(h, svc, path, raw, body, fn, needs_lock, *, session_json):
     key = h.headers.get('Idempotency-Key') if session_json else None
     if key is None:
@@ -101,7 +111,8 @@ def dispatch(h, svc, path, raw, body, fn, needs_lock, *, session_json):
     if not svc.pending_writes.claim(key):
         return h.send({'error': '同一操作正在处理'}, 409)
     try:
-        operation = op_receipt.Operation(key, path, hashlib.sha256(raw).hexdigest())
+        operation = op_receipt.Operation(key, path, hashlib.sha256(raw).hexdigest(),
+                                         occurred_at=_occurred_at(h))
         data, status, options = _execute(h, svc, operation, fn, needs_lock, body)
     finally:
         svc.pending_writes.release(key)

@@ -72,4 +72,13 @@ struct SignInFlowTests {
         flow.changeServer()
         #expect(flow.step == .code)
     }
+
+    @Test func startingLocallyReportsFailureInPlace() async {
+        let flow = flow()
+        await flow.start { throw SignInError.failed("空间不足") }
+        #expect(flow.problem == "空间不足" && !flow.busy)
+        var started = 0
+        await flow.start { started += 1 }
+        #expect(started == 1 && flow.problem == nil)
+    }
 }

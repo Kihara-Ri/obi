@@ -10,7 +10,11 @@ struct LedgerModules: Equatable {
     let circulation: Bool
 
     init(_ snapshot: LedgerSnapshot) {
-        let modules = snapshot.modules.map(Modules.init)
+        self.init(modules: snapshot.modules)
+    }
+
+    init(modules raw: JSONValue?) {
+        let modules = raw.map(Modules.init)
         // 未配置的旧账本保留所有原有模块，与 web/src/core/modules.ts 的默认值一致。
         showcase = modules?.showcase == true
         galleryHome = showcase && modules?.startPage == "gallery"

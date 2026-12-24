@@ -4,13 +4,15 @@ import SwiftUI
 struct SignInView: View {
     @State var flow: SignInFlow
     var cancel: (() -> Void)?
+    /// 不连服务器，直接在这台手机上记账。
+    var local: (() async throws -> Void)?
 
     var body: some View {
         GeometryReader { proxy in
             // 键盘弹出后可用高度变小，按网页的比例收紧唱片和留白。
             let squeeze = min(64, max(0, (440 - proxy.size.height) / 4))
             ScrollView {
-                SignInCard(flow: flow, squeeze: squeeze)
+                SignInCard(flow: flow, squeeze: squeeze, local: local)
                     .frame(maxWidth: 340).padding(.horizontal, 24).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, minHeight: proxy.size.height)
             }
@@ -31,6 +33,7 @@ struct SignInView: View {
 private struct SignInCard: View {
     let flow: SignInFlow
     let squeeze: CGFloat
+    let local: (() async throws -> Void)?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -40,7 +43,7 @@ private struct SignInCard: View {
                 .padding(.bottom, 22 - squeeze / 4)
             ZStack(alignment: .top) {
                 if flow.step == .server {
-                    SignInServerStep(flow: flow).entryTransition()
+                    SignInServerStep(flow: flow, local: local).entryTransition()
                 } else {
                     SignInCodeStep(flow: flow).entryTransition()
                 }
@@ -61,6 +64,7 @@ private struct SignInCard: View {
 
 private struct SignInServerStep: View {
     @Bindable var flow: SignInFlow
+    let local: (() async throws -> Void)?
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -94,6 +98,12 @@ private struct SignInServerStep: View {
                 Text(flow.busy ? "正在连接…" : flow.problem == nil ? "继续" : "重试").contentTransition(.opacity)
             }
             .buttonStyle(DrawerButton(primary: true)).disabled(!flow.canConnect).padding(.top, 14)
+            if let local {
+                Button("先不连服务器，在本机使用") { Task { await flow.start(local) } }
+                    .buttonStyle(DrawerButton()).disabled(flow.busy).padding(.top, 10)
+                Text("以后连上服务器，本机的账本会并过去。").obiType(.caption).foregroundStyle(ObiInk.muted)
+                    .frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, 8)
+            }
         }
         .ledgerAnimation(value: focused)
         .ledgerAnimation(value: flow.address.isEmpty)

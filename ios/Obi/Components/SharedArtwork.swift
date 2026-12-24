@@ -25,7 +25,7 @@ extension CoverLoader {
         guard let ledger, let client = ledger.apiClient else { return }
         let doc = ReserveLedger(ledger.snapshot)
         let wanted = (doc.mine + doc.people.flatMap(\.items)).compactMap(\.artworkSource)
-        let stock = ledger.snapshot.records.compactMap { Record($0).cover }
+        let stock = ledger.tables.records.compactMap { Record($0).cover }
         var seen = Set<String>()
         let keys = (wanted + stock).filter { !$0.isEmpty && seen.insert($0).inserted }
         await disk.pin(keys)

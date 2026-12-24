@@ -1,6 +1,7 @@
 // 将界面发起的写操作持久化，再交给账本同步按顺序发送。
 import Foundation
 import ObiCore
+import ObiLocal
 import ObiNetwork
 
 public extension LedgerModel {
@@ -13,6 +14,7 @@ public extension LedgerModel {
         guard !isSigningOut else { throw APIError.requiresLogin }
         var entry = PendingOperation(id: operationID, path: path, body: body, summary: summary,
                                      reservationLink: reservationLink)
+        if needsMerge, LocalLedger.revisionPaths.contains(path) { entry.rebase = .needed }
         do {
             if allowUndo { entry.undoUntil = Date().addingTimeInterval(8) }
             try await updateQueue { [entry] in $0.append(entry) }
@@ -29,7 +31,7 @@ public extension LedgerModel {
         guard let id = original.editRecordID, let payload = try? JSONValue(data: body),
               payload["id"]?.stringValue?.utf8.elementsEqual(id.utf8) == true, let revision = payload["revision"]?.intValue,
               body != original.body,
-              let current = snapshot.records.first(where: { $0["id"]?.stringValue?.utf8.elementsEqual(id.utf8) == true }),
+              let current = tables.record(bytes: Array(id.utf8)),
               current["revision"]?.intValue == revision, current["status"]?.stringValue != "trash",
               original.path != "/api/records" || snapshot.modules.map(Modules.init)?.acquisition != false else {
             throw SyncFailure(message: "副本已变化，请重新核对")
@@ -77,6 +79,7 @@ public extension LedgerModel {
                 if let index = items.firstIndex(where: { $0.id == id }),
                    case .needsAttention = items[index].state {
                     items[index].state = .waiting
+                    if items[index].rebase == .done { items[index].rebase = .needed }
                 }
             }
             scheduleRefresh()

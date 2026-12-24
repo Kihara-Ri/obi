@@ -1,6 +1,5 @@
 // 库存与回收站的筛选、排序及选项文案，对照 web/src/pages/{ShelfPage,ShelfListedSeg,ShelfSummary}.tsx。
 import ObiCore
-import ObiEntry
 
 public enum ShelfMedium: String, CaseIterable, Sendable {
     case all, cd, vinyl
@@ -14,11 +13,11 @@ public enum ShelfMedium: String, CaseIterable, Sendable {
     }
 
     func includes(_ record: Record) -> Bool {
-        self == .all || ObiEntry.recordMedium(record.releaseInfo?.json).rawValue == rawValue
+        self == .all || PhysicalMedium.recorded(record.releaseInfo?.json).rawValue == rawValue
     }
 
     public static func hasVinyl(in records: [JSONValue]) -> Bool {
-        records.contains { ObiEntry.recordMedium($0["releaseInfo"]) == .vinyl }
+        records.contains { PhysicalMedium.recorded($0["releaseInfo"]) == .vinyl }
     }
 }
 
@@ -53,7 +52,7 @@ public enum ShelfFilter: String, CaseIterable, Sendable {
         guard record.status != .trash, record.status != .sold else { return false }
         let info = record.releaseInfo
         return info?.pendingRelease == "1" || (info?.manualRelease != "1"
-            && (identityOf(info?.json).isEmpty || isDigitalReference(info?.json)))
+            && (CatalogSource.bound(to: info?.json) == nil || CatalogSource.isDigitalReference(info?.json)))
     }
 }
 

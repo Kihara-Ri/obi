@@ -33,9 +33,9 @@ struct PendingOperationsView: View {
                     case .needsAttention(let status, let message):
                         Label(message, systemImage: "exclamationmark.triangle")
                         if let id = operation.editRecordID,
-                           let row = model.snapshot.records.first(where: { $0["id"]?.stringValue.map(CopyLink.init) == CopyLink(id) }),
+                           let row = model.tables.record(bytes: Array(id.utf8)),
                            row["status"]?.stringValue != "trash",
-                           operation.path != "/api/records" || LedgerModules(model.snapshot).acquisition {
+                           operation.path != "/api/records" || LedgerModules(modules: model.tables.modules).acquisition {
                             Button("按现值重做") { edit = CopyEditRoute(rejected: operation, row: row) }
                                 .buttonStyle(.borderless)
                                 .disabled(retrying.contains(operation.id))

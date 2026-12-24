@@ -28,7 +28,7 @@ struct RecordFlowSection: View {
     var body: some View {
         if let context {
             let ledger = context.ledger
-            let modules = LedgerModules(ledger.snapshot)
+            let modules = LedgerModules(modules: ledger.tables.modules)
             let available = InventoryRecordFlow(record: record, circulation: modules.circulation)
             let queue = record.id.map {
                 FlowQueuePresentation.operations(ledger.pending, paths: ["/api/bulk"], id: $0)
@@ -69,7 +69,7 @@ struct RecordFlowSection: View {
             }
             .flowFeedback(flow.submission)
             .ledgerAnimation(value: queue)
-            .ledgerAnimation(value: ledger.snapshot.audit)
+            .ledgerAnimation(value: ledger.tables.audit)
             .ledgerAnimation(value: available)
             .ledgerAnimation(value: modules)
         }

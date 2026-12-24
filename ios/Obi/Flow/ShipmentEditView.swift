@@ -18,7 +18,7 @@ struct ShipmentEditView: View {
         let read = ShipmentReadModel(snapshot: ledger.snapshot)
         let members = read.copies(in: form.shipment).map(\.record)
         let added = read.records(withIDs: form.added)
-        let candidates = form.candidates(in: ledger.snapshot.records.map(Record.init))
+        let candidates = form.candidates(in: ledger.tables.copies)
         let quote = ShipmentQuoteTask(date: form.rateDate, ledger: ledger)
         let current = form.shipment.id.flatMap(read.shipment(id:))
         FlowPanel(title: "编辑包裹", submitTitle: "保存修改", canSubmit: form.canSubmit && current?.status == "transit",

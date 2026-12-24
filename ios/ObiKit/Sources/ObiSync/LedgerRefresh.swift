@@ -61,6 +61,7 @@ extension LedgerModel {
     }
 
     private func sendPending(disk: LedgerDisk, api: APIClient) async throws {
+        if needsMerge { try await mergeLocal(disk: disk, api: api) }
         while !suspended, let operation = await disk.firstWaiting() {
             guard !suspended else { return }
             if let deadline = operation.undoUntil {
@@ -75,12 +76,17 @@ extension LedgerModel {
                 continue
             }
             guard pending.contains(where: { $0.id == operation.id && $0.state == .waiting }) else { continue }
+            if operation.rebase == .needed {
+                try await rebase(operation, api: api)
+                continue
+            }
             sendingID = operation.id
             defer { sendingID = nil }
             let response: APIResponse
             do {
                 response = try await api.post(operation.path, body: operation.body,
-                                              idempotencyKey: operation.id.uuidString.lowercased())
+                                              idempotencyKey: operation.id.uuidString.lowercased(),
+                                              occurredAt: Int(operation.createdAt.timeIntervalSince1970))
             } catch let error as APIError {
                 guard let rejection = IdempotentWrites.rejection(error) else { throw error }
                 try await updateQueue { items in
@@ -150,8 +156,8 @@ extension LedgerModel {
 
     private func pruneNewRecordHandoffs() {
         guard !newRecordHandoffs.isEmpty else { return }
-        let ids = Set(snapshot.records.compactMap { $0["id"]?.stringValue.map { Array($0.utf8) } })
-        newRecordHandoffs.removeAll { !ids.contains(Array($0.recordID.utf8)) }
+        let current = tables
+        newRecordHandoffs.removeAll { current.record(bytes: Array($0.recordID.utf8)) != nil }
     }
 
     func failurePhase(for error: any Error) -> SyncPhase {

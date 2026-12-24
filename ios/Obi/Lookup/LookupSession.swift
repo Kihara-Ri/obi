@@ -27,7 +27,7 @@ final class LookupSession {
         service = LookupService(entry: entryCatalog(ledger: ledger))
     }
 
-    var records: [Record] { ledger.snapshot.records.map(Record.init) }
+    var records: [Record] { ledger.tables.copies }
     var operations: [PendingOperation] {
         ledger.pending.filter { ReleaseVerification.target(path: $0.path, body: $0.body) != nil }
     }

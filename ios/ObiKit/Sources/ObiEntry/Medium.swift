@@ -1,33 +1,8 @@
 // 移植 web/src/core/medium.ts，区分历史记录默认介质和资料库报告的实体介质。
 import ObiCore
 
-/// 实物介质。
-public enum Medium: String, CaseIterable, Sendable {
-    /// CD。
-    case cd
-    /// 黑胶。
-    case vinyl
-    /// 其他实物。
-    case other
-
-    /// 手动确认时写入的格式。
-    public var format: String {
-        switch self {
-        case .cd: "CD"
-        case .vinyl: "Vinyl"
-        case .other: "Other"
-        }
-    }
-
-    /// 界面显示名。
-    public var label: String {
-        switch self {
-        case .cd: "CD"
-        case .vinyl: "黑胶"
-        case .other: "其他"
-        }
-    }
-}
+/// 兼容既有录入与资料库调用方。
+public typealias Medium = PhysicalMedium
 
 /// 查询时发送给资料库的介质筛选。
 public enum LookupMedium: String, CaseIterable, Sendable {
@@ -45,40 +20,22 @@ public enum LookupMedium: String, CaseIterable, Sendable {
     var medium: Medium? { Medium(rawValue: rawValue) }
 }
 
-// JS 的 \b 和 \d 以 ASCII 字符为界，尤其是「LP黑胶」一类混排格式。
-let vinylSizePattern = #"(?<![0-9.])(7|10|12)\s*(?:″|"|”|inch|in(?![A-Za-z0-9_])|吋|寸)"#
-private let vinylPattern = #"(?i)vinyl|(?<![A-Za-z0-9_])lp(?![A-Za-z0-9_])|黑胶|レコード|アナログ|"# + vinylSizePattern
-private let digitalWords = "digital|file|mp3|flac|wav|download"
-
-private func containsFormatWord(_ text: String, _ words: String) -> Bool {
-    text.matches("(?i)(?<![A-Za-z0-9_])(?:\(words))(?![A-Za-z0-9_])")
-}
-
-func digitalFormat(_ text: String) -> Bool { containsFormatWord(text, digitalWords) }
+func digitalFormat(_ text: String) -> Bool { PhysicalMedium.digital(text) }
 
 /// 从格式文字推断介质，空文字没有介质。
-public func mediumOf(_ text: String?) -> Medium? {
-    let value = (text ?? "").trimmed
-    if value.isEmpty { return nil }
-    if value.matches(vinylPattern) { return .vinyl }
-    return value.lowercased().contains("cd") ? .cd : .other
-}
+public func mediumOf(_ text: String?) -> Medium? { Medium.parse(text) }
 
-func mediaFormats(_ info: JSONValue?) -> [String] {
-    (info?["media"]?.arrayValues ?? []).map { $0.text("format") }
-}
+func mediaFormats(_ info: JSONValue?) -> [String] { Medium.formats(info) }
 
 /// 依次看整体格式、各碟格式，旧记录无格式时按 CD。
-public func recordMedium(_ info: JSONValue? = nil) -> Medium {
-    mediumOf(info?.text("format")) ?? mediaFormats(info).lazy.compactMap(mediumOf).first ?? .cd
-}
+public func recordMedium(_ info: JSONValue? = nil) -> Medium { Medium.recorded(info) }
 
 /// 资料库明确报告的实物格式，数字发行和未知格式返回 nil。
 public func reportedMedium(_ info: JSONValue?) -> Medium? {
     let overall = info?.text("format").trimmed ?? ""
     let format = overall.isEmpty ? mediaFormats(info).first { !$0.trimmed.isEmpty } ?? "" : overall
     let kind = mediumOf(format)
-    return kind == .other && containsFormatWord(format, digitalWords + "|unknown|unspecified|none") ? nil : kind
+    return kind == .other && PhysicalMedium.digital(format, includingUnknown: true) ? nil : kind
 }
 
 /// 合并同版本的详情，保留摘要的条码及详情未提供的格式。

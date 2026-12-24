@@ -23,7 +23,7 @@ struct BulkListingView: View {
         let choices = ListingChannels.suggestions(in: ledger.snapshot)
         let draft = ListingEdit(channel: channel, url: url)
         let dirty = editing.map { draft.differs(from: $0) } ?? (channel != initialChannel)
-        let trading = LedgerModules(ledger.snapshot).trading
+        let trading = LedgerModules(modules: ledger.tables.modules).trading
         let available = ListingAvailability(records: records, snapshot: ledger.snapshot)
         let hasQueued = ids.contains { id in
             ListingPresentation.blocksAction(ListingPresentation.operations(ledger.pending, id: id), busy: false)

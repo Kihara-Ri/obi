@@ -91,7 +91,7 @@ struct PurchaseDraftsView: View {
     }
 
     private func discardDraft(_ draft: PurchaseDraft) {
-        guard LedgerModules(model.snapshot).acquisition, ReserveQueue.draft(model, id: draft.id) == nil,
+        guard LedgerModules(modules: model.tables.modules).acquisition, ReserveQueue.draft(model, id: draft.id) == nil,
               writing.insert(draft.id).inserted else { return }
         Task {
             defer { writing.remove(draft.id) }

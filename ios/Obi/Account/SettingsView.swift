@@ -6,9 +6,8 @@ import SwiftUI
 
 struct SettingsView: View {
     let model: LedgerModel
-    let signOut: () async -> Void
+    let signOut: LedgerSignOut
     @Environment(\.ledgerReauthorization) private var login
-    @State private var confirmSignOut = false
     @State private var tab = "功能"
     @State private var draft = FeatureChoice(LedgerSnapshot())
     @State private var expanded = false
@@ -36,26 +35,20 @@ struct SettingsView: View {
             }.refreshable { await model.refresh() }
         }.obiType(.body).foregroundStyle(ObiInk.text).background(ObiInk.page)
         .buttonStyle(.plain).ledgerAnimation(value: tab).ledgerAnimation(value: expanded)
-        .ledgerAnimation(value: model.pending.count).ledgerAnimation(value: model.snapshot.audit.count)
+        .ledgerAnimation(value: model.isLocal).ledgerAnimation(value: model.pending.count).ledgerAnimation(value: model.tables.audit.count)
         .onChange(of: FeatureChoice(model.snapshot), initial: true) { _, value in draft = value }
-        .confirmationDialog("退出登录？", isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button("退出登录", role: .destructive) { Task { await signOut() } }
-            Button("取消", role: .cancel) {}
-        } message: {
-            Text("待处理 \(model.pending.count) 项。退出会移除本机草稿、待发队列和账本副本。")
-        }
     }
 
     @ViewBuilder private var data: some View {
-        let recent = Array(model.snapshot.audit.suffix(10).reversed())
+        let recent = Array(model.tables.audit.suffix(10).reversed())
         let count = TrashReadModel(snapshot: model.snapshot).count
         panel("备份") {
-            LedgerCSV(model: model, sales: false, backup: true, rowTitle: "下载完整备份")
-            Text("包含账本、实物照片、封面与实体文件。").obiType(.caption).foregroundStyle(ObiInk.muted)
+            if !model.isLocal { LedgerCSV(model: model, sales: false, backup: true, rowTitle: "下载完整备份").entryTransition() }
+            Text(model.isLocal ? "账本只存在这台 iPhone 上。完整备份由服务器生成，连接后可以下载。" : "包含账本、实物照片、封面与实体文件。").obiType(.caption).foregroundStyle(ObiInk.muted)
         }
         panel("导出表格") {
             LedgerCSV(model: model, sales: false, rowTitle: "专辑 CSV")
-            if LedgerModules(model.snapshot).trading {
+            if LedgerModules(modules: model.tables.modules).trading {
                 Divider()
                 LedgerCSV(model: model, sales: true, rowTitle: "交易 CSV")
             }
@@ -80,7 +73,7 @@ struct SettingsView: View {
                 } label: { row("最近操作", .web(.history), "\(recent.count) 条") }.tint(ObiInk.muted)
             }
         }.ledgerAnimation(value: count)
-        if model.apiClient != nil { panel("恢复") { BackupRestore(model: model) } }
+        if model.apiClient != nil, !model.isLocal { panel("恢复") { BackupRestore(model: model) }.entryTransition() }
     }
 
     @ViewBuilder private var account: some View {
@@ -92,7 +85,10 @@ struct SettingsView: View {
             }
         }
         panel("账户") {
-            if let account = model.account {
+            if model.isLocal {
+                row("账本位置", "iphone", "仅这台 iPhone")
+                Divider()
+            } else if let account = model.account {
                 row("服务器地址", "server.rack", account.origin.absoluteString)
                 Divider()
                 row("登录时间", "clock", account.signedInAt.formatted(date: .numeric, time: .shortened))
@@ -103,9 +99,14 @@ struct SettingsView: View {
             }
             if model.account != nil {
                 Divider()
-                Button("退出登录", role: .destructive) {
-                    confirmSignOut = true
-                }.foregroundStyle(ObiInk.red).frame(minHeight: 44)
+                if model.isLocal, let login {
+                    Button("连接服务器", icon: "server.rack") { Task { await login.perform() } }
+                        .foregroundStyle(ObiInk.link).frame(minHeight: 44).entryTransition()
+                    Text("本机的专辑、交易、包裹和照片会并入服务器，服务器已有的内容不变。两边都记过的同一张会出现两份，请自行核对。")
+                        .obiType(.caption).foregroundStyle(ObiInk.muted).entryTransition()
+                    Divider()
+                }
+                SignOutRow(model: model, signOut: signOut)
             }
         }
     }

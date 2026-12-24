@@ -28,8 +28,8 @@ struct CoverWall: View {
     }
 
     var body: some View {
-        let records = model.snapshot.records.map(Record.init).filter(\.collected)
-        let groups = GalleryGroup.all(model.snapshot.settings)
+        let records = model.tables.copies.filter(\.collected)
+        let groups = GalleryGroup.all(model.tables.settings)
         let entries = options.results(records, query: query, groups: groups, likes: likes)
         VStack(spacing: 8) {
             HStack {

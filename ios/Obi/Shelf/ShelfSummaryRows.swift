@@ -123,6 +123,7 @@ struct ShelfEmptyRows: View {
     let state: ShelfEmptyPresentation
     let icon: String
     var canAdd = true
+    var local = false
     let clear: () -> Void
 
     var body: some View {
@@ -133,7 +134,7 @@ struct ShelfEmptyRows: View {
                 if title == "清除搜索" { Text("试试其他关键词。") }
                 if title == "看全部介质" { Text("换到另一边库存，或看全部介质。") }
                 switch state.title {
-                case "库存是空的": Text("记录一次买入，封面会自动从公开音乐资料库抓取。")
+                case "库存是空的": Text(local ? "记录一次买入，专辑资料按实物填写。" : "记录一次买入，封面会自动从公开音乐资料库抓取。")
                 case "海外库存是空的": Text("录入在海外买入的专辑，或把国内库存调回海外。")
                 case "从第一张专辑开始": Text("只需填写专辑名和艺人，其他资料可以慢慢补。")
                 default: EmptyView()
