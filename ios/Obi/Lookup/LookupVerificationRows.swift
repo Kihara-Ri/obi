@@ -9,27 +9,23 @@ struct LookupVerificationRows: View {
 
     var body: some View {
         if !session.operations.isEmpty {
-            Section {
-                FlowQueueStatus(ledger: session.ledger, operations: session.operations)
-            }
-            .entryTransition()
+            FlowQueueStatus(ledger: session.ledger, operations: session.operations).entryTransition()
         }
         Group {
             if let target = session.target {
-                Section {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(LookupPresentation.targetTitle(target.title)).contentTransition(.opacity)
-                        HStack(spacing: 12) {
-                            Button("退出核对") { session.setTarget(nil) }
-                                .buttonStyle(.bordered)
-                                .disabled(session.submitting)
-                            Button("查不到，标为已处理", action: session.markHandled)
-                                .buttonStyle(.bordered)
-                                .tint(.orange)
-                                .disabled(session.verificationLocked)
-                        }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(LookupPresentation.targetTitle(target.title)).obiType(.control, .semibold)
+                        .foregroundStyle(ObiInk.text).contentTransition(.opacity)
+                    FitRow(gap: 8, lineGap: 8) {
+                        Button("查不到，标为已处理", action: session.markHandled)
+                            .buttonStyle(ObiActionStyle(primary: false)).disabled(session.verificationLocked)
+                        Button("退出核对") { session.setTarget(nil) }
+                            .buttonStyle(ObiActionStyle(primary: false, quiet: true)).disabled(session.submitting)
                     }
                 }
+                .padding(.horizontal, 14).padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
+                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(ObiInk.link, style: .init(dash: [4])) }
+                .padding(.bottom, 8)
                 .entryTransition()
             }
         }
@@ -51,16 +47,13 @@ struct LookupPendingRows: View {
                     ForEach(pending) { entry in
                         Button { start(entry.record) } label: {
                             LookupCopySummary(record: entry.record, covers: covers, session: session)
-                                .padding(.horizontal, 12).padding(.vertical, 10)
-                                .obiPanel(14, fill: ObiInk.track).contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain).shelfInset()
+                        .buttonStyle(.plain)
                         .disabled(session.submitting)
                         .entryTransition()
                     }
                 } header: {
-                    Text("未核对版本 · \(pending.count) 张").contentTransition(.numericText())
-                        .obiType(.caption, .semibold).foregroundStyle(ObiInk.faint)
+                    LookupHeading("未核对版本 · \(pending.count) 张")
                 }
                 .entryTransition()
             }
@@ -88,6 +81,8 @@ struct LookupCopySummary: View {
             Text(LookupOwnership.status(record.status, circulation: circulation))
                 .obiBadge(record.status == .domestic ? ObiInk.green : ObiInk.blue).fixedSize()
         }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .obiPanel(14, fill: ObiInk.track).contentShape(Rectangle())
         .contentTransition(.opacity)
         .accessibilityElement(children: .combine)
         .ledgerAnimation(value: record)

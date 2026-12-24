@@ -130,7 +130,7 @@ struct SaleCard: View {
                     let profit = TradePresentation.bundleProfit(card)
                     TradeValue(profit.title, profit.value).bold().entryTransition()
                     if card.hasUnknownProfits && card.knownShippingProfit != nil {
-                        Text("部分成本待补").foregroundStyle(.secondary).entryTransition()
+                        Text("部分成本待补").foregroundStyle(ObiInk.muted).entryTransition()
                     }
                 }
             }

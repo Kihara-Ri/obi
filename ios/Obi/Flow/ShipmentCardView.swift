@@ -155,15 +155,13 @@ struct ShipmentDetailView: View {
 
     var body: some View {
         let shipment = ShipmentReadModel(snapshot: ledger.snapshot).shipment(id: id)
-        ObiList {
+        ObiDetailPage(title: "运输批次") {
             if let shipment {
                 ShipmentCardView(shipment: shipment, ledger: ledger, covers: covers, expanded: true).entryTransition()
             } else {
                 ContentUnavailableView("这批运输已不存在。", image: WebIcon.box.rawValue).entryTransition()
             }
         }
-        .navigationTitle("运输批次")
-        .navigationBarTitleDisplayMode(.inline)
         .refreshable { await ledger.refresh() }
         .ledgerAnimation(value: shipment)
     }

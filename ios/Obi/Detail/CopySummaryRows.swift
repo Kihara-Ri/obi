@@ -45,17 +45,17 @@ struct CopySummaryRows: View {
                                   icon: ObiGlyph? = nil) -> some View {
         if let value = value?.whenFilled {
             HStack(spacing: 5) {
-                Text(label).obiType(.caption).foregroundStyle(.secondary).layoutPriority(1)
+                Text(label).obiType(.caption).foregroundStyle(ObiInk.muted).layoutPriority(1)
                 Spacer(minLength: 8)
                 // 辅助功能字号下一行放不下金额、折算和日期，改为逐行。
                 let values = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0))
                     : AnyLayout(HStackLayout(spacing: 5))
                 values {
-                    if let icon { ObiIcon(icon, 18).foregroundStyle(.secondary) }
+                    if let icon { ObiIcon(icon, 18).foregroundStyle(ObiInk.muted) }
                     Text(value).obiType(.body).multilineTextAlignment(.trailing)
                         .contentTransition(.opacity).modifier(CopyTextMenu(value: copy))
-                    if let term { Text(term).obiType(.detail).foregroundStyle(.secondary) }
-                    if let date { Text(size.isAccessibilitySize ? date : "· " + date).obiType(.detail).foregroundStyle(.secondary) }
+                    if let term { Text(term).obiType(.detail).foregroundStyle(ObiInk.muted) }
+                    if let date { Text(size.isAccessibilitySize ? date : "· " + date).obiType(.detail).foregroundStyle(ObiInk.muted) }
                 }
                 if let copy = copy?.whenFilled {
                     Button {
@@ -63,7 +63,7 @@ struct CopySummaryRows: View {
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
                     } label: {
                         ObiIcon(.web(.copy), 15).frame(width: 24, height: 30)
-                    }.foregroundStyle(.secondary).accessibilityLabel("复制" + label)
+                    }.foregroundStyle(ObiInk.muted).accessibilityLabel("复制" + label)
                 }
             }
             .frame(minHeight: 34)

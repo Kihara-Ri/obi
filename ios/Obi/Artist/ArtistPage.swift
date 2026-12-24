@@ -17,7 +17,7 @@ extension View {
 
 struct ArtistNameLink: View {
     let name: String
-    var ink: Color = .secondary
+    var ink: Color = ObiInk.muted
 
     var body: some View {
         RouteLink(value: ArtistRoute(name: name)) {
@@ -48,7 +48,6 @@ struct ArtistPage: View {
 
 private struct ArtistPageContent: View {
     @State private var page: ArtistPageState
-    @State private var showsSource = false
     @State private var resolution: ArtistResolutionSheet.Mode?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -71,30 +70,26 @@ private struct ArtistPageContent: View {
             return nil
         })
         ScrollViewReader { scroll in
-            ObiList {
-                ArtistHero(page: page, collection: collection)
-                if showsSource {
-                    ArtistSourceSection(page: page, changeArtist: { resolution = .change },
-                                        searchArtist: { resolution = .search }).entryTransition()
+            ObiDetailPage(title: "艺人") {
+                VStack(alignment: .leading, spacing: 28) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ArtistHero(page: page, collection: collection, changeArtist: { resolution = .change },
+                                   searchArtist: { resolution = .search($0) })
+                        status
+                    }
+                    if library.profile?.isBound == true {
+                        ArtistCatalogRows(page: page, ownership: ownership).id("artist-catalog").entryTransition()
+                        ArtistUnlinked(page: page, copies: ownership.unlinked)
+                    }
                 }
-                status
-                if library.profile?.isBound == true {
-                    ArtistCatalogRows(page: page, ownership: ownership).entryTransition()
-                    ArtistUnlinked(page: page, copies: ownership.unlinked)
-                }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let copy = page.picking { ArtistPickingBar(title: copy.title) { page.picking = nil }.entryTransition() }
             }
             .onChange(of: page.picking?.id) { _, new in
                 if new != nil {
                     withAnimation(reduceMotion ? nil : LedgerMotion.layout) { scroll.scrollTo("artist-catalog", anchor: .top) }
                 }
-            }
-        }
-        .navigationTitle("艺人")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button { showsSource.toggle() } label: { Label("来源与资料管理", systemImage: "ellipsis") }
-                    .accessibilityValue(showsSource ? "已展开" : "已收起")
             }
         }
         .sheet(item: $resolution) { mode in ArtistResolutionSheet(page: page, mode: mode) }
@@ -116,7 +111,7 @@ private struct ArtistPageContent: View {
         .sensoryFeedback(.error, trigger: rejected) { old, new in !new.subtracting(old).isEmpty }
         .sensoryFeedback(.error, trigger: library.profileError) { _, new in new != nil }
         .sensoryFeedback(.error, trigger: library.catalogError) { _, new in new != nil }
-        .ledgerAnimation(value: showsSource)
+        .ledgerAnimation(value: page.picking?.id)
         .ledgerAnimation(value: typeSize)
         .ledgerAnimation(value: loadKey.revision)
         .ledgerAnimation(value: library.profile)
@@ -134,24 +129,19 @@ private struct ArtistPageContent: View {
     @ViewBuilder private var status: some View {
         let library = page.library
         if library.profile?.identityInvalid == true {
-            Label("资料身份需重新确认，请更换艺人。", systemImage: "exclamationmark.circle").entryTransition()
+            ObiBanner("资料身份需重新确认，请更换艺人。", tone: .warning).entryTransition()
         }
         if let error = library.profileError {
-            Section {
-                Label(error, systemImage: "exclamationmark.circle")
-                Button("重试", action: page.refresh)
-            }
-            .entryTransition()
+            ObiBanner(error, tone: .error, action: page.refresh).entryTransition()
         } else if library.profileLoading {
-            ProgressView(library.refreshingProfile ? "正在更新资料…" : "正在读取艺人资料…")
-                .contentTransition(.opacity).entryTransition()
+            ObiBanner(library.refreshingProfile ? "正在更新资料…" : "正在读取艺人资料…", tone: .busy).entryTransition()
         } else if library.profile?.needsResolution == true, !page.bindingBusy {
             ArtistResolutionEntry(library: library) { resolution = .initial }.entryTransition()
         } else if library.profile?.profile == nil, library.profile?.isBound == true {
-            Text("该艺人的详细资料暂未收录。").entryTransition()
+            ObiBanner("该艺人的详细资料暂未收录。").entryTransition()
         }
         if let error = page.feedback?.message {
-            Label(error, systemImage: "exclamationmark.circle").entryTransition()
+            ObiBanner(error, tone: .error).entryTransition()
         }
         ArtistQueueRows(page: page)
     }
@@ -163,6 +153,26 @@ private struct ArtistPageContent: View {
     }
 }
 
+/// 为一张副本挑作品时固定在顶部，点下面哪部就关联到哪部。
+private struct ArtistPickingBar: View {
+    let title: String
+    let cancel: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("为《\(title)》选一部作品").obiType(.body, .semibold).foregroundStyle(ObiInk.text)
+                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+            Button("取消", action: cancel).buttonStyle(ObiActionStyle(primary: false, quiet: true))
+        }
+        .padding(.leading, 14).padding(.trailing, 4).frame(minHeight: 44)
+        .obiPanel(fill: ObiInk.wash)
+        .overlay { RoundedRectangle(cornerRadius: WebMetric.smallRadius).strokeBorder(ObiInk.link) }
+        .shadow(color: ObiInk.shadowInk, radius: 6, y: 4)
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .accessibilityElement(children: .contain).accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
 struct ArtistQueueRows: View {
     let page: ArtistPageState
     var copy: ArtistCopy?
@@ -171,18 +181,19 @@ struct ArtistQueueRows: View {
         let items = copy.map { page.queueEntry(for: $0).map { [$0] } ?? [] } ?? page.visibleQueue
         ForEach(items) { item in
             if item.state == .waiting {
-                Label("已排队", systemImage: "clock")
+                Label("已排队", systemImage: "clock").obiType(.caption).foregroundStyle(ObiInk.muted)
                     .accessibilityHint(item.summary).entryTransition()
             } else if case .needsAttention(_, let message) = item.state {
                 NavigationLink {
                     PendingOperationsView(model: page.ledger)
                 } label: {
-                    VStack(alignment: .leading) {
-                        Label("待处理", systemImage: "exclamationmark.circle")
-                        Text(message).obiType(.control).foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        ObiBanner("待处理 · " + message, tone: .warning)
+                        Image(systemName: "chevron.right").obiType(.control, .medium).foregroundStyle(ObiInk.muted)
+                            .accessibilityHidden(true)
                     }
                 }
-                .entryTransition()
+                .buttonStyle(.plain).entryTransition()
             }
         }
     }

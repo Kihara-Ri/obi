@@ -101,7 +101,7 @@ struct ReserveRootView: View {
                 ReserveEmpty(orders: false, waiting: waiting) { open(.addMine) }
                     .listRowBackground(Color.clear).entryTransition()
             } else {
-                if doc.wanted.isEmpty { Text("想要的都已入手。").foregroundStyle(.secondary).entryTransition() }
+                if doc.wanted.isEmpty { Text("想要的都已入手。").foregroundStyle(ObiInk.muted).entryTransition() }
                 wantedRows(doc.wanted)
                 Button("添加专辑", icon: .web(.plus)) { open(.addMine) }.disabled(waiting)
                 if !doc.acquired.isEmpty {

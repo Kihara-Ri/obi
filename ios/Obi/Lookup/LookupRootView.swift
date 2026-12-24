@@ -36,41 +36,35 @@ struct LookupRootView: View {
 
     var body: some View {
         @Bindable var state = session
-        ObiList {
-            LookupVerificationRows(session: session)
-            if let error = session.searchError { Text(error).entryTransition() }
-            if let query = session.searching {
-                Section {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            ProgressView().accessibilityHidden(true)
-                            Text("查询中…")
-                        }
-                        Text(progressSources(query)).obiType(.control).foregroundStyle(.secondary)
-                            .contentTransition(.opacity)
-                        Button("停止查询", action: session.cancelSearch).buttonStyle(.borderless)
-                    }
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 8) {
+                LookupControls(input: Binding(get: { input }, set: editedInput),
+                               medium: Binding(get: { preferredMedium }, set: changeMedium),
+                               focused: $searchFocused, busy: session.searching != nil || session.submitting,
+                               scan: { scanning = true }, submit: { search(input) },
+                               openStore: { searchFocused = false; store = true })
+                    .padding(.bottom, 8)
+                LookupVerificationRows(session: session)
+                if let error = session.searchError { ObiBanner(error, tone: .error).entryTransition() }
+                if let query = session.searching {
+                    LookupProgressCard(sources: progressSources(query), cancel: session.cancelSearch).entryTransition()
+                } else if let result = session.result {
+                    LookupResults(result: result, context: .init(session: session, covers: covers, medium: preferredMedium),
+                                  retry: { search(result.query.value) })
+                        .id(result.query.value)
+                        .entryTransition()
+                } else if session.searchError == nil {
+                    LookupRecentChips(recent: LookupRecent.decode(recentData), search: { search($0) },
+                                      clear: { recentData = LookupRecent.encode([]) })
+                        .padding(.bottom, 8).entryTransition()
+                    LookupPendingRows(session: session, covers: covers, start: startVerification)
+                        .entryTransition()
                 }
-                .entryTransition()
-            } else if let result = session.result {
-                LookupResults(result: result, context: .init(session: session, covers: covers, medium: preferredMedium),
-                              retry: { search(result.query.value) })
-                    .id(result.query.value)
-                    .entryTransition()
-            } else if session.searchError == nil {
-                recentRows.entryTransition()
-                LookupPendingRows(session: session, covers: covers, start: startVerification)
-                    .entryTransition()
             }
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 104)
         }
-        .listStyle(.plain).navigationTitle("查询")
-        .safeAreaInset(edge: .top, spacing: 0) {
-            LookupControls(input: Binding(get: { input }, set: editedInput),
-                           medium: Binding(get: { preferredMedium }, set: changeMedium),
-                           focused: $searchFocused, busy: session.searching != nil || session.submitting,
-                           scan: { scanning = true }, submit: { search(input) },
-                           openStore: { searchFocused = false; store = true })
-        }
+        .background(ObiInk.page).scrollDismissesKeyboard(.interactively)
+        .navigationTitle("查询").navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $store) {
             StoreScanner(model: model, covers: covers) { code in
                 store = false
@@ -134,28 +128,12 @@ struct LookupRootView: View {
         .ledgerAnimation(value: typeSize)
     }
 
-    @ViewBuilder private var recentRows: some View {
-        let recent = LookupRecent.decode(recentData)
-        if !recent.isEmpty {
-            Section(title: "最近查过") {
-                ForEach(recent.map(LookupRecentItem.init), id: \.id) { item in
-                    Button(item.value) { search(item.value) }
-                        .contentTransition(.opacity)
-                        .entryTransition()
-                }
-                Button("清除") { recentData = LookupRecent.encode([]) }
-                    .accessibilityLabel("清除最近查询")
-            }
-        }
-    }
-
-    private func progressSources(_ query: LookupQuery) -> String {
-        let sources: [ReleaseSource] = switch query {
+    private func progressSources(_ query: LookupQuery) -> [ReleaseSource] {
+        switch query {
         case .barcode: lookupSources(.barcode, medium: preferredMedium)
         case .catalog: lookupSources(.catalog, medium: preferredMedium)
         case .text: [.musicbrainz, .discogs]
         }
-        return sources.map(\.label).joined(separator: " · ")
     }
 
     private func editedInput(_ text: String) {
@@ -184,11 +162,6 @@ struct LookupRootView: View {
         let request = VerificationSearch(record: record)
         search(request.input, fallback: request.fallback)
     }
-}
-
-private struct LookupRecentItem {
-    let value: String
-    var id: [UInt8] { Array(value.utf8) }
 }
 
 extension View {

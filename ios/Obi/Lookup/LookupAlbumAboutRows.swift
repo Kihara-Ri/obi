@@ -17,15 +17,17 @@ struct LookupAlbumAboutRows: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let about {
-                if let rating = about.rating {
-                    let value = rating.value.formatted(.number.precision(.fractionLength(1)))
-                    Label("\(value) · \(rating.votes) 人", systemImage: "star.fill")
-                        .accessibilityLabel("MusicBrainz 评分 \(value)，\(rating.votes) 人")
-                        .entryTransition()
-                }
                 let genres = LookupGenres.labels(about.genres)
-                if !genres.isEmpty {
-                    Text(genres.joined(separator: " · ")).obiType(.control).entryTransition()
+                if about.rating != nil || !genres.isEmpty {
+                    ObiWrap(gap: 6, leading: true) {
+                        if let rating = about.rating {
+                            let value = rating.value.formatted(.number.precision(.fractionLength(1)))
+                            chip("★ \(value) · \(rating.votes) 人")
+                                .accessibilityLabel("MusicBrainz 评分 \(value)，\(rating.votes) 人")
+                        }
+                        ForEach(genres, id: \.self) { chip($0) }
+                    }
+                    .entryTransition()
                 }
                 if let intro = about.intro {
                     LookupAlbumIntro(text: intro.text).entryTransition()
@@ -35,15 +37,17 @@ struct LookupAlbumAboutRows: View {
                 CopyTracklist(discs: ReleaseInfo(tracks).trackDiscs, reference: isDigitalReference(tracks))
                     .entryTransition()
             } else if let tracksError {
-                Text(tracksError).entryTransition()
-                Button("重试") { attempt += 1 }.buttonStyle(.borderless).entryTransition()
+                ObiBanner(tracksError, tone: .error) { attempt += 1 }.entryTransition()
             } else if representatives?.isEmpty != true {
-                ProgressView("正在读取曲目…").entryTransition()
+                ObiBanner("正在读取曲目…", tone: .busy).entryTransition()
             }
-            if let url = album.sourceURL { entrySourceLink((album.sourceLabel, url)) }
-            if let url = about?.intro?.url, url.scheme == "https" {
-                entrySourceLink(("维基百科", url)).entryTransition()
+            HStack(spacing: 14) {
+                if let url = album.sourceURL { entrySourceLink((album.sourceLabel, url)) }
+                if let url = about?.intro?.url, url.scheme == "https" {
+                    entrySourceLink(("维基百科", url)).entryTransition()
+                }
             }
+            .buttonStyle(.borderless).obiType(.filter).tint(ObiInk.muted)
         }
         .ledgerAnimation(value: about)
         .ledgerAnimation(value: tracks)
@@ -55,6 +59,11 @@ struct LookupAlbumAboutRows: View {
             about = found
         }
         .task(id: attempt) { await readTracks() }
+    }
+
+    private func chip(_ text: String) -> some View {
+        Text(text).obiType(.caption).foregroundStyle(ObiInk.text).padding(.horizontal, 10).padding(.vertical, 4)
+            .background(ObiInk.surface3, in: Capsule())
     }
 
     private func readTracks() async {
@@ -87,12 +96,12 @@ private struct LookupAlbumIntro: View {
     var body: some View {
         VStack(alignment: .leading) {
             Text(text)
-                .lineLimit(open ? nil : 4)
+                .lineLimit(open ? nil : 4).obiType(.control).lineSpacing(3).foregroundStyle(ObiInk.muted)
                 .background { measuredText(lines: nil, height: $fullHeight) }
                 .background { measuredText(lines: 4, height: $fourLineHeight) }
             if hasOverflow {
                 Button(open ? "收起" : "展开") { open.toggle() }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.borderless).obiType(.filter, .semibold).tint(ObiInk.text)
                     .contentTransition(.opacity)
                     .entryTransition()
             }
@@ -102,7 +111,7 @@ private struct LookupAlbumIntro: View {
     }
 
     private func measuredText(lines: Int?, height: Binding<CGFloat>) -> some View {
-        Text(text).lineLimit(lines).fixedSize(horizontal: false, vertical: true)
+        Text(text).obiType(.control).lineSpacing(3).lineLimit(lines).fixedSize(horizontal: false, vertical: true)
             .hidden()
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height.wrappedValue = $0 }
     }

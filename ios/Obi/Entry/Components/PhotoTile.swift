@@ -51,7 +51,7 @@ struct PhotoTileView: View {
     }
 
     var body: some View {
-        Color.secondary.opacity(0.1)
+        ObiInk.surface3
             .frame(width: size, height: size)
             .overlay {
                 ZStack {

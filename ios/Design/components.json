@@ -76,5 +76,16 @@
  ["components/Tracklist.tsx","Detail/CopyTracklist.swift","按碟卡片式曲目，候选与专辑介绍共用"],
  ["forms/ExportPrices.tsx","Shelf/CustomerList.swift","逐张调价与合计"],
  ["forms/ShowcaseGroupForm.tsx","Gallery/GalleryGroupEditor.swift","展示组。原生拖动排序，网页是上移、下移按钮"],
- ["components/ArtistResolution.tsx","Artist/ArtistCandidates.swift","确认艺人的候选、没找到与连不上"]
+ ["components/ArtistResolution.tsx","Artist/ArtistCandidates.swift","确认艺人的候选、没找到与连不上"],
+ ["components/ArtistHero/ArtistHero.tsx","Artist/ArtistHero.swift","头像、摘要、收藏数字与风格标签"],
+ ["components/ArtistHero/ArtistSource.tsx","Artist/ArtistSourcePanel.swift","「⋯」展开的来源管理。更换艺人仍用面板"],
+ ["components/ArtistCatalog/ArtistCatalog.tsx","Artist/ArtistCatalogRows.swift","收藏筛选、分类胶囊与作品列表"],
+ ["components/ArtistCatalog/ArtistWorkItem.tsx","Artist/ArtistWorkRow.swift","作品行与收藏标记"],
+ ["components/ArtistCatalog/WorkDetail.tsx","Artist/ArtistWorkDetails.swift","待确认、我的副本与关联其他副本"],
+ ["pages/LookupPage.tsx","Lookup/LookupRootView.swift","查询页。「唱片店」入口只在 iOS"],
+ ["components/LookupProgress/LookupProgress.tsx","Lookup/LookupProgressCard.swift","查询进度卡与来源图标"],
+ ["pages/AlbumResults.tsx","Lookup/LookupAlbumRow.swift","专辑结果卡与版本展开"],
+ ["pages/LookupCard.tsx","Lookup/LookupCandidateRow.swift","版本卡、复制与以此入库"],
+ ["forms/ReserveArtistWorks.tsx","Lookup/LookupArtistWorks.swift","艺人作品的分类与分页，找专辑共用"],
+ ["pages/ShelfResults.tsx","Flow/TrashView.swift","回收站的列表、卡片与恢复"]
 ]

@@ -42,13 +42,13 @@ struct CopyRowInfo: View {
                 .obiType(.body, .semibold)
             if let artist = record.artist?.whenFilled {
                 Text(artist)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ObiInk.muted)
             }
             let identifiers = [record.label?.whenFilled, CopyMetadata(record).catalogNumber].compactMap { $0 }
             if !identifiers.isEmpty {
                 Text(identifiers.joined(separator: " · "))
                     .obiType(.control)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ObiInk.muted)
             }
             if showsListingStatus && record.listed == true {
                 ShelfListingBadge().entryTransition()
@@ -56,7 +56,7 @@ struct CopyRowInfo: View {
             if let amount {
                 Text(amount)
                     .obiType(.control).monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ObiInk.muted)
                     .accessibilityLabel("\(amountLabel) \(amount == "—" ? "待补" : amount)")
                     .contentTransition(.numericText())
             }

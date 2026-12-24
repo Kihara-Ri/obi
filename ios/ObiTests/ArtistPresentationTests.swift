@@ -56,10 +56,3 @@ import Testing
             [waiting[0], waiting[2]])
     #expect(ArtistPresentation.acknowledged([rejectedAfterSend], remaining: []).isEmpty)
 }
-
-@Test func artistGenresShowFirstSixUntilExpanded() {
-    let genres = (1...10).map { "风格 \($0)" }
-    #expect(ArtistPresentation.visibleGenres(genres, expanded: false) == Array(genres.prefix(6)))
-    #expect(ArtistPresentation.visibleGenres(genres, expanded: true) == genres)
-    #expect(ArtistPresentation.visibleGenres(["摇滚"], expanded: false) == ["摇滚"])
-}

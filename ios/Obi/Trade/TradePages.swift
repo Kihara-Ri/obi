@@ -96,7 +96,7 @@ struct TradePage: View {
             if let owed = summary.owed {
                 TradeValue("待收尾款", TradePresentation.amount(owed)).entryTransition()
             }
-            if let unknown = summary.unknownCostLabel { Text(unknown).foregroundStyle(.secondary).entryTransition() }
+            if let unknown = summary.unknownCostLabel { Text(unknown).foregroundStyle(ObiInk.muted).entryTransition() }
         }
         .obiType(.filter).foregroundStyle(ObiInk.muted)
         .padding(.horizontal, 19).padding(.vertical, 15).frame(maxWidth: .infinity, alignment: .leading).obiPanel(14).shelfInset(18)

@@ -47,7 +47,7 @@ struct PhotoStrip: View {
                 Group {
                     if photos.isEmpty {
                         Text("拍下侧标、背面、碟面，可多选")
-                            .obiType(.control).foregroundStyle(.secondary)
+                            .obiType(.control).foregroundStyle(ObiInk.muted)
                             .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: tileSize, alignment: .leading)
                             .overlay { PhotoOutline() }.entryTransition()
                     } else {

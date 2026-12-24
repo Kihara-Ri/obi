@@ -17,10 +17,6 @@ enum ArtistPresentation {
         return previous.filter { $0.state == .waiting && !remainingIDs.contains($0.id) }
     }
 
-    static func visibleGenres(_ genres: [String], expanded: Bool) -> [String] {
-        expanded ? genres : Array(genres.prefix(6))
-    }
-
     static func badge(_ work: ArtistOwnership.Work) -> Badge? {
         if work.wasOwned { return Badge(title: "曾收藏", icon: "arrow.uturn.backward", accessibility: "曾收藏") }
         let count = work.copies.count

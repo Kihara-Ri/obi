@@ -119,7 +119,7 @@ struct ReserveEntryAuthorization: View {
             SyncStatusBar(model: ledger, reauthorize: reauthorize)
         } else {
             Label("需要重新登录", systemImage: "person.crop.circle.badge.exclamationmark")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ObiInk.muted)
         }
     }
 }

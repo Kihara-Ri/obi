@@ -87,7 +87,7 @@ struct RejectedEditComparison: View {
                     Text(field.id.split(separator: ".").map { Self.labels[String($0)] ?? String($0) }
                         .joined(separator: " · ")).obiType(.body, .semibold)
                     Text("上次输入　\(field.original)")
-                    Text("同步值　\(field.current)").foregroundStyle(.secondary)
+                    Text("同步值　\(field.current)").foregroundStyle(ObiInk.muted)
                 }
                 .textSelection(.enabled)
             }

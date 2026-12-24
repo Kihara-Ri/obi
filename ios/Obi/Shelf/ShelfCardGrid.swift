@@ -11,6 +11,8 @@ struct ShelfCard: View {
     let acquisition: Bool
     let trading: Bool
     let circulation: Bool
+    /// 回收站里的艺人名不能点，不画下划线。
+    var linksArtist = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -36,7 +38,7 @@ struct ShelfCard: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(record.title?.whenFilled ?? "未命名专辑").obiType(.control, .semibold).lineLimit(2)
                 Divider()
-                if let artist = record.artist?.whenFilled { Text(artist).obiType(.album, .bold).underline(pattern: .dot, color: ObiInk.faint).lineLimit(2).shelfArtist(artist) }
+                if let artist = record.artist?.whenFilled { Text(artist).obiType(.album, .bold).underline(linksArtist, pattern: .dot, color: ObiInk.faint).lineLimit(2).shelfArtist(artist) }
                 ShelfFacts(record: record, card: true)
                 if acquisition {
                     Spacer(minLength: 6)
