@@ -2,7 +2,7 @@
 from unittest.mock import patch
 from test_wanted_parity import WantedFixture, ALBUM
 from tools.seed_samples import wanted_group
-from server import agent_clients
+from server.auth import agent_clients
 
 
 class Catalog(WantedFixture):
@@ -23,8 +23,8 @@ class Catalog(WantedFixture):
                 self.assertFalse(any('choiceRequest' in r for r in rows))
             self.assertEqual(get.call_count, 3)
         self.svc.releases._mb_json.assert_not_called()
-        with patch('server.album_about.album_about', return_value={'complete': True}), \
-                patch('server.text_search.group_versions', return_value=[{'id': 'version'}]):
+        with patch('server.catalog.album_about.album_about', return_value={'complete': True}), \
+                patch('server.catalog.text_search.group_versions', return_value=[{'id': 'version'}]):
             detail = self.call('get_album_details', candidate=rows[0]['candidate'])
             self.assertEqual(detail['versions']['candidates'][0]['id'], 'version')
             self.assertEqual(detail['album']['albumId'], wanted_group()['id'])

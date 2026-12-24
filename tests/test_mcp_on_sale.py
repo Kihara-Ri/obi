@@ -3,7 +3,7 @@ from contextlib import closing
 import unittest
 
 from mcp_fixture import McpCase
-from server.on_sale import matches
+from server.trading.on_sale import matches
 
 STAMP = '2026-12-02T00:00:00Z'
 

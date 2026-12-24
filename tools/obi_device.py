@@ -74,7 +74,7 @@ class Client:
                       'reserve:read catalog:read reserve:add reserve:edit')
 
         if library:
-            from server.oauth_device import LIBRARY
+            from server.auth.oauth_device import LIBRARY
             self.scope = LIBRARY
 
     @contextmanager

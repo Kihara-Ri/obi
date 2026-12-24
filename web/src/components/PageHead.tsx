@@ -1,6 +1,6 @@
 // 页头（标题 / 描述 / 动作区）与侧栏账本。
 import type {ReactNode} from 'react';
-import {useApp} from '../state/AppContext';
+import {useLedger} from '../state/AppContext';
 import {sum, yuan} from '../core/format';
 import {ThemeToggle} from './ThemeToggle';
 import {useShownRoute} from '../hooks/useHashRoute';
@@ -39,7 +39,7 @@ export function PageHead({title, desc, actions, label, lead}: {
 
 // 侧栏账本：口径与统计页一致（已实现利润只计成本已知的已完成交易）
 export function Ledger() {
-  const {state, modules} = useApp();
+  const {state, modules} = useLedger();
   const inv = state.records.filter(r => ['overseas', 'transit', 'domestic'].includes(r.status));
   const known = inv.filter(r => r.cost !== null);
   const ks = state.sales.filter(s => s.status === 'complete').flatMap(s => s.items).filter(i => i.profit !== null);

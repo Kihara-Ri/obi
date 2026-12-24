@@ -67,7 +67,7 @@ class InventoryTests(McpCase):
             self.assertEqual((page['total'], page['unlistedCopies'], page['withPhotos']), (2, 2, 1))
             self.assertNotIn('salesCopy', page['copies'][1])      # 正文不随盘点权限给出
             self.assertEqual(self.call(token, NAME, dict(medium='vinyl', summaryOnly=True))[1], dict(page, copies=[]))
-            with patch('server.domestic_inventory.MCP_PAGE_SIZE', 1):
+            with patch('server.inventory.domestic_inventory.MCP_PAGE_SIZE', 1):
                 first = self.call(token, NAME, dict(medium='vinyl'))[1]
                 self.assertEqual(ids(medium='vinyl', cursor=first['nextCursor']), [1])
             for bad in (dict(medium='tape'), dict(medium=['cd']), dict(label=''), dict(label=1), dict(hasSalesCopy='true')):

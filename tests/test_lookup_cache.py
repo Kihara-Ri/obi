@@ -8,8 +8,8 @@ from types import SimpleNamespace
 from unittest import mock
 
 from domain import ValidationError
-from server import lookup_cache as lc
-from server import http_catalog
+from server.catalog import lookup_cache as lc
+from server.handlers import http_catalog
 
 
 class Clock:
@@ -79,27 +79,27 @@ class RouteFallbackTests(unittest.TestCase):
 
     def test_album_search_uses_saved_result_when_sources_fail(self):
         album = {'id': 'x', 'title': 'Master of Puppets', 'artist': 'Metallica', 'cover': ''}
-        with mock.patch('server.text_search.search_albums', return_value=([album], {'musicbrainz': 'found'})), \
-             mock.patch('server.group_covers.attach_covers'):
+        with mock.patch('server.catalog.text_search.search_albums', return_value=([album], {'musicbrainz': 'found'})), \
+             mock.patch('server.catalog.group_covers.attach_covers'):
             http_catalog.api_album_search(self.h, self.svc, {'text': 'Master of Puppets'})
         self.svc.lookup_cache._wall = lambda: 10 ** 12   # 过期很久
-        with mock.patch('server.text_search.search_albums', side_effect=ValidationError('发行资料库暂时不可用')), \
-             mock.patch('server.group_covers.attach_covers'):
+        with mock.patch('server.catalog.text_search.search_albums', side_effect=ValidationError('发行资料库暂时不可用')), \
+             mock.patch('server.catalog.group_covers.attach_covers'):
             http_catalog.api_album_search(self.h, self.svc, {'text': 'master  of puppets'})
         self.assertEqual(self.sent[-1]['albums'], [album])
 
     def test_album_search_with_failed_source_is_not_saved(self):
-        with mock.patch('server.text_search.search_albums', return_value=([], {'musicbrainz': '超时', 'discogs': 'none'})), \
-             mock.patch('server.group_covers.attach_covers'):
+        with mock.patch('server.catalog.text_search.search_albums', return_value=([], {'musicbrainz': '超时', 'discogs': 'none'})), \
+             mock.patch('server.catalog.group_covers.attach_covers'):
             http_catalog.api_album_search(self.h, self.svc, {'text': 'boris'})
         self.assertIsNone(self.svc.lookup_cache.read('album-search', 'boris'))
 
     def test_artist_search_falls_back(self):
         found = {'text': 'Metallica', 'artists': [{'mbid': 'm', 'name': 'Metallica'}], 'exact': 'm'}
-        with mock.patch('server.artist_browse.search_artists', return_value=found):
+        with mock.patch('server.artists.artist_browse.search_artists', return_value=found):
             http_catalog.api_catalog_artists(self.h, self.svc, {'text': 'Metallica'})
         self.svc.lookup_cache._wall = lambda: 10 ** 12
-        with mock.patch('server.artist_browse.search_artists', side_effect=ValidationError('x')):
+        with mock.patch('server.artists.artist_browse.search_artists', side_effect=ValidationError('x')):
             http_catalog.api_catalog_artists(self.h, self.svc, {'text': 'metallica'})
         self.assertEqual(self.sent[-1], found)
 

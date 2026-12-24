@@ -10,7 +10,8 @@ from urllib.parse import urlsplit
 
 from audit_actor import acting_as
 from domain import ValidationError, ConflictError
-from . import activity_http, idempotency, routes, static_files, write_control
+from server.handlers import activity_http
+from . import idempotency, routes, static_files, write_control
 from .http_guard import RequestGuard
 
 # img-src 含 blob:：详情页实物照片缩略图用本地 blob 地址显示，与保存预取共用一份下载（2026-12-09）

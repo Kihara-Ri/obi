@@ -5,8 +5,8 @@ from threading import Barrier, Event
 from unittest.mock import patch
 
 from mcp_fixture import McpCase
-from server import mcp_editions
-from server.oauth_device import LIBRARY
+from server.mcp import mcp_editions
+from server.auth.oauth_device import LIBRARY
 
 
 class CopyConcurrency(McpCase):

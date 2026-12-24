@@ -71,7 +71,7 @@ class ActivityTests(McpCase):
         self.assertTrue(self.call(self.token_a, 'save_listing_copy', dict(plan=plan))[0]['isError'])
         second = self.preview()
         self.approve(second)
-        with patch('server.operation_refs.time.time', return_value=time.time() + 601):
+        with patch('server.operations.operation_refs.time.time', return_value=time.time() + 601):
             self.assertTrue(self.call(self.token_a, 'save_listing_copy', dict(plan=second))[0]['isError'])
         self.assertNotIn('salesCopy', self.package(self.token_a))
 

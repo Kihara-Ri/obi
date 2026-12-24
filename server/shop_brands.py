@@ -3,7 +3,6 @@
 Only new purchase channels are queued, after successful record persistence.
 Never modify the user's entered shop name based on an LLM guess.
 """
-from contextlib import closing
 import hashlib
 import json
 import os
@@ -118,7 +117,7 @@ class ShopBrandService:
         self.lock = threading.Lock()
         self.pending = set()
         # A restart can interrupt an asynchronous model call; make stale jobs retryable.
-        with closing(self.store.connect()) as db, db:
+        with self.store.transaction() as db:
             cache = self.store.meta_get(db, CACHE_KEY) or {}
             changed = False
             for item in cache.values():
@@ -126,21 +125,18 @@ class ShopBrandService:
                     item['status'] = 'unavailable'
                     changed = True
             if changed:
-                db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)',
-                           (CACHE_KEY, json.dumps(cache, ensure_ascii=False)))
+                self.store.meta_put(db, CACHE_KEY, cache)
 
     def index(self):
-        with closing(self.store.connect()) as db, db:
+        with self.store.transaction() as db:
             return self.store.meta_get(db, CACHE_KEY) or {}
 
     def _update(self, name, value):
         key = normalize(name)
-        with closing(self.store.connect()) as db, db:
-            db.execute('BEGIN IMMEDIATE')
+        with self.store.transaction(immediate=True) as db:
             items = self.store.meta_get(db, CACHE_KEY) or {}
             items[key] = value
-            db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)',
-                       (CACHE_KEY, json.dumps(items, ensure_ascii=False)))
+            self.store.meta_put(db, CACHE_KEY, items)
         return value
 
     def schedule(self, name, retry=False):

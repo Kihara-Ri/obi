@@ -1,4 +1,4 @@
-// 实物核版、记账、收藏整理与客户委托工具。与 server/mcp_library.py、server/mcp_upkeep.py 同步。
+// 实物核版、记账、收藏整理与客户委托工具。与 server/mcp/mcp_library.py、server/mcp/mcp_upkeep.py 同步。
 import type { ToolGroup } from './api-mcp';
 
 export const libraryTools: ToolGroup = { id: 'mcp-library', title: '实物核版与记账', tools: [

@@ -2,12 +2,9 @@
 
 两者只读、不带金额以外的私人资料；结果形状与写入工具的参数对应（副本 id + revision、闲鱼订单号）。
 """
-from contextlib import closing
-import json
-
 from domain import NotFoundError, ValidationError
 import domain_trade_sync as trade_sync
-from .copy_search import lookup_value, matches_copy
+from server.inventory.copy_search import lookup_value, matches_copy
 
 PAGE_SIZE = 20
 STATUS = {'domestic': 'held', 'overseas': 'held', 'transit': 'in_transit',
@@ -36,13 +33,13 @@ def find_copies(svc, args):
     offset = args.get('offset') or 0
     if type(offset) is not int or offset < 0:
         raise ValidationError('offset 需为非负整数')
-    with closing(svc.store.connect()) as db:
-        records = svc.store.rows(db, 'records')
     if isinstance(args.get('id'), str) and args['id'].strip():
-        found = [r for r in records if r['id'] == args['id'].strip()]
-        if not found:
+        found = current_copy(svc, args['id'].strip())
+        if found is None:
             raise NotFoundError('找不到该副本')
-        return {'copies': [copy_view(found[0])], 'total': 1, 'nextOffset': None}
+        return {'copies': [found], 'total': 1, 'nextOffset': None}
+    with svc.store.reader() as db:
+        records = svc.store.rows(db, 'records')
     term = args.get('q')
     if not isinstance(term, str) or not term.strip() or len(term) > 200:
         raise ValidationError('请给副本 id，或 1–200 字的查找内容')
@@ -56,9 +53,12 @@ def find_copies(svc, args):
 
 def current_copy(svc, rid):
     """更正遇到版本冲突时，把副本现状交回 Agent 核对。"""
-    with closing(svc.store.connect()) as db:
-        row = db.execute('SELECT data FROM records WHERE id=?', (rid,)).fetchone()
-    return copy_view(json.loads(row['data'])) if row else None
+    with svc.store.reader() as db:
+        try:
+            record = svc.store.get(db, 'records', rid)
+        except NotFoundError:
+            return None
+    return copy_view(record)
 
 
 def open_orders(svc, args):
@@ -66,16 +66,12 @@ def open_orders(svc, args):
     if args:
         raise ValidationError('这个工具不接受参数')
     svc.store.require_module('trading')
-    with closing(svc.store.connect()) as db:
+    with svc.store.reader() as db:
         sales = [s for s in svc.store.rows(db, 'sales')
                  if s.get('status') == 'shipping' and trade_sync.xianyu_channel(s.get('channel'))]
-        titles = {}
-        for sale in sales:
-            for item in sale['items']:
-                row = db.execute('SELECT data FROM records WHERE id=?', (item['recordId'],)).fetchone()
-                if row:
-                    r = json.loads(row['data'])
-                    titles[item['recordId']] = f"{r.get('artist') or ''} — {r.get('title') or ''}".strip(' —')
+        ids = (item['recordId'] for sale in sales for item in sale['items'])
+        names = svc.store.record_names(db, ids)
+    titles = {rid: f"{r['artist'] or ''} — {r['title'] or ''}".strip(' —') for rid, r in names.items()}
     orders = []
     for sale in sorted(sales, key=lambda s: (s['date'], s['id'])):
         facts = sale.get('xianyuSettlement', {})

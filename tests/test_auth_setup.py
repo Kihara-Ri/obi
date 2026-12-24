@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from security import Auth, STEP_SECONDS, totp_code
 from server import Services, make_handler
-from server.auth_setup import AuthSetup, SetupRejected, SETUP_LIFETIME
+from server.auth.auth_setup import AuthSetup, SetupRejected, SETUP_LIFETIME
 from storage import Store
 
 ORIGIN = 'https://setup.example.test'
@@ -86,7 +86,7 @@ class AuthSetupTests(unittest.TestCase):
         self.assertEqual(self.request('/api/state', Cookie=headers['Set-Cookie'])[0], 200)
 
     def test_expired_or_exhausted_links_cannot_enroll(self):
-        with patch('server.auth_setup.monotonic', return_value=0) as clock:
+        with patch('server.auth.auth_setup.monotonic', return_value=0) as clock:
             expired = AuthSetup(self.auth, ORIGIN)
             expired_token = link_token(expired)
             clock.return_value = SETUP_LIFETIME

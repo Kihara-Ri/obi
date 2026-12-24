@@ -16,7 +16,8 @@ from pathlib import Path
 
 from covers import CoverService
 from rates import RateService
-from server import Services, make_handler, state_sync
+from server import Services, make_handler
+from server.sync import state_sync
 from storage import Store, STATE_SETTINGS
 from tests.test_ledger import FakeRates
 
@@ -204,7 +205,7 @@ class StateCacheTests(unittest.TestCase):
     def tearDown(self): self.tmp.cleanup()
 
     def pull(self, etag=''):
-        from server import http_system
+        from server.handlers import http_system
         h = Exchange(etag)
         http_system.api_state(h, self.svc)
         return h

@@ -15,29 +15,29 @@ from urllib.parse import urlsplit
 from backups import Backups
 from covers import CoverService
 from musicbrainz import MusicBrainzClient
-from server.discogs_catalog import DiscogsCatalog
-from server.discogs_settings import load_token
-from server.deezer_catalog import DeezerCatalog
-from server.itunes_catalog import ItunesCatalog
-from server.ndl_catalog import NdlCatalog
+from server.catalog.discogs_catalog import DiscogsCatalog
+from server.catalog.discogs_settings import load_token
+from server.catalog.deezer_catalog import DeezerCatalog
+from server.catalog.itunes_catalog import ItunesCatalog
+from server.catalog.ndl_catalog import NdlCatalog
 from rates import RateService
 from security import Auth
 from server import Server, Services, make_handler
 from server.artists import ArtistService
-from server.auth_setup import AuthSetup
+from server.auth.auth_setup import AuthSetup
 from server.write_control import WRITE_LOCK
 from server.version import version
-from server.release_catalog import ReleaseCatalog
+from server.catalog.release_catalog import ReleaseCatalog
 from server.engine_plugins import PluginManager
-from server.catalog_art import ArtClient
+from server.catalog.catalog_art import ArtClient
 from server.cover_store import CoverStore
 from server.shop_brands import ShopBrandService
 from server.starter_albums import seed_starter
 from storage import Store
-from server.legacy_tokens import migrate as migrate_legacy_tokens
-from server.agent_clients import ClientRegistry
-from server.oauth_store import OAuthStore
-from server import mcp_activity
+from server.auth.legacy_tokens import migrate as migrate_legacy_tokens
+from server.auth.agent_clients import ClientRegistry
+from server.auth.oauth_store import OAuthStore
+from server.mcp import mcp_activity
 
 ROOT = Path(__file__).resolve().parent
 

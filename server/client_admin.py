@@ -15,8 +15,8 @@ import argparse
 import os
 from pathlib import Path
 
-from . import agent_clients as ac
-from .legacy_tokens import migrate
+from server.auth import agent_clients as ac
+from server.auth.legacy_tokens import migrate
 
 
 def show_token(name, token):

@@ -1,8 +1,8 @@
 """按业务组合 MCP 工具。发现、授权挑战和调用共用权限判断。"""
-from . import mcp_choices, mcp_insights, mcp_inventory, mcp_library, mcp_purchase as purchase, mcp_trading
-from . import mcp_wanted, mcp_xianyu, mcp_receipts
-from .agent_auth import missing_scope
-from .mcp_schemas import WRITE
+from server.mcp import mcp_choices, mcp_insights, mcp_inventory, mcp_library, mcp_purchase as purchase, mcp_trading
+from server.mcp import mcp_wanted, mcp_xianyu, mcp_receipts
+from server.auth.agent_auth import missing_scope
+from server.mcp.mcp_schemas import WRITE
 
 
 def tool(name, title, scope, description, schema, output, run, hints, lock=False, meta=None):

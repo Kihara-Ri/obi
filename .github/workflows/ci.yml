@@ -93,6 +93,7 @@ jobs:
           cache: gradle
       - run: npm --prefix web ci
       - run: npm --prefix web run build:local
+      - run: node web/scripts/check-local-runtime.mjs
       - name: 编译 debug 包（正式签名只在发布时做，见 android.yml）
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon -q

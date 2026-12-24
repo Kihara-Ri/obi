@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from domain import ConflictError, ValidationError
-from server import purchase_drafts as drafts
+from server.purchasing import purchase_drafts as drafts
 from storage import Store
 from mcp_fixture import McpCase
 

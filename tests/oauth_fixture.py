@@ -12,7 +12,7 @@ from app import build
 from auth_fixture import current_code, enroll_test_owner
 from quiesce_fixture import quiesce
 from server import make_handler
-from server.oauth_protocol import code_challenge
+from server.auth.oauth_protocol import code_challenge
 from tools.seed_samples import seed_listing_photos
 
 VERIFY = 'v' * 48

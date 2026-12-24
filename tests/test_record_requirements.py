@@ -7,8 +7,8 @@ from unittest.mock import Mock, patch
 
 from domain import ValidationError
 from storage import Store
-from server.record_requirements import copy_region, obi_settled, physical_medium
-from server.http_ledger import api_record_metadata, api_records
+from server.inventory.record_requirements import copy_region, obi_settled, physical_medium
+from server.handlers.http_ledger import api_record_metadata, api_records
 from tests.record_fixture import complete
 
 FULL = {
@@ -23,7 +23,7 @@ class RecordRequirementTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.store = Store(Path(self.tmp.name) / 'albums.sqlite3')
         self.svc = SimpleNamespace(store=self.store, shops=None, artists=None)
-        patcher = patch('server.http_ledger.prewarm')
+        patcher = patch('server.handlers.http_ledger.prewarm')
         patcher.start()
         self.addCleanup(patcher.stop)
 

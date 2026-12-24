@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from domain import ValidationError, clean_medium, clean_release_info, medium_accepts, medium_of
-from server.release_catalog import ReleaseCatalog
+from server.catalog.release_catalog import ReleaseCatalog
 
 CD = {'id': '11111111-1111-1111-1111-111111111111', 'title': 'Album', 'media': [{'format': 'CD'}],
       'label-info': [{'catalog-number': 'TEST-1'}]}
@@ -29,7 +29,7 @@ class MediumTests(unittest.TestCase):
 
     def test_catalog_filters_by_chosen_medium_and_caches_each_separately(self):
         service = ReleaseCatalog()
-        with patch('server.release_catalog.read_json', return_value={'releases': [CD, LP]}) as request:
+        with patch('server.catalog.release_catalog.read_json', return_value={'releases': [CD, LP]}) as request:
             cd = service.catalog(FIELDS)
             vinyl = service.catalog(FIELDS, 'vinyl')
             other = service.catalog(FIELDS, 'other')
@@ -50,14 +50,14 @@ class MediumTests(unittest.TestCase):
     def test_musicbrainz_vinyl_tracks_keep_side_numbers(self):
         release = dict(LP, media=[{'format': '12" Vinyl', 'position': 1, 'tracks': [
             {'position': 1, 'number': 'A1', 'title': 'One'}, {'position': 2, 'number': 'B1', 'title': 'Two'}]}])
-        with patch('server.release_catalog.read_json', return_value=release):
+        with patch('server.catalog.release_catalog.read_json', return_value=release):
             info = ReleaseCatalog().release_details(LP['id'], 'vinyl')
         self.assertEqual([(t['position'], t['number']) for t in info['media'][0]['tracks']], [(1, 'A1'), (2, 'B1')])
-        with patch('server.release_catalog.read_json', return_value=dict(CD, media=[{'format': 'CD', 'tracks': [
+        with patch('server.catalog.release_catalog.read_json', return_value=dict(CD, media=[{'format': 'CD', 'tracks': [
                 {'position': 1, 'number': '1', 'title': 'One'}]}])):
             self.assertNotIn('number', ReleaseCatalog().release_details(CD['id'])['media'][0]['tracks'][0])
         with self.assertRaisesRegex(ValidationError, '黑胶'), \
-                patch('server.release_catalog.read_json', return_value=dict(CD, media=[{'format': 'CD', 'tracks': []}])):
+                patch('server.catalog.release_catalog.read_json', return_value=dict(CD, media=[{'format': 'CD', 'tracks': []}])):
             ReleaseCatalog().release_details(CD['id'], 'vinyl')
 
     def test_saved_track_side_label_is_validated(self):

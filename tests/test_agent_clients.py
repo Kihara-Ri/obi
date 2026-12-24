@@ -13,7 +13,7 @@ import unittest
 
 from app import build
 from server import make_handler
-from server import agent_clients as ac
+from server.auth import agent_clients as ac
 from server import client_admin as obi_client
 from tools.seed_samples import seed_purchase_review
 

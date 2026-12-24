@@ -1,7 +1,7 @@
 """并发检索的合并规则：只按条码 / 编号精确去重，日本 JAN 只影响顺序，不改传入候选。"""
 import unittest
 
-from server.release_merge import japanese, merge
+from server.catalog.release_merge import japanese, merge
 
 JAN = '4988064291892'
 

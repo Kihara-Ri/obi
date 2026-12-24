@@ -6,8 +6,8 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
 from domain import ValidationError
-from server.itunes_catalog import ItunesCatalog
-from server.release_catalog import ReleaseCatalog
+from server.catalog.itunes_catalog import ItunesCatalog
+from server.catalog.release_catalog import ReleaseCatalog
 
 ART = 'https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/45/c3/AVCA-29189.jpg/100x100bb.jpg'
 COLLECTION = {'wrapperType': 'collection', 'collectionId': 1458696389, 'artistName': '門矢 士(CV.井上正大)',

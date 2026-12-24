@@ -13,7 +13,8 @@ from uuid import UUID
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from server import Services, idempotency, routes, state_sync, sync_feed  # noqa: E402
+from server import Services, idempotency, routes
+from server.sync import state_sync, sync_feed  # noqa: E402
 from tools.ios_record_fixtures import build_detail, build_lookup_verification  # noqa: E402
 from tools.ios_reserve_fixtures import build_reserve  # noqa: E402
 from tools.ios_artist_fixtures import build_artist  # noqa: E402

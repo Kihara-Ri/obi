@@ -6,9 +6,9 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from domain import ValidationError
-from server.http_catalog import api_barcode_lookup, api_verify_barcode
-from server.http_ledger import api_record_metadata, api_records
-from server.record_release import verify_barcode_release
+from server.handlers.http_catalog import api_barcode_lookup, api_verify_barcode
+from server.handlers.http_ledger import api_record_metadata, api_records
+from server.inventory.record_release import verify_barcode_release
 from storage import Store
 from tests.record_fixture import complete
 
@@ -37,7 +37,7 @@ class VerificationTests(unittest.TestCase):
                            'musicBrainzReleaseId':edition}}
 
     def save(self, body):
-        with patch('server.http_ledger.prewarm'):
+        with patch('server.handlers.http_ledger.prewarm'):
             api_records(self.h, self.svc, body if body.get('id') else complete(body))
 
     def test_exact_matching_barcode_can_be_saved(self):
@@ -198,7 +198,7 @@ class VerificationTests(unittest.TestCase):
             self.save(self.new_record(pendingRelease='1', countryOverride='JA'))
         self.save(self.new_record(barcode=BARCODE, musicBrainzReleaseId=EDITION, country='US'))
         saved = next(r for r in self.store.state()['records'] if r['title'] == 'Red')
-        with patch('server.http_ledger.prewarm'):
+        with patch('server.handlers.http_ledger.prewarm'):
             api_record_metadata(self.h, self.svc, {'id': saved['id'], 'revision': saved['revision'],
                 'releaseInfo': {**saved['releaseInfo'], 'countryOverride': 'jp'}})
         info = self.h.send.call_args.args[0]['records'][0]['releaseInfo']

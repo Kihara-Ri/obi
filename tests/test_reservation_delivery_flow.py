@@ -3,7 +3,7 @@ import json
 from unittest.mock import patch
 
 from server import Services, make_handler
-from server.release_catalog import ReleaseCatalog
+from server.catalog.release_catalog import ReleaseCatalog
 from tests.idempotency_fixture import IdempotencyFixture, SAMPLE
 from tools import seed_samples
 

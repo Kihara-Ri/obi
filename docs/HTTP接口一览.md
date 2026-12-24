@@ -1,6 +1,6 @@
 # Obi HTTP 接口一览
 
-> 对应代码：`server/http_endpoints.py` · 最后核对：2026-12-17
+> 对应代码：`server/http_endpoints.py` · 最后核对：2026-12-23
 
 本页列出服务器版的 HTTP 路由。已授权的外部客户端可使用有独立契约的接口。应用与管理路由使用 `album_session` 登录会话，启用应用 OAuth 后也可用应用访问令牌调用账本接口。服务器对请求的 Host 和 Origin 仍做正常校验。表中的「读」指读取业务数据，标有缓存的路径可以更新服务端缓存。按任务串起调用顺序见[接口场景指南](接口场景指南.md)。介绍站「接口」页的路由数据（`site/src/lib/api-http.ts`、`site/src/lib/api-app.ts`）照本页逐条列出，路由增减时一并改。
 

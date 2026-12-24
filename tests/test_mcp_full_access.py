@@ -3,7 +3,7 @@ from contextlib import closing
 from unittest.mock import patch
 
 from mcp_fixture import McpCase
-from server.client_scope_storage import SCOPES
+from server.auth.client_scope_storage import SCOPES
 
 
 class FullAccessTests(McpCase):

@@ -12,8 +12,7 @@ import {UnverifiedTag} from './UnverifiedTag/UnverifiedTag';
 import {releasePending} from '../core/lookup';
 import {CamIco} from './icons';
 import {Cover, PriceCell} from './Cover';
-import {useApp} from '../state/AppContext';
-import {reservationsOf, reservedBy} from '../core/reservations';
+import {useLedger, useShelf} from '../state/AppContext';
 import {ReserveTag} from './ReserveTag';
 import {SwipeRow} from './ui/SwipeRow';
 import type {SwipeAction} from './ui/SwipeRow';
@@ -33,8 +32,9 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
   onArtist?: (artist: string) => void;
   actions: ReactNode;
 }) {
-  const {modules, shelfView, state} = useApp();
-  const holder = modules.trading && page !== 'trash' ? reservedBy(reservationsOf(state.settings)).get(r.id) : undefined;
+  const {modules, holder: findHolder} = useLedger();
+  const {shelfView} = useShelf();
+  const holder = modules.trading && page !== 'trash' ? findHolder(r.id) : undefined;
   const listed = modules.trading && r.listed && page !== 'trash';
   const tags = labelTags(r);   // 与手机列表同一套：地区写成「X版」，包装用中文名
   const badges = <>

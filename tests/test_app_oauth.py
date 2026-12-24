@@ -6,7 +6,7 @@ import unittest
 from urllib.parse import parse_qs, urlsplit
 
 from oauth_fixture import CALLBACK, INVENTORY, OAuthFixture
-from server.agent_clients import SCOPES, issue
+from server.auth.agent_clients import SCOPES, issue
 
 APP_SCOPE = 'app:ledger'
 APP_METADATA = '/.well-known/oauth-protected-resource/api'

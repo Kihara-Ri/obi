@@ -2,12 +2,12 @@
 // 而是在库存页与展示页的手机顶栏中间用分段切换互相进入；以展示为主的用户（默认首页是收藏展示）
 // 展示是底栏第一个标签，不需要这个切换。是否显示由 useShowcaseSwitch 统一判断。
 import {homePage} from '../core/modules';
-import {useApp} from '../state/AppContext';
+import {useLedger} from '../state/AppContext';
 import {Seg} from './ui/Seg';
 import {navigate} from '../core/nav';
 
 export function useShowcaseSwitch(): boolean {
-  const {modules, state} = useApp();
+  const {modules, state} = useLedger();
   return modules.showcase && homePage(state.modules?.startPage, modules) !== 'gallery';
 }
 

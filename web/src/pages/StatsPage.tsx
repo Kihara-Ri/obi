@@ -4,7 +4,7 @@ import {useMemo} from 'react';
 import {sum, yuan} from '../core/format';
 import {avgTransitDays, ledgerMonths, ledgerSummary, signedYuan, stockBucket} from '../core/ledger';
 import type {StockBucket} from '../core/ledger';
-import {useApp} from '../state/AppContext';
+import {useLedger} from '../state/AppContext';
 import {PageHead} from '../components/PageHead';
 import {DownloadButton} from '../components/DownloadButton';
 import {LedgerChart} from './LedgerChart';
@@ -20,7 +20,7 @@ function Note({parts}: {parts: (string | number | false | null)[]}) {
 interface Bucket {key: string; label: string; b: StockBucket; sub: (string | false)[]}
 
 export function StatsPage() {
-  const {state, modules} = useApp();
+  const {state, modules} = useLedger();
   const {trading, acquisition: acq, circulation} = modules;
   const months = useMemo(() => ledgerMonths(state.records, state.sales), [state.records, state.sales]);
   const t = ledgerSummary(months, state.sales);

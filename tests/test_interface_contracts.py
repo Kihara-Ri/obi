@@ -9,8 +9,8 @@ from unittest.mock import patch
 
 from domain import ValidationError
 from server import http_endpoints as endpoints, mcp_tools, routes
-from server.agent_auth import SCOPES
-from server.operation_refs import References
+from server.auth.agent_auth import SCOPES
+from server.operations.operation_refs import References
 from tools.seed_samples import open_store, seed
 
 ROOT = Path(__file__).resolve().parents[1]

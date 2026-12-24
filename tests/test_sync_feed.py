@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from security import Auth
 from server import Services
-from server.sync_feed import TABLES, TOMBSTONE_SECONDS
+from server.sync.sync_feed import TABLES, TOMBSTONE_SECONDS
 from storage import Store
 from tests.auth_fixture import current_code, enroll_test_owner
 from tests.sync_feed_fixture import DAY, PATH, SyncFeedTestCase, apply_changes
@@ -93,7 +93,7 @@ class SyncFeedTests(SyncFeedTestCase):
         rid = self.buy('随后消失')
         first = self.pull()
         self.store.restore_backup(empty)
-        with patch('server.sync_feed.time', return_value=1_000_000) as clock:
+        with patch('server.sync.sync_feed.time', return_value=1_000_000) as clock:
             removed = self.pull(first['cursor'])
             self.assertEqual(removed['drop']['records'], [rid])
             clock.return_value += TOMBSTONE_SECONDS

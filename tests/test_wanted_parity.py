@@ -7,8 +7,9 @@ from unittest.mock import patch
 
 from device_fixture import DeviceFixture
 from domain import ValidationError
-from server import agent_clients, wanted
-from server.wanted_edits import BASE
+from server.auth import agent_clients
+from server.reservations import wanted
+from server.reservations.wanted_edits import BASE
 from tools.seed_samples import wanted_group, RECORDS
 
 ALBUM = {k: RECORDS[0][1][k] for k in ('artist', 'title')}
@@ -109,7 +110,7 @@ class Parity(WantedFixture):
         self.assertEqual(card['options'][1]['action'], 'keep_searching')
         self.assertFalse(card['multiple'])
         self.assertEqual(self.doc()['revision'], 0)
-        with patch('server.wanted_catalog.works', return_value=([dict(ALBUM, id=wanted_group()['id'],
+        with patch('server.reservations.wanted_catalog.works', return_value=([dict(ALBUM, id=wanted_group()['id'],
                                                                      source='musicbrainz')], False)) as pages:
             results = self.call('resolve_albums', items=[ALBUM, ALBUM])['results']
             pages.assert_called_once()

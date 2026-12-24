@@ -2,7 +2,7 @@
 // 桌面端在页头右上角（compact 紧凑尺寸，手机端隐藏），手机端在「更多 · 管理」行内右侧。
 // 偏好读写经 core/theme → static/theme.js。
 import type {ReactNode} from 'react';
-import {useApp} from '../state/AppContext';
+import {useAppearance} from '../state/AppContext';
 import {Seg} from './ui/Seg';
 import {NavRow} from './ui/NavRow';
 import type {ThemePref} from '../core/theme';
@@ -33,7 +33,7 @@ const OPTIONS: {value: ThemePref; ariaLabel: string; icon: ReactNode}[] = [
 ];
 
 function ThemeSeg() {
-  const {theme, setTheme} = useApp();
+  const {theme, setTheme} = useAppearance();
   return (
     <Seg className="theme-seg" persistKey="theme" ariaLabel="外观主题"
          options={OPTIONS.map(o => ({value: o.value, label: o.icon, ariaLabel: o.ariaLabel, title: o.ariaLabel}))}

@@ -39,16 +39,21 @@ if (!existsSync(wheelPath)) {
 if (createHash('sha256').update(readFileSync(wheelPath)).digest('hex') !== wheel.sha256) throw new Error('sqlite3 扩展包校验失败');
 cpSync(wheelPath, join(runtime, wheel.file_name));
 
-// Python 后端源码：与服务器镜像同一份业务代码（根目录模块 + server/ + vendor/album_data/），不含入口 app.py 与测试
+// Python 后端源码：与服务器镜像同一份业务代码（tools/runtime.json），不含入口 app.py 与测试
 const sources = {};
-const take = (dir, deep) => {
+const manifest = JSON.parse(readFileSync(join(root, 'tools/runtime.json'), 'utf8'));
+function take(dir, includeJSON = false) {
   for (const e of readdirSync(join(root, dir), {withFileTypes: true})) {
     const rel = join(dir, e.name);
-    if (e.isDirectory()) { if (deep && e.name !== '__pycache__') take(rel, deep); }
-    else if (/\.(py|json)$/.test(e.name) && rel !== 'app.py') sources[rel] = readFileSync(join(root, rel), 'utf8');
+    if (e.isDirectory()) { if (e.name !== '__pycache__') take(rel, includeJSON); }
+    else if (e.isFile() && (e.name.endsWith('.py') || (includeJSON && e.name.endsWith('.json')))) {
+      sources[rel.replaceAll('\\', '/')] = readFileSync(join(root, rel), 'utf8');
+    }
   }
-};
-take('.', false); take('server', true); take('vendor/album_data', true);
+}
+for (const name of manifest.modules) if (name !== 'app.py') sources[name] = readFileSync(join(root, name), 'utf8');
+for (const dir of manifest.packages) take(dir);
+take(manifest.vendor, true);
 // 版本号：与服务器发布包的 VERSION 同一口径（git describe），server/version.py 在 /app/VERSION 读取；取不到时保持 dev
 try {
   sources.VERSION = process.env.OBI_APP_VERSION

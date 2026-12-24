@@ -1,5 +1,5 @@
 """以服务端和网页的必填规则生成 iOS 新增录入契约样例。"""
-from server.record_requirements import metadata_needs, purchase_needs
+from server.inventory.record_requirements import metadata_needs, purchase_needs
 
 
 def build_record_needs():

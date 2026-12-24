@@ -3,14 +3,14 @@
 import {useEffect, useRef, useState} from 'react';
 import {downloadFile, fetchPhotoFiles, photoLabel, savedPlace} from '../../core/download';
 import {CheckIco, DownloadIco, SpinIco} from '../icons';
-import {useApp} from '../../state/AppContext';
+import {useFeedback} from '../../state/AppContext';
 import './PhotoDownload.css';
 
 type Props = {id: string; count: number; revision: number; artist: string; title: string};
 type Phase = 'idle' | 'saving' | 'done';
 
 export function PhotoDownload({id, count, revision, artist, title}: Props) {
-  const app = useApp();
+  const app = useFeedback();
   const touch = useRef(!window.matchMedia('(hover: hover) and (pointer: fine)').matches).current;
   const files = useRef<File[]>([]);
   const [loading, setLoading] = useState(touch);

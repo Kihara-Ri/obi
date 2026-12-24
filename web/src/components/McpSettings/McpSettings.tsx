@@ -5,7 +5,7 @@
 import {Activity} from './Activity';
 import {useState} from 'react';
 import {isLocalSite} from '../../core/backend';
-import {useApp} from '../../state/AppContext';
+import {useFeedback} from '../../state/AppContext';
 import {CopyButton} from '../CopyButton';
 import {Collapse} from '../ui/Collapse';
 import {Seg} from '../ui/Seg';
@@ -23,7 +23,7 @@ const GUIDE = 'https://github.com/Kihara-Ri/obi/blob/main/docs/MCP%E6%8E%A5%E5%8
 type Issued = {name: string; token: string};
 
 export function McpSettings() {
-  const app = useApp();
+  const app = useFeedback();
   const local = isLocalSite();
   const {state, error, setError, client} = useMcp(!local);
   const [busy, setBusy] = useState(false);

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 from server import routes, write_control
-from server import http_ledger
+from server.handlers import http_ledger
 from storage import Store
 
 

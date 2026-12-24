@@ -4,9 +4,9 @@ from threading import Lock
 from typing import Any, Optional
 
 from .activity import Journal
-from .state_sync import StateCache
-from .sync_feed import SyncFeed
-from .operation_refs import References
+from server.sync.state_sync import StateCache
+from server.sync.sync_feed import SyncFeed
+from server.operations.operation_refs import References
 
 
 class PendingWrites:
