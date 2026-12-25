@@ -10,7 +10,7 @@ struct ArtistRoute: Hashable {
 extension View {
     func artistDestination(model: LedgerModel, covers: CoverLoader?) -> some View {
         navigationDestination(for: ArtistRoute.self) { route in
-            ArtistPage(name: route.name, model: model, covers: covers)
+            ArtistPage(name: route.name, model: model, covers: covers).pushedPage()
         }
     }
 }

@@ -120,6 +120,7 @@ struct LedgerTabs: View {
             .ignoresSafeArea(.keyboard, edges: selection == .stock && verticalSize == .regular ? .bottom : [])
             .navigationDestination(for: ShelfZoom.self) { route in
                 ShelfDetailPager(route: route, model: model, covers: covers, namespace: shelfZoom)
+                    .pushedPage()
             }
             .copyDetails(model: model, covers: covers)
             .navigationDestination(for: Route.self) { _ in PendingOperationsView(model: model) }

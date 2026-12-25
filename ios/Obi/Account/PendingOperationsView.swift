@@ -61,7 +61,7 @@ struct PendingOperationsView: View {
                 .accessibilityAction(named: Text("放弃")) { discardCandidate = operation }
             }
         }
-        .navigationTitle("待处理")
+        .navigationTitle("待处理").pushedPage()
         .copyEditor($edit, ledger: model, covers: context?.covers)
         .ledgerAnimation(value: model.snapshot.cursor)
         .refreshable { await model.refresh() }

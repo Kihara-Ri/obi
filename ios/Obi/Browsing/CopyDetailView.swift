@@ -139,14 +139,16 @@ private struct ListedPill: LabelStyle {
 extension View {
     func copyDetails(model: LedgerModel, covers: CoverLoader?) -> some View {
         navigationDestination(for: CopyLink.self) { id in
-            CopyDetailView(id: id, model: model, covers: covers)
+            CopyDetailView(id: id, model: model, covers: covers).pushedPage()
         }
         .navigationDestination(for: LedgerRoute.self) { route in
-            switch route {
-            case .shipment(let id): ShipmentDetailView(id: id, ledger: model, covers: covers)
-            case .trash: TrashView(ledger: model).environment(\.coverLoader, covers)
-            case .lookup(let text): LookupRootView(model: model, covers: covers, initialInput: text)
-            }
+            Group {
+                switch route {
+                case .shipment(let id): ShipmentDetailView(id: id, ledger: model, covers: covers)
+                case .trash: TrashView(ledger: model).environment(\.coverLoader, covers)
+                case .lookup(let text): LookupRootView(model: model, covers: covers, initialInput: text)
+                }
+            }.pushedPage()
         }
         .artistDestination(model: model, covers: covers)
         .lookupVerificationDestination(model: model, covers: covers)

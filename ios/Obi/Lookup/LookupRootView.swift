@@ -167,7 +167,7 @@ struct LookupRootView: View {
 extension View {
     func lookupVerificationDestination(model: LedgerModel, covers: CoverLoader?) -> some View {
         navigationDestination(for: LookupRoute.self) { route in
-            LookupRootView(model: model, covers: covers, route: route)
+            LookupRootView(model: model, covers: covers, route: route).pushedPage()
         }
     }
 }
