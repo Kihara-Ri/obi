@@ -2,15 +2,11 @@
 import SwiftUI
 
 enum ObiInk {
-    static func pair(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(uiColor: UIColor { traits in
-            let rgba = traits.userInterfaceStyle == .dark ? dark : light
-            return UIColor(red: CGFloat(rgba >> 24) / 255, green: CGFloat(rgba >> 16 & 255) / 255,
-                           blue: CGFloat(rgba >> 8 & 255) / 255, alpha: CGFloat(rgba & 255) / 255)
-        })
+    /// 不随深浅色变化的固定色。会变的颜色由 ios/Design/generate.mjs 写成资源颜色。
+    static func fixed(_ rgba: UInt32) -> Color {
+        Color(.sRGB, red: Double(rgba >> 24) / 255, green: Double(rgba >> 16 & 255) / 255,
+              blue: Double(rgba >> 8 & 255) / 255, opacity: Double(rgba & 255) / 255)
     }
-    static let scrim = pair(0x151c2dff, 0x06080cff)
-    static let wood = pair(0x9a6436ff, 0x6a4022ff)
 }
 
 extension View {

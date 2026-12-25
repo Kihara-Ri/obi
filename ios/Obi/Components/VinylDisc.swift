@@ -6,12 +6,11 @@ struct VinylDisc: View {
     var shadow = true
     @Environment(\.accessibilityReduceMotion) private var reduced
 
-    private static let base = ObiInk.pair(0x030303ff, 0x030303ff)
-    private static let ring = ObiInk.pair(0x111111ff, 0x111111ff)
-    private static let rim = ObiInk.pair(0x1f1f1fff, 0x1f1f1fff)
-    private static let shine = ObiInk.pair(0xffffff1f, 0xffffff1f)
-    private static let clear = ObiInk.pair(0xffffff00, 0xffffff00)
-    private static let hole = ObiInk.pair(0xffffffff, 0x0e1014ff)
+    private static let base = ObiInk.fixed(0x030303ff)
+    private static let ring = ObiInk.fixed(0x111111ff)
+    private static let rim = ObiInk.fixed(0x1f1f1fff)
+    private static let shine = ObiInk.fixed(0xffffff1f)
+    private static let clear = ObiInk.fixed(0xffffff00)
 
     var body: some View {
         GeometryReader { proxy in
@@ -31,7 +30,7 @@ struct VinylDisc: View {
                 }
                 Circle().strokeBorder(Self.rim)
                 Circle().fill(ObiInk.yellow).frame(width: side * 0.38, height: side * 0.38)
-                Circle().fill(Self.hole).frame(width: side * 0.056, height: side * 0.056)
+                Circle().fill(ObiInk.vinylHole).frame(width: side * 0.056, height: side * 0.056)
             }
             .frame(width: side, height: side)
             .shadow(color: shadow ? ObiInk.shadowInk : .clear, radius: side * 0.09, y: side * 0.06)

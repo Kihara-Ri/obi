@@ -9,7 +9,7 @@ struct ObiPanelForm<Fields: View, Extra: View>: View {
     let submitTitle: String?
     var closeTitle = "取消"
     var canSubmit = true
-    /// 有改动时下拉不收起，点取消先确认。
+    /// 有改动时点取消或往下拉都先确认。
     var edited = false
     var busy = false
     var message: String?
@@ -30,7 +30,7 @@ struct ObiPanelForm<Fields: View, Extra: View>: View {
             .disabled(busy)
             .ledgerAnimation(value: message)
             .ledgerAnimation(value: submitTitle)
-            .interactiveDismissDisabled((busy || edited) && !leaving)
+            .sheetGuard((busy || edited) && !leaving, ask: busy ? nil : { discard = true })
             // 收起动画中途碰到面板会被弹回，没离开就继续收起，见 CopyEditView。
             .task(id: leaving) {
                 while leaving, !Task.isCancelled {

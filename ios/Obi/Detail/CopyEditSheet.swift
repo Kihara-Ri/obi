@@ -107,7 +107,7 @@ struct CopyEditView: View {
         })
         .navigationTitle(route.kind.rawValue)
         .navigationBarTitleDisplayMode(.inline)
-        .interactiveDismissDisabled((dirty || saving) && !leaving)
+        .sheetGuard((dirty || saving) && !leaving, ask: saving ? nil : { confirmDiscard = true })
         // 收起动画中途碰到面板，系统会把它接住弹回，而内容已停用。没离开就继续收起，离开后任务自动取消。
         .task(id: leaving) {
             while leaving, !Task.isCancelled {

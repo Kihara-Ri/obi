@@ -2,31 +2,34 @@
 import SwiftUI
 
 extension ObiInk {
-    static let page = pair(0xf4f5f7ff, 0x0e1014ff)
-    static let panel = pair(0xffffffff, 0x161920ff)
-    static let track = pair(0xf1f2f6ff, 0x1c2029ff)
-    static let surface3 = pair(0xe8eaefff, 0x232834ff)
-    static let recess = pair(0xc8cdd7ff, 0x020305ff)
-    static let strongLine = pair(0xc9ced8ff, 0x333b4bff)
-    static let line = pair(0xe3e6ebff, 0x262c38ff)
-    static let thumb = pair(0xffffffff, 0x3d4658ff)
-    static let nav = pair(0xf8f9fbeb, 0x12151beb)
-    static let text = pair(0x1e2430ff, 0xe8ebf1ff)
-    static let muted = pair(0x5e6a7dff, 0x98a2b3ff)
-    static let faint = pair(0x98a2b3ff, 0x5f6b7eff)
-    static let yellow = pair(0xfbe74fff, 0xecd84aff)
-    static let black = pair(0x1e2430ff, 0x1e2430ff)
-    static let link = pair(0x82740aff, 0xd8c227ff)
-    static let highlight = pair(0x1e2430ff, 0xecd84aff)
-    static let wash = pair(0xfaf6d8ff, 0x2b2a1aff)
-    static let green = pair(0x178a56ff, 0x5dd39eff)
-    static let blue = pair(0x2f6cd8ff, 0x6ea8feff)
-    static let violet = pair(0x8250d8ff, 0xc9adffff)
-    static let red = pair(0xd64550ff, 0xff7a7aff)
-    static let warning = pair(0xb45309ff, 0xffa94dff)
-    static let glow = pair(0xfbe74fd9, 0xecd84a52)
-    static let hairline = pair(0x17203a14, 0xffffff17)
-    static let shadowInk = pair(0x17203a2e, 0x00000080)
+    static let page = Color("InkPage") // 0xf4f5f7ff / 0x0e1014ff
+    static let panel = Color("InkPanel") // 0xffffffff / 0x161920ff
+    static let track = Color("InkTrack") // 0xf1f2f6ff / 0x1c2029ff
+    static let surface3 = Color("InkSurface3") // 0xe8eaefff / 0x232834ff
+    static let recess = Color("InkRecess") // 0xc8cdd7ff / 0x020305ff
+    static let strongLine = Color("InkStrongLine") // 0xc9ced8ff / 0x333b4bff
+    static let line = Color("InkLine") // 0xe3e6ebff / 0x262c38ff
+    static let thumb = Color("InkThumb") // 0xffffffff / 0x3d4658ff
+    static let nav = Color("InkNav") // 0xf8f9fbeb / 0x12151beb
+    static let text = Color("InkText") // 0x1e2430ff / 0xe8ebf1ff
+    static let muted = Color("InkMuted") // 0x5e6a7dff / 0x98a2b3ff
+    static let faint = Color("InkFaint") // 0x98a2b3ff / 0x5f6b7eff
+    static let yellow = Color("InkYellow") // 0xfbe74fff / 0xecd84aff
+    static let black = Color("InkBlack") // 0x1e2430ff / 0x1e2430ff
+    static let link = Color("InkLink") // 0x82740aff / 0xd8c227ff
+    static let highlight = Color("InkHighlight") // 0x1e2430ff / 0xecd84aff
+    static let wash = Color("InkWash") // 0xfaf6d8ff / 0x2b2a1aff
+    static let green = Color("InkGreen") // 0x178a56ff / 0x5dd39eff
+    static let blue = Color("InkBlue") // 0x2f6cd8ff / 0x6ea8feff
+    static let violet = Color("InkViolet") // 0x8250d8ff / 0xc9adffff
+    static let red = Color("InkRed") // 0xd64550ff / 0xff7a7aff
+    static let warning = Color("InkWarning") // 0xb45309ff / 0xffa94dff
+    static let glow = Color("InkGlow") // 0xfbe74fd9 / 0xecd84a52
+    static let hairline = Color("InkHairline") // 0x17203a14 / 0xffffff17
+    static let shadowInk = Color("InkShadowInk") // 0x17203a2e / 0x00000080
+    static let scrim = Color("InkScrim") // 0x151c2dff / 0x06080cff
+    static let wood = Color("InkWood") // 0x9a6436ff / 0x6a4022ff
+    static let vinylHole = Color("InkVinylHole") // 0xffffffff / 0x0e1014ff
 }
 
 enum WebMetric {

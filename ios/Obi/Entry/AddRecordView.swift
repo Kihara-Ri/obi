@@ -110,7 +110,7 @@ struct AddRecordView: View {
             if recovery.ready && recovery.saved == nil && recovery.generation == 0 && !recovery.closed { await reserve?.search(model) }
         }
         .reserveMatchDialog($reserveMatch, ledger: ledger, confirm: confirmReserve, cancel: finishSaving)
-        .interactiveDismissDisabled(edited || saving)
+        .sheetGuard(edited || saving, ask: saving ? nil : { confirmDiscard = true })
         .alert("保存并入库", isPresented: Binding(
             get: { preparationError != nil }, set: { if !$0 { preparationError = nil } }
         )) {
