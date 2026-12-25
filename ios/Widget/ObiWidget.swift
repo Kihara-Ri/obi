@@ -14,11 +14,6 @@ struct ShortcutProvider: TimelineProvider {
 
 struct ShortcutWidgetView: View {
     @Environment(\.widgetFamily) private var family
-    private func destination(_ action: String) -> URL {
-        let scheme = (Bundle.main.bundleIdentifier ?? "obi.Widget").dropLast(".Widget".count)
-        return URL(string: "\(scheme)://quick/\(action)")!
-    }
-
     var body: some View {
         Group {
             if family == .accessoryCircular {
@@ -35,21 +30,21 @@ struct ShortcutWidgetView: View {
                         Text("唱片店查重").font(.subheadline.bold()).frame(maxWidth: .infinity)
                     } else {
                         HStack(spacing: 6) {
-                            link("scan", "查重", "barcode.viewfinder")
-                            link("add", "添加", "plus.circle")
-                            link("lookup", "查询", "magnifyingglass")
-                            link("inbox", "收件箱", "tray")
+                            link(.scan, "查重", "barcode.viewfinder")
+                            link(.add, "添加", "plus.circle")
+                            link(.lookup, "查询", "magnifyingglass")
+                            link(.inbox, "收件箱", "tray")
                         }
                     }
                 }
             }
         }
-        .widgetURL(destination("scan"))
+        .widgetURL(QuickAction.scan.url)
         .containerBackground(.background, for: .widget)
     }
 
-    private func link(_ action: String, _ title: String, _ symbol: String) -> some View {
-        Link(destination: destination(action)) {
+    private func link(_ action: QuickAction, _ title: String, _ symbol: String) -> some View {
+        Link(destination: action.url) {
             VStack(spacing: 6) {
                 Image(systemName: symbol).font(.title2)
                 Text(title).font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.8)
@@ -58,7 +53,15 @@ struct ShortcutWidgetView: View {
     }
 }
 
-@main struct ObiWidget: Widget {
+@main struct ObiWidgets: WidgetBundle {
+    var body: some Widget {
+        ObiWidget()
+        StoreLiveActivity()
+        ScanControl()
+    }
+}
+
+struct ObiWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "ObiQuick", provider: ShortcutProvider()) { _ in ShortcutWidgetView() }
             .configurationDisplayName("Obi 快捷入口")

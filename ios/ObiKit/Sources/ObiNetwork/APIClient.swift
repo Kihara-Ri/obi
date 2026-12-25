@@ -45,9 +45,11 @@ public actor APIClient {
     }
 
     /// POST 已编码的 JSON 原始字节。鉴权重试复用同一正文和操作标识。
+    /// `progress` 收到正文已发出的比例，重试时从头开始。
     /// `occurredAt` 是离线操作当时的时间，服务器据此记账（D-074）。
     public func post(
-        _ path: String, body: Data, idempotencyKey: String? = nil, occurredAt: Int? = nil, query: [URLQueryItem] = []
+        _ path: String, body: Data, idempotencyKey: String? = nil, occurredAt: Int? = nil, query: [URLQueryItem] = [],
+        progress: (@Sendable (Double) -> Void)? = nil
     ) async throws -> APIResponse {
         var request = try makeRequest(path, query: query)
         request.httpMethod = "POST"
@@ -55,7 +57,7 @@ public actor APIClient {
         request.setValue(idempotencyKey, forHTTPHeaderField: "Idempotency-Key")
         request.setValue(occurredAt.map(String.init), forHTTPHeaderField: "Operation-Time")
         request.httpBody = body
-        return try await send(request)
+        return try await send(request, progress: progress)
     }
 
     /// 仅在线确认后上传本地备份副本。文件由调用方持有至请求结束，不进入离线重试队列。
@@ -84,28 +86,30 @@ public actor APIClient {
         return request
     }
 
-    private func send(_ request: URLRequest, file: URL? = nil) async throws -> APIResponse {
+    private func send(_ request: URLRequest, file: URL? = nil,
+                      progress: (@Sendable (Double) -> Void)? = nil) async throws -> APIResponse {
         do {
-            return try await sendAuthorized(request, file: file)
+            return try await sendAuthorized(request, file: file, progress: progress)
         } catch APIError.requiresLogin {
             await onRequiresLogin(self)
             throw APIError.requiresLogin
         }
     }
 
-    private func sendAuthorized(_ original: URLRequest, file: URL?) async throws -> APIResponse {
+    private func sendAuthorized(_ original: URLRequest, file: URL?,
+                                progress: (@Sendable (Double) -> Void)?) async throws -> APIResponse {
         if let responder { return try Self.accepted(try await responder.respond(to: original), method: original.httpMethod) }
         guard let tokenProvider else { throw APIError.requiresLogin }
         var request = original
         let accessToken = try await tokenProvider.accessToken()
         try Task.checkCancellation()
         request.setValue("Bearer " + accessToken, forHTTPHeaderField: "Authorization")
-        var response = try await transport.send(request, file: file)
+        var response = try await transport.send(request, file: file, progress: progress)
         if response.statusCode == 401, Self.invalidToken(response) {
             let renewed = try await tokenProvider.accessToken(rejectedToken: accessToken)
             try Task.checkCancellation()
             request.setValue("Bearer " + renewed, forHTTPHeaderField: "Authorization")
-            response = try await transport.send(request, file: file)
+            response = try await transport.send(request, file: file, progress: progress)
         }
 
         return try Self.accepted(response, method: request.httpMethod)

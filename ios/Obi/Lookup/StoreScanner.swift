@@ -18,6 +18,8 @@ struct StoreScanner: View {
     private var error: String? { checked.error }
     private var result: StoreCheck? { checked.result }
     @State private var paused = false
+    @State private var visit = StoreVisit()
+    private let requests = QuickRequests.shared
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -56,10 +58,20 @@ struct StoreScanner: View {
                     }.disabled(history.codes.isEmpty)
                 }
             }
+            .onChange(of: requests.pending, initial: true) { resume() }
             .onChange(of: model.tables.records) { refresh() }
             .onChange(of: model.tables.settings) { refresh() }
             .onChange(of: model.tables.modules) { refresh() }
         }
+        .onDisappear { visit.end() }
+    }
+
+    // 从灵动岛回来时扫码页可能还开着，直接接着扫，不重复弹出。
+    private func resume() {
+        guard requests.pending == .scan else { return }
+        requests.pending = nil
+        typing = false
+        paused = false
     }
 
     private var camera: some View {
@@ -132,6 +144,7 @@ struct StoreScanner: View {
             return
         }
         history.visit(code)
+        visit.record(hit)
         switch hit.finding {
         case .owned: UINotificationFeedbackGenerator().notificationOccurred(.warning)
         case .history: ObiHaptics.press()

@@ -10,7 +10,7 @@ def build(derived: str) -> None:
     source = pathlib.Path(__file__).resolve().parent
     with tempfile.TemporaryDirectory(prefix="obi-widget-") as scratch:
         root = pathlib.Path(scratch)
-        for directory in ["Obi", "Config", "ObiKit", "ObiTests", "Widget", "Share", "Shared"]:
+        for directory in ["Obi", "Config", "ObiKit", "ObiTests", "Widget", "Share", "Shared", "Live"]:
             (root / directory).symlink_to(source / directory, target_is_directory=True)
         project = root / "Obi.xcodeproj"
         shutil.copytree(source / project.name, project, ignore=shutil.ignore_patterns("xcuserdata"))

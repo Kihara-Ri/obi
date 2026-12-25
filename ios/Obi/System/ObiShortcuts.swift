@@ -2,15 +2,6 @@
 import Foundation
 import AppIntents
 
-struct ScanAlbum: AppIntent {
-    static let title: LocalizedStringResource = "唱片店查重"
-    static var supportedModes: IntentModes { .foreground }
-    @MainActor func perform() async throws -> some IntentResult {
-        QuickRequests.shared.pending = .scan
-        return .result()
-    }
-}
-
 struct AddAlbum: AppIntent {
     static let title: LocalizedStringResource = "添加专辑"
     static var supportedModes: IntentModes { .foreground }

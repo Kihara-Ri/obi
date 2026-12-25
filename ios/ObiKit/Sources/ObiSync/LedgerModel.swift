@@ -20,7 +20,9 @@ public final class LedgerModel {
     /// 当前同步阶段。
     public internal(set) var phase: SyncPhase
     /// 写操作队列，按入队顺序。
-    public internal(set) var sendingID: UUID?
+    public internal(set) var sendingID: UUID? { didSet { sentFraction = 0 } }
+    /// 正在发送的那一项已传出的比例。
+    public internal(set) var sentFraction = 0.0
     public internal(set) var pending: [PendingOperation]
     /// 上次成功拉取增量的时间。
     public internal(set) var lastSynced: Date?

@@ -86,7 +86,13 @@ extension LedgerModel {
             do {
                 response = try await api.post(operation.path, body: operation.body,
                                               idempotencyKey: operation.id.uuidString.lowercased(),
-                                              occurredAt: Int(operation.createdAt.timeIntervalSince1970))
+                                              occurredAt: Int(operation.createdAt.timeIntervalSince1970),
+                                              progress: { [weak self] sent in
+                    Task { @MainActor in
+                        guard let self, self.sendingID == operation.id else { return }
+                        self.sentFraction = max(self.sentFraction, sent)
+                    }
+                })
             } catch let error as APIError {
                 guard let rejection = IdempotentWrites.rejection(error) else { throw error }
                 try await updateQueue { items in

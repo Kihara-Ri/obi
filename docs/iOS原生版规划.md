@@ -67,7 +67,7 @@
 | 分享进来 | Share Extension：从闲鱼 / 浏览器分享链接或截图 → 生成「待确认买入」草稿 | P3 |
 | 统计图 | Swift Charts（替代 `LedgerChart`） | P1 |
 | 标签打印 | PDFKit 生成 A4 贴纸页 + AirPrint，`QuickLook` 预览 | P3 |
-| 在途追踪 | Live Activity：发货批次在锁屏 / 灵动岛（本地更新，见 §6 推送限制） | P3 |
+| 实时活动 | 逛店查重、照片上传上灵动岛；在途包裹不放（D-076） | 已做 |
 | 试听 | MusicKit 按条码 / MBID 找 Apple Music 条目 | P4 |
 | 3D 唱片 | RealityKit / USDZ Quick Look——依赖 Album Engine 能导出 USDZ，引擎侧先做 | P5 |
 | 动效 | SwiftUI `matchedGeometryEffect`、`.animation` 统一走一份 `Motion.swift`（对应 tokens 的 dur / ease），减少动态效果时只淡入淡出 | 全程 |

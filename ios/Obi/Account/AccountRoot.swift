@@ -8,6 +8,7 @@ struct AccountRoot: View {
     let session: AccountSession
     let sampleDirectory: URL?
     @State private var uploads = BackgroundUploads()
+    @State private var progress = UploadProgress()
     @State private var sample: LedgerModel?
     @State private var showingLogin = false
 
@@ -67,6 +68,9 @@ struct AccountRoot: View {
             model?.setRatePreparationActive(phase != .background)
             if phase == .active { Task { await refresh() } }
             if phase == .background, let model { uploads.continueUpload(model) }
+        }
+        .onChange(of: model?.sendingID) {
+            if scenePhase == .active, let model { progress.follow(model) }
         }
         .onChange(of: model?.hasUploads) {
             guard let model else { return }

@@ -4,7 +4,8 @@ import Foundation
 struct HTTPTransport: Sendable {
     let session: URLSession
 
-    func send(_ request: URLRequest, file: URL? = nil) async throws -> APIResponse {
+    func send(_ request: URLRequest, file: URL? = nil,
+              progress: (@Sendable (Double) -> Void)? = nil) async throws -> APIResponse {
         var request = request
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.httpShouldHandleCookies = false
@@ -12,9 +13,9 @@ struct HTTPTransport: Sendable {
         let rawResponse: URLResponse
         do {
             if let file {
-                (data, rawResponse) = try await session.upload(for: request, fromFile: file, delegate: RejectRedirects())
+                (data, rawResponse) = try await session.upload(for: request, fromFile: file, delegate: RequestDelegate(progress: progress))
             } else {
-                (data, rawResponse) = try await session.data(for: request, delegate: RejectRedirects())
+                (data, rawResponse) = try await session.data(for: request, delegate: RequestDelegate(progress: progress))
             }
         } catch let error as URLError {
             switch error.code {
@@ -39,7 +40,17 @@ struct HTTPTransport: Sendable {
     }
 }
 
-private final class RejectRedirects: NSObject, URLSessionTaskDelegate {
+private final class RequestDelegate: NSObject, URLSessionTaskDelegate {
+    private let progress: (@Sendable (Double) -> Void)?
+
+    init(progress: (@Sendable (Double) -> Void)?) { self.progress = progress }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64,
+                    totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
+        guard totalBytesExpectedToSend > 0 else { return }
+        progress?(min(1, Double(totalBytesSent) / Double(totalBytesExpectedToSend)))
+    }
+
     func urlSession(
         _ session: URLSession,
         task: URLSessionTask,

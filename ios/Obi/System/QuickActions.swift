@@ -1,21 +1,13 @@
 // 长按图标、桌面小组件和快捷指令共享四个固定入口，不接受任意路径或操作正文。
 import SwiftUI
 
-enum QuickAction: String, CaseIterable, Identifiable, Sendable {
-    case scan, add, lookup, inbox
-    var id: String { rawValue }
-
+extension QuickAction {
     static func parse(_ url: URL, scheme: String? = Bundle.main.bundleIdentifier) -> Self? {
         guard let scheme, let action = allCases.first(where: {
             url.absoluteString == scheme + "://quick/" + $0.rawValue
         }) else { return nil }
         return action
     }
-}
-
-@MainActor @Observable final class QuickRequests {
-    static let shared = QuickRequests()
-    var pending: QuickAction?
 }
 
 final class ObiDelegate: NSObject, UIApplicationDelegate {
