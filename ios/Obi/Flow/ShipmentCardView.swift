@@ -24,7 +24,7 @@ struct ShipmentCardView: View {
         let read = ShipmentReadModel(snapshot: ledger.snapshot)
         let copies = read.copies(in: shipment)
         let info = ShipmentPresentation(shipment)
-        if let id = shipment.id, LedgerModules(ledger.snapshot).circulation {
+        if let id = shipment.id, LedgerModules(modules: ledger.tables.modules).circulation {
             let operations = FlowQueuePresentation.operations(ledger.pending, paths: ["/api/shipment-update",
                                                                                       "/api/shipment-action"], id: id)
             let rollback = FlowQueuePresentation.operations(operations, paths: ["/api/shipment-action"],

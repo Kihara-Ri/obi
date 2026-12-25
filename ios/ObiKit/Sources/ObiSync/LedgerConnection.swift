@@ -1,9 +1,11 @@
 // 装配同一账户的 API 与增量客户端，并在退出时尽力撤销服务器授权。
 import Foundation
+import ObiLocal
 import ObiNetwork
 
 struct LedgerConnection {
-    let server: DiscoveredServer
+    /// 本机账本没有服务器。
+    let server: DiscoveredServer?
     let api: APIClient
     let sync: SyncAPI
     let authorization: LedgerAuthorizationObserver
@@ -19,7 +21,19 @@ struct LedgerConnection {
         sync = SyncAPI(client: api)
     }
 
+    /// 由手机上的账本回答请求。打不开时每次请求都报出原因，不当成空账本。
+    @MainActor
+    init(local directory: URL) {
+        server = nil
+        authorization = LedgerAuthorizationObserver()
+        let responder: any LocalResponder
+        do { responder = try LocalLedger(directory: directory) } catch { responder = UnreadableLedger(message: error.localizedDescription) }
+        api = APIClient(local: responder, origin: LocalLedger.origin)
+        sync = SyncAPI(client: api)
+    }
+
     func revoke(_ credentials: OAuthTokens, session: URLSession) async {
+        guard let server else { return }
         let token = credentials.refreshToken ?? credentials.accessToken
         let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
         guard let encodedToken = token.addingPercentEncoding(withAllowedCharacters: unreserved),
@@ -32,6 +46,11 @@ struct LedgerConnection {
         request.httpBody = Data("client_id=\(encodedClient)&token=\(encodedToken)".utf8)
         _ = try? await session.data(for: request, delegate: RejectRevocationRedirects())
     }
+}
+
+private struct UnreadableLedger: LocalResponder {
+    let message: String
+    func respond(to request: URLRequest) async throws -> APIResponse { throw SyncFailure(message: message) }
 }
 
 @MainActor

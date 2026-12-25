@@ -106,7 +106,7 @@ struct OrderFlightLayer: ViewModifier {
             .environment(\.coverFlight, opening)
             .overlay { CoverFlightLayer(flight: opening).ignoresSafeArea() }
             .onChange(of: covers.map(ObjectIdentifier.init), initial: true) { opening.covers = covers }
-            .onChange(of: model.snapshot.records) { previous, current in
+            .onChange(of: model.tables.records) { previous, current in
                 guard !reduced, page == .trade || page == .transit || (page == .more && history) else { return }
                 let all = Array(positions.points.values)
                 let points = all.filter { $0.page == page && $0.record != nil }

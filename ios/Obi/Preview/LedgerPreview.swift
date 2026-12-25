@@ -58,7 +58,7 @@ private enum LedgerPreview {
 }
 
 #Preview("账本") {
-    LedgerTabs(model: LedgerPreview.model(), covers: nil, reauthorize: {}, signOut: {})
+    LedgerTabs(model: LedgerPreview.model(), covers: nil, reauthorize: {}, signOut: LedgerSignOut())
 }
 
 #Preview("同步队列") {

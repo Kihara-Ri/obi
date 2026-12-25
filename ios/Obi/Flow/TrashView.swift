@@ -17,9 +17,9 @@ struct TrashView: View {
     @State private var submission = FlowSubmission()
 
     var body: some View {
-        let modules = LedgerModules(ledger.snapshot)
-        let records = RecordGroups(records: ledger.snapshot.records)[.trash]
-        let hasVinyl = ShelfMedium.hasVinyl(in: ledger.snapshot.records)
+        let modules = LedgerModules(modules: ledger.tables.modules)
+        let records = RecordGroups(records: ledger.tables.records)[.trash]
+        let hasVinyl = ShelfMedium.hasVinyl(in: ledger.tables.records)
         let activeMedium: ShelfMedium = hasVinyl ? medium : .all
         let results = ShelfResults(records, query: query, medium: activeMedium, sort: sort,
                                    acquisition: modules.acquisition, trash: true)

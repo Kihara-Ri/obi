@@ -19,7 +19,7 @@ struct LedgerTabs: View {
     let model: LedgerModel
     let covers: CoverLoader?
     let reauthorize: () async -> Void
-    let signOut: () async -> Void
+    let signOut: LedgerSignOut
     var entered = true
 
     @AppStorage("obiAppearance") private var appearance = 0
@@ -85,7 +85,7 @@ struct LedgerTabs: View {
     }
 
     private var tabs: some View {
-        let modules = LedgerModules(model.snapshot)
+        let modules = LedgerModules(modules: model.tables.modules)
         let circulation = modules.circulation
         let trading = modules.trading
         let tradeContext = TradeContext(ledger: model, covers: covers, openPending: openPending)

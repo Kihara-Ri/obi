@@ -64,6 +64,17 @@ actor ArtworkDisk {
         }
     }
 
+    /// 只看本机已有的图，不联网。
+    func saved(_ key: String) -> Data? {
+        open()
+        for candidate in variants(key) {
+            guard let row = entries[candidate], let data = try? Data(contentsOf: directory.appending(path: row.digest)),
+                  data.count == row.size, Self.hash(data) == row.digest else { continue }
+            return data
+        }
+        return nil
+    }
+
     func bytes(_ key: String, fetch: @escaping @Sendable () async throws -> Data) async throws -> Data? {
         guard !closed else { return nil }
         open()

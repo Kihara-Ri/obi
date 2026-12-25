@@ -28,41 +28,8 @@ public struct ReleaseCandidate: Identifiable, Equatable, Sendable {
     public var folded: Int? { json["folded"]?.intValue }
 }
 
-/// 发行资料来源。
-public enum ReleaseSource: String, CaseIterable, Sendable {
-    /// MusicBrainz。
-    case musicbrainz
-    /// Discogs。
-    case discogs
-    /// Deezer。
-    case deezer
-    /// iTunes。
-    case itunes
-    /// 日本国会图书馆。
-    case ndl
-
-    /// 来源显示名。
-    public var label: String {
-        switch self {
-        case .musicbrainz: "MusicBrainz"
-        case .discogs: "Discogs"
-        case .deezer: "Deezer"
-        case .itunes: "iTunes"
-        case .ndl: "国会图书馆"
-        }
-    }
-
-    var prefix: String { self == .musicbrainz ? "" : rawValue + "-" }
-    var identityKey: String {
-        switch self {
-        case .musicbrainz: "musicBrainzReleaseId"
-        case .discogs: "discogsReleaseId"
-        case .deezer: "deezerId"
-        case .itunes: "itunesId"
-        case .ndl: "ndlBibId"
-        }
-    }
-}
+/// 保留原有录入模块的来源类型名。
+public typealias ReleaseSource = CatalogSource
 
 /// 发行标识前缀对应的来源，裸标识来自 MusicBrainz。
 public func sourceOf(_ id: String) -> ReleaseSource {
@@ -71,7 +38,7 @@ public func sourceOf(_ id: String) -> ReleaseSource {
 
 /// 已绑定的资料库来源。
 public func boundSource(_ info: JSONValue?) -> ReleaseSource? {
-    ReleaseSource.allCases.first { !(info?.text($0.identityKey) ?? "").isEmpty }
+    CatalogSource.bound(to: info)
 }
 
 /// 已绑定的资料库显示名。
@@ -119,13 +86,7 @@ public func identityFromCandidate(_ candidate: ReleaseCandidate) -> JSONValue {
 
 /// 判断资料是否只可作为数字参考。
 public func isDigitalReference(_ info: JSONValue?) -> Bool {
-    guard let info else { return false }
-    if info.text("catalogKind") == "digital" || !info.text("itunesId").isEmpty || !info.text("deezerId").isEmpty {
-        return true
-    }
-    let formats = mediaFormats(info).filter { !$0.isEmpty }
-    return (formats.isEmpty ? info.text("format").components(separatedBy: " + ") : formats)
-        .allSatisfy(digitalFormat)
+    CatalogSource.isDigitalReference(info)
 }
 
 /// 带入来源支持的实物事实，数字来源仅提供参考资料。

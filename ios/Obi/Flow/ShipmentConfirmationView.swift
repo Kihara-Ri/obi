@@ -51,7 +51,7 @@ private struct RollbackBlockersRows: View {
     let covers: CoverLoader?
 
     var body: some View {
-        let modules = LedgerModules(ledger.snapshot)
+        let modules = LedgerModules(modules: ledger.tables.modules)
         if let message = blockers.serverMessage {
             Section {} header: {
                 Text(message).obiType(.control).foregroundStyle(ObiInk.text).obiFormMargin(bottom: 8)

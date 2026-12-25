@@ -27,7 +27,7 @@ struct ShelfDetailPager: View {
 
     private func step(_ direction: Int) {
         guard let index = route.order.firstIndex(of: active) else { return }
-        let remaining = Set(model.snapshot.records.compactMap { row -> CopyLink? in
+        let remaining = Set(model.tables.records.compactMap { row -> CopyLink? in
             let record = Record(row)
             guard record.status == .domestic || record.status == .overseas else { return nil }
             return record.id.map(CopyLink.init)

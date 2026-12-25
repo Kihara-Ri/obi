@@ -44,9 +44,10 @@ def _new_order(doc, data, new_id, created_at):
     if customer.get('id'): person = find_person(doc, customer['id'])
     else:
         name = _text(customer.get('name'), '称呼', 60, required=True)
+        fresh_id = new_id()   # 沿用同名客户也占用一个编号，手机本机账本重放时后面的编号才对得上（D-074）
         person = next((p for p in doc['people'] if p['name'] == name), None)
         if person is None:
-            person = clean_person({'id': new_id(), 'name': name, 'createdAt': created_at}, fresh=True)
+            person = clean_person({'id': fresh_id, 'name': name, 'createdAt': created_at}, fresh=True)
             doc['people'].append(person)
     if len(person['orders']) >= LIMIT: raise ValidationError('委托过多')
     order = clean_order({**raw, 'id': new_id(), 'createdAt': created_at}, fresh=True)

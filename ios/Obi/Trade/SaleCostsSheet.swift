@@ -24,7 +24,7 @@ struct SaleCostsSheet: View {
     }
 
     var body: some View {
-        let acquisition = LedgerModules(ledger.snapshot).acquisition
+        let acquisition = LedgerModules(modules: ledger.tables.modules).acquisition
         TradeRatePreview(ledger: ledger, quoteDate: { form.quoteDate(isOnline: $0) }) { online, quote in
             let preview = form.preview(in: ledger.snapshot, isOnline: online, quote: quote)
             TradeForm(ledger: ledger, title: "修改销售费用", submitTitle: "保存费用",

@@ -36,7 +36,7 @@ struct AccountRoot: View {
                     SignInView(flow: loginFlow(), cancel: { showingLogin = false }).transition(.opacity)
                 }
             } else if didRestore {
-                SignInView(flow: loginFlow())
+                SignInView(flow: loginFlow(), local: startLocal)
                     .transition(.opacity)
             } else {
                 Color.clear
@@ -120,28 +120,58 @@ struct AccountRoot: View {
         defer { signing = false }
         // 长期授权。退出登录或在服务器上撤销后失效。
         let auth = NativeAuthorization(origin: origin, code: code, remember: true)
-        if let model, model.account != nil, !model.isLocalSample {
+        if let model, model.account != nil, !model.isLocalSample, !model.isLocal {
             try await session.reauthorize(model, web: auth)
             Task { await model.refresh() }
         } else {
             let online = try await session.signIn(address: origin.absoluteString, web: auth)
             showingLogin = false
             setModel(online)
+            Task { await online.refresh() }
         }
         UserDefaults.standard.set(origin.absoluteString, forKey: SignInFlow.savedServer)
     }
 
     private func reauthorize() async {
         guard !signing, let model else { return }
-        guard !model.isLocalSample, let origin = model.account?.origin else { return showingLogin = true }
+        guard !model.isLocalSample, !model.isLocal, let origin = model.account?.origin else { return showingLogin = true }
         ReauthorizeSheet.present(SignInFlow(server: origin, locked: true, authorize: signIn))
     }
 
-    private func signOut() async {
+    private var signOut: LedgerSignOut {
+        LedgerSignOut(clear: clear, prepare: prepareCopy,
+                      cancel: { if let model { await session.cancelCopy(of: model) } }, keep: keepLocal)
+    }
+
+    private func startLocal() async throws {
+        setModel(try await session.startLocal())
+    }
+
+    private func prepareCopy(_ progress: @escaping @MainActor @Sendable (Int, Int) -> Void) async throws -> OfflineCopyReport {
+        guard let model else { throw CancellationError() }
+        let disk = covers?.disk
+        return try await session.prepareCopy(of: model, cached: { path, query in
+            query.isEmpty ? await disk?.saved(path) : nil
+        }, progress: progress)
+    }
+
+    private func keepLocal() async throws {
+        guard !signing, let model, let origin = model.account?.origin else { return }
+        signing = true
+        defer { signing = false }
+        let old = covers
+        try await session.keepLocal(model)
+        UserDefaults.standard.set(origin.absoluteString, forKey: SignInFlow.savedServer)
+        setModel(model)
+        await old?.clear()
+        await model.refresh()
+    }
+
+    private func clear() async {
         guard !signing, let model else { return }
         signing = true
         defer { signing = false }
-        if !model.isLocalSample, let origin = model.account?.origin {
+        if !model.isLocalSample, !model.isLocal, let origin = model.account?.origin {
             UserDefaults.standard.set(origin.absoluteString, forKey: SignInFlow.savedServer)
         }
         await session.signOut(model)

@@ -115,8 +115,8 @@ struct StockExport: View {
         .ledgerAnimation(value: price).ledgerAnimation(value: cost)
         .ledgerAnimation(value: pdf != nil).ledgerAnimation(value: failed)
         .onChange(of: [String(price), String(cost), String(photos), profit, rate, fee, footer]) { pdf = nil }
-        .onChange(of: model.snapshot.records) { pdf = nil }
-        .onChange(of: model.snapshot.settings) { pdf = nil }
+        .onChange(of: model.tables.records) { pdf = nil }
+        .onChange(of: model.tables.settings) { pdf = nil }
         .onChange(of: drafts) { pdf = nil; message = nil }
         .task(id: busy) {
             guard busy else { return }
@@ -134,7 +134,7 @@ struct StockExport: View {
                     operation = id
                     await model.refresh()
                     guard !model.pending.contains(where: { $0.id == id }) else { throw PriceDraft.Failure.waiting }
-                    let fresh = model.snapshot.records.map(Record.init)
+                    let fresh = model.tables.copies
                     for (key, draft) in drafts {
                         guard let row = fresh.first(where: { $0.id == key }),
                               row.askPrice?.decimal == Money(draft.value)?.decimal else { throw PriceDraft.Failure.stale }
@@ -147,7 +147,7 @@ struct StockExport: View {
                 guard !rows.isEmpty else { throw PriceDraft.Failure.stale }
                 let result = await renderer(updated).render(rows, covers: covers)
                 guard !Task.isCancelled else { return }
-                guard snapshot.records == model.snapshot.records, snapshot.settings == model.snapshot.settings
+                guard snapshot.records == model.tables.records, snapshot.settings == model.tables.settings
                 else { throw PriceDraft.Failure.stale }
                 (pdf, failed) = result
                 sharing = result.0

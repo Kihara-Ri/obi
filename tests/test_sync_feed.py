@@ -124,7 +124,7 @@ class SyncFeedTests(SyncFeedTestCase):
         self.assertEqual(self.get(PATH)[0], 401)
         self.assertFalse(self.svc.sync_feed.path.exists())
         health = json.loads(self.get('/api/health')[2])
-        self.assertEqual((type(health['apiLevel']), health['apiLevel']), (int, 1))
+        self.assertEqual((type(health['apiLevel']), health['apiLevel']), (int, 2))
         enroll_test_owner(auth)
         cookie = 'album_session=' + auth.login(current_code())
         since = self.pull(Cookie=cookie)['cursor']

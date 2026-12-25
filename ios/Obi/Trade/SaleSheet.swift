@@ -32,7 +32,7 @@ struct SaleSheet: View {
 
     var body: some View {
         @Bindable var model = form
-        let acquisition = LedgerModules(ledger.snapshot).acquisition
+        let acquisition = LedgerModules(modules: ledger.tables.modules).acquisition
         TradeRatePreview(ledger: ledger, quoteDate: { form.quoteDate(isOnline: $0) }) { online, quote in
             let preview = form.preview(isOnline: online, quote: quote, showsProfit: acquisition)
             TradeForm(ledger: ledger, title: delivery.map { "交付给 \($0.name)" } ?? TradePresentation.formTitle(bundle: form.isBundle),
@@ -134,9 +134,9 @@ struct SaleSheet: View {
             return TradeLedger.saleRecords(form.recordIDs, in: ledger.snapshot, fromBulkBar: fromBulkBar) != nil
         }
         let doc = ReserveLedger(ledger.snapshot)
-        guard LedgerModules(ledger.snapshot).trading, ReserveQueue.reserve(ledger) == nil,
+        guard LedgerModules(modules: ledger.tables.modules).trading, ReserveQueue.reserve(ledger) == nil,
               let person = doc.people.first(where: { $0.id == delivery.personID }),
-              let ready = ReserveDelivery(person, records: ledger.snapshot.records.map(Record.init)) else { return false }
+              let ready = ReserveDelivery(person, records: ledger.tables.copies) else { return false }
         return ready == delivery && ready.recordIDs == form.recordIDs
     }
 

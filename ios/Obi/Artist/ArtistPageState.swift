@@ -42,7 +42,7 @@ final class ArtistPageState {
 
     var service: ArtistService? { ledger.apiClient.map(ArtistService.init) }
     var collection: ArtistCollection { ArtistCollection(name: library.name, snapshot: ledger.snapshot) }
-    var modules: LedgerModules { LedgerModules(ledger.snapshot) }
+    var modules: LedgerModules { LedgerModules(modules: ledger.tables.modules) }
 
     var bindingBusy: Bool { visibleQueue.contains { $0.path == ArtistWrite.bind.path } || saving == library.name }
     var canManageIdentity: Bool { saving == nil && visibleQueue.isEmpty && !library.searchBusy }

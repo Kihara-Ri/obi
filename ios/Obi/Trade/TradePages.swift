@@ -31,7 +31,7 @@ struct TradePage: View {
                         TradeQueueRow(entry: entry, openPending: context.openPending).entryTransition()
                     }
                     if cards.isEmpty && queue.newSales.isEmpty {
-                        emptyShipping(circulation: LedgerModules(ledger.snapshot).circulation)
+                        emptyShipping(circulation: LedgerModules(modules: ledger.tables.modules).circulation)
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                             .entryTransition()

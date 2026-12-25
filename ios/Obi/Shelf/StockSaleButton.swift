@@ -26,7 +26,7 @@ struct StockSaleButton: View {
     let flow: InventoryFlowActions
 
     var body: some View {
-        if let id = record.id, StockSale.eligible(record, trading: LedgerModules(model.snapshot).trading) {
+        if let id = record.id, StockSale.eligible(record, trading: LedgerModules(modules: model.tables.modules).trading) {
             Button("记录售出") {
                 flow.openSwipe = nil
                 flow.sale = StockSale(id: id, model: model)

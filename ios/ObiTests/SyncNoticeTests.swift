@@ -14,3 +14,13 @@ import Testing
     #expect(Notice(phase: .needsLogin, waiting: 0, review: 3)?.action == .login)
     #expect(Notice(phase: .failed(message: "超时"), waiting: 0, review: 0)?.action == .retry)
 }
+
+@MainActor @Test func syncNoticeStaysQuietForTheLocalLedger() {
+    typealias Notice = SyncNotice.Content
+    #expect(Notice(phase: .syncing, waiting: 1, review: 0, local: true) == nil)
+    #expect(Notice(phase: .offline, waiting: 0, review: 0, local: true) == nil)
+    #expect(Notice(phase: .idle, waiting: 0, review: 1, local: true)?.action == .review)
+    #expect(Notice(phase: .failed(message: "空间不足"), waiting: 0, review: 0, local: true)?.title == "本机账本出错：空间不足")
+    #expect(Notice(phase: .syncing, waiting: 0, review: 0, merging: 3)?.title == "正在并入本机账本 · 剩 3 项")
+    #expect(Notice(phase: .offline, waiting: 0, review: 0, merging: 3)?.title == "离线 · 本机账本还有 3 项")
+}

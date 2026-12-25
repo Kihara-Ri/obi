@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 _START = time.time()
-API_LEVEL = 1  # 原生客户端接口语义级别，独立于构建版本和账本 schema
+API_LEVEL = 2  # 原生客户端接口语义级别，独立于构建版本和账本 schema。2：编号由操作标识推导，可合并离线账本（D-074）
 
 
 def version() -> str:

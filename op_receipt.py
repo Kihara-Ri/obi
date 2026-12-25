@@ -2,6 +2,8 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from datetime import datetime
+from hashlib import sha256
 from sqlite3 import Connection, SQLITE_OK, SQLITE_TRANSACTION
 from uuid import uuid4
 
@@ -26,6 +28,8 @@ class Operation:
     connection: Connection | None = field(default=None, init=False)
     transaction_ended: bool = field(default=False, init=False)
     multiple_transactions: bool = field(default=False, init=False)
+    occurred_at: datetime | None = None  # iPhone 离线期间真正操作的时刻（D-074）
+    issued: int = field(default=0, init=False)
 
     def observe_transaction(self, action, name, *_):
         # 只观察 SQLite 事务控制，识别同一连接提交后又开启的事务。
@@ -41,6 +45,21 @@ def recording(operation):
         yield
     finally:
         _OPERATION.reset(token)
+
+
+def next_id():
+    """有操作标识时，新行编号由标识推导，iPhone 离线账本用同一算法得到同一编号（D-074）。"""
+    operation = _OPERATION.get()
+    if operation is None:
+        return None
+    text = f'{operation.key}:{operation.issued}'
+    operation.issued += 1
+    return sha256(text.encode()).hexdigest()[:32]
+
+
+def occurred_at():
+    operation = _OPERATION.get()
+    return operation.occurred_at if operation else None
 
 
 def record(db):

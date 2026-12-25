@@ -31,7 +31,8 @@ class IdempotencyFixture(unittest.TestCase):
         self.handler = make_handler(Services(store=self.store, auth=self.auth))
         self.copy = complete(SAMPLE['ex-all-time'])
 
-    def post(self, path, data, key=None, *, authenticated=True):
+    def post(self, path, data, key=None, *, authenticated=True, headers=None):
+        extra = headers or {}
         payload = data if isinstance(data, bytes) else json.dumps(data).encode()
         headers = [f'POST {path} HTTP/1.1', 'Host: 127.0.0.1:8791',
                    'Content-Type: application/json', f'Content-Length: {len(payload)}']
@@ -39,6 +40,7 @@ class IdempotencyFixture(unittest.TestCase):
             headers.append('Cookie: ' + self.cookie)
         if key is not None:
             headers.append('idempotency-key: ' + key)
+        headers += [f'{name}: {value}' for name, value in extra.items()]
         # 和 test_web_app 一样使用真实 Services 与 HTTP handler，内存流替代监听端口。
         h = self.handler.__new__(self.handler)
         h.server = SimpleNamespace(server_port=8791)

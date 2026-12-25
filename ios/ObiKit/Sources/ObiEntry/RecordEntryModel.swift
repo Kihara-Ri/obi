@@ -114,8 +114,12 @@ public final class RecordEntryModel {
         }
     }
 
-    /// 当前设备是否离线。
-    public var isOffline: Bool { offlineCheck() }
+    /// 没有连接服务器，查不了资料库，一开始就按断网录入。
+    public var withoutCatalog = false
+    /// 查不了资料库：设备离线，或没有连接服务器。
+    public var isOffline: Bool { withoutCatalog || offlineCheck() }
+    /// 设备本身没有网络，汇率也取不到。
+    public var networkOffline: Bool { offlineCheck() }
     /// 当前副本的手动录入类型。
     public var entryKind: EntryKind? { entryKindOf(draft.releaseInfo) }
     /// 适用于当前候选列表的同版分组。
@@ -123,7 +127,10 @@ public final class RecordEntryModel {
     /// 发行版卡片阶段。
     public var phase: Phase { flowPhase(flow, draft.releaseInfo) }
     /// 发行版卡片状态行。
-    public var statusText: String { flowStatus(flow, offline: isOffline) }
+    public var statusText: String {
+        let text = flowStatus(flow, offline: isOffline)
+        return withoutCatalog && text == flowStatus(Flow(), offline: true) ? "没有连接服务器，查不了资料库，请按实物手动录入" : text
+    }
     /// 当前可否进入手动录入。
     public var manualOffered: Bool { ObiEntry.manualOffered(flow, offline: isOffline) }
     /// 是否只允许「待核对」类型。

@@ -42,7 +42,7 @@ struct ReserveOrderDeposits: View {
         let counted = items.filter { !$0.isLocked || $0.deposit != nil }.map { values[$0.id] ?? "" }
         Section {
             ReserveGroupedRows(items: items) { item, grouped in
-                let record = item.recordID.flatMap { id in model.snapshot.records.lazy.map(Record.init).first { $0.id == id } }
+                let record = item.recordID.flatMap { id in model.tables.firstCopy(matching: id) }
                 ExpandableArtwork(source: record?.cover.map(ArtworkReference.cover), loader: covers,
                                   lastSynced: model.lastSynced, catalogSources: item.coverSources,
                                   title: ReservePresentation.rowTitle(item), side: 44) {

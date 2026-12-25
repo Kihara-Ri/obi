@@ -43,6 +43,18 @@ jobs:
       # 各测试模块并行跑在独立进程里（与 unittest discover 同一批测试）
       - run: python3 tools/run_tests.py
 
+  obikit:
+    name: iOS 模块边界与 Swift 契约
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 tools/run_tests.py test_ios_architecture
+      - run: python3 tools/ios_contract_fixtures.py --check
+      - run: swift test --package-path ios/ObiKit --no-parallel
+
   web:
     name: 前端契约测试 + typecheck + 构建
     runs-on: ubuntu-latest

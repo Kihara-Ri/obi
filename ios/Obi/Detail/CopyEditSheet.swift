@@ -33,8 +33,10 @@ struct CopyEditView: View {
         account = ledger.account
         let catalog = entryCatalog(ledger: ledger)
         self.catalog = catalog
-        let modules = EntryModules(Modules(ledger.snapshot.modules ?? .object([])))
-        _model = State(initialValue: RecordEntryModel(record: route.record, catalog: catalog, modules: modules))
+        let modules = EntryModules(Modules(ledger.tables.modules ?? .object([])))
+        let model = RecordEntryModel(record: route.record, catalog: catalog, modules: modules)
+        model.withoutCatalog = ledger.isLocal
+        _model = State(initialValue: model)
         _title = State(initialValue: route.record.title ?? "")
         _catalogNumber = State(initialValue: route.record.releaseInfo?.catalogNumber ?? "")
     }
@@ -146,9 +148,9 @@ struct CopyEditView: View {
                 } label: { Text("唱片编号").accessibilityHidden(true) }
             }
         case .purchase:
-            EntryPurchaseSection(model: model, catalog: catalog, records: ledger.snapshot.records,
+            EntryPurchaseSection(model: model, catalog: catalog, records: ledger.tables.records,
                                  focus: $focus, announced: $announced, title: CopyDetailPresentation.title(record))
-            if let postage = CopyDetailPresentation.internationalPostage(record: record, shipments: ledger.snapshot.shipments) {
+            if let postage = CopyDetailPresentation.internationalPostage(record: record, shipments: ledger.tables.shipments) {
                 Text(postage).obiType(.control).foregroundStyle(ObiInk.muted)
                     .contentTransition(.opacity).entryTransition().ledgerAnimation(value: postage)
             }

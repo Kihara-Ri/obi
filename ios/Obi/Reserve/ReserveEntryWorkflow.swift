@@ -11,7 +11,7 @@ import ObiSync
 
     static func request(_ entry: RecordEntryModel, context: ReserveEntryContext?, ledger: LedgerModel) throws -> Request {
         guard case .draft(let draft) = context else { return try entry.save() }
-        guard LedgerModules(ledger.snapshot).acquisition, PurchaseDraft.read(ledger.snapshot).contains(where: { $0.id == draft.id }),
+        guard LedgerModules(modules: ledger.tables.modules).acquisition, PurchaseDraft.read(ledger.snapshot).contains(where: { $0.id == draft.id }),
               ReserveQueue.draft(ledger, id: draft.id) == nil else { throw ReserveSubmissionError.draftChanged }
         return try entry.save(purchaseDraftID: draft.id)
     }
@@ -19,7 +19,7 @@ import ObiSync
     static func enqueue(_ request: Request, context: ReserveEntryContext?, ledger: LedgerModel,
                         entry: RecordDraft, allowsWaiting: Bool) async throws -> ReserveMatch? {
         let doc = ReserveLedger(ledger.snapshot)
-        let trading = LedgerModules(ledger.snapshot).trading
+        let trading = LedgerModules(modules: ledger.tables.modules).trading
         if case .wanted(let target) = context {
             guard trading else { throw ReserveSubmissionError.tradingDisabled }
             guard ReserveQueue.reserve(ledger) == nil else { throw ReserveSubmissionError.revisionPending }
@@ -59,7 +59,7 @@ import ObiSync
     }
 
     static func resume(in ledger: LedgerModel, matchingOperation: UUID? = nil) -> ReserveMatch? {
-        guard LedgerModules(ledger.snapshot).trading, let key = storageKey(ledger) else { return nil }
+        guard LedgerModules(modules: ledger.tables.modules).trading, let key = storageKey(ledger) else { return nil }
         for op in ledger.pending where matchingOperation == nil || matchingOperation == op.id {
             guard case .awaitingReservationMatch(let recordID) = op.state, let record = record(recordID, ledger) else { continue }
             let doc = ReserveLedger(ledger.snapshot)
@@ -105,7 +105,7 @@ import ObiSync
               let record = record(match.recordID, ledger),
               ReserveRules.canAssociate(record, to: target, in: doc) else { throw ReserveSubmissionError.selectionChanged }
         if let id = match.operationID {
-            guard LedgerModules(ledger.snapshot).trading else { throw ReserveSubmissionError.tradingDisabled }
+            guard LedgerModules(modules: ledger.tables.modules).trading else { throw ReserveSubmissionError.tradingDisabled }
             guard ReserveQueue.reserve(ledger) == nil else { throw ReserveSubmissionError.revisionPending }
             let next = try ReserveAction.found(target, recordID: nil).request(revision: doc.revision)
             try await ledger.confirmRecordMatch(id, linkBody: next.body, summary: next.summary)
@@ -123,7 +123,7 @@ import ObiSync
     }
 
     private static func watch(_ ledger: LedgerModel, key: String, id: UUID) {
-        guard storageKey(ledger) == key, LedgerModules(ledger.snapshot).trading,
+        guard storageKey(ledger) == key, LedgerModules(modules: ledger.tables.modules).trading,
               var intent = read(key).first(where: { $0.operationID == id }) else { return }
         let received = receivedID(intent, ledger)
         if let received, intent.recordID == nil {
@@ -161,7 +161,7 @@ import ObiSync
     }
 
     private static func record(_ id: String, _ ledger: LedgerModel) -> Record? {
-        ledger.snapshot.records.first { $0["id"]?.stringValue == id }.map(Record.init)
+        ledger.tables.firstCopy(matching: id)
     }
 
     private static func storageKey(_ ledger: LedgerModel) -> String? {

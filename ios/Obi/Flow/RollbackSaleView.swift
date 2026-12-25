@@ -11,8 +11,8 @@ struct RollbackSaleView: View {
     @State private var pendingShown = false
 
     var body: some View {
-        let sale = ledger.snapshot.sales.lazy.map(Sale.init).first { $0.id == id }
-        let enabled = LedgerModules(ledger.snapshot).trading
+        let sale = ledger.tables.sales.lazy.map(Sale.init).first { $0.id == id }
+        let enabled = LedgerModules(modules: ledger.tables.modules).trading
         let queue = TradeQueuePresentation(ledger.pending)
         let context = TradeContext(ledger: ledger, covers: covers) { pendingShown = true }
         ObiDetailPage(title: "售出单") {

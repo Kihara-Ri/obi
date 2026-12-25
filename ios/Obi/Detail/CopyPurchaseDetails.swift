@@ -14,7 +14,7 @@ struct CopyPurchaseDetails: View {
         }
         ObiSection("买入") {
             if updates.isEmpty {
-                let fields = CopyDetailPresentation.purchaseFields(record, shipments: model.snapshot.shipments)
+                let fields = CopyDetailPresentation.purchaseFields(record, shipments: model.tables.shipments)
                 let paid = fields.contains { $0.0 == "实付" && $0.1 != nil } ? "实付" : "金额"
                 ObiFieldRows(fields: fields, strong: ["折合成本"],
                              notes: ShelfPayment(record).converted.map { [paid: $0] } ?? [:])

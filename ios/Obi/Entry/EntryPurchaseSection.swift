@@ -117,7 +117,7 @@ struct EntryPurchaseSection: View {
     }
 
     private var referenceRate: String {
-        if model.isOffline { return "联网后由服务器折算" }
+        if model.networkOffline { return model.withoutCatalog ? "联网后折算" : "联网后由服务器折算" }
         guard let day = quoteDay, quotedDay == day, let quote else { return "查询汇率…" }
         return quote.hint(requested: day)
     }

@@ -17,11 +17,11 @@ struct CopyDetailView: View {
     @State private var managing = false
 
     private var record: Record? {
-        model.snapshot.records.lazy.map(Record.init).first { $0.id.map(CopyLink.init) == id }
+        model.tables.record(bytes: id.id).map(Record.init)
     }
 
     var body: some View {
-        let modules = LedgerModules(model.snapshot)
+        let modules = LedgerModules(modules: model.tables.modules)
         let current = record
         ScrollView {
             if let current {

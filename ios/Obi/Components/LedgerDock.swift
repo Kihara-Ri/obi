@@ -14,8 +14,8 @@ struct LedgerDock: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     var body: some View {
-        let modules = LedgerModules(model.snapshot)
-        let groups = SharedGroups.of(model.snapshot.records)
+        let modules = LedgerModules(modules: model.tables.modules)
+        let groups = SharedGroups.of(model.tables.records)
         var items: [MobileDock.Item] = [
             .init(id: .stock, label: modules.circulation ? "库存" : "收藏",
                   count: groups.inventoryCount(circulationEnabled: modules.circulation))

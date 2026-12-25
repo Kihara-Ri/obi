@@ -44,7 +44,7 @@ struct RecordTradeSection: View {
         if let context {
             tradeSection(context)
                 .ledgerAnimation(value: LedgerModules(context.ledger.snapshot))
-                .ledgerAnimation(value: context.ledger.snapshot.sales)
+                .ledgerAnimation(value: context.ledger.tables.sales)
                 .ledgerAnimation(value: TradeQueuePresentation(context.ledger.pending))
         }
     }

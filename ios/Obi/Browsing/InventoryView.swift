@@ -37,7 +37,9 @@ struct InventoryView: View {
     }
 
     var body: some View {
-        let page = cache.page(.init(snapshot: model.snapshot, overseas: abroad, query: query,
+        let tables = model.tables
+        let context = InventoryContext(modules: tables.modules, shipments: tables.shipments, settings: tables.settings)
+        let page = cache.page(.init(records: tables.records, context: context, overseas: abroad, query: query,
                                     medium: medium, filter: filter, sorts: sorts))
         let modules = page.modules, groups = page.groups, overseas = page.overseas, records = page.records
         let listedScope = page.listedScope, hasVinyl = page.hasVinyl, activeMedium = page.medium
@@ -45,7 +47,7 @@ struct InventoryView: View {
         let order = Binding(get: { sorts[listedScope] }, set: { sorts[listedScope] = $0 })
         let selection = flow.selection
         let actions = InventoryBulkAction.available(selection: selection, results: records,
-            shelf: overseas ? .overseas : .domestic, snapshot: model.snapshot)
+            shelf: overseas ? .overseas : .domestic, context: context)
         let rows = entryRows(for: visible)
         @Bindable var listing = listing
         List {
@@ -69,7 +71,7 @@ struct InventoryView: View {
                 let empty = ShelfPresentation.inventoryEmpty(
                     overseas: overseas, circulation: modules.circulation,
                     medium: activeMedium, searching: query.whenFilled != nil)
-                ShelfEmptyRows(state: empty, icon: "square.split.2x1", canAdd: model.apiClient != nil) {
+                ShelfEmptyRows(state: empty, icon: "square.split.2x1", canAdd: model.apiClient != nil, local: model.isLocal) {
                     if query.whenFilled != nil { query = "" }
                     else if activeMedium != .all { medium = .all }
                     else if model.apiClient != nil { entry = EntrySheet(catalog: entryCatalog(ledger: model)) }
@@ -159,7 +161,7 @@ struct InventoryView: View {
         .animation(reduced ? nil : .easeOut(duration: 0.24), value: display)
         .ledgerAnimation(value: results.filter)
         .ledgerAnimation(value: model.pending)
-        .ledgerAnimation(value: model.snapshot.audit)
+        .ledgerAnimation(value: model.tables.audit)
         .ledgerAnimation(value: sorts)
         .ledgerAnimation(value: query)
         .ledgerAnimation(value: rows)

@@ -30,7 +30,7 @@ struct MCPSettings: View {
     var body: some View {
         let pill = access.map { $0.available ? "可用" : "不可用" }
         AdvancedDisclosure(row: AdvancedRow("MCP 服务", "powerplug", summary, ObiInk.blue, pill), onClose: { opened = nil }) {
-            if model.isLocalSample || model.apiClient == nil { Text("登录账本后可查看和管理。") }
+            if model.isLocalSample || model.isLocal || model.apiClient == nil { Text("MCP 由服务器提供。连接服务器后，这台手机的账本会并过去，Agent 就能读写。") }
             else if let access, access.available, let origin = model.account?.origin, access.path == "/mcp" {
                 OperationActivity(model: model)
                 instructions(origin.appendingPathComponent("mcp").absoluteString)
@@ -114,7 +114,7 @@ struct MCPSettings: View {
     private func ask(_ items: [MCPAccess.Connection]) { pending = items; rotate = false; confirm = true }
 
     private func load() async {
-        guard !model.isLocalSample, let session = model.apiClient, !busy else { return }
+        guard !model.isLocalSample, !model.isLocal, let session = model.apiClient, !busy else { return }
         busy = true
         defer { busy = false }
         do {

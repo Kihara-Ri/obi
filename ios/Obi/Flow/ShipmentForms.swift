@@ -29,7 +29,7 @@ struct ShipFormView: View {
         let records = read.records(withIDs: ids)
         let quote = ShipmentQuoteTask(date: form.rateDate, ledger: ledger)
         FlowPanel(title: "打包运输", submitTitle: "创建运输",
-                  canSubmit: records.count == ids.count && LedgerModules(ledger.snapshot).circulation,
+                  canSubmit: records.count == ids.count && LedgerModules(modules: ledger.tables.modules).circulation,
                   edited: original != form.draft, ledger: ledger, request: form.save, onQueued: {
             currency = form.draft.currency
             onQueue()
@@ -79,7 +79,7 @@ struct JoinShipmentView: View {
         let parcels = read.joinCandidates
         let chosen = parcels.first { $0.id == choice }
         FlowPanel(title: "加入已有包裹", submitTitle: "加入包裹",
-                  canSubmit: chosen != nil && records.count == ids.count && LedgerModules(ledger.snapshot).circulation,
+                  canSubmit: chosen != nil && records.count == ids.count && LedgerModules(modules: ledger.tables.modules).circulation,
                   edited: picked, ledger: ledger,
                   request: { try FlowPayload.joinShipment(id: chosen?.id ?? "", add: ids) }, onQueued: onQueue) {
             Section {} header: {

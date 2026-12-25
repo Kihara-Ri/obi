@@ -27,14 +27,19 @@ struct SyncNotice: View {
         var brief = false
 
         /// 没有要说的返回 nil。要用户动手的排在前面。
-        init?(phase: SyncPhase, waiting: Int, review: Int) {
+        init?(phase: SyncPhase, waiting: Int, review: Int, merging: Int = 0, local: Bool = false) {
             let queued = waiting > 0 ? " · \(waiting) 项待发送" : ""
             if phase == .needsLogin {
                 (title, symbol, action) = ("需要重新登录" + queued, "person.badge.key", .login)
             } else if review > 0 {
                 (title, symbol, action) = ("\(review) 项需要处理", "exclamationmark.circle", .review)
             } else if case .failed(let message) = phase {
-                (title, symbol, action) = ("同步失败：\(message)", "exclamationmark.triangle", .retry)
+                (title, symbol, action) = ((local ? "本机账本出错：" : "同步失败：") + message, "exclamationmark.triangle", .retry)
+            } else if local {
+                return nil
+            } else if merging > 0 {
+                (title, symbol) = ((phase == .offline ? "离线 · 本机账本还有 " : "正在并入本机账本 · 剩 ") + "\(merging) 项",
+                                   phase == .offline ? "wifi.slash" : "arrow.trianglehead.clockwise")
             } else if phase == .offline {
                 (title, symbol) = ("离线" + queued, "wifi.slash")
             } else if phase == .syncing || waiting > 0 {
@@ -48,7 +53,8 @@ struct SyncNotice: View {
     private var trigger: Trigger {
         guard !model.isLocalSample else { return Trigger(content: nil, undo: nil) }
         let review = model.pending.count { $0.state != .waiting }
-        return Trigger(content: Content(phase: model.phase, waiting: model.pending.count - review, review: review),
+        return Trigger(content: Content(phase: model.phase, waiting: model.pending.count - review, review: review,
+                                        merging: model.mergeRemaining, local: model.isLocal),
                        undo: model.pending.compactMap(\.undoUntil).max())
     }
 

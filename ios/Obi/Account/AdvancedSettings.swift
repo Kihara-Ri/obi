@@ -8,20 +8,23 @@ struct AdvancedSettings: View {
     let model: LedgerModel
     private var version: String { model.snapshot.service?["version"]?.stringValue ?? "dev" }
 
+    private var lookup: String { model.isLocal ? "未连接" : "开启" }
+
     var body: some View {
         group("资料来源") {
-            AdvancedDisclosure(row: AdvancedRow("MusicBrainz", .web(.musicbrainz), "条码匹配 · 曲目 · 封面", ObiInk.violet, "开启")) {
+            AdvancedDisclosure(row: AdvancedRow("MusicBrainz", .web(.musicbrainz), "条码匹配 · 曲目 · 封面", ObiInk.violet, lookup)) {
                 Text("输入实物条形码，从 MusicBrainz 搜索 CD 发行版本。确认版本后自动填写专辑名、艺人、发行日期、厂牌和曲目，并记住该版本。")
                 Text("展示封面优先用 iTunes 的干净数字封面，没有准确匹配时用已确认发行版的 Cover Art Archive 正面图。")
             }
             Divider()
             OnlineSetting(model: model, engine: false)
             Divider()
-            AdvancedRow("iTunes · Deezer", "music.note", "按条码补数字发行", ObiInk.blue, "开启")
+            AdvancedRow("iTunes · Deezer", "music.note", "按条码补数字发行", ObiInk.blue, lookup)
             Divider()
-            AdvancedRow("国会图书馆 NDL", "books.vertical", "按唱片编号查日本 CD", ObiInk.muted, "开启")
+            AdvancedRow("国会图书馆 NDL", "books.vertical", "按唱片编号查日本 CD", ObiInk.muted, lookup)
         }
-        Text("添加专辑时输入条码或唱片编号，会依次查这些资料库；都不需要 AI 模型。")
+        Text(model.isLocal ? "资料库由服务器查询。没连接时可以先手动填写，保存为待核对。"
+             : "添加专辑时输入条码或唱片编号，会依次查这些资料库；都不需要 AI 模型。")
             .obiType(.caption).foregroundStyle(ObiInk.muted).padding(.horizontal, 4).padding(.top, -7)
         group("扩展") {
             OnlineSetting(model: model, engine: true)
@@ -30,7 +33,7 @@ struct AdvancedSettings: View {
         }
         group("关于") {
             AdvancedRow("版本", .web(.obi), value: version)
-            if LedgerModules(model.snapshot).acquisition {
+            if LedgerModules(modules: model.tables.modules).acquisition {
                 Divider()
                 let rate = model.snapshot.rateService
                 let latest = rate?["latest"]?.stringValue.map { String($0.dropFirst(5)) } ?? "—"

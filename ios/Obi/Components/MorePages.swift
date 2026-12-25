@@ -25,7 +25,7 @@ struct MorePages: View {
     let covers: CoverLoader?
     let context: TradeContext
     let reauthorize: () async -> Void
-    let signOut: () async -> Void
+    let signOut: LedgerSignOut
     let select: (LedgerPage) -> Void
     @Binding var appearance: Int
     @Binding var destination: MoreDestination?
@@ -38,7 +38,7 @@ struct MorePages: View {
     private var layer: LedgerLayer { slot?.layer ?? .stationary }
 
     var body: some View {
-        let modules = LedgerModules(model.snapshot)
+        let modules = LedgerModules(modules: model.tables.modules)
         ZStack {
             MoreSummary(model: model, modules: modules, appearance: $appearance) { ObiHaptics.press(); destination = $0 }
                 .modifier(FullPage(effect: MoreParent(motion: motion)))
