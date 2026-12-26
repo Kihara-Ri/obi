@@ -6,9 +6,15 @@
 //   · 错误用 role=alert（读屏立即朗读），其余 role=status。
 // 动效（2026-11-21）：从屏幕顶端弹性落下、图标圆点弹出、✓ 一笔画出；消失时收回顶端；
 // 上一条还在显示就来了新的，不再先硬切掉再重新落下，而是原地轻轻换一下内容（swap）。
+// 灵动岛（2026-12-26 用户：通知简陋、灵动岛没用上）：手机主屏幕 App 在灵动岛机型上，通知变成从岛里长出来的黑色胶囊，
+//   左翼放级别圆点和动作（如「新增」），右翼放「撤销」，对象名在岛下面一行；只占状态栏高度，不再压住页头的按钮。
+//   消失时收回成岛的大小再淡掉。其他设备仍是顶部毛玻璃胶囊。拆分与判断见 core/notice.ts，iOS 原生同口径（IslandNotice）。
+// 撤销按钮里有一条随剩余时间退去的底色，暂停计时它也停住。
 import {useEffect, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
+import type {CSSProperties} from 'react';
 import type {ToastAction, ToastKind} from '../../../state/AppContext';
+import {hasIsland, splitNotice} from '../../../core/notice';
 import './Toast.css';
 
 /** 各级别停留时长，毫秒 */
@@ -17,6 +23,8 @@ const SHOW_MS: Record<ToastKind, number> = {ok: 2000, warn: 3500, err: 6000};
 const ACTION_MS = 8000;
 /** 淡出时长，与 Toast.css 的 toast-out 保持一致 */
 const LEAVE_MS = 260;
+/** 收回灵动岛比普通淡出多一段：先缩回岛的大小，再淡掉 */
+const ISLAND_LEAVE_MS = 380;
 /** 当前是否有一条正显示（未在淡出）的 toast：新来的据此决定是落下还是原地换内容 */
 let showing = false;
 
@@ -39,6 +47,7 @@ export interface ToastProps {
 export function Toast({kind, text, action, onDone}: ToastProps) {
   const [leaving, setLeaving] = useState(false);
   const [swap] = useState(() => showing);
+  const [island] = useState(hasIsland);
   const [paused, setPaused] = useState(false);
   const showMs = action ? ACTION_MS : SHOW_MS[kind];
 
@@ -62,7 +71,7 @@ export function Toast({kind, text, action, onDone}: ToastProps) {
     showing = false;
     setLeaving(true);
     step.current = () => doneRef.current();
-    arm(LEAVE_MS);
+    arm(island ? ISLAND_LEAVE_MS : LEAVE_MS);
   };
 
   useEffect(() => {
@@ -84,16 +93,24 @@ export function Toast({kind, text, action, onDone}: ToastProps) {
     arm(left.current);
   };
 
+  const {lead, detail} = island ? splitNotice(text) : {lead: '', detail: text};
   return (
-    <div id="toast" className={kind + (leaving ? ' leaving' : swap ? ' swap' : '')}
+    <div id="toast" className={kind + (island ? ' island' : '') + (leaving ? ' leaving' : swap ? ' swap' : '')}
          role={kind === 'err' ? 'alert' : 'status'} aria-live={kind === 'err' ? 'assertive' : 'polite'}
-         data-paused={paused || undefined} data-ms={showMs}
+         data-paused={paused || undefined} data-ms={showMs} style={{'--toast-ms': `${showMs}ms`} as CSSProperties}
          onPointerEnter={pause} onPointerLeave={resume} onFocus={pause} onBlur={resume}
          onClick={() => { if (phase.current === 'show') { window.clearTimeout(timer.current); leave(); } }}>
-      <span className="toast-ico">{ICONS[kind]}</span>
-      <span className="toast-text">{text}</span>
-      {action ? <button type="button" className="toast-action"
-                        onClick={e => { e.stopPropagation(); window.clearTimeout(timer.current); leave(); action.run(); }}>{action.label}</button> : null}
+      <span className="toast-flank">
+        <span className="toast-ico" aria-hidden="true">{ICONS[kind]}</span>
+        {lead ? <span className="toast-lead">{lead}</span> : null}
+      </span>
+      {detail ? <span className="toast-text">{detail}</span> : null}
+      {action ? <span className="toast-flank is-end">
+        <button type="button" className="toast-action"
+                onClick={e => { e.stopPropagation(); window.clearTimeout(timer.current); leave(); action.run(); }}>
+          <span className="toast-drain" aria-hidden="true"/><span className="toast-action-label">{action.label}</span>
+        </button>
+      </span> : null}
     </div>
   );
 }

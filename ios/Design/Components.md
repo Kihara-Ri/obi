@@ -96,3 +96,6 @@
 [pages/LookupCard.tsx](../../web/src/pages/LookupCard.tsx) | [Lookup/LookupCandidateRow.swift](../Obi/Lookup/LookupCandidateRow.swift) | 版本卡、复制与以此入库
 [forms/ReserveArtistWorks.tsx](../../web/src/forms/ReserveArtistWorks.tsx) | [Lookup/LookupArtistWorks.swift](../Obi/Lookup/LookupArtistWorks.swift) | 艺人作品的分类与分页，找专辑共用
 [pages/ShelfResults.tsx](../../web/src/pages/ShelfResults.tsx) | [Flow/TrashView.swift](../Obi/Flow/TrashView.swift) | 回收站的列表、卡片与恢复
+[components/ui/Toast/Toast.tsx](../../web/src/components/ui/Toast/Toast.tsx) | [Components/IslandNotice.swift](../Obi/Components/IslandNotice.swift) | 顶部通知：灵动岛机型从岛里长出，其他是毛玻璃胶囊；撤销按钮的剩余时间细线
+[core/notice.ts](../../web/src/core/notice.ts) | [Components/IslandNotice.swift](../Obi/Components/IslandNotice.swift) | 「动作 · 对象」拆分与灵动岛判断，两端同一组测试例
+[forms/ExportPriceChain.tsx](../../web/src/forms/ExportPriceChain.tsx) | [Shelf/ExportPriceChain.swift](../Obi/Shelf/ExportPriceChain.swift) | 导出清单的算价示例链，只开对外成本时收短

@@ -11,8 +11,36 @@ extension EnvironmentValues {
 struct CurrencySeg: View {
     let title: String
     @Binding var selection: Currency
+    /// 只显示当前单位的一颗小按钮，点一下换另一种（2026-12-26，导出清单一屏多个金额时不再一排排分段）。对照网页 CurrencySeg compact。
+    var compact = false
 
     var body: some View {
+        if compact { chip } else { picker }
+    }
+
+    private var chip: some View {
+        let other: Currency = selection == .jpy ? .cny : .jpy
+        return Button {
+            ObiHaptics.tick()
+            selection = other
+        } label: {
+            HStack(spacing: 2) {
+                Text(selection == .jpy ? "円" : "元").id(selection).transition(.push(from: .bottom).combined(with: .opacity))
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold)).opacity(0.7)
+            }
+            .obiType(.control, .semibold).foregroundStyle(ObiInk.muted)
+            .padding(.leading, 8).padding(.trailing, 6).frame(minHeight: 30)
+            .background(ObiInk.track, in: .rect(cornerRadius: 8))
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .ledgerAnimation(value: selection)
+        .accessibilityLabel(title + "币种")
+        .accessibilityValue(selection == .jpy ? "円" : "元")
+        .accessibilityHint("点按改用" + (other == .jpy ? "円" : "元"))
+    }
+
+    private var picker: some View {
         Picker(title + "币种", selection: $selection) {
             Text("円").tag(Currency.jpy)
             Text("元").tag(Currency.cny)
@@ -29,6 +57,8 @@ struct ExchangeAmount: View {
     var direct: Binding<Currency>?
     var whole = false
     var placeholder = "0"
+    /// 币种用一颗小按钮，见 CurrencySeg.compact。
+    var compactUnit = false
     @Environment(\.tradeContext) private var context
     @Environment(\.exchangeDay) private var date
     @Environment(\.bookedRate) private var frozen
@@ -71,7 +101,7 @@ struct ExchangeAmount: View {
                             }
                         }
                     }
-                CurrencySeg(title: title, selection: direct ?? Binding(get: { source }, set: select))
+                CurrencySeg(title: title, selection: direct ?? Binding(get: { source }, set: select), compact: compactUnit)
             }
             if let hint {
                 GridRow {

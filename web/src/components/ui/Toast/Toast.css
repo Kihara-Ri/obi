@@ -17,9 +17,16 @@
 #toast.ok .toast-ico polyline{stroke-dasharray:22;stroke-dashoffset:22;animation:toast-draw .3s .3s cubic-bezier(.4,0,.2,1) forwards}
 #toast .toast-text,#toast .toast-action{animation:toast-text .32s .1s ease-out both}
 #toast .toast-text{min-width:0;overflow-wrap:anywhere}
-#toast .toast-action{flex:none;margin:0 -10px 0 4px;min-height:32px;padding:0 14px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:650;font-size:13px}
+#toast .toast-flank{display:contents}
+/* 撤销：黄底胶囊，底部一道细线随剩余时间从右往左退去（--toast-ms 由组件给出），暂停计时时一起停 */
+#toast .toast-action{position:relative;overflow:hidden;flex:none;margin:0 -10px 0 4px;min-height:32px;padding:0 14px;border-radius:999px;border:0;
+  background:var(--accent);color:var(--accent-ink);font-weight:650;font-size:13px}
+#toast .toast-drain{position:absolute;left:12px;right:12px;bottom:4px;height:2px;border-radius:1px;background:currentColor;opacity:.4;transform-origin:0 50%;animation:toast-drain var(--toast-ms,8s) linear forwards}
+#toast .toast-action-label{position:relative}
+#toast[data-paused] .toast-drain{animation-play-state:paused}
 #toast.swap{animation:toast-swap .34s cubic-bezier(.3,1.4,.5,1) both}
 #toast.leaving{animation:toast-out .26s cubic-bezier(.5,0,.75,0) forwards;pointer-events:none}
+@keyframes toast-drain{to{transform:scaleX(0)}}
 @keyframes toast-in{from{opacity:0;transform:translateY(calc(-100% - 24px)) scale(.6)}40%{opacity:1}}
 @keyframes toast-swap{from{transform:scale(.94)}}
 @keyframes toast-out{to{opacity:0;transform:translateY(calc(-100% - 14px)) scale(.7)}}
@@ -28,10 +35,42 @@
 @keyframes toast-text{from{opacity:0;transform:translateX(-6px)}}
 @media (prefers-reduced-motion:reduce){
   #toast,#toast.swap{animation:toast-fade .2s ease}#toast.leaving{animation:toast-fade-out .2s ease forwards}
-  #toast .toast-ico,#toast .toast-text,#toast .toast-action{animation:none}
+  #toast .toast-ico,#toast .toast-text,#toast .toast-action,#toast.island .toast-flank,#toast.island .toast-text{animation:none}
   #toast.ok .toast-ico polyline{animation:none;stroke-dashoffset:0}
   @keyframes toast-fade{from{opacity:0}}@keyframes toast-fade-out{to{opacity:0}}
 }
 @media (max-width:840px),(max-height:500px) and (pointer:coarse){
   #toast{top:calc(10px + env(safe-area-inset-top))}
+}
+
+/* 灵动岛（2026-12-26）：从岛里长出来的黑色胶囊。第一行与岛同高，左右两翼放「圆点 + 动作」和「撤销」，中间空出岛本身；
+   对象名或较长的话在岛下面一行（最多两行）。只占状态栏，不压页头。进场：从岛的大小（clip-path）弹开，两翼随后淡入；
+   离场：两翼先淡出，再收回岛的大小并淡掉。底色是不随主题变化的 --island（岛本身就是黑的）。 */
+#toast.island{--flank:calc((min(100vw - 24px,380px) - 126px) / 2);top:11px;display:grid;grid-template-columns:var(--flank) 126px var(--flank);
+  grid-template-rows:37px auto;width:min(calc(100vw - 24px),380px);max-width:none;min-height:37px;padding:0;gap:0;
+  background:var(--island);color:var(--island-ink);border:0;border-radius:24px;box-shadow:var(--shadow);
+  -webkit-backdrop-filter:none;backdrop-filter:none;transform-origin:50% 18px;
+  clip-path:inset(0 round 24px);animation:island-in .56s cubic-bezier(.3,1.25,.4,1) both}
+#toast.island .toast-flank{display:flex;align-items:center;gap:8px;min-width:0;grid-row:1;padding:0 6px 0 7px;
+  animation:island-content .28s .16s ease-out both}
+#toast.island .toast-flank.is-end{grid-column:3;justify-content:flex-end;padding:0 5px 0 6px}
+#toast.island .toast-ico{width:24px;height:24px;color:var(--island)}
+#toast.island .toast-ico svg{width:14px;height:14px}
+#toast.island .toast-lead{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:650}
+#toast.island .toast-text{grid-column:1 / -1;grid-row:2;margin:0;padding:0 18px 9px;font-size:13px;font-weight:600;line-height:1.35;
+  color:var(--island-muted);text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  animation:island-content .28s .2s ease-out both}
+#toast.island .toast-action{margin:0;min-height:28px;padding:0 13px}
+#toast.island.swap{animation:toast-swap .34s cubic-bezier(.3,1.4,.5,1) both}
+#toast.island.leaving{animation:island-out .38s cubic-bezier(.5,0,.3,1) forwards}
+#toast.island.leaving .toast-flank,#toast.island.leaving .toast-text{animation:island-content-out .14s ease-in forwards}
+/* 岛的形状：宽 126、高 37，居中贴顶（盒子宽 min(100vw - 24px,380px)） */
+@keyframes island-in{from{clip-path:inset(0 calc(50% - 63px) calc(100% - 37px) round 18.5px)}}
+@keyframes island-out{70%{clip-path:inset(0 calc(50% - 63px) calc(100% - 37px) round 18.5px);opacity:1}
+  to{clip-path:inset(0 calc(50% - 63px) calc(100% - 37px) round 18.5px);opacity:0}}
+@keyframes island-content{from{opacity:0;transform:scale(.9)}}
+@keyframes island-content-out{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  #toast.island,#toast.island.swap{animation:toast-fade .2s ease}
+  #toast.island.leaving{animation:toast-fade-out .2s ease forwards}
 }

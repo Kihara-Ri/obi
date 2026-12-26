@@ -124,3 +124,15 @@ export function orderList(person: ReservePerson, rec: (id: string) => AlbumRecor
   return {title: `${person.name} · 委托清单`, subtitle: `${opt.date} · 共 ${count} 张`, sections, totals, showPrice: opt.showPrice, showCost: opt.showCost,
     pending: '待定', footer: opt.footer?.trim() ?? ''};
 }
+
+/** 导出面板里的「算价示例」：成本取中位数的那张（缺成本的不算），让三个设置的效果一眼可见；没有可算的就是 null */
+export interface PriceExample {title: string; own: number; labor: number; shown: number; profit: number; price: number}
+export function priceExample(records: Pick<AlbumRecord, 'title' | 'cost'>[], opt: Pick<ListOptions, 'profit' | 'laborRate' | 'laborFee'>): PriceExample | null {
+  const known = records.map(r => ({r, own: amount(r.cost)})).filter((x): x is {r: typeof x.r; own: number} => x.own !== null)
+    .sort((a, b) => a.own - b.own || a.r.title.localeCompare(b.r.title, 'zh-CN'));
+  if (!known.length) return null;
+  const {r, own} = known[(known.length - 1) >> 1];
+  const p = pricing({cost: r.cost, askPrice: ''}, opt);
+  if (p.shown === null || p.auto === null) return null;
+  return {title: r.title, own, labor: Math.max(0, Math.round((p.shown - own) * 100) / 100), shown: p.shown, profit: p.auto - p.shown, price: p.auto};
+}

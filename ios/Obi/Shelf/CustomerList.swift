@@ -1,4 +1,4 @@
-// 客户委托清单与独立调价，对照 core/price-list.ts、ExportPrices.tsx。
+// 客户委托清单与独立调价，对照 core/price-list.ts、ExportPrices.tsx。逐张一行只写成本和自动价，单位是一颗小按钮（2026-12-26）。
 import ObiCore
 import ObiReserve
 import ObiSync
@@ -137,7 +137,7 @@ struct IndividualPrices: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.title ?? "").obiType(.album, .semibold).foregroundStyle(ObiInk.text).lineLimit(1)
-                    Text("成本 \(money(row.cost?.decimal)) · 对外 \(money(auto.shown))" + (own ? "" : " · 自动 \(money(auto.price))"))
+                    Text("成本 \(money(row.cost?.decimal))" + (own ? "" : " · 自动 \(money(auto.price))"))
                         .foregroundStyle(ObiInk.muted).contentTransition(.opacity)
                     if own {
                         Button("恢复自动 \(money(auto.price))") { field.wrappedValue = "" }
@@ -146,7 +146,7 @@ struct IndividualPrices: View {
                 }
                 .obiType(.caption).monospacedDigit().frame(maxWidth: .infinity, alignment: .leading)
                 ExchangeAmount(title: (row.title ?? "") + " 的售价", value: field,
-                               whole: true, placeholder: auto.price.map { "\($0)" } ?? "待定").frame(width: 165)
+                               whole: true, placeholder: auto.price.map { "\($0)" } ?? "待定", compactUnit: true).frame(width: 120)
             }
             .padding(.vertical, 4)
         }

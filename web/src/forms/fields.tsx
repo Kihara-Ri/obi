@@ -14,9 +14,9 @@ import {MOBILE_QUERY} from '../core/media';
 // 已在编辑时再点一下照常移动光标，可以只改其中一位。
 // 成本/买入价「未知 = null」的字段传 zeroOnEmpty={false}，保持可留空。
 type AmountProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> &
-  {exchange?: Currency; currency?: Currency; onCurrency?: (unit: Currency) => void; currencyLabel?: string; day?: string; frozen?: RateQuote; value: string; onValue: (v: string) => void; integer?: boolean; zeroOnEmpty?: boolean};
+  {exchange?: Currency; currency?: Currency; compactUnit?: boolean; onCurrency?: (unit: Currency) => void; currencyLabel?: string; day?: string; frozen?: RateQuote; value: string; onValue: (v: string) => void; integer?: boolean; zeroOnEmpty?: boolean};
 
-export function AmountInput({exchange, day, frozen, currency, onCurrency, currencyLabel, value, onValue,
+export function AmountInput({exchange, compactUnit = false, day, frozen, currency, onCurrency, currencyLabel, value, onValue,
                              integer = false, zeroOnEmpty = true, ...rest}: AmountProps) {
   const x = useExchange(value, onValue, rest.disabled ? undefined : exchange, day, integer, frozen, rest.max);
   const whole = x.foreign ? x.source === 'JPY' : integer;
@@ -63,7 +63,7 @@ export function AmountInput({exchange, day, frozen, currency, onCurrency, curren
   const unit = currency ?? x.source;
   if (!unit) return field;
   if (rest.disabled) return <>{field}<span className="unit">{unit === 'JPY' ? '円' : '元'}</span></>;
-  const controls = <>{field}<CurrencySeg value={unit} label={currencyLabel ?? rest['aria-label']}
+  const controls = <>{field}<CurrencySeg value={unit} label={currencyLabel ?? rest['aria-label']} compact={compactUnit}
     onValue={onCurrency ?? x.select}/></>;
   if (!exchange) return controls;
   return <div className="money-control">

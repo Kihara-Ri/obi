@@ -1,4 +1,5 @@
 // 导出清单里「调整个别价格」：逐张列出自己的成本、自动算的售价，可手动定价（2026-12-08 用户：取整，允许个别专辑手动调整）。
+// 每行只写自己的成本和自动价（对外成本的算法看上面的示例链，2026-12-26），单位是一颗小按钮。
 // 留空 = 用自动算的；填了就覆盖（价格框描边，下面出「恢复自动 ¥x」一键清空），导出时存到这张专辑（record.askPrice），下次导出照用，清空即恢复自动。
 // 这里显示的「成本」是自己的采购运输成本，只在抽屉里给自己看，不进 PDF。
 import type {AlbumRecord} from '../types';
@@ -23,11 +24,11 @@ export function ExportPrices({records, asks, onAsk, options}: {
         const p = pricing({cost: r.cost, askPrice: ''}, options), own = asks[r.id];
         return <li key={r.id} className={own ? 'is-custom' : undefined}>
           <span className="export-price-name"><strong>{r.title}</strong>
-            <small>成本 {yuan(p.own)} · 对外 {yuan(p.shown)}{own ? null : ` · 自动 ${yuan(p.auto)}`}</small>
+            <small>成本 {yuan(p.own)}{own ? null : ` · 自动 ${yuan(p.auto)}`}</small>
             {own ? <button type="button" className="export-price-reset" onClick={() => onAsk(r.id, '')}>恢复自动 {yuan(p.auto)}</button> : null}</span>
           <span className="export-price-input">
 
-            <AmountInput exchange="CNY" integer zeroOnEmpty={false} inputMode="numeric" value={own ?? ''} onValue={v => onAsk(r.id, v)}
+            <AmountInput exchange="CNY" compactUnit integer zeroOnEmpty={false} inputMode="numeric" value={own ?? ''} onValue={v => onAsk(r.id, v)}
                          placeholder={p.auto === null ? '待定' : String(p.auto)} aria-label={`${r.title} 的售价，留空用自动算的`}/>
           </span>
         </li>;

@@ -8,10 +8,29 @@
 /* 开关行的名字与 label 同样式；利润行在 Collapse 里，补上与相邻行之间的分隔线 */
 .export-form .row-group .row>span:first-child{flex:none;font-size:13px;color:var(--muted);font-weight:550}
 .export-form .row-group .collapse .row{border-top:1px solid var(--border)}
-.export-form .row-group .collapse+.row{border-top:1px solid var(--border)}
-/* 页脚说明：开关组下面一个普通输入框 */
-.export-form .field{margin-top:12px}
-.export-rule{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--muted)}
+/* 页脚说明：最后一个普通输入框 */
+.export-form .field{margin-top:16px}
+/* 分组小标题（2026-12-26）：「清单上显示」「定价」，和设置页的组标题一个样子 */
+.export-group{margin:18px 4px 6px;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--muted)}
+.export-sections+.export-group{margin-top:16px}
+/* 算价示例链：成本 →（+人工）→ 对外成本 →（+利润）→ 售价。三个数一样宽，加号那段是两行小字；最后一个数用强调色底。
+   数字变化时新数字从下方淡入（key 换掉），整条链在「只显示对外成本」时收短，挤开的位置平滑让出。 */
+.price-chain{margin:0;padding:12px 12px 10px;border-bottom:1px solid var(--border)}
+.price-chain ol{display:flex;align-items:stretch;gap:4px;margin:0;padding:0;list-style:none}
+.price-chain-step{flex:1 1 0;min-width:0;display:grid;justify-items:center;gap:2px;padding:7px 4px;border-radius:10px;background:var(--surface-2);
+  transition:flex-grow var(--dur-slow) var(--ease-soft),background var(--dur)}
+.price-chain-step small{font-size:11px;color:var(--muted);white-space:nowrap}
+.price-chain-step b{font-size:15px;font-weight:650;color:var(--text);font-variant-numeric:tabular-nums;animation:chain-num var(--dur-slow) var(--ease-out)}
+.price-chain-step.is-final{background:var(--accent);}
+.price-chain-step.is-final small,.price-chain-step.is-final b{color:var(--accent-ink)}
+.price-chain-op{flex:none;display:grid;align-content:center;justify-items:center;gap:1px;min-width:42px;font-size:11px;color:var(--muted);
+  font-variant-numeric:tabular-nums;animation:chain-in var(--dur-slow) var(--ease-out)}
+.price-chain-op span{font-weight:600;color:var(--text)}
+.price-chain figcaption{margin-top:8px;font-size:12px;line-height:1.45;color:var(--muted);text-align:center;overflow-wrap:anywhere}
+.price-chain-empty{margin:0;padding:12px 14px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border)}
+@keyframes chain-num{from{opacity:0;transform:translateY(5px)}}
+@keyframes chain-in{from{opacity:0;transform:scale(.85)}}
+@media(prefers-reduced-motion:reduce){.price-chain-step b,.price-chain-op{animation:none}.price-chain-step{transition:none}}
 .export-totals{margin:12px 0 0;padding:4px 14px;border-radius:var(--radius);background:var(--surface-2)}
 .export-totals div{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;font-size:13px;color:var(--muted)}
 .export-totals div+div{border-top:1px solid var(--border)}
@@ -21,6 +40,8 @@
 /* 人工费一行：成本 × [15] % + [10] 元，两个小框挨着单位 */
 #panel .export-labor-value{gap:4px}
 #panel .export-labor-value input{flex:none;width:3.2em}
+#panel .export-labor-value .money-control{flex:none;grid-template-columns:auto auto}
+#panel .export-labor-value .money-control input{width:3.2em}
 /* 调整个别价格（ExportPrices）：和上面开关组同样的卡片。标题行左边名字 + 一句状态（几张手动 / 都按自动价），
    右边手动张数徽标与箭头；展开后一张一行，左边专辑名、成本小字（手动的换成「恢复自动」），右边价格框（留空显示自动价作提示，手动的描边） */
 .export-prices{margin-top:12px;background:var(--inset);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
@@ -54,3 +75,4 @@
   .export-form .drawer-footer button{flex:1 1 0;min-width:0}
   .export-form .drawer-footer .primary[aria-busy=true]{flex-grow:3.2}
 }
+.export-price-input .cur-chip{background:none;padding:0 2px}

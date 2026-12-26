@@ -36,12 +36,7 @@ struct LedgerTabs: View {
     @State private var stage = LedgerStage()
     var body: some View {
         tabs.modifier(OrderFlightLayer(model: model, covers: covers, page: selection, history: child == .history))
-            .overlay(alignment: .top) {
-            if model.pending.contains(where: { $0.undoUntil != nil }) {
-                UndoUpload(ledger: model).padding(.top, 52).entryTransition()
-            }
-        }
-        .ledgerAnimation(value: model.pending.last?.undoUntil)
+            .overlay(alignment: .top) { UndoUpload(ledger: model) }
         .onChange(of: entered, initial: true) { stage.entered = entered }
         .preferredColorScheme(appearance == 1 ? .light : appearance == 2 ? .dark : nil)
             #if DEBUG && targetEnvironment(simulator)

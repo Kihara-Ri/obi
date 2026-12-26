@@ -7,9 +7,18 @@ import type {Currency, RateQuote} from '../types';
 import './ExchangeInput.css';
 
 const options = [{value: 'JPY', label: '円'}, {value: 'CNY', label: '元'}];
-export function CurrencySeg({value, label = '币种', onValue}: {
-  value: Currency; label?: string; onValue: (unit: Currency) => void;
+/** compact：只显示当前单位的一颗小按钮，点一下换成另一种（2026-12-26，导出清单里一屏多个金额时不再一排排分段控件）。读屏仍按「币种」朗读。 */
+export function CurrencySeg({value, label = '币种', onValue, compact = false}: {
+  value: Currency; label?: string; onValue: (unit: Currency) => void; compact?: boolean;
 }) {
+  if (compact) {
+    const other: Currency = value === 'JPY' ? 'CNY' : 'JPY', name = (c: Currency) => c === 'JPY' ? '円' : '元';
+    return <button type="button" className="cur-chip" aria-label={`${label}：${name(value)}，点按改用${name(other)}`}
+                   onClick={() => onValue(other)}>
+      <span key={value} className="cur-chip-unit">{name(value)}</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3.5 4.5 6 2l2.5 2.5M3.5 7.5 6 10l2.5-2.5"/></svg>
+    </button>;
+  }
   return <Seg className="seg-cur" ariaLabel={label} options={options}
     value={value} onValue={unit => onValue(unit as Currency)}/>;
 }

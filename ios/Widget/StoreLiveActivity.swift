@@ -1,4 +1,6 @@
 // 逛店查重的灵动岛与锁屏样式。灵动岛底色固定为黑，锁屏跟随系统深浅色。
+// 2026-12-26 用户：灵动岛没被好好用上。店里最想知道的是「刚扫的这张有没有」，所以紧凑态右侧直接写答案（有 2 / 买过 / 没有），
+// 图标按答案着色（已有绿、买过橙、没买过白），不展开也能看懂；已查张数挪到展开后。
 import ActivityKit
 import SwiftUI
 import WidgetKit
@@ -32,14 +34,15 @@ struct StoreLiveActivity: Widget {
                     }.padding(.top, 6)
                 }
             } compactLeading: {
-                Image(systemName: context.state.symbol).foregroundStyle(.yellow)
+                Image(systemName: context.state.symbol).foregroundStyle(context.state.tint)
                     .contentTransition(.symbolEffect(.replace))
             } compactTrailing: {
-                Text("已查 \(context.state.count)").font(.footnote.weight(.semibold)).monospacedDigit()
-                    .foregroundStyle(.yellow).contentTransition(.numericText())
+                Text(context.state.short).font(.footnote.weight(.semibold)).monospacedDigit()
+                    .foregroundStyle(context.state.tint).contentTransition(.numericText())
+                    .accessibilityLabel(context.state.answer)
             } minimal: {
-                Text("\(context.state.count)").font(.footnote.weight(.semibold)).monospacedDigit()
-                    .foregroundStyle(.yellow).contentTransition(.numericText())
+                Image(systemName: context.state.symbol).foregroundStyle(context.state.tint)
+                    .contentTransition(.symbolEffect(.replace)).accessibilityLabel(context.state.answer)
             }
             .widgetURL(QuickAction.scan.url)
             .keylineTint(.yellow)
@@ -53,6 +56,24 @@ private extension StoreAttributes.ContentState {
         case .owned: "checkmark.circle.fill"
         case .history: "clock.arrow.circlepath"
         case .missing: "barcode.viewfinder"
+        }
+    }
+
+    /// 紧凑态放得下的答案。
+    var short: String {
+        switch finding {
+        case .owned: "有 \(copies)"
+        case .history: "买过"
+        case .missing: "没有"
+        }
+    }
+
+    /// 答案的颜色：形状（图标）和文字也各不相同，不只靠颜色。
+    var tint: Color {
+        switch finding {
+        case .owned: .green
+        case .history: .orange
+        case .missing: .white
         }
     }
 
@@ -89,6 +110,7 @@ private struct StoreAlbum: View {
             }.lineLimit(1)
             Spacer(minLength: 0)
             Label(state.answer, systemImage: state.symbol).font(.footnote.weight(.semibold)).fixedSize()
+                .foregroundStyle(state.finding == .missing ? Color.primary : state.tint)
         }.contentTransition(.opacity)
     }
 }

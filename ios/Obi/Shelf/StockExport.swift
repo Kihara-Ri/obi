@@ -85,12 +85,13 @@ struct StockExport: View {
                      canSubmit: valid && !sections.isEmpty, busy: busy,
                      message: message ?? (valid ? nil : "请输入不超过 9 位的非负整数"), leaving: $leaving,
                      submit: { if let pdf { sharing = pdf } else { busy = true } }) {
-            StockExportOptions(sections: sections, customer: order != nil, price: $price, cost: $cost, photos: $photos,
-                               profit: $profit, rate: $rate, fee: $fee, footer: $footer)
+            StockExportOptions(sections: sections, customer: order != nil, priced: priced, price: $price, cost: $cost,
+                               photos: $photos, profit: $profit, rate: $rate, fee: $fee)
             if price && !priced.isEmpty {
                 IndividualPrices(records: priced, renderer: renderer(order), drafts: $drafts)
             }
             if price, let totals = order?.totals(renderer(order)), !totals.isEmpty { StockTotals(rows: totals) }
+            StockExportFooter(footer: $footer)
             if failed {
                 Section {} footer: {
                     HStack {

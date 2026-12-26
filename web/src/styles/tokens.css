@@ -15,6 +15,8 @@
   --ease-out:cubic-bezier(.2,.8,.3,1); --ease-soft:cubic-bezier(.4,0,.2,1); /* 进场减速 · 状态过渡 */
   --slide-ms:.32s; --slide-ease:cubic-bezier(.3,.8,.2,1); /* 所有「滑块」的统一时长与缓动：Seg / 标签下划线 / 底栏胶囊 */
   --switch-knob:#fff; /* 开关旋钮：两套主题都是白 */
+  /* 灵动岛形通知（Toast.island）：岛本身是纯黑，两套主题一样 */
+  --island:#000; --island-ink:#fff; --island-muted:rgba(255,255,255,.72);
   /* 黑胶盘体本色：中性真黑（真实唱片是纯黑，不带界面主题的蓝灰调），不随主题变化 */
   --vinyl-rim:#1f1f1f; --vinyl-ring:#111; --vinyl-body:#030303;
   --vinyl-light:radial-gradient(circle at 35% 30%,rgba(255,255,255,.09),rgba(255,255,255,0) 44%);
