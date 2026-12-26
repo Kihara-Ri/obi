@@ -15,8 +15,14 @@ struct PriceExample: Equatable {
 
     /// 成本已知的副本里，按成本排序取中间那张（偶数张取偏小的一张），同网页。
     init?(_ records: [Record], rate: Decimal, fee: Decimal, profit: Decimal) {
-        let known = records.compactMap { row in row.cost?.decimal.map { (row, $0) } }
-            .sorted { $0.1 != $1.1 ? $0.1 < $1.1 : ($0.0.title ?? "") < ($1.0.title ?? "") }
+        let priced: [(Record, Decimal)] = records.compactMap { row in
+            guard let cost = row.cost?.decimal else { return nil }
+            return (row, cost)
+        }
+        let known = priced.sorted { lhs, rhs in
+            if lhs.1 != rhs.1 { return lhs.1 < rhs.1 }
+            return (lhs.0.title ?? "") < (rhs.0.title ?? "")
+        }
         guard !known.isEmpty else { return nil }
         let (row, own) = known[(known.count - 1) / 2]
         let auto = ListPrice(cost: own, ask: nil, rate: rate, fee: fee, profit: profit)

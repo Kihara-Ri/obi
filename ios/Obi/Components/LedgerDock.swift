@@ -53,3 +53,31 @@ struct LedgerDock: View {
         .ledgerAnimation(value: model.pending.count)
     }
 }
+
+extension View {
+    func ledgerDock<Dock: View>(@ViewBuilder _ dock: () -> Dock) -> some View {
+        modifier(LedgerDockPlacement(dock: dock()))
+    }
+}
+
+/// 离屏幕底的距离对照网页 --nav-bottom（安全区 − 14），贴近 Home 指示条上沿。
+/// 横屏安全区矮，至少留 14 才不被指示条压住；没有指示条时留 8。
+enum LedgerDockGeometry {
+    static func drop(bottom: CGFloat) -> CGFloat {
+        // iPhone 的底部系统安全区至多 34pt；键盘抬高可用区域时不把底栏压进键盘。
+        guard bottom <= 44 else { return 0 }
+        return bottom - (bottom > 0 ? max(14, bottom - 14) : 8)
+    }
+}
+
+private struct LedgerDockPlacement<Dock: View>: ViewModifier {
+    let dock: Dock
+
+    func body(content: Content) -> some View {
+        // 与本帧布局一起读安全区，不经 onChange 写入初始为零的状态。
+        GeometryReader { proxy in
+            let drop = LedgerDockGeometry.drop(bottom: proxy.safeAreaInsets.bottom)
+            content.safeAreaInset(edge: .bottom, spacing: 0) { dock.padding(.bottom, -drop) }
+        }
+    }
+}

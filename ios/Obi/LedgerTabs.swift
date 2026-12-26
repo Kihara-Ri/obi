@@ -107,7 +107,7 @@ struct LedgerTabs: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 SyncNotice(model: model, reauthorize: reauthorize, openPending: openPending)
             }
-            .background(ObiInk.page).safeAreaInset(edge: .bottom, spacing: 0) {
+            .background(ObiInk.page).ledgerDock {
                 LedgerDock(model: model, inventory: inventory, selection: selection, nested: child != nil,
                            tucked: tucked, select: select)
             }

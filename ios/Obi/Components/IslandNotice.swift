@@ -170,8 +170,8 @@ private struct DrainLine: View {
 
 /// 岛形通知的进出：progress 1 是展开的样子，0 是收回岛的大小；内容在后半段才显出来。
 struct IslandMorph: ViewModifier, Animatable {
-    var progress: CGFloat
-    var animatableData: CGFloat {
+    nonisolated var progress: CGFloat
+    nonisolated var animatableData: CGFloat {
         get { progress }
         set { progress = newValue }
     }

@@ -1,4 +1,5 @@
 // 导出清单的各段张数、开关、定价（算价示例 + 人工费 + 利润）、页脚说明与合计，对照 web/src/forms/ExportListForm.{tsx,css}。
+import ObiCore
 import ObiSync
 import SwiftUI
 
