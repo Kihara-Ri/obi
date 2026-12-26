@@ -43,12 +43,42 @@ extension LocalLedger {
     /// 这份账本从哪个服务器留下来，新建的本机账本为 nil。
     public func source() throws -> String? { try store.local("base")?["origin"]?.stringValue }
 
-    /// 合并开始时核对服务器从那以后改过哪些资料，只在第一次调用时计算。
-    public func beginMerge(server: SyncChanges) throws {
-        guard try store.local("changed") == nil else { return }
+    /// 核对服务器从上次以来改过哪些资料。开始、恢复合并和操作被拒绝后都要调用，改过的会一直记着，直到合并完。
+    public func beginMerge(server: LedgerSnapshot) throws {
         let base = try store.local("base")
-        let changed = base.map { LocalBase.changed(from: $0, to: LocalBase.fingerprint(server)) } ?? []
-        try store.setLocal("changed", .strings(changed.sorted()))
+        var changed = Set(try store.local("changed")?.arrayValues?.compactMap(\.stringValue) ?? [])
+        try store.transaction {
+            if let base {
+                let settled = LocalSettlement.settled(since: base["waiting"], records: server.records, shipments: server.shipments)
+                changed.formUnion(LocalBase.changed(from: base, to: LocalBase.fingerprint(server)))
+                changed.subtract(settled.keys)
+                try noteSettled(settled)
+            }
+            try store.setLocal("changed", .strings(changed.sorted()))
+            try rebase(on: server)
+        }
+    }
+
+    /// 自己的操作已被服务器接受，此刻的样子作为之后比较的起点，才不会把自己的改动当成冲突。
+    public func advanceMerge(server: LedgerSnapshot) throws {
+        try store.transaction { try rebase(on: server) }
+    }
+
+    private func rebase(on server: LedgerSnapshot) throws {
+        try store.setLocal("base", LocalBase.base(server, origin: store.local("base")?["origin"]))
+        guard var fees = LocalRow(try store.local("settled-fees")) else { return }
+        let now = Dictionary(server.records.map { ($0["id"]?.stringValue ?? "", $0["fees"] ?? .null) }) { $1 }
+        for member in fees.members { fees[member.key] = .array([member.value[0] ?? .null, now[member.key] ?? .null]) }
+        try store.setLocal("settled-fees", fees.json)
+    }
+
+    private func noteSettled(_ settled: LocalSettlement.Settled) throws {
+        guard !settled.shifts.isEmpty else { return }
+        var shifts = LocalRow(try store.local("shifts")) ?? [:], fees = LocalRow(try store.local("settled-fees")) ?? [:]
+        for (id, count) in settled.shifts { shifts[id] = .int((shifts[id]?.intValue ?? 0) + count) }
+        for (id, before) in settled.fees where !fees.has(id) { fees[id] = .array([.string(before)]) }
+        try store.setLocal("shifts", shifts.json)
+        try store.setLocal("settled-fees", fees.json)
     }
 
     /// 下一项要处理的操作。版本号改写后先落盘，断线重发时字节不变。
@@ -57,19 +87,45 @@ extension LocalLedger {
         let (key, path, original, at, sent) = row
         let summary = LocalSummary.text(path: path, body: original)
         func operation(_ body: Data) -> LocalOperation { .init(key: key, path: path, body: body, at: at, summary: summary) }
-        if let sent { return .send(operation(sent)) }
+        // 上次发出后没等到回应。服务器会核对版本号的照原样重发，其余仍要看期间有没有被改过。
+        if let sent, LocalBase.isVersioned(path) { return .send(operation(sent)) }
 
-        let body = try LocalRebase.rewrite(original, path: path, settings: settings, aliases: aliases())
-        if path == "/api/modules" {
+        let rewritten = try LocalRebase.rewrite(original, path: path, settings: settings, aliases: aliases())
+        let (body, clash) = if let sent { (sent, false) } else { try applySettled(rewritten, path: path) }
+        if path == "/api/modules", sent == nil {
             let current = LocalBase.modules(modules)
             guard try modules["configured"] != .bool(true) || current == store.local("modules") else { return .skip(operation(body)) }
         }
         let changed = Set(try store.local("changed")?.arrayValues?.compactMap(\.stringValue) ?? [])
-        if !changed.isDisjoint(with: LocalBase.touched(path: path, body: try JSONValue(data: body))) {
+        let touched = LocalBase.touched(path: path, body: try JSONValue(data: body))
+        if clash || !changed.isDisjoint(with: touched) {
             return .conflict(operation(body), message: "服务器上的同一条资料也改过，请核对后重试")
         }
-        try store.saveSentBody(body, for: key)
+        if sent == nil { try store.saveSentBody(body, for: key) }
         return .send(operation(body))
+    }
+
+    /// 包裹补价后换上服务器的版本号，买入信息里没动过的额外费用也换成含分摊的数。用户自己改过费用时算冲突。
+    private func applySettled(_ body: Data, path: String) throws -> (Data, Bool) {
+        let list = path == "/api/listing/details" ? "entries" : "items"
+        guard path == "/api/listing/details" || path.hasPrefix("/api/records"), let shifts = LocalRow(try store.local("shifts")),
+              var row = LocalRow(try JSONValue(data: body)) else { return (body, false) }
+        let before = row, fees = LocalRow(try store.local("settled-fees")) ?? [:]
+        var clash = false
+        func settle(_ entry: inout LocalRow) {
+            guard entry.has("revision"), let shift = shifts[entry.id]?.intValue else { return }
+            entry["revision"] = .int(entry.revision + shift)
+            guard path == "/api/records", entry.has("fees"), let known = fees[entry.id], let now = known[1] else { return }
+            let value = LocalMoney.stored(entry["fees"])
+            if value == LocalMoney.stored(known[0]) { entry["fees"] = now } else if value != LocalMoney.stored(now) { clash = true }
+        }
+        settle(&row)
+        if row.has(list) {
+            var entries = row[rows: list]
+            for index in entries.indices { settle(&entries[index]) }
+            row[rows: list] = entries
+        }
+        return (row == before ? body : try row.json.encoded(), clash)
     }
 
     /// 服务器已处理这项操作。`reply` 为 nil 表示被拒绝或跳过。

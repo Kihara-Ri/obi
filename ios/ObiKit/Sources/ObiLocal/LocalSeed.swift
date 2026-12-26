@@ -81,8 +81,7 @@ extension LocalLedger {
     }
 
     func seed(_ snapshot: LedgerSnapshot, favorites: Data?, origin: String) throws {
-        let marks = LocalBase.fingerprint(records: snapshot.records, sales: snapshot.sales,
-                                          shipments: snapshot.shipments, settings: snapshot.settings)
+        let base = LocalBase.base(snapshot, origin: .string(origin))
         try store.transaction {
             for row in snapshot.records { try store.put(.records, LocalSeed.record(row)) }
             for row in snapshot.sales { try store.put(.sales, LocalSeed.sale(row)) }
@@ -103,8 +102,7 @@ extension LocalLedger {
             }
             let last = snapshot.audit.compactMap { $0["id"]?.intValue }.max() ?? 0
             try store.setLocal("listing-seed", LocalRow(dictionaryLiteral: ("audit", .int(last)), ("order", .object(order))).json)
-            try store.setLocal("base", LocalRow(dictionaryLiteral: ("origin", .string(origin)),
-                ("marks", .object(marks.sorted { $0.key < $1.key }.map { JSONMember($0.key, .string($0.value)) }))).json)
+            try store.setLocal("base", base)
         }
     }
 }

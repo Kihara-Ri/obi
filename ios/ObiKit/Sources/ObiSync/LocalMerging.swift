@@ -10,36 +10,39 @@ extension LedgerModel {
         do {
             let ledger = try LocalLedger(directory: disk.localDirectory)
             mergeRemaining = try await ledger.remaining()
-            let server = try await serverState(api)
+            var server = LedgerSnapshot()
+            try await pull(api, into: &server)
             try await ledger.beginMerge(server: server)
-            var settings = server.settings, modules = server.modules
-            while !suspended, let step = try await ledger.nextMerge(settings: settings, modules: modules) {
+            while !suspended, let step = try await ledger.nextMerge(settings: server.settings, modules: server.modules ?? .null) {
                 switch step {
                 case .skip(let operation): try await ledger.finishMerge(operation, reply: nil)
                 case .conflict(let operation, let message):
                     try await hold(operation, state: .needsAttention(status: 409, message: message))
                     try await ledger.finishMerge(operation, reply: nil)
                 case .send(let operation):
+                    let reply: APIResponse
                     do {
-                        let reply = try await api.post(operation.path, body: operation.body, idempotencyKey: operation.key,
-                                                       occurredAt: operation.at)
-                        // 回执里就是最新的整份设置，不必每次重新拉取账本。
-                        if let json = try? JSONValue(data: reply.body), json["replayed"] == nil {
-                            try await ledger.finishMerge(operation, reply: reply.body)
-                            if let key = LocalLedger.settingKey(operation.path) { settings = settings.replacing(key, with: json) }
-                            if operation.path == "/api/modules" { modules = json.replacing("configured", with: .bool(true)) }
-                        } else {
-                            // 服务器记过这次操作但没留下回应，改用当前账本里的结果。
-                            (settings, modules) = try await latest(api)
-                            let current = LocalLedger.settingKey(operation.path).flatMap { settings[$0] }
-                            try await ledger.finishMerge(operation, reply: current?.encoded())
-                        }
+                        reply = try await api.post(operation.path, body: operation.body, idempotencyKey: operation.key,
+                                                   occurredAt: operation.at)
                     } catch let error as APIError {
                         guard let rejection = IdempotentWrites.rejection(error) else { throw error }
                         try await hold(operation, state: rejection)
                         try await ledger.finishMerge(operation, reply: nil)
-                        if LocalLedger.settingKey(operation.path) != nil { (settings, modules) = try await latest(api) }
+                        // 被拒绝多半是服务器刚有改动，重新核对后再继续。
+                        try await pull(api, into: &server)
+                        try await ledger.beginMerge(server: server)
+                        break
                     }
+                    if (try? JSONValue(data: reply.body)).map({ $0["replayed"] == nil }) == true {
+                        try await ledger.finishMerge(operation, reply: reply.body)
+                        try await pull(api, into: &server)
+                    } else {
+                        // 服务器记过这次操作但没留下回应，改用当前账本里的结果。
+                        try await pull(api, into: &server)
+                        let current = LocalLedger.settingKey(operation.path).flatMap { server.settings[$0] }
+                        try await ledger.finishMerge(operation, reply: current?.encoded())
+                    }
+                    try await ledger.advanceMerge(server: server)
                 }
                 mergeRemaining = try await ledger.remaining()
             }
@@ -75,8 +78,9 @@ extension LedgerModel {
     }
 
     func rebase(_ operation: PendingOperation, api: APIClient) async throws {
-        let settings = try await serverState(api).settings
-        let body = try LocalRebase.rewrite(operation.body, path: operation.path, settings: settings, aliases: [:])
+        var server = LedgerSnapshot()
+        try await pull(api, into: &server)
+        let body = try LocalRebase.rewrite(operation.body, path: operation.path, settings: server.settings, aliases: [:])
         try await updateQueue { items in
             guard let index = items.firstIndex(where: { $0.id == operation.id }) else { return }
             items[index] = items[index].with(body: body)
@@ -92,14 +96,13 @@ extension LedgerModel {
         try await updateQueue { [item] items in if !items.contains(where: { $0.id == id }) { items.append(item) } }
     }
 
-    private func latest(_ api: APIClient) async throws -> (JSONValue, JSONValue) {
-        let server = try await serverState(api)
-        return (server.settings, server.modules)
-    }
-
-    private func serverState(_ api: APIClient) async throws -> SyncChanges {
-        guard case .changes(let data, _) = try await SyncAPI(client: api).changes(since: nil, etag: nil) else { throw APIError.invalidResponse }
-        return try SyncChanges(data: data)
+    /// 按游标只取变化的部分，每并入一项都要取一次。拼不上时改取整份。
+    private func pull(_ api: APIClient, into server: inout LedgerSnapshot) async throws {
+        let sync = SyncAPI(client: api)
+        if server.cursor != nil, case .changes(let data, _) = try await sync.changes(since: server.cursor, etag: nil),
+           let changes = try? SyncChanges(data: data), (try? server.apply(changes)) != nil { return }
+        guard case .changes(let data, _) = try await sync.changes(since: nil, etag: nil) else { throw APIError.invalidResponse }
+        try server.apply(SyncChanges(data: data))
     }
 }
 
@@ -111,11 +114,5 @@ extension PendingOperation {
         copy.undoUntil = undoUntil
         copy.rebase = rebase
         return copy
-    }
-}
-
-private extension JSONValue {
-    func replacing(_ key: String, with value: JSONValue) -> JSONValue {
-        .object((objectMembers ?? []).filter { $0.key != key } + [JSONMember(key, value)])
     }
 }

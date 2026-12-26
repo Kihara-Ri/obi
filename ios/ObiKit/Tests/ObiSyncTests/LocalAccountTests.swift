@@ -8,7 +8,7 @@ import Synchronization
 import Testing
 
 /// 用本机账本的规则充当服务器，编号与时间同样由请求头推导。
-private final class LedgerServer: Sendable {
+final class LedgerServer: Sendable {
     let ledger: LocalLedger
     let stub: StubServer
     let offline: Offline

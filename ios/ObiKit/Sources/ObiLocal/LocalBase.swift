@@ -5,19 +5,20 @@ import ObiCore
 
 enum LocalBase {
     /// 编号到内容指纹。副本只看版本号，其余看去掉派生字段后的内容。
-    static func fingerprint(_ server: SyncChanges) -> [String: String] {
-        fingerprint(records: server.put[.records] ?? [], sales: server.put[.sales] ?? [],
-                    shipments: server.put[.shipments] ?? [], settings: server.settings)
-    }
-
-    static func fingerprint(records: [JSONValue], sales: [JSONValue], shipments: [JSONValue], settings: JSONValue) -> [String: String] {
+    static func fingerprint(_ server: LedgerSnapshot) -> [String: String] {
+        let settings = server.settings
         var marks: [String: String] = [:]
         func mark(_ kind: String, _ row: JSONValue, _ value: String) {
             if let id = row["id"]?.stringValue { marks[kind + ":" + id] = value }
         }
-        for row in records { mark("record", row, row["revision"]?.numberText ?? "") }
-        for row in sales { mark("sale", row, digest(LocalSeed.sale(row).json)) }
-        for row in shipments { mark("shipment", row, digest(row)) }
+        for row in server.records {
+            mark("record", row, row["revision"]?.numberText ?? "")
+            // 共用笔记同步到同专辑的其他副本时不推进版本号，单独记。
+            let note = row["noteAlbum"]?.stringValue ?? ""
+            mark("note", row, note.isEmpty ? "" : digest(.string(note)))
+        }
+        for row in server.sales { mark("sale", row, digest(LocalSeed.sale(row).json)) }
+        for row in server.shipments { mark("shipment", row, digest(row)) }
         for group in settings[SettingRules.showcaseKey]?["groups"]?.arrayValues ?? [] { mark("group", group, digest(group)) }
         for item in settings[ReservationRules.key]?["mine"]?.arrayValues ?? [] { mark("item", item, digest(item)) }
         for person in settings[ReservationRules.key]?["people"]?.arrayValues ?? [] {
@@ -26,7 +27,10 @@ enum LocalBase {
             for order in person["orders"]?.arrayValues ?? [] {
                 mark("order", order, digest(LocalRow(order)?.without("items")))
                 mark("tree", order, digest(order))
-                for item in order["items"]?.arrayValues ?? [] { mark("item", item, digest(item)) }
+                for item in order["items"]?.arrayValues ?? [] {
+                    mark("item", item, digest(item))
+                    mark("deposit", item, item["deposit"].pythonText)
+                }
             }
         }
         return marks
@@ -34,6 +38,15 @@ enum LocalBase {
 
     static func changed(from base: JSONValue, to server: [String: String]) -> [String] {
         base["marks"]?.objectMembers?.filter { $0.value.stringValue != server[$0.key] }.map(\.key) ?? []
+    }
+
+    /// 要存下的样子，来自某台服务器时带上来源。
+    static func base(_ server: LedgerSnapshot, origin: JSONValue?) -> JSONValue {
+        let marks = fingerprint(server).sorted { $0.key < $1.key }.map { JSONMember($0.key, .string($0.value)) }
+        var row: LocalRow = ["marks": .object(marks)]
+        row["origin"] = origin
+        row["waiting"] = LocalSettlement.waiting(records: server.records, shipments: server.shipments)
+        return row.json
     }
 
     static func modules(_ value: JSONValue) -> JSONValue {
@@ -44,7 +57,9 @@ enum LocalBase {
     static func touched(path: String, body: JSONValue) -> [String] {
         func ids(_ kind: String, _ values: JSONValue?...) -> [String] { values.compactMap { $0?.stringValue }.map { kind + ":" + $0 } }
         switch path {
-        case "/api/records", "/api/records/metadata", "/api/records/correction": return ids("record", body["id"])
+        case "/api/records", "/api/records/metadata", "/api/records/correction":
+            return ids("record", body["id"]) + (body["noteAlbum"] == nil ? [] : ids("note", body["id"]))
+        case "/api/bulk": return (body["ids"]?.arrayValues ?? []).flatMap { ids("record", $0) }
         case "/api/listing/details": return (body["entries"]?.arrayValues ?? []).flatMap { ids("record", $0["id"]) }
         case "/api/sale-update", "/api/sale-action":
             return ids("sale", body["id"]) + (body["ids"]?.arrayValues ?? []).flatMap { ids("sale", $0) }
@@ -55,7 +70,9 @@ enum LocalBase {
             switch body["action"]?.stringValue {
             case "save_person": return ids("person", body["person"]?["id"])
             case "delete_person": return ids("tree", body["personId"])
-            case "save_order": return ids("order", body["order"]?["id"])
+            case "save_order":
+                // 逐张定金随整次委托一起提交。
+                return ids("order", body["order"]?["id"]) + (body["order"]?["deposits"]?.objectMembers ?? []).map { "deposit:" + $0.key }
             case "delete_order": return ids("tree", body["orderId"])
             case "save_item": return ids("item", body["item"]?["id"])
             default: return ids("item", body["itemId"])
@@ -64,7 +81,12 @@ enum LocalBase {
         }
     }
 
-    private static func digest(_ value: JSONValue?) -> String {
+    /// 服务器会核对版本号的接口，重发不会盖掉别人的改动。
+    static func isVersioned(_ path: String) -> Bool {
+        path.hasPrefix("/api/records") || path == "/api/listing/details" || LocalLedger.revisionPaths.contains(path)
+    }
+
+    static func digest(_ value: JSONValue?) -> String {
         guard let value, let data = try? canonical(value).encoded() else { return "" }
         return SHA256.hash(data: data).prefix(12).map { String(format: "%02x", $0) }.joined()
     }
