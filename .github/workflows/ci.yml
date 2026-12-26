@@ -45,9 +45,12 @@ jobs:
 
   obikit:
     name: iOS 模块边界与 Swift 契约
-    runs-on: macos-26
+    # 这里只跑 host Swift package，不需要 ARM 真机/模拟器。ARM64 hosted 池多次容量取消；
+    # 选同代 macOS 的标准 Intel runner，保留完整测试，避免 PR 因排队未执行而失败。
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
+      - run: swift --version
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
