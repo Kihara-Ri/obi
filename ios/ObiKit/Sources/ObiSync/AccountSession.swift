@@ -24,6 +24,7 @@ public struct AccountSession {
     final class State {
         var model: LedgerModel?
         var busy = false
+        var restoring: Task<LedgerModel?, Never>?
     }
 
     /// 创建入口。

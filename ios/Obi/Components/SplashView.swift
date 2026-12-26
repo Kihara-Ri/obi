@@ -40,25 +40,29 @@ struct SplashView: View {
 
     var body: some View {
         GeometryReader { screen in
-            TimelineView(.animation(paused: reduced && left == nil)) { time in
-                let pose = left.map { SplashPose.leaving(max(0, time.date.timeIntervalSince($0) * 1000), reduced: reduced) } ?? SplashPose()
-                // 呼吸与转动同拍，退场时停在当前大小。
-                let beat = (left ?? time.date).timeIntervalSince(born) / 1.5
-                let breath = reduced ? 1 : 1 + 0.03 * (1 - cos(beat * 2 * .pi))
-                let center = CGPoint(x: screen.size.width / 2, y: screen.size.height / 2 - 21)
-                ZStack {
-                    veil(pose, center: center)
-                    VinylDisc(spinning: !reduced).opacity(pose.split > 0 ? 0 : pose.discOpacity)
-                        .frame(width: 76, height: 76).scaleEffect(breath).position(center)
-                    if pose.split > 0 {
-                        half(.top, pose, breath, screen.size.height).position(center)
-                        half(.bottom, pose, breath, screen.size.height).position(center)
+            if let left {
+                TimelineView(.animation) { time in
+                    let pose = SplashPose.leaving(max(0, time.date.timeIntervalSince(left) * 1000), reduced: reduced)
+                    // 退场冻结呼吸尺寸，只有这段短暂的裂片和遮罩需要逐帧计算。
+                    let beat = left.timeIntervalSince(born) / 1.5
+                    let breath = reduced ? 1 : 1 + 0.03 * (1 - cos(beat * 2 * .pi))
+                    let center = CGPoint(x: screen.size.width / 2, y: screen.size.height / 2 - 21)
+                    ZStack {
+                        veil(pose, center: center)
+                        VinylDisc(spinning: !reduced).opacity(pose.split > 0 ? 0 : pose.discOpacity)
+                            .frame(width: 76, height: 76).scaleEffect(breath).position(center)
+                        if pose.split > 0 {
+                            half(.top, pose, breath, screen.size.height).position(center)
+                            half(.bottom, pose, breath, screen.size.height).position(center)
+                        }
+                        Text(slow ? "账本较大，仍在打开…" : "加载中").webSize(13.5).tracking(1.6)
+                            .foregroundStyle(ObiInk.muted).contentTransition(.opacity)
+                            .opacity(pose.text * (reduced ? 1 : 0.775 - 0.225 * cos(beat * 2 * .pi)))
+                            .position(x: center.x, y: center.y + 68)
                     }
-                    Text(slow ? "账本较大，仍在打开…" : "加载中").webSize(13.5).tracking(1.6)
-                        .foregroundStyle(ObiInk.muted).contentTransition(.opacity)
-                        .opacity(pose.text * (reduced ? 1 : 0.775 - 0.225 * cos(beat * 2 * .pi)))
-                        .position(x: center.x, y: center.y + 68)
                 }
+            } else {
+                SplashWaiting(slow: slow, size: screen.size, reduced: reduced)
             }
         }
         .ignoresSafeArea()
@@ -106,6 +110,31 @@ struct SplashView: View {
         } else {
             ObiInk.page.opacity(pose.veil)
         }
+    }
+}
+
+/// 等待阶段只让独立图层做合成动画，不逐帧重算整张开屏和账本背景。
+private struct SplashWaiting: View {
+    let slow: Bool
+    let size: CGSize
+    let reduced: Bool
+    @State private var breathed = false
+
+    var body: some View {
+        let center = CGPoint(x: size.width / 2, y: size.height / 2 - 21)
+        ZStack {
+            ObiInk.page
+            VinylDisc(spinning: !reduced)
+                .frame(width: 76, height: 76)
+                .scaleEffect(!reduced && breathed ? 1.06 : 1)
+                .position(center)
+            Text(slow ? "账本较大，仍在打开…" : "加载中").webSize(13.5).tracking(1.6)
+                .foregroundStyle(ObiInk.muted).contentTransition(.opacity)
+                .opacity(reduced || breathed ? 1 : 0.55)
+                .position(x: center.x, y: center.y + 68)
+        }
+        .animation(reduced ? nil : .easeInOut(duration: 0.75).repeatForever(autoreverses: true), value: breathed)
+        .onAppear { breathed = true }
     }
 }
 

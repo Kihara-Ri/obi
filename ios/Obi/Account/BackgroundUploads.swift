@@ -13,7 +13,7 @@ import UIKit
                 let run = UploadRun(task)
                 task.expirationHandler = { Task { @MainActor in run.finish(false) } }
                 Task { @MainActor in
-                    guard let ledger = session.restore(), ledger.hasUploads else { run.finish(true); return }
+                    guard let ledger = await session.restoreAsync(), ledger.hasUploads else { run.finish(true); return }
                     schedule()
                     await ledger.refresh()
                     reconcile(ledger)

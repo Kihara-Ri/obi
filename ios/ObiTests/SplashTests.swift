@@ -1,5 +1,6 @@
 // 核对开屏退场的起止画面、封面请求校验和库存结果复用。
 import Foundation
+import QuartzCore
 import ObiCore
 import ObiShelf
 import Testing
@@ -44,4 +45,20 @@ import Testing
     positions.remove("a", .list)
     positions.put(item(.cards))
     #expect(positions.takeMoves().map(\.id) == ["a"])
+}
+
+@MainActor @Test func vinylRotorUsesOneContinuousCompositorAnimation() throws {
+    let rotor = VinylRotorView()
+    rotor.frame = CGRect(x: 0, y: 0, width: 76, height: 76)
+    rotor.layoutIfNeeded()
+    rotor.configure(spinning: true, dark: false)
+    let animation = try #require(rotor.rotor.animation(forKey: VinylRotorView.rotationKey) as? CABasicAnimation)
+    #expect(animation.keyPath == "transform.rotation.z")
+    #expect(animation.repeatCount == .infinity)
+    #expect(animation.duration == VinylRotorView.duration)
+    rotor.configure(spinning: true, dark: true)
+    let unchanged = try #require(rotor.rotor.animation(forKey: VinylRotorView.rotationKey) as? CABasicAnimation)
+    #expect(unchanged.beginTime == animation.beginTime)
+    rotor.configure(spinning: false, dark: true)
+    #expect(rotor.rotor.animation(forKey: VinylRotorView.rotationKey) == nil)
 }

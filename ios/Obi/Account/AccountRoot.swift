@@ -62,7 +62,7 @@ struct AccountRoot: View {
                 catch { present(error) }
             }
             #endif
-            setModel(session.restore() ?? sample)
+            setModel(await session.restoreAsync() ?? sample)
             didRestore = true
             if scenePhase == .active { await refresh() }
         }
@@ -183,7 +183,7 @@ struct AccountRoot: View {
         }
         await session.signOut(model)
         await covers?.clear()
-        setModel(session.restore() ?? sample)
+        setModel(await session.restoreAsync() ?? sample)
     }
 
     private func present(_ error: any Error) {
