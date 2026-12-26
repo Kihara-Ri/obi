@@ -4,6 +4,7 @@
 Claude Code 只保留前 2048 个字符，超出部分会被直接截掉。重要的写在前面，长度由 tests/test_mcp_instructions.py 把关。
 """
 from .mcp_choices import NATIVE
+from .mcp_presentation import GUIDE as PRESENTATION
 
 LIMIT = 1600   # 离 2048 留出余量，给客户端自己加的前后缀
 
@@ -14,7 +15,7 @@ COMMON = (
     '副本更正使用当前副本版本，遇到版本冲突先核对。有多个副本而证据不足时请用户确认。'
     '结果 approvalRequired 为 true 时，须等本人在 Obi 设置 → 高级 → MCP 服务 → 全部活动 允许本次提交，不得代点或改用别的入口。'
     '金额按指定币种传字符串，日期 YYYY-MM-DD。不要输出密钥、原始参数或私人信息。\n'
-    '【汇报】调用前简述来源、对象和目的，调用后用普通文字展示回执的 line（在第二段文本的 receipt 里），批量调用合并计数，'
+    '【汇报】调用前简述来源、对象和目的。' + PRESENTATION + '批量调用合并计数，'
     '失败、拦截、待审批逐项说明。默认不显示回执编号。没有回执就说明结果未确认，不编造。其他来源的结果不称为 MCP 回执。'
     '细则见 get_operation_receipts。完成时交付结果、待确认项及实际写入。'
     '\n'

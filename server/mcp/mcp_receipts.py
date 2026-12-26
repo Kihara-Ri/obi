@@ -5,6 +5,7 @@ import json
 import re
 
 from domain import ValidationError
+from . import mcp_presentation
 from .mcp_schemas import READ, STR, obj, out
 
 KEY = 'obi/receipt'
@@ -17,7 +18,7 @@ GUIDE = (
     '预览、允许、提交和已核验严格区分。丢失回执时明确说明结果未确认，先回读，禁止编造成功或编号。'
     '需要核实时用 get_operation_receipts 查询原编号，区分查询本身和原操作。'
     '使用直接 API、浏览器、终端、外部服务或缓存时，另列真实来源和结果，不能称为 MCP 回执。'
-    '切换途径前说明原因和影响，新增权限先征得同意，禁止绕过审批。不要输出密钥、原始参数或私人信息。'
+    '切换途径前说明原因和影响，新增权限先征得同意，禁止绕过审批。不要输出密钥、原始参数或私人信息。' + mcp_presentation.GUIDE
 )
 STATES = {'成功':'success', '失败':'failed', '拒绝':'denied', '已拦截':'blocked', '已预览':'preview',
           '已提交':'committed', '回放':'replayed', '核验异常':'verification_failed', '待确认':'pending',
@@ -107,6 +108,12 @@ def attach(data, row, event, summary=None):
         extra = dict(receipt=receipt)
         if summary:
             envelope['_meta'][SUMMARY] = extra['summary'] = summary
+        try:
+            presentation = mcp_presentation.build(receipt, envelope.get('structuredContent') or {}, summary)
+        except Exception:  # presentation is advisory; do not interrupt a finalized operation
+            presentation = None
+        if presentation:
+            envelope['_meta'][mcp_presentation.KEY] = extra['presentation'] = presentation
         envelope['content'].append(dict(type='text', text=json.dumps(extra, ensure_ascii=False)))
     elif row:
         # 协议错误和 OAuth 403 保留原响应结构。

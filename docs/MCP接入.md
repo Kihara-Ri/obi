@@ -14,6 +14,8 @@
 
 已认证的 tools/call 正常工具响应（含 isError）保留首段业务 JSON 和 structuredContent，第二段 `content[1].text` 为 `{"receipt": …}`，与 `_meta["obi/receipt"]` 中的回执一致。能说清对象时另附 `summary`（也在 `_meta["obi/summary"]`）：`subject` 是专辑与艺人，`fields` 是分栏显示的要点（`label`、`value`），如版本、照片、文案、上架，`note` 是一句补充，失败时是原因。摘要只随本次响应返回，不进活动记录。只有需要用户点选的工具挂卡片（MCP Apps），其余工具由 Agent 用文字说明结果。卡片里显示摘要，没有摘要时显示回执行。调用行里的参数由客户端自己显示，Obi 无法更改。回执的 icon 与 line 行首一致。✓ 表示成功或已提交，⌕ 已预览，… 待确认，⊘ 拒绝或拦截，✕ 失败，◧ 部分完成，↷ 跳过，↶ 复用缓存，↻ 回放，⚠︎ 核验异常或审计未保存。按编号回读时同样生成图标。协议错误和 OAuth 权限挑战保留原响应，在已记录时通过 `Obi-Receipt-Id` 返回编号。审计写入失败时工具回执标记 `persisted=false`，无编号，先回读业务结果。
 
+**固定展示契约 v1**：第二段 JSON 另外提供 `presentation: {version: 1, language: "zh-CN", text: "…"}`，与 `_meta["obi/presentation"]` 一致；首段业务 JSON、`structuredContent`、既有 outputSchema、summary 和 receipt 均不变。Agent 默认逐字显示 presentation.text 和 receipt.line，不重新组织标题、标签、顺序或图标；用户明确要求其他语言或细节时另列补充。固定展示使用已授权的业务结果，不新增授权、不写账本、不记录摘要。委托查询与新增、库存、查重、CD 目录使用专门的固定字段及最多十项明细；其他操作沿用摘要固定标签。未显示的项目仍可从业务结果读取，不能把摘要当全集。动态执行时间、回执编号与访问时间留在 receipt，不进入固定正文；相同业务结果与操作状态的正文一致。第三方 Agent 是否照原文显示，取决于其客户端，服务端无法强制最终自然语言。
+
 `get_operation_receipts` 接收 `ids`（1–50 个不同的 24 位小写十六进制编号，去掉 #）。按输入顺序返回同一令牌或授权且权限集合一致的回执，另附状态计数 counts 和不可用编号 unavailable。查询本身另发回执。原操作回放有独立编号，回读核验仅在服务端确实验证时显示。
 
 ### 本人确认
