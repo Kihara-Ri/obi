@@ -18,15 +18,13 @@
 #toast .toast-text,#toast .toast-action{animation:toast-text .32s .1s ease-out both}
 #toast .toast-text{min-width:0;overflow-wrap:anywhere}
 #toast .toast-flank{display:contents}
-/* 撤销：黄底胶囊，底部一道细线随剩余时间从右往左退去（--toast-ms 由组件给出），暂停计时时一起停 */
+/* 撤销：黄底胶囊，底部一道细线随剩余时间从右往左退去（缩放由组件按计时器逐帧写入），暂停计时时一起停 */
 #toast .toast-action{position:relative;overflow:hidden;flex:none;margin:0 -10px 0 4px;min-height:32px;padding:0 14px;border-radius:999px;border:0;
   background:var(--accent);color:var(--accent-ink);font-weight:650;font-size:13px}
-#toast .toast-drain{position:absolute;left:12px;right:12px;bottom:4px;height:2px;border-radius:1px;background:currentColor;opacity:.4;transform-origin:0 50%;animation:toast-drain var(--toast-ms,8s) linear forwards}
+#toast .toast-drain{position:absolute;left:12px;right:12px;bottom:4px;height:2px;border-radius:1px;background:currentColor;opacity:.4;transform-origin:0 50%}
 #toast .toast-action-label{position:relative}
-#toast[data-paused] .toast-drain{animation-play-state:paused}
 #toast.swap{animation:toast-swap .34s cubic-bezier(.3,1.4,.5,1) both}
 #toast.leaving{animation:toast-out .26s cubic-bezier(.5,0,.75,0) forwards;pointer-events:none}
-@keyframes toast-drain{to{transform:scaleX(0)}}
 @keyframes toast-in{from{opacity:0;transform:translateY(calc(-100% - 24px)) scale(.6)}40%{opacity:1}}
 @keyframes toast-swap{from{transform:scale(.94)}}
 @keyframes toast-out{to{opacity:0;transform:translateY(calc(-100% - 14px)) scale(.7)}}

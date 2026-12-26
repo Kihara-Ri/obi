@@ -9,10 +9,10 @@
 // 灵动岛（2026-12-26 用户：通知简陋、灵动岛没用上）：手机主屏幕 App 在灵动岛机型上，通知变成从岛里长出来的黑色胶囊，
 //   左翼放级别圆点和动作（如「新增」），右翼放「撤销」，对象名在岛下面一行；只占状态栏高度，不再压住页头的按钮。
 //   消失时收回成岛的大小再淡掉。其他设备仍是顶部毛玻璃胶囊。拆分与判断见 core/notice.ts，iOS 原生同口径（IslandNotice）。
-// 撤销按钮里有一条随剩余时间退去的底色，暂停计时它也停住。
+// 撤销按钮底部有一道随剩余时间退去的细线，暂停计时它也停住。细线用 requestAnimationFrame 按计时器剩余毫秒直接写缩放，
+//   不用 8 秒的 CSS 动画：长动画会让「等界面稳定」的验收一直等不到空闲。
 import {useEffect, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
-import type {CSSProperties} from 'react';
 import type {ToastAction, ToastKind} from '../../../state/AppContext';
 import {hasIsland, splitNotice} from '../../../core/notice';
 import './Toast.css';
@@ -81,6 +81,24 @@ export function Toast({kind, text, action, onDone}: ToastProps) {
     return () => { window.clearTimeout(timer.current); showing = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 剩余时间细线：只在带操作按钮时跑，按计时器的剩余毫秒写缩放
+  const drain = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!action) return;
+    let frame = 0;
+    const paint = () => {
+      const el = drain.current;
+      if (el) {
+        const rest = phase.current !== 'show' ? 0
+          : !el.closest('[data-paused]') ? left.current - (performance.now() - startedAt.current) : left.current;
+        el.style.transform = `scaleX(${Math.max(0, Math.min(1, rest / showMs))})`;
+      }
+      if (phase.current === 'show') frame = requestAnimationFrame(paint);
+    };
+    frame = requestAnimationFrame(paint);
+    return () => cancelAnimationFrame(frame);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const pause = () => {
     if (phase.current !== 'show') return;
     window.clearTimeout(timer.current);
@@ -97,7 +115,7 @@ export function Toast({kind, text, action, onDone}: ToastProps) {
   return (
     <div id="toast" className={kind + (island ? ' island' : '') + (leaving ? ' leaving' : swap ? ' swap' : '')}
          role={kind === 'err' ? 'alert' : 'status'} aria-live={kind === 'err' ? 'assertive' : 'polite'}
-         data-paused={paused || undefined} data-ms={showMs} style={{'--toast-ms': `${showMs}ms`} as CSSProperties}
+         data-paused={paused || undefined} data-ms={showMs}
          onPointerEnter={pause} onPointerLeave={resume} onFocus={pause} onBlur={resume}
          onClick={() => { if (phase.current === 'show') { window.clearTimeout(timer.current); leave(); } }}>
       <span className="toast-flank">
@@ -108,7 +126,7 @@ export function Toast({kind, text, action, onDone}: ToastProps) {
       {action ? <span className="toast-flank is-end">
         <button type="button" className="toast-action"
                 onClick={e => { e.stopPropagation(); window.clearTimeout(timer.current); leave(); action.run(); }}>
-          <span className="toast-drain" aria-hidden="true"/><span className="toast-action-label">{action.label}</span>
+          <span className="toast-drain" ref={drain} aria-hidden="true"/><span className="toast-action-label">{action.label}</span>
         </button>
       </span> : null}
     </div>
