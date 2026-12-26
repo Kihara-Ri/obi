@@ -38,12 +38,15 @@ struct AccountRoot: View {
                 }
             } else if didRestore {
                 SignInView(flow: loginFlow(), local: startLocal)
+                    .modifier(SplashEntrance(entered: entered))
                     .transition(.opacity)
             } else {
                 Color.clear
             }
         }
-        .modifier(SplashEntrance(entered: entered || model != nil))
+        // 账本的内容入场已由 StageEntrance 独立完成；不能缩放整个导航栈，
+        // 否则底栏也会随开屏移动，且导航栈的安全区在转场中重新协商。
+        .background(ObiInk.page.ignoresSafeArea())
         .overlay {
             if splash { SplashView(ready: didRestore, open: { entered = true }, done: { splash = false }) }
         }
