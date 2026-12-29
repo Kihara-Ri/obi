@@ -44,6 +44,7 @@ try {
     await page.getByRole('button',{name:'＋ 添加一张专辑',exact:true}).waitFor();
   }
   await page.getByText('实付合计 2900 JPY').waitFor();
+  if (process.env.OBI_PREVIEW_SCREENSHOTS) await page.screenshot({path:process.env.OBI_PREVIEW_SCREENSHOTS+'/batch-review.png'});
   const saved=page.waitForResponse(r=>r.url().endsWith('/api/records')&&r.request().method()==='POST');
   await page.getByRole('button',{name:'批量入库 2 张',exact:true}).click();
   const resp=await saved;

@@ -92,7 +92,7 @@ export function RecordForm({id, seed, reserve, draft, batch}: {id?: string; seed
     photos.slots.map(p => 'existing' in p ? `e${p.existing}` : 'pending' in p ? 'p' : 'error' in p ? '' : `d${p.data.length}`)]);
   const pristine = useRef(sign());
   const edited = sign() !== pristine.current;
-  useEffect(() => { app.setDrawerDirty(edited); }, [edited]);
+  useEffect(() => { app.setDrawerDirty(edited || !!batch); }, [edited, !!batch]);
   const info = v.releaseInfo;
   const mbId = info.musicBrainzReleaseId;
   const bound = !!identityOf(info) && !lookup.entry;

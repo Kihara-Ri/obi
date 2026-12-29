@@ -9,7 +9,7 @@
 ## 怎么解决的
 前端和 Swift 共用一致的最小单位测试口径，原有事务处理多张。现有待确认草稿 ID 随副本同笔消费，重复草稿拒绝；源不明确时仍需核对实体版本。iOS 持久队列一次发送；网页同一笔未知回执复用幂等标识。
 ## 过渡检查
-沿用抽屉、Collapse、原有编辑面板、iOS entryTransition、ledgerAnimation；批次总额随行变化更新，不叠加另一个全局浮层。支持减少动态效果。390×844 真实 Chromium 验收从库存进入、逐张查编号、核对加入、汇总并一次保存两张，已核对金额与回执；原生编译及分摊单测通过。
+沿用抽屉、Collapse、原有编辑面板、iOS entryTransition、ledgerAnimation；批次总额随行变化更新，不叠加另一个全局浮层。支持减少动态效果。补查抽屉关闭保护：子表单尚未编辑时也不能无确认关闭已有批次；只改关闭守卫，无容器变化。390×844 真实 Chromium 验收从库存进入、逐张查编号、核对加入、汇总并一次保存两张，已核对金额与回执；原生编译及分摊单测通过。
 ## 三端检查
 Web BatchPurchaseForm.tsx、RecordForm.tsx、ShelfPage.tsx；iOS BatchPurchaseView.swift、AddRecordView.swift、ShelfHeader.swift。共同费用口径一致，不改变既有 records API，安卓随网页更新、正式版再下发。ShelfResults.tsx 不改：网页版直接显示服务器保存回执，没有 iOS 离线队列行。PageHead.tsx 不改：网页入口置于库存摘要下，避免小屏顶栏挤压，iOS ShelfHeader 使用系统添加菜单。ObiChrome.swift 不改：手机批量入口复用现有原生菜单样式，无需全局样式调整。
 ## 可能带来的新问题
