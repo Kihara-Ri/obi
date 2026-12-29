@@ -84,9 +84,8 @@ struct ShelfRecordRow: View {
                 .opacity(choosing ? 1 : 0)
                 .frame(width: choosing ? WebMetric.checkLead + WebMetric.rowGap : 0, alignment: .leading)
             InventoryEntryRow(entry: item.entry, acquisition: shelf.modules.acquisition, covers: shelf.covers,
-                              lastSynced: shelf.model.lastSynced, showPending: shelf.flow.showPending)
+                              lastSynced: shelf.model.lastSynced, showPending: shelf.flow.showPending, quantity: item.quantity)
                 .disabled(selecting)
-            if item.quantity>1 { Text("×\(item.quantity) 张").obiBadge(ObiInk.muted).entryTransition() }
         }
     }
 }

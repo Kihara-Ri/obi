@@ -37,8 +37,8 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
   const holder = modules.trading && page !== 'trash' ? findHolder(r.id) : undefined;
   const listed = modules.trading && r.listed && page !== 'trash';
   const tags = labelTags(r);   // 与手机列表同一套：地区写成「X版」，包装用中文名
+  const quantityBadge = quantity && quantity>1 ? <span className="badge stock-quantity" title="同款库存，进入选择模式可逐张操作">库存 ×{quantity}</span> : null;
   const badges = <>
-    {quantity && quantity>1 ? <span className="badge" title="同款库存，进入选择模式可逐张操作">库存 ×{quantity}</span> : null}
     {listed ? <span className="badge listed">已上架</span> : null}
     {holder ? <ReserveTag hold={holder}/> : null}
     {!modules.circulation && r.status === 'transit' ? <span className="badge transit">历史在途</span> : null}
@@ -64,7 +64,7 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
         {listed ? <span className="listed-mark" role="img" aria-label="已上架" title="已上架"/> : null}
       </>}
       metadata={<>
-        <div className="list-badges">{badges}</div>
+        <div className="list-badges">{quantityBadge}{badges}</div>
       </>}
       money={modules.acquisition ? <><small>买入</small><div className="album-purchase"><PriceCell r={r}/></div></> : undefined}
       actions={<div className="card-actions">{actions}</div>}/>
@@ -91,8 +91,8 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
         <button className="card-title" onClick={() => onDetail(r.id)}>{displayReleaseTitle(r.title)}</button>
         <div className="card-artist">{onArtist ? <ArtistButton artist={r.artist} onOpen={onArtist}/> : r.artist}</div>
         <div className="list-badges">{badges}</div>
-        {tags.length || releasePending(r) ? (
-          <div className="card-tags">{tags.map(t => <span key={t} className="card-edt">{t}</span>)}<UnverifiedTag r={r}/></div>
+        {tags.length || releasePending(r) || quantityBadge ? (
+          <div className="card-tags">{tags.map(t => <span key={t} className="card-edt">{t}</span>)}{quantityBadge}<UnverifiedTag r={r}/></div>
         ) : null}
         {modules.acquisition ? <div className="card-price"><PriceCell r={r}/></div> : null}
       </div>

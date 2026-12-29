@@ -13,6 +13,7 @@ struct ShelfCard: View {
     let circulation: Bool
     /// 回收站里的艺人名不能点，不画下划线。
     var linksArtist = true
+    var quantity = 1
     @Environment(\.reserveHolds) private var holds
 
     var body: some View {
@@ -42,7 +43,7 @@ struct ShelfCard: View {
                 Text(record.title?.whenFilled ?? "未命名专辑").obiType(.control, .semibold).lineLimit(2)
                 Divider()
                 if let artist = record.artist?.whenFilled { Text(artist).obiType(.album, .bold).underline(linksArtist, pattern: .dot, color: ObiInk.faint).lineLimit(2).shelfArtist(artist) }
-                ShelfFacts(record: record, card: true)
+                ShelfFacts(record: record, card: true, quantity: quantity)
                 if acquisition {
                     Spacer(minLength: 6)
                     let payment = ShelfPayment(record)
@@ -59,6 +60,7 @@ struct ShelfCard: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)
         .ledgerAnimation(value: record)
+        .ledgerAnimation(value: quantity)
         .ledgerAnimation(value: hold)
         .ledgerAnimation(value: acquisition)
         .ledgerAnimation(value: trading)
@@ -114,6 +116,7 @@ struct ShelfAlbumRow: View {
     let covers: CoverLoader?
     let lastSynced: Date?
     let acquisition: Bool
+    var quantity = 1
     @Environment(\.showsShelfListingStatus) private var trading
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.reserveHolds) private var holds
@@ -158,11 +161,11 @@ struct ShelfAlbumRow: View {
                         }.fixedSize(horizontal: !type.isAccessibilitySize, vertical: true).contentTransition(.numericText())
                     }
                 }
-                ShelfFacts(record: record)
+                ShelfFacts(record: record, quantity: quantity)
                 if let hold { ReserveTag(hold: hold).entryTransition() }
             }
         }
         .foregroundStyle(ObiInk.text).accessibilityElement(children: .combine)
-        .ledgerAnimation(value: record).ledgerAnimation(value: hold).ledgerAnimation(value: type)
+        .ledgerAnimation(value: record).ledgerAnimation(value: quantity).ledgerAnimation(value: hold).ledgerAnimation(value: type)
     }
 }

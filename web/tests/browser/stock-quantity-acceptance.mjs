@@ -69,7 +69,17 @@ try {
   await page.reload();
   await page.getByText('库存 ×2',{exact:true}).first().waitFor();
   assert.equal(await cards.count(),1);
+  const groupedMoney=await cards.locator('.album-money').boundingBox();
+  const otherMoney=await page.locator('article.album-list-card').filter({hasNot:page.locator('.stock-quantity')}).first().locator('.album-money').boundingBox();
+  assert.ok(groupedMoney && otherMoney && Math.abs(groupedMoney.x+groupedMoney.width-otherMoney.x-otherMoney.width)<1,'grouped and ordinary amounts have identical right edges');
+  assert.equal(await cards.locator('.album-meta .stock-quantity').count(),1);
   if(process.env.OBI_PREVIEW_SCREENSHOTS) await page.screenshot({path:process.env.OBI_PREVIEW_SCREENSHOTS+'/stock-quantity-after-photo.png'});
+  await page.getByRole('button',{name:'卡片视图',exact:true}).click();
+  await cards.locator('.card-tags .stock-quantity').waitFor();
+  assert.equal(await cards.locator('.stock-quantity').count(),1);
+  assert.equal(await cards.locator('.cover-wrap .stock-quantity').count(),0);
+  if(process.env.OBI_PREVIEW_SCREENSHOTS) await page.screenshot({path:process.env.OBI_PREVIEW_SCREENSHOTS+'/stock-quantity-card.png'});
+  await page.getByRole('button',{name:'列表视图',exact:true}).click();
   await page.getByRole('button',{name:'选择',exact:true}).click();
   await cards.nth(1).waitFor();assert.equal(await cards.count(),2);
   assert.deepEqual(errors,[]);

@@ -29,7 +29,6 @@ struct ShelfRecordCard: View {
                             }
                         }
                     }
-                if quantity>1 { Text("库存 ×\(quantity)").obiBadge(ObiInk.muted).entryTransition() }
                 if !selecting && sale {
                     StockSaleButton(record: record, model: shelf.model, flow: flow)
                         .buttonStyle(ShelfSaleStyle()).entryTransition()
@@ -53,7 +52,7 @@ struct ShelfRecordCard: View {
     private var content: some View {
         ShelfCard(record: record, covers: shelf.covers, lastSynced: shelf.model.lastSynced,
                   acquisition: shelf.modules.acquisition, trading: shelf.modules.trading,
-                  circulation: shelf.modules.circulation)
+                  circulation: shelf.modules.circulation, quantity: quantity)
     }
 
     private func mark(_ selected: Bool) -> some View {
