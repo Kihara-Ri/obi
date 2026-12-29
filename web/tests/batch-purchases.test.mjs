@@ -37,7 +37,7 @@ test('identical quantity expands into distinct draft ids with one explicit stock
   assert.ok(!('_quantity' in result.items[0]));
   assert.throws(()=>batchBody([{...row,_quantity:3}],common));
 });
-test('only explicitly grouped, unmodified and free copies collapse; quantity drops on sale and selection shows all', () => {
+test('only explicitly grouped, equivalent and free copies collapse; quantity drops on sale and selection shows all', () => {
  const {stockLots}=require(join(output,'core/stock-lots.js'));
  const a={id:'a',stockLot:'lot',revision:1,status:'overseas',title:'a',artist:'b',price:'100',currency:'JPY'};
  const b={...a,id:'b'}, c={...a,id:'c',price:'200'};
@@ -46,4 +46,18 @@ test('only explicitly grouped, unmodified and free copies collapse; quantity dro
  assert.equal(stockLots([a,b,c],true,()=>false).visible.length,3);
  assert.equal(stockLots([a,b,c],false,id=>id==='b').visible.length,3);
  assert.equal(stockLots([a,{...b,listed:true}],false,()=>false).visible.length,2);
+});
+
+test('adding photos, increasing revision and filling an unknown obi keeps a single stock row', () => {
+ const {stockLots}=require(join(output,'core/stock-lots.js'));
+ const a={id:'a',stockLot:'lot',revision:1,status:'overseas',title:'a',artist:'b',price:'100',currency:'JPY',obi:''};
+ const b={...a,id:'b',revision:2,photoCount:2,obi:'无侧标'};
+ const grouped=stockLots([a,b],false,()=>false);
+ assert.deepEqual(grouped.visible.map(r=>r.id),['b']);
+ assert.equal(grouped.counts.get('b'),2);
+ assert.equal(stockLots([a,{...b,releaseInfo:{catalogNumber:'OTHER'}}],false,()=>false).visible.length,2);
+ assert.equal(stockLots([{...a,obi:'带侧标'},b],false,()=>false).visible.length,2);
+ assert.equal(stockLots([a,b,{...a,id:'c',obi:'带侧标'}],false,()=>false).visible.length,3);
+ assert.equal(stockLots([a,{...b,status:'domestic'}],false,()=>false).visible.length,2);
+ assert.equal(stockLots([a,{...b,stockLot:undefined}],false,()=>false).visible.length,2);
 });

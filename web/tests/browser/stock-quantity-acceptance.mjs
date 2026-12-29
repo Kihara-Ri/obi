@@ -54,6 +54,22 @@ try {
   if(process.env.OBI_PREVIEW_SCREENSHOTS) await page.screenshot({path:process.env.OBI_PREVIEW_SCREENSHOTS+'/stock-quantity-inventory.png'});
   const cards=page.locator(result.ids.map(id=>'article[data-id="'+id+'"]').join(','));
   assert.equal(await cards.count(),1);
+  // Edit only one of the two copies using the fixed sample library's real photo.
+  const photoSample=before.records.find(r=>r.photoCount>0);
+  assert.ok(photoSample,'fixed sample contains a real photo');
+  const photo=await ctx.request.get(base+'/api/photo/'+photoSample.id+'/0');
+  assert.equal(photo.status(),200);
+  const uploaded='data:'+photo.headers()['content-type']+';base64,'+(await photo.body()).toString('base64');
+  const edited=records[1];
+  const update=await ctx.request.post(base+'/api/records',{data:{id:edited.id,revision:edited.revision,photos:[uploaded]}});
+  assert.equal(update.status(),200,await update.text());
+  const changed=(await (await ctx.request.get(base+'/api/state')).json()).records.filter(r=>result.ids.includes(r.id));
+  assert.equal(changed.find(r=>r.id===edited.id).photoCount,1);
+  assert.equal(changed.find(r=>r.id!==edited.id).photoCount,0);
+  await page.reload();
+  await page.getByText('库存 ×2',{exact:true}).first().waitFor();
+  assert.equal(await cards.count(),1);
+  if(process.env.OBI_PREVIEW_SCREENSHOTS) await page.screenshot({path:process.env.OBI_PREVIEW_SCREENSHOTS+'/stock-quantity-after-photo.png'});
   await page.getByRole('button',{name:'选择',exact:true}).click();
   await cards.nth(1).waitFor();assert.equal(await cards.count(),2);
   assert.deepEqual(errors,[]);

@@ -48,8 +48,10 @@ struct InventoryResultRows: View {
     private func list(_ entries: [InventoryEntryItem]) -> some View {
         let first = page.results.sections.first?.records.first?.id
         let grouped = lots(entries.compactMap(\.record))
-        let visible=Set(grouped.visible.compactMap(\.id))
-        let items = entries.filter { $0.record?.id.map(visible.contains) ?? true }.map { entry in
+        let byID=Dictionary(entries.compactMap { entry in entry.record?.id.map { ($0, entry) } },
+                            uniquingKeysWith: { first, _ in first })
+        let ordered=entries.filter { $0.record == nil } + grouped.visible.compactMap { $0.id.flatMap { byID[$0] } }
+        let items = ordered.map { entry in
             let id = entry.record?.id
             return ShelfRowItem(entry: entry, action: id.flatMap { page.available[$0] }, hint: id != nil && id == first, quantity:id.flatMap{grouped.counts[$0]} ?? 1)
         }
