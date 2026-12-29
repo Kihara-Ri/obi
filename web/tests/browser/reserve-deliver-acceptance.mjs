@@ -35,7 +35,7 @@ try {
   const [a, b, later, free, parked] = stock.filter(r => titles.get(r.title) === 1 && !linked.has(r.id));
   const name = '交付样本客户';
   const made = await act('new_order', {customer: {name}, order: {},
-    items: [[a, '20'], [b, '30.50'], [later, '9']].map(([r, deposit]) => ({title: r.title, artist: r.artist, deposit}))});
+    items: [[a, '20'], [b, '30.50'], [later]].map(([r, deposit]) => ({title: r.title, artist: r.artist, ...(deposit ? {deposit} : {})}))});
   const person = made.people.find(p => p.name === name);
   for (const [i, r] of [a, b, later].entries())
     await act('found', {personId: person.id, itemId: person.orders[0].items[i].id, recordId: r.id});
@@ -88,10 +88,12 @@ try {
   const form = page.locator('#sale-form');
   await form.waitFor();
   await page.getByText(`交付给 ${name}`, {exact: true}).waitFor();
-  await form.locator('#f-price-0').fill('100');
-  await form.locator('#f-price-1').fill('80');
+  // 定好定金的按定金成交，不再问价，币种也不给切换
+  assert.equal(await form.locator('.paid-price-show:visible').count(), 2);
+  assert.equal(await form.locator('.paid-price [inert] input').count(), 2);
+  assert.equal(await form.locator('.sale-total').textContent(), '¥50.50');
   await form.getByText('已收定金').scrollIntoViewIfNeeded();
-  assert.match(await form.locator('.reserve-deposit').textContent(), /¥50\.50.*还需收 ¥129\.50/u);
+  assert.match(await form.locator('.reserve-deposit').textContent(), /¥50\.50，不用再收款/u);
   assert.equal(await form.getByText('渠道', {exact: true}).count(), 0);
   // 等着合并的那一单自动列出并选好，整包运费按张数分
   const mate = form.getByRole('group', {name: '一起发出'}).getByRole('checkbox');
@@ -104,8 +106,8 @@ try {
   await form.waitFor({state: 'detached'});
 
   let now = await state();
-  const sale = now.sales.find(s => s.reservation?.personId === person.id);
-  assert.deepEqual([sale.reservation.deposit, sale.gross, sale.channel], ['50.50', '180.00', '私人']);
+  const sale = now.sales.find(s => s.status === 'shipping' && s.reservation?.personId === person.id);
+  assert.deepEqual([sale.reservation.deposit, sale.gross, sale.channel], ['50.50', '50.50', '私人']);
   assert.deepEqual(new Set(sale.items.map(i => i.recordId)), new Set([a.id, b.id]));
   const sent = await waiting();
   assert.deepEqual([Number(sale.postage), Number(sent.postage)], [10, 5]);
@@ -116,6 +118,52 @@ try {
   assert.deepEqual(await statuses(), ['delivered', 'delivered', 'found']);
   await post('sale-action', {action: 'cancel', id: sale.id});
   assert.deepEqual(await statuses(), ['found', 'found', 'found']);
+
+  // 混着没定定金的：只有它要填，留空不能保存；定好的点一下也能改
+  await page.reload();
+  await search.waitFor();
+  await pick([a, later]);
+  await bar.first().tap();
+  await form.waitFor();
+  const order = (await form.locator('.sale-price-row').allTextContents()).map(t => t.includes(a.title));
+  const blank = form.locator(`#f-price-${order.indexOf(false)}`), settled = form.locator(`#f-price-${order.indexOf(true)}`);
+  assert.equal(await form.locator('.paid-price').count(), 1);
+  assert.equal(await blank.inputValue(), '');
+  await settle(page, ['#sale-form']);
+  await shot('form-mixed');
+  await form.getByRole('button', {name: '确认售出'}).tap();
+  assert.equal(await form.count(), 1);
+  await blank.fill('80');
+  await form.locator('.paid-price-show').tap();
+  await page.waitForFunction(id => document.activeElement?.id === id, await settled.getAttribute('id'));
+  await settle(page, ['#sale-form', '.paid-price']);
+  await settled.fill('100');
+  await settle(page, ['.sale-total', '.reserve-deposit']);
+  assert.equal(await form.locator('.sale-total').textContent(), '¥180.00');
+  assert.match(await form.locator('.reserve-deposit').textContent(), /¥20\.00，还需收 ¥160\.00/u);
+  await shot('form-edited');
+  await form.getByRole('button', {name: '确认售出'}).tap();
+  await form.waitFor({state: 'detached'});
+  now = await state();
+  const mixed = now.sales.find(s => s.status === 'shipping' && s.reservation?.personId === person.id);
+  assert.deepEqual([mixed.reservation.deposit, mixed.gross], ['20.00', '180.00']);
+  await post('sale-action', {action: 'cancel', id: mixed.id});
+
+  // 只交付一张已定金的：整张表单没有要填的价格
+  await page.reload();
+  await search.waitFor();
+  await pick([a]);
+  await bar.first().tap();
+  await form.waitFor();
+  await form.locator('.paid-price-show').waitFor();
+  assert.equal(await form.locator('.paid-price [inert] #f-gross').inputValue(), '20.00');
+  await settle(page, ['#sale-form']);
+  await shot('form-single');
+  await form.getByRole('button', {name: '确认售出'}).tap();
+  await form.waitFor({state: 'detached'});
+  const single = (await state()).sales.find(s => s.status === 'shipping' && s.reservation?.personId === person.id);
+  assert.deepEqual([single.reservation.deposit, single.gross], ['20.00', '20.00']);
+  await post('sale-action', {action: 'cancel', id: single.id});
 
   // 批量移入回收站，再批量恢复
   await page.reload();

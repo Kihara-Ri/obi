@@ -70,3 +70,23 @@ import Testing
     #expect(holds["paid"]?.title == "已预定 · 样本客户")
     #expect(holds["unpaid"]?.depositTitle == "定金未结")
 }
+
+@Test func deliveryPricesSkipUnsetAndLegacyDeposits() throws {
+    func item(_ id: String, _ deposit: String?) -> JSONValue {
+        .object([.init("id", .string("i" + id)), .init("status", .string("found")), .init("title", .string(id)),
+                 .init("artist", .string("")), .init("recordId", .string(id))] + (deposit.map { [.init("deposit", .string($0))] } ?? []))
+    }
+    func order(_ id: String, _ legacy: String, _ items: [JSONValue], sale: String? = nil) -> JSONValue {
+        .object([.init("id", .string(id)), .init("createdAt", .string("")), .init("due", .string("")), .init("note", .string("")),
+                 .init("deposit", .string(legacy)), .init("items", .array(items))] + (sale.map { [.init("depositSaleId", .string($0))] } ?? []))
+    }
+    let person = try #require(ReservePerson(.object([
+        .init("id", .string("p")), .init("name", .string("客户")), .init("note", .string("")), .init("createdAt", .string("")),
+        .init("orders", .array([order("1", "0.00", [item("a", "20.00"), item("b", nil), item("c", "0.00")]),
+                                order("2", "95.00", [item("d", "10.00")]), order("3", "95.00", [item("e", "8.00")], sale: "s")])),
+    ])))
+    let copies = ["a", "b", "c", "d", "e"].map { Record(.object([.init("id", .string($0)), .init("status", .string("domestic"))])) }
+    let delivery = try #require(ReserveDelivery(person, records: copies))
+    #expect(delivery.prices == ["a": "20.00", "e": "8.00"])
+    #expect(delivery.deposit == 133)
+}

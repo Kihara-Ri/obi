@@ -102,3 +102,19 @@ private func copyNamed(_ key: String, _ fixture: TradeFixture, _ snapshot: Ledge
     model.draft.progress.awaitingShip = true
     #expect(!model.showsMates)
 }
+
+@Test @MainActor func deliveryPricesFollowDeposits() throws {
+    let fixture = try TradeFixture()
+    let snapshot = try fixture.snapshot()
+    let id = try fixture.id("meddle")
+    let copy = try #require(snapshot.records.map(Record.init).first { $0.id == id })
+    let model = SaleFormModel(records: [copy], snapshot: snapshot, delivery: .init(personID: "p", name: "客户"), paid: [id: "20.00"])
+    #expect(model.issues.isEmpty && model.settledPrice(id) == "20.00" && model.total == 20)
+    model.switchCurrency(to: .jpy)
+    #expect(model.draft.currency == .cny)
+    model.reopenPrice(id)
+    model.setPrice("100", for: id)
+    #expect(model.settledPrice(id) == nil && model.total == 100)
+    let open = SaleFormModel(records: [copy], snapshot: snapshot, delivery: .init(personID: "p", name: "客户"))
+    #expect(open.settledPrice(id) == nil && !open.issues.isEmpty && !open.locksCurrency)
+}

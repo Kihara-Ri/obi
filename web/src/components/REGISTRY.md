@@ -123,6 +123,8 @@
 | `forms/fields.tsx` | `Field` `TextareaField` `DateChipsRow` | 表单字段构造 |
 | `forms/record/*` | 专辑表单的拆分模块：`useReleaseLookup` / `pickRelease`（发行版检索、校验、确认、手动录入）、`releaseCover`（选版后封面匹配：此版本 CAA 正面图优先，其次 iTunes 精确）、`useCoverSearch`、`useRecordHints`、`useCostPreview`；区块 `ReleaseLookupSection`（状态来自 `core/release-flow`）`RegionGroup`（候选列表 `CandidateList`：只差地区的一组合成组卡，展开「按同一版保存」或选具体地区；重复条目已由 `core/release-merge` 合并并标「已合并 N 条」）`CopyCard`（「这一张」逐项确认）`PhotoEntry`（实物照片一行横向滚动，右侧固定「添加」方块）`ReleaseDetails`（`RecordCredits` 专辑名 / 艺人行、`ReleaseFix` 版本卡「更正资料」面板、`PackageReview` 包装与黑胶规格行）`CoverPanel`（版本卡底部一行：封面状态、「换封面」展开三种方式、旁边放「更正资料」开关）`MoneySection`；`useOffline`；`buildPayload` | 仅供 `RecordForm` 组合，行为与拆分前一致；检索逻辑只改 `useReleaseLookup`，不在区块组件里写请求 |
 | `forms/SalePrices.tsx` | `SalePrices` `priceTotal` `roundPrices` | 合单逐张成交价行（专辑 + 金额框），记录售出与修改销售费用共用；共享费用不在这里 |
+| `forms/SaleAmountRow.tsx` | `SaleAmountRow` | 记录售出的金额行：合单显示成交合计，单张填成交价；有按定金成交的专辑时币种固定人民币 |
+| `forms/PaidPrice.tsx` | `PaidPrice` | 委托交付里按定金成交的金额，写「定金已结」，点一下换成输入框（`Collapse`）；没定金的直接显示输入框 |
 | `forms/shipShared.tsx` | `ShipMoneyRows` `ShipCostLine` `shipCny` `roundFor` 及运输方式、运费折算文案 | 打包运输、编辑包裹共用的行式费用组（运输方式、发货日期、运费、打包费、关税）；三项各选 円｜元 |
 | `forms/shared.ts` | `useFormSubmit` `useRate` `bulkAction` | 提交流程统一入口；元数据确认结果已合并时用 `refresh:false` 跳过财务刷新 |
 

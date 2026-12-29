@@ -25,7 +25,7 @@ struct SaleSheet: View {
         self.delivery = delivery
         let deliveryContext = delivery.map { SaleDelivery(personID: $0.personID, name: $0.name) }
         let model = SaleFormModel(records: records, snapshot: ledger.snapshot, lastChannel: lastChannel,
-                                  delivery: deliveryContext)
+                                  delivery: deliveryContext, paid: delivery?.prices ?? [:])
         _form = State(initialValue: model)
         initial = model.draft
     }
@@ -42,6 +42,7 @@ struct SaleSheet: View {
                     SalePriceRows(entries: form.records.map { .init(id: $0.id, record: $0) },
                                   prices: form.draft.prices, currency: form.draft.currency,
                                   showsCost: acquisition, reset: priceReset,
+                                  settled: form.settledPrice, reopen: form.reopenPrice,
                                   edit: { form.setPrice($1, for: $0) })
                 }
                 Section {
@@ -90,13 +91,18 @@ struct SaleSheet: View {
                     HStack(spacing: 6) {
                         Text(TradePresentation.amount(form.total, currency: form.draft.currency))
                             .fontWeight(.bold).monospacedDigit().contentTransition(.opacity)
-                        CurrencySeg(title: "成交合计", selection: binding)
+                        if !form.locksCurrency { CurrencySeg(title: "成交合计", selection: binding) }
                     }
                 }
             } else if let id = form.recordIDs.first {
-                TradeAmountField(title: "成交价", currency: form.draft.currency, integer: false,
-                                 reset: priceReset, value: form.draft.prices[id] ?? "",
-                                 edit: { form.setPrice($0, for: id) }, direct: binding)
+                LabeledContent("成交价") {
+                    PaidPrice(title: "成交价", amount: form.settledPrice(id), reopen: { form.reopenPrice(id) }) {
+                        TradeAmountInput(title: "成交价", currency: form.draft.currency, integer: false,
+                                         reset: priceReset, value: form.draft.prices[id] ?? "",
+                                         edit: { form.setPrice($0, for: id) },
+                                         direct: form.locksCurrency ? nil : binding)
+                    }
+                }
             }
         }
         .ledgerAnimation(value: form.total)

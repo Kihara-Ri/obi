@@ -11,13 +11,13 @@ import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import type {Currency} from '../types';
 import {MoneyRow, DateChipsRow, Field, TextareaField} from './fields';
-import {CurrencySeg} from './ExchangeInput';
 import {AlbumLine} from '../components/AlbumLine';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit, useRate} from './shared';
 import {Details} from '../components/ui/Details';
 import {Collapse} from '../components/ui/Collapse';
 import {isPrivateChannel, PRIVATE_CHANNEL} from '../core/channels';
+import {SaleAmountRow} from './SaleAmountRow';
 import {priceTotal, roundPrices, SalePrices} from './SalePrices';
 import type {Prices} from './SalePrices';
 import type {Delivery} from '../core/reservations';
@@ -51,8 +51,10 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
   const {error, saving, run} = useFormSubmit();
   const feedback = useFormFeedback();
   const savedChannel = delivery ? PRIVATE_CHANNEL : prefs.get('saleChannel', '闲鱼');
+  // 定好定金的按定金成交，不再问价
+  const paid: Prices = delivery?.prices ?? {};
   const [v, setV] = useState({
-    prices: Object.fromEntries(ids.map(id => [id, ''])) as Prices,
+    prices: Object.fromEntries(ids.map(id => [id, paid[id] ?? ''])) as Prices,
     date: today(), fees: '0', postage: '0', packing: '0',
     channel: savedChannel, address: delivery?.name ?? '',
     orderId: '', note: '',
@@ -116,20 +118,12 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
     <form id="sale-form" onSubmit={submit} noValidate onSubmitCapture={feedback.onSubmitCapture}>
       <div className="drawer-body">
         {feedback.feedback}
-        {multi ? <SalePrices day={v.date} rs={rs} prices={v.prices} currency={v.currency}
+        {multi ? <SalePrices day={v.date} rs={rs} prices={v.prices} paid={paid} currency={v.currency}
                              showCost={app.modules.acquisition} onPrice={setPrice}/>
           : rs.map(r => <AlbumLine key={r.id} r={r} showCost={app.modules.acquisition}/>)}
         <div className="row-group">
-          {multi ? <div className="row amount-row">
-            <label>成交合计</label>
-            <div className="row-value amount">
-              <output className="sale-total">{gross === '' ? '—' : gross}</output>
-              <CurrencySeg value={v.currency} onValue={switchCurrency}/>
-            </div>
-          </div> : <MoneyRow label="成交价" id="f-gross" name="gross" required min="0" step={step}
-            inputMode={v.currency === 'JPY' ? 'numeric' : 'decimal'} placeholder={v.currency === 'JPY' ? '0' : '0.00'}
-            value={v.prices[ids[0]] ?? ''} zeroOnEmpty={false} onValue={x => setPrice(ids[0], x)}
-            currency={v.currency} onCurrency={switchCurrency}/>}
+          <SaleAmountRow ids={ids} prices={v.prices} paid={paid} gross={gross} day={v.date} currency={v.currency}
+                         onPrice={setPrice} onCurrency={switchCurrency}/>
           <DateChipsRow label="售出日期" value={v.date} onChange={d => set({date: d})}/>
           {SHARED_FEES.map(([key, label]) => {
             const row = <MoneyRow key={key} label={label} exchange={v.currency} day={v.date}

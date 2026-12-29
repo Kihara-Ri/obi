@@ -3,6 +3,7 @@
 import type {AlbumRecord, Currency, RateQuote} from '../types';
 import {AlbumLine} from '../components/AlbumLine';
 import {AmountInput} from './fields';
+import {PaidPrice} from './PaidPrice';
 import './SalePrices.css';
 
 export type Prices = Record<string, string>;
@@ -16,8 +17,9 @@ export function priceTotal(prices: Prices, ids: string[]): number | null {
 export const roundPrices = (prices: Prices): Prices =>
   Object.fromEntries(Object.entries(prices).map(([id, x]) => [id, x === '' ? '' : String(Math.round(Number(x)))]));
 
-export function SalePrices({day, frozen, rs, prices, currency, showCost, onPrice}: {
+export function SalePrices({day, frozen, rs, prices, paid = {}, currency, showCost, onPrice}: {
   day: string; frozen?: RateQuote; rs: AlbumRecord[]; prices: Prices; currency: Currency; showCost: boolean;
+  /** 委托交付里按定金成交的几张 */ paid?: Prices;
   onPrice: (id: string, value: string) => void;
 }) {
   const jpy = currency === 'JPY';
@@ -26,11 +28,10 @@ export function SalePrices({day, frozen, rs, prices, currency, showCost, onPrice
       <div className="row sale-price-row" key={r.id}>
         <AlbumLine r={r} showCost={showCost}/>
         <div className="row-value amount">
-          <AmountInput exchange={currency} day={day} frozen={frozen} id={`f-price-${k}`} name={`price-${k}`} required min="0" step={jpy ? 'any' : '0.01'}
+          <PaidPrice amount={paid[r.id]} title={`${r.title} 成交价`}><AmountInput exchange={currency} day={day} frozen={frozen} id={`f-price-${k}`} name={`price-${k}`} required min="0" step={jpy ? 'any' : '0.01'}
                        inputMode={jpy ? 'numeric' : 'decimal'} integer={jpy} zeroOnEmpty={false}
                        aria-label={`${r.title} 成交价`} placeholder={jpy ? '0' : '0.00'}
-                       value={prices[r.id] ?? ''} onValue={x => onPrice(r.id, x)}/>
-
+                       value={prices[r.id] ?? ''} onValue={x => onPrice(r.id, x)}/></PaidPrice>
         </div>
       </div>
     ))}

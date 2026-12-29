@@ -96,7 +96,8 @@ private struct Fixture {
     #expect(associated.delivery(for: [received], records: [copy("domestic")]) == delivery)
     #expect(associated.delivery(for: [received, "other"], records: [copy("domestic")]) == nil)
     #expect(delivery.line(gross: 135) == "已收定金 ¥31.50，还需收 ¥103.50")
-    #expect(delivery.line(gross: 20) == "已收定金 ¥31.50，还需收 ¥0.00")
+    #expect(delivery.line(gross: 20) == "已收定金 ¥31.50，不用再收款")
+    #expect(delivery.prices.isEmpty)
 
     let completed = try #require(fixture.ledger("deliver").people.first)
     let order = try #require(completed.completedOrders.first)

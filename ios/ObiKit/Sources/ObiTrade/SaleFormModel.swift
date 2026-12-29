@@ -16,18 +16,22 @@ public final class SaleFormModel {
     public let mates: [Sale]
     /// 勾选一起寄出的交易 ID。
     public var chosen: Set<String>
+    /// 按定金成交的副本及金额，不再问价。
+    public let paid: [String: String]
+    private var reopened: Set<String> = []
     private let snapshot: LedgerSnapshot
     private let savedChannel: String
 
     /// 带入所选副本、同步账本和调用者保存的上次渠道。
     public init(records: [Record], snapshot: LedgerSnapshot, lastChannel: String = "闲鱼",
-                today: String = TradeRules.today(), delivery: SaleDelivery? = nil) {
+                today: String = TradeRules.today(), delivery: SaleDelivery? = nil, paid: [String: String] = [:]) {
+        self.paid = paid
         self.records = records
         self.snapshot = snapshot
         mates = SaleShipping.mates(of: delivery?.personID, in: snapshot)
         chosen = SaleShipping.defaults(mates)
         savedChannel = delivery == nil ? lastChannel : TradeRules.privateChannel
-        draft = SaleDraft(date: today, channel: savedChannel,
+        draft = SaleDraft(prices: paid, date: today, channel: savedChannel,
                           currency: savedChannel == "メルカリ" ? .jpy : .cny, delivery: delivery)
     }
 
@@ -65,8 +69,16 @@ public final class SaleFormModel {
         if channel.trimmingCharacters(in: .whitespacesAndNewlines) == "メルカリ" { draft.currency = .jpy }
     }
 
+    /// 定金只记人民币，有按定金成交的专辑时不能换币种。
+    public var locksCurrency: Bool { !paid.isEmpty }
+    /// 还按定金显示的金额，没定定金或点开修改后返回 nil。
+    public func settledPrice(_ recordID: String) -> String? { reopened.contains(recordID) ? nil : paid[recordID] }
+    /// 点开按定金成交的价格，改为手动输入。
+    public func reopenPrice(_ recordID: String) { reopened.insert(recordID) }
+
     /// 显式切换币种时，切到日元才取整。
     public func switchCurrency(to currency: Currency) {
+        guard !locksCurrency else { return }
         draft.currency = currency
         if currency == .jpy {
             draft.prices = draft.prices.mapValues(TradeRules.integerText)

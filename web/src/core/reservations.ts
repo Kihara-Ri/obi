@@ -28,8 +28,9 @@ export interface ReserveOrder {
 export interface ReservePerson {id: string; name: string; note: string; createdAt: string; orders: ReserveOrder[]}
 export interface Reservations {revision: number; mine: ReserveItem[]; people: ReservePerson[]}
 export const ME = 'me';
-/** 交付（记录售出）时带进售出表单的客户；deposit = 本次交付这几张的定金，加涉及委托还没抵扣的旧版整次定金 */
-export interface Delivery {personId: string; name: string; deposit: string}
+/** 交付（记录售出）时带进售出表单的客户；deposit = 本次交付这几张的定金，加涉及委托还没抵扣的旧版整次定金；
+ * prices = 定好定金的几张，按定金成交不再问价。所在委托还有旧版整次定金的分不到单张，照常填 */
+export interface Delivery {personId: string; name: string; deposit: string; prices: Record<string, string>}
 
 export function reservationsOf(settings: Record<string, unknown>): Reservations {
   const raw = settings['reservations-v1'] as Partial<Reservations> | undefined;
@@ -74,13 +75,16 @@ export function matchWanted(doc: Reservations, title: string, artist: string): {
 export function deliveryOf(person: ReservePerson, recordIds: string[]): Delivery {
   const ids = new Set(recordIds);
   let deposit = 0;
+  const prices: Record<string, string> = {};
   for (const o of person.orders) {
     const hits = o.items.filter(i => i.status === 'found' && ids.has(i.recordId!));
     if (!hits.length) continue;
     deposit += hits.reduce((sum, i) => sum + Number(i.deposit ?? 0), 0);
-    if (!o.depositSaleId) deposit += Number(o.deposit);
+    const whole = o.depositSaleId ? 0 : Number(o.deposit) || 0;
+    deposit += whole;
+    if (!whole) for (const i of hits) if (Number(i.deposit) > 0) prices[i.recordId!] = i.deposit!;
   }
-  return {personId: person.id, name: person.name, deposit: deposit.toFixed(2)};
+  return {personId: person.id, name: person.name, deposit: deposit.toFixed(2), prices};
 }
 
 /** 库存里选中的副本按客户分开：已预定的归各自客户交付，其余照常售出。组按首次出现，组内保持勾选顺序。 */

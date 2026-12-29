@@ -133,5 +133,5 @@ export function DeliveryNote({delivery, gross}: {delivery: Delivery; gross: numb
   if (!deposit) return <p className="reserve-hint">渠道「私人」，交付后这些专辑在预定里记为已交付。</p>;
   const rest = gross === null ? null : Math.max(0, gross - deposit);
   return <p className="reserve-hint reserve-deposit">已收定金 <b>{yuan(deposit)}</b>
-    {rest === null ? '，填好成交价后算出还需收多少' : <>，还需收 <b>{yuan(Number(rest.toFixed(2)))}</b></>}</p>;
+    {rest === 0 ? '，不用再收款' : rest === null ? '，填好成交价后算出还需收多少' : <>，还需收 <b>{yuan(Number(rest.toFixed(2)))}</b></>}</p>;
 }

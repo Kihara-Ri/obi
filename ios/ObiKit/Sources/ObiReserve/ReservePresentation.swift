@@ -94,6 +94,8 @@ public struct ReserveDelivery: Equatable, Sendable {
     public let name: String
     public let recordIDs: [String]
     public let deposit: Decimal
+    /// 定好定金的几张，按定金成交不再问价。所在委托还有旧版整次定金的分不到单张，照常填。
+    public let prices: [String: String]
 
     /// only 限定只交付其中几张（从库存勾选时），不给就是全部能交付的。
     public init?(_ person: ReservePerson, records: [Record], only: Set<String>? = nil) {
@@ -101,24 +103,31 @@ public struct ReserveDelivery: Equatable, Sendable {
             .filter { only?.contains($0) ?? true }
         var ids: [String] = []
         var credit: Decimal = 0
+        var prices: [String: String] = [:]
         for order in person.orders {
             let items = order.items.filter { $0.status == .found && $0.recordID.map(stocked.contains) == true }
             guard !items.isEmpty else { continue }
             ids += items.compactMap(\.recordID)
             credit += items.compactMap(\.deposit?.decimal).reduce(0, +)
-            if order.depositSaleID == nil { credit += order.legacyDeposit?.decimal ?? 0 }
+            let whole = order.depositSaleID == nil ? order.legacyDeposit?.decimal ?? 0 : 0
+            credit += whole
+            guard whole == 0 else { continue }
+            for item in items {
+                if let id = item.recordID, let paid = item.deposit, paid.decimal > 0 { prices[id] = paid.original }
+            }
         }
         guard !ids.isEmpty else { return nil }
         personID = person.id
         name = person.name
         recordIDs = ids
         deposit = credit
+        self.prices = prices
     }
 
     public func line(gross: Decimal?) -> String {
         guard deposit > 0 else { return "渠道「私人」，交付后这些专辑在预定里记为已交付。" }
         let paid = "已收定金 " + ReservePresentation.yuan(deposit)
         guard let gross else { return paid + "，填好成交价后算出还需收多少" }
-        return paid + "，还需收 " + ReservePresentation.yuan(max(0, gross - deposit))
+        return gross <= deposit ? paid + "，不用再收款" : paid + "，还需收 " + ReservePresentation.yuan(gross - deposit)
     }
 }

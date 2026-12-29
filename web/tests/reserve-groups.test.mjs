@@ -41,10 +41,22 @@ test('库存里选中的按客户分开交付：定金只算选中的几张，�
   const person = (id, items) => ({id, name: id, note: '', createdAt: '', orders: [{id: 'o' + id, createdAt: '', due: '', deposit: '0.00', note: '', items}]});
   const doc = {revision: 1, mine: [it('mine')], people: [
     person('甲', [it('a', '20.00'), it('b', '30.50'), it('c', '9.00', 'delivered')]), person('乙', [it('d', '5.00')])]};
-  assert.deepEqual(deliveryFor(doc, ['b', 'a']), {personId: '甲', name: '甲', deposit: '50.50'});
+  assert.deepEqual(deliveryFor(doc, ['b', 'a']), {personId: '甲', name: '甲', deposit: '50.50', prices: {a: '20.00', b: '30.50'}});
   assert.equal(deliveryFor(doc, ['a']).deposit, '20.00');
   for (const ids of [['a', 'x'], ['a', 'd'], ['x'], ['mine'], ['c'], []]) assert.equal(deliveryFor(doc, ids), undefined);
   const {deliveries, rest} = splitByCustomer(doc, ['d', 'x', 'b', 'mine', 'a']);
   assert.deepEqual(deliveries.map(g => [g.person.id, g.ids]), [['乙', ['d']], ['甲', ['b', 'a']]]);
   assert.deepEqual(rest, ['x', 'mine']);
+});
+
+test('交付按定金成交：定好的带出金额，没定或为 0 的要填；还有旧版整次定金的委托不猜单张', () => {
+  const it = (recordId, deposit) => ({id: 'i' + recordId, artist: '', title: recordId, requirement: '', note: '', status: 'found', recordId,
+    ...(deposit === undefined ? {} : {deposit})});
+  const order = (id, deposit, items, extra = {}) => ({id, createdAt: '', due: '', deposit, note: '', items, ...extra});
+  const doc = {revision: 1, mine: [], people: [{id: '甲', name: '甲', note: '', createdAt: '', orders: [
+    order('一', '0.00', [it('a', '20.00'), it('b'), it('c', '0.00')]), order('二', '95.00', [it('d', '10.00')]),
+    order('三', '95.00', [it('e', '8.00')], {depositSaleId: 's'})]}]};
+  const d = deliveryFor(doc, ['a', 'b', 'c', 'd', 'e']);
+  assert.deepEqual(d.prices, {a: '20.00', e: '8.00'});
+  assert.equal(d.deposit, '133.00');
 });
