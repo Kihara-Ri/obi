@@ -38,7 +38,6 @@ struct ShelfFacts: View {
     var card = false
     var iconOnly = false
     var order = false
-    var quantity = 1
 
     var body: some View {
         let facts = ShelfLabels(record)
@@ -74,7 +73,6 @@ struct ShelfFacts: View {
                     packagingMark(facts)
                 }
             }
-            if quantity > 1 { Text("库存 ×\(quantity)").obiBadge(ObiInk.muted).entryTransition() }
             if LookupOwnership.needsVerification(record) {
                 Text("未核对").obiType(.tag, .medium).padding(.horizontal, 4).padding(.vertical, 2)
                     .overlay { RoundedRectangle(cornerRadius: 4).stroke(ObiInk.faint, style: StrokeStyle(dash: [2])) }

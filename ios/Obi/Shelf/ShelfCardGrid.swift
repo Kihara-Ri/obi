@@ -36,6 +36,7 @@ struct ShelfCard: View {
                                 }.padding(8)
                             }
                             .overlay(alignment: .bottomLeading) { ShelfPhotoFlag(count: record.photoCount, compact: false) }
+                            .overlay(alignment: .bottomTrailing) { ShelfQuantityFlag(quantity: quantity, compact: false) }
                     }
                 }
                 .layoutPriority(1)
@@ -43,7 +44,7 @@ struct ShelfCard: View {
                 Text(record.title?.whenFilled ?? "未命名专辑").obiType(.control, .semibold).lineLimit(2)
                 Divider()
                 if let artist = record.artist?.whenFilled { Text(artist).obiType(.album, .bold).underline(linksArtist, pattern: .dot, color: ObiInk.faint).lineLimit(2).shelfArtist(artist) }
-                ShelfFacts(record: record, card: true, quantity: quantity)
+                ShelfFacts(record: record, card: true)
                 if acquisition {
                     Spacer(minLength: 6)
                     let payment = ShelfPayment(record)
@@ -94,6 +95,24 @@ struct ShelfPhotoFlag: View {
     }
 }
 
+// 独立封面角标；不能进入标题/版本/金额布局，照片和数量各占一个角。
+struct ShelfQuantityFlag: View {
+    let quantity: Int
+    let compact: Bool
+
+    var body: some View {
+        if quantity > 1 {
+            Text("×\(quantity)")
+                .font(.system(size: compact ? 10 : 12, weight: .semibold))
+                .monospacedDigit().foregroundStyle(.white)
+                .padding(.horizontal, compact ? 5 : 7).padding(.vertical, 2)
+                .background(.black, in: Capsule()).padding(compact ? 3 : 8)
+                .accessibilityLabel("库存 \(quantity) 张")
+                .allowsHitTesting(false).entryTransition()
+        }
+    }
+}
+
 struct ShelfListingBadge: View {
     var body: some View {
         HStack(spacing: 3) {
@@ -132,6 +151,7 @@ struct ShelfAlbumRow: View {
                 .modifier(ShelfCoverSource(id: record.id))
                 .accessibilityHidden(true)
                 .overlay(alignment: .bottomLeading) { ShelfPhotoFlag(count: record.photoCount, compact: true) }
+                .overlay(alignment: .topLeading) { ShelfQuantityFlag(quantity: quantity, compact: true) }
                 .overlay(alignment: .topTrailing) {
                     if trading && record.listed == true {
                         Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
@@ -161,7 +181,7 @@ struct ShelfAlbumRow: View {
                         }.fixedSize(horizontal: !type.isAccessibilitySize, vertical: true).contentTransition(.numericText())
                     }
                 }
-                ShelfFacts(record: record, quantity: quantity)
+                ShelfFacts(record: record)
                 if let hold { ReserveTag(hold: hold).entryTransition() }
             }
         }

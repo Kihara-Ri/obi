@@ -4,8 +4,8 @@ import UIKit
 import Testing
 @testable import Obi
 
-@MainActor @Test func stockQuantityPreservesTrailingPriceAlignment() throws {
-    let record = try testRecord(#"{"id":"demo","title":"Sample Album","artist":"Sample Artist","status":"overseas","currency":"JPY","price":"2575","cost":"107.40","revision":1}"#)
+@MainActor @Test func stockQuantityPreservesRowGeometry() throws {
+    let record = try testRecord(#"{"id":"demo","title":"Sample Album","artist":"Sample Artist","status":"overseas","currency":"JPY","price":"2575","cost":"107.40","revision":1,"label":"DEMO-01","obi":"无侧标","version":"Jewel Case","releaseInfo":{"country":"United States","pendingRelease":"1"}}"#)
     for width: CGFloat in [320, 370] {
         func render(_ quantity: Int) throws -> CGImage {
             let renderer = ImageRenderer(content:
@@ -34,6 +34,15 @@ import Testing
             }
         }
         let ordinary = try render(1), grouped = try render(2)
+        #expect(ordinary.height == grouped.height, "Quantity must not change the row height")
+        // Cover is fixed to WebMetric.cover; the entire title/artist/facts/price zone
+        // must stay pixel-identical when the count appears, in both axes.
+        func textZone(_ image: CGImage) throws -> Data {
+            let x = Int((WebMetric.cover + 8) * 2)
+            let region = try #require(image.cropping(to: CGRect(x: x, y: 0, width: image.width - x, height: image.height)))
+            return try #require(UIImage(cgImage: region).pngData())
+        }
+        #expect(try textZone(ordinary) == textZone(grouped), "Quantity must not move or modify the text area")
         let a = try trailingInk(ordinary), b = try trailingInk(grouped)
         #expect(a > ordinary.width - 16, "Ordinary price must be at the right edge")
         #expect(abs(a - b) <= 1, "Quantity must not displace price: width \(width), \(a) versus \(b)")

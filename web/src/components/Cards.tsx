@@ -37,7 +37,7 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
   const holder = modules.trading && page !== 'trash' ? findHolder(r.id) : undefined;
   const listed = modules.trading && r.listed && page !== 'trash';
   const tags = labelTags(r);   // 与手机列表同一套：地区写成「X版」，包装用中文名
-  const quantityBadge = quantity && quantity>1 ? <span className="badge stock-quantity" title="同款库存，进入选择模式可逐张操作">库存 ×{quantity}</span> : null;
+  const quantityBadge = quantity && quantity>1 ? <span className="stock-quantity" role="img" aria-label={`库存 ×${quantity}`} title={`库存 ×${quantity}，进入选择模式可逐张操作`}>×{quantity}</span> : null;
   const badges = <>
     {listed ? <span className="badge listed">已上架</span> : null}
     {holder ? <ReserveTag hold={holder}/> : null}
@@ -55,6 +55,7 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
     </label> : null}
     <AlbumSummary r={r} onDetail={() => onDetail(r.id)} onArtist={onArtist}
       coverOverlay={<>
+        {quantityBadge}
         {onSelect ? <label className="card-check">
           <input type="checkbox" checked={checked} aria-label={`选择 ${r.title}`}
             onChange={e => onSelect(r.id, e.target.checked)}/>
@@ -64,7 +65,7 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
         {listed ? <span className="listed-mark" role="img" aria-label="已上架" title="已上架"/> : null}
       </>}
       metadata={<>
-        <div className="list-badges">{quantityBadge}{badges}</div>
+        <div className="list-badges">{badges}</div>
       </>}
       money={modules.acquisition ? <><small>买入</small><div className="album-purchase"><PriceCell r={r}/></div></> : undefined}
       actions={<div className="card-actions">{actions}</div>}/>
@@ -72,6 +73,7 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
   return (
     <article className="card" data-id={r.id}>
       <div className="cover-wrap">
+        {quantityBadge}
         <div className="card-badges">
           {modules.circulation && page === 'overseas' ? <span className="badge overseas">海外</span> : null}
           {badges}
@@ -91,8 +93,8 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
         <button className="card-title" onClick={() => onDetail(r.id)}>{displayReleaseTitle(r.title)}</button>
         <div className="card-artist">{onArtist ? <ArtistButton artist={r.artist} onOpen={onArtist}/> : r.artist}</div>
         <div className="list-badges">{badges}</div>
-        {tags.length || releasePending(r) || quantityBadge ? (
-          <div className="card-tags">{tags.map(t => <span key={t} className="card-edt">{t}</span>)}{quantityBadge}<UnverifiedTag r={r}/></div>
+        {tags.length || releasePending(r) ? (
+          <div className="card-tags">{tags.map(t => <span key={t} className="card-edt">{t}</span>)}<UnverifiedTag r={r}/></div>
         ) : null}
         {modules.acquisition ? <div className="card-price"><PriceCell r={r}/></div> : null}
       </div>
