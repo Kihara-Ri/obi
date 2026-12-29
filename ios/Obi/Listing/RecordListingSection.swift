@@ -29,25 +29,22 @@ struct RecordListingSection: View {
         @Bindable var actions = actions
         let details = ListingDetails(record)
         let queue = record.id.map { ListingPresentation.operations(ledger.pending, id: $0) } ?? []
-        return ObiSection("上架") {
-            ObiRows {
-                LabeledContent("状态", value: details.listed ? "已上架" : "未上架").contentTransition(.opacity)
-                if details.listed {
-                    LabeledContent("平台") {
-                        HStack(spacing: 6) {
-                            if let name = details.channel.whenFilled { OrderChannel(name: name).accessibilityHidden(true) }
-                            Text(details.channel.whenFilled ?? "未记录").contentTransition(.opacity)
-                        }
+        let edit = ObiSectionEdit(label: "编辑上架信息", enabled: !ListingPresentation.blocksAction(queue, busy: actions.submission.busy)) {
+            actions.form = .edit(record)
+        }
+        return ObiSection("上架", icon: .web(.moduleTag), edit: details.canEdit ? edit : nil) {
+            if details.listed {
+                FitRow(gap: 12, lineGap: 6, stretch: true) {
+                    HStack(spacing: 6) {
+                        if let name = details.channel.whenFilled { OrderChannel(name: name).accessibilityHidden(true) }
+                        Text((details.channel.whenFilled ?? "平台未记录") + " · 已上架").contentTransition(.opacity)
                     }
-                    LabeledContent("链接") { productLink(details.product) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    productLink(details.product).frame(maxWidth: .infinity, alignment: .trailing)
                 }
-            }
+                .padding(.vertical, 4).entryTransition()
+            } else { Text("未上架").foregroundStyle(ObiInk.muted).padding(.vertical, 4).entryTransition() }
             if !queue.isEmpty { FlowQueueStatus(ledger: ledger, operations: queue).padding(.vertical, 9) }
-            if details.canEdit {
-                ObiEntryButton("编辑上架信息") { actions.form = .edit(record) }
-                    .disabled(ListingPresentation.blocksAction(queue, busy: actions.submission.busy))
-                    .entryTransition()
-            }
         }
         .sheet(item: $actions.form) { $0.content(ledger: ledger) }
         .flowFeedback(actions.submission)
@@ -64,7 +61,7 @@ struct RecordListingSection: View {
                 }
             }
             .buttonStyle(.plain).entryTransition()
-        } else { Text("未记录").entryTransition() }
+        } else { Text("链接未记录").foregroundStyle(ObiInk.muted).entryTransition() }
     }
 
     private func open(_ product: ListingProductLink) {

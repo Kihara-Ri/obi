@@ -158,7 +158,7 @@
 @media (max-width:840px),(max-height:500px) and (pointer:coarse){
   /* 「选择」在顶栏左侧：与顶栏次要操作同款玻璃文字钮（工具栏的「全选」在手机上由 BulkBar 顶栏接管） */
   .head-lead{grid-column:1;grid-row:1;justify-self:start}
-  .head-lead .mobile-select-toggle{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;color:var(--text);font-size:14px;
+  .head-lead .mobile-select-toggle,.head-actions .mobile-select-toggle{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;color:var(--text);font-size:14px;
     background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
     border:1px solid var(--glass-line);box-shadow:var(--glass-shadow)}
   .shelf-page:not(.is-selecting) .select-all,.shelf-page:not(.is-selecting) .card-check{display:none}

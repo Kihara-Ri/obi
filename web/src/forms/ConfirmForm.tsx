@@ -5,7 +5,7 @@
 import {useState} from 'react';
 import {Seg} from '../components/ui/Seg';
 import {api, apiUpload} from '../core/api';
-import {shipFeeText, sum, today, yuan} from '../core/format';
+import {dayText, momentText, shipFeeText, sum, today, yuan} from '../core/format';
 import {useApp} from '../state/AppContext';
 import type {BackupFile, Sale} from '../types';
 import {MoneyRow, DateChipsRow} from './fields';
@@ -49,7 +49,7 @@ function ReceiveSummary({sale: s}: {sale: Sale}) {
         Number(s.fees || 0) ? `平台扣费 ${shipFeeText(s.currency, s.feesOriginal, s.fees)}` : '',
         Number(s.postage || 0) ? `寄出运费 ${shipFeeText(s.currency, s.postageOriginal, s.postage || '0')}` : '',
         Number(s.packing || 0) ? `打包费 ${shipFeeText(s.currency, s.packingOriginal, s.packing || '0')}` : ''].filter(Boolean).join(' − ')}</p>
-      <p>{[s.channel, `${s.date} 售出`].filter(Boolean).join(' · ')}</p>
+      <p>{[s.channel, `${dayText(s.date)}售出`].filter(Boolean).join(' · ')}</p>
     </div>
   );
 }
@@ -154,7 +154,7 @@ export function ConfirmForm({kind, id, arriveCount, sale, restoreData, restoreFi
             <p>将替换当前数据：备份中有 <strong>{restoreData?.records.length}</strong> 张专辑、
               <strong>{restoreData?.shipments?.length ?? 0}</strong> 个包裹和
               <strong>{restoreData?.sales.length}</strong> 笔交易。</p>
-            <p className="small-note">备份日期：{restoreData?.createdAt?.replace('T', ' ')}。{restoreFile
+            <p className="small-note">备份日期：{momentText(restoreData?.createdAt)}。{restoreFile
               ? `照片、封面等文件一并替换（${(restoreFile.size / 1048576).toFixed(1)} MB）。`
               : '这是旧版备份，只有账本、不含照片：现有照片保留不动。'}恢复前会自动保存当前数据。</p>
             <label className="check-line">

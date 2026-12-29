@@ -81,7 +81,7 @@ struct OperationActivity: View {
     }
 
     private func time(_ at: Double) -> String {
-        Date(timeIntervalSince1970: at).formatted(date: .abbreviated, time: .standard)
+        LedgerDate.moment(Date(timeIntervalSince1970: at))
     }
 
     private func row(_ id: String, _ title: String, _ subtitle: String, _ outcome: String) -> some View {

@@ -1,5 +1,6 @@
 // 从服务端读取权限等级、分组与闲置判断。列表模型不接收一次性令牌。
 import Foundation
+import ObiCore
 
 struct MCPAccess: Decodable, Equatable {
     var available: Bool
@@ -97,6 +98,6 @@ struct MCPAccess: Decodable, Equatable {
         if delta < 3600 { return "\(Int(delta / 60)) 分钟前" }
         if delta < 86400 { return "\(Int(delta / 3600)) 小时前" }
         if delta < 604800 { return "\(Int(delta / 86400)) 天前" }
-        return Date(timeIntervalSince1970: seconds).formatted(date: .numeric, time: .omitted)
+        return LedgerDate.day(Date(timeIntervalSince1970: seconds))
     }
 }

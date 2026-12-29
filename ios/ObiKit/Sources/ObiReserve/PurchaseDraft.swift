@@ -52,7 +52,7 @@ public struct PurchaseDraft: Equatable, Identifiable, Sendable {
     public var details: String {
         let amounts = [quote, formatted(buyPostage).map { "运费 " + $0 }]
             .compactMap { $0 }.joined(separator: " + ")
-        return [wantedFor.map { "为\($0)找的" }, amounts, location, date.map { "买入日期 " + $0 },
+        return [wantedFor.map { "为\($0)找的" }, amounts, location, date.map { "买入日期 " + LedgerDate.day($0) },
                 catalogNumber.map { "唱片编号 " + $0 }, barcode.map { "条码 " + $0 }, condition, via]
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }

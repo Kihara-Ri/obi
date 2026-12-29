@@ -1,4 +1,5 @@
 // 保留队列顺序并显示服务端拒绝原因，通过模型原样重试或确认放弃。
+import ObiCore
 import ObiSync
 import SwiftUI
 
@@ -19,7 +20,7 @@ struct PendingOperationsView: View {
                 VStack(alignment: .leading) {
                     Text(operation.summary)
                         .obiType(.body, .semibold)
-                    Text(operation.createdAt.formatted(date: .numeric, time: .shortened))
+                    Text(LedgerDate.moment(operation.createdAt))
                         .obiType(.control)
                         .foregroundStyle(ObiInk.muted)
                     switch operation.state {

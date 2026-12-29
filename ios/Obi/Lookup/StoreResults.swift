@@ -37,7 +37,7 @@ struct StoreResults: View {
                 HStack {
                     Text(StoreCheck.status(record)).obiBadge(ObiInk.blue)
                     if modules.acquisition, let date = record.date?.whenFilled {
-                        Text(date).obiType(.caption).foregroundStyle(ObiInk.muted)
+                        Text(LedgerDate.day(date)).obiType(.caption).foregroundStyle(ObiInk.muted)
                     }
                 }
                 let amount = modules.acquisition ? "买入 " + (StoreCheck.price(record) ?? "—") : nil

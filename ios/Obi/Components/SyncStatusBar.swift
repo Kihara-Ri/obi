@@ -1,4 +1,5 @@
 // 同步状态随系统标签栏附件折叠，两种位置都可发起重新授权。
+import ObiCore
 import ObiSync
 import SwiftUI
 
@@ -58,7 +59,7 @@ struct SyncStatusBar: View {
         switch model.phase {
         case .idle:
             guard let date = model.lastSynced else { return ("尚未同步", "尚未同步", "clock") }
-            return ("上次同步 \(date.formatted(date: .numeric, time: .shortened))", "已同步", "clock")
+            return ("上次同步 \(LedgerDate.moment(date))", "已同步", "clock")
         case .syncing:
             return ("正在同步", "同步中", "arrow.trianglehead.clockwise")
         case .offline:

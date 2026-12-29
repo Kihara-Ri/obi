@@ -10,10 +10,10 @@ public struct ShipmentPresentation: Equatable, Sendable {
     public var count: Int { shipment.items?.count ?? 0 }
     public var method: String { shipment.method ?? "包裹" }
     public var batch: String? { shipment.batch.flatMap { $0.isEmpty ? nil : "批次 \($0)" } }
-    public var shipped: String? { shipment.date.map { "\($0) 发货" } }
+    public var shipped: String? { shipment.date.map { "\(LedgerDate.day($0))发货" } }
     public var entryDate: String? {
-        if shipment.status == "arrived" { return shipment.arrivedDate }
-        return shipment.date.map { "\($0.dropFirst(5)) 发货" }
+        if shipment.status == "arrived" { return shipment.arrivedDate.map { LedgerDate.day($0) } }
+        return shipment.date.map { "\(LedgerDate.day($0))发货" }
     }
     public var entryTitle: String { shipment.status == "arrived" ? "运回" : "在途" }
     public var freight: String { amount(shipment.cost?.decimal, shipment.costOriginal?.decimal) }
@@ -47,7 +47,7 @@ public struct ShipmentPresentation: Equatable, Sendable {
     public func status(days: Int) -> String {
         if shipment.status == "cancelled" { return "已撤销" }
         if shipment.status == "arrived" {
-            if let date = shipment.arrivedDate { return "已签收 \(date)" }
+            if let date = shipment.arrivedDate { return "已签收 \(LedgerDate.day(date))" }
             return "已签收"
         }
         return "在途 \(days) 天"

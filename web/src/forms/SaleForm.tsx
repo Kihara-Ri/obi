@@ -21,7 +21,7 @@ import {isPrivateChannel, PRIVATE_CHANNEL} from '../core/channels';
 import {priceTotal, roundPrices, SalePrices} from './SalePrices';
 import type {Prices} from './SalePrices';
 import type {Delivery} from '../core/reservations';
-import {reservationsOf} from '../core/reservations';
+import {deliveryFor, reservationsOf} from '../core/reservations';
 import {postageShare, shipMates} from '../core/sale-progress';
 import {DeliveryNote} from './ReservationForms';
 import {emptyProgress, newSaleProgress, SaleProgressRows} from './SaleProgressRows';
@@ -32,8 +32,8 @@ const JP_CHANNELS = new Set(['メルカリ']);
 // 整单共享的费用：合单时按张数平摊到每张。私人渠道没有平台，不显示平台扣费（按 0 提交）
 const SHARED_FEES = [['fees', '平台扣费合计'], ['postage', '寄出运费'], ['packing', '打包费']] as const;
 
-/** delivery：预定交付，渠道固定「私人」，买家带入称呼，首次交付显示定金抵扣 */
-export function openSaleForm(app: AppCtx, ids: string[], delivery?: Delivery) {
+/** delivery：预定交付，渠道固定「私人」，买家带入称呼，首次交付显示定金抵扣；不传时按预定自动判断 */
+export function openSaleForm(app: AppCtx, ids: string[], delivery: Delivery | undefined = deliveryFor(reservationsOf(app.state.settings), ids)) {
   const rs = ids.map(app.rec).filter(Boolean);
   app.openDrawer({title: delivery ? `交付给 ${delivery.name}` : rs.length > 1 ? '合单售出' : '记录售出',
     asForm: true, content: <SaleForm ids={ids} delivery={delivery}/>});

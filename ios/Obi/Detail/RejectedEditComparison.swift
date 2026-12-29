@@ -59,14 +59,15 @@ struct RejectedEditComparison: View {
             let keys = Set((input?.objectMembers ?? []).map(\.key) + (current?.objectMembers ?? []).map(\.key))
             return keys.sorted().flatMap { compare(key + "." + $0, input?[$0], current?[$0]) }
         }
-        return [Difference(id: key, original: display(input), current: display(current))]
+        return [Difference(id: key, original: display(input, key), current: display(current, key))]
     }
 
-    private func display(_ value: JSONValue?) -> String {
+    private func display(_ value: JSONValue?, _ key: String) -> String {
         switch value {
         case .string(let text):
             if text.hasPrefix("data:") { return "本地图片" }
-            return text.isEmpty ? "空白" : text
+            if text.isEmpty { return "空白" }
+            return key == "date" ? LedgerDate.day(text) : key.hasSuffix("releaseDate") ? LedgerDate.release(text) : text
         case .number(let number): return number
         case .bool(let flag): return flag ? "是" : "否"
         case .array(let items): return "\(items.count) 项，请逐项核对"

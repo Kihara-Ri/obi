@@ -8,7 +8,7 @@ struct ObiDetailPage<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0, content: content)
+            VStack(alignment: .leading, spacing: 12, content: content)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 24)
         }
@@ -19,23 +19,68 @@ struct ObiDetailPage<Content: View>: View {
     }
 }
 
+/// 分组卡片：图标、标题、右上角的编辑入口，内容在下面。对照 web/src/forms/detail/DetailSection.tsx。
 struct ObiSection<Content: View>: View {
     let title: String
+    let icon: ObiGlyph
+    let edit: ObiSectionEdit?
     @ViewBuilder let content: () -> Content
 
-    init(_ title: String, @ViewBuilder content: @escaping () -> Content) {
+    init(_ title: String, icon: ObiGlyph, edit: ObiSectionEdit? = nil, @ViewBuilder content: @escaping () -> Content) {
         self.title = title
+        self.icon = icon
+        self.edit = edit
         self.content = content
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).obiType(.body, .semibold).foregroundStyle(ObiInk.text)
-                .padding(.top, 20).padding(.bottom, 6)
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 8) {
+                ObiIcon(icon, 16).foregroundStyle(ObiInk.muted).frame(width: 28, height: 28)
+                    .background(ObiInk.surface3, in: .rect(cornerRadius: 8))
+                Text(title).obiType(.body, .semibold).foregroundStyle(ObiInk.text)
+                    .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                if let edit { ObiEditLink(edit, title: "编辑").entryTransition() }
+            }
+            .padding(.bottom, 6)
             content()
         }
+        .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .obiPanel(fill: ObiInk.track)
+        .ledgerAnimation(value: edit?.label)
+    }
+}
+
+/// label 是读屏用的完整名称，如「编辑买入信息」。
+struct ObiSectionEdit {
+    let label: String
+    var enabled = true
+    let run: () -> Void
+}
+
+/// 铅笔加短文字的编辑入口，点按范围比看起来大。
+struct ObiEditLink: View {
+    let edit: ObiSectionEdit
+    let title: String
+
+    init(_ edit: ObiSectionEdit, title: String) {
+        self.edit = edit
+        self.title = title
+    }
+
+    var body: some View {
+        Button(action: edit.run) {
+            HStack(spacing: 5) {
+                ObiIcon(.web(.pen), 14)
+                Text(title).obiType(.control, .semibold)
+            }
+            .foregroundStyle(ObiInk.link).fixedSize()
+            .padding(.horizontal, 10).frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).padding(.horizontal, -10).padding(.vertical, -8)
+        .disabled(!edit.enabled).opacity(edit.enabled ? 1 : 0.45).ledgerAnimation(value: edit.enabled)
+        .accessibilityLabel(edit.label)
     }
 }
 
@@ -63,6 +108,8 @@ struct ObiFieldRows: View {
     let fields: [(String, String?)]
     var strong: Set<String> = []
     var notes: [String: String] = [:]
+    /// 写在值下面的一行小字，说明这个数怎么来的。
+    var details: [String: String] = [:]
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
@@ -72,11 +119,17 @@ struct ObiFieldRows: View {
         ObiRows {
             ForEach(rows) { row in
                 LabeledContent {
-                    values {
-                        Text(row.value).fontWeight(strong.contains(row.id) ? .bold : nil)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let note = notes[row.id] {
-                            Text(note).obiType(.detail).foregroundStyle(ObiInk.faint)
+                    VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+                        values {
+                            Text(row.value).fontWeight(strong.contains(row.id) ? .bold : nil)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let note = notes[row.id] {
+                                Text(note).obiType(.detail).foregroundStyle(ObiInk.faint)
+                            }
+                        }
+                        if let detail = details[row.id] {
+                            Text(detail).obiType(.caption).foregroundStyle(ObiInk.muted)
+                                .fixedSize(horizontal: false, vertical: true).entryTransition()
                         }
                     }
                     .contentTransition(.opacity)
@@ -85,6 +138,7 @@ struct ObiFieldRows: View {
         }
         .ledgerAnimation(value: rows)
         .ledgerAnimation(value: notes)
+        .ledgerAnimation(value: details)
     }
 
     private struct Field: Identifiable, Equatable {
@@ -105,34 +159,8 @@ struct ObiRowStyle: LabeledContentStyle {
                 .multilineTextAlignment(size.isAccessibilitySize ? .leading : .trailing)
                 .frame(maxWidth: .infinity, alignment: size.isAccessibilitySize ? .leading : .trailing)
         }
-        .padding(.horizontal, 2).padding(.vertical, 9)
+        .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// 分组末尾的编辑入口，紧跟它要改的内容。
-struct ObiEntryButton: View {
-    let title: String
-    let action: () -> Void
-    @Environment(\.isEnabled) private var enabled
-
-    init(_ title: String, action: @escaping () -> Void) {
-        self.title = title
-        self.action = action
-    }
-
-    var body: some View {
-        Button(action: action) {
-            HStack {
-                Text(title).obiType(.body, .semibold).foregroundStyle(ObiInk.text)
-                Spacer()
-                Image(systemName: "chevron.right").obiType(.control, .medium).foregroundStyle(ObiInk.muted)
-            }
-            .padding(.horizontal, 14).frame(minHeight: 48)
-            .obiPanel(fill: ObiInk.track).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain).padding(.top, 8)
-        .opacity(enabled ? 1 : 0.45).ledgerAnimation(value: enabled)
     }
 }
 
@@ -147,9 +175,7 @@ struct ObiNote: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 13).padding(.vertical, 10)
-        .background(ObiInk.track, in: .rect(cornerRadius: WebMetric.smallRadius))
-        .padding(.bottom, 8)
+        .padding(.vertical, 5)
         .accessibilityElement(children: .combine)
     }
 }

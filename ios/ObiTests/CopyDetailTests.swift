@@ -33,23 +33,27 @@ private func copyJSON(_ text: String) throws -> JSONValue { try JSONValue(data: 
     let text = CopyDetailPresentation.internationalPostage(record: record, shipments: [shipment])
     #expect(text == "含国际运费 155 円 ≈ ¥7.31")
     #expect(CopyDetailPresentation.internationalPostage(record: record, shipments: []) == nil)
-    let rows = CopyDetailPresentation.purchaseFields(record, shipments: [shipment])
-    #expect(rows.first { $0.0 == "折合成本" }?.1 == "待补")
+    #expect(CopyDetailPresentation.purchaseCost(record) == "待补")
+    #expect(CopyDetailPresentation.purchaseFields(record, shipments: [shipment]).map(\.1) == ["待补", "—"])
+    #expect(CopyDetailPresentation.purchaseDetails(record, shipments: [shipment])["额外费用"] == text)
+    #expect(CopyDetailPresentation.purchaseFacts(record).map(\.text) == ["日期待补"])
 }
 
 @Test func managePageRowsMatchWeb() throws {
     let record = Record(try copyJSON(#"{"id":"copy","createdAt":"2026-07-05T09:30:00","price":"400","currency":"JPY","rate":"5","buyPostage":"100","coupon":"50","label":"","storage":"A-1"}"#))
-    let identity = CopyDetailPresentation.identityFields(record)
-    #expect(identity.first { $0.0 == "录入时间" }?.1 == "2026-07-05 09:30:00")
-    #expect(identity.first { $0.0 == "存放位置" }?.1 == "A-1")
+    #expect(CopyDetailPresentation.identityNote(record) == "\(LedgerDate.day("2026-07-05")) 09:30 录入 · 存放 A-1")
+    #expect(CopyDetailPresentation.purchaseFields(record, shipments: []).compactMap(\.1) == ["450 円"])
+    #expect(CopyDetailPresentation.purchaseDetails(record, shipments: [])["实付"] == "金额 400 円 + 运费 100 円 − 优惠 50 円")
+    #expect(CopyDetailPresentation.purchaseFacts(record).map(\.text) == ["日期待补", "100 円 = ¥5.00"])
     #expect(ShelfPayment(record).converted == "≈ ¥22.5")
     #expect(ShelfPayment(Record(try copyJSON(#"{"currency":"JPY","rate":"5","price":""}"#))).converted == nil)
 
     let shipped = Shipment(try copyJSON(#"{"method":"EMS","date":"2026-08-01","currency":"JPY","items":[{"recordId":"copy","feeOriginal":"155","fee":"7.31"}]}"#))
     let rows = CopyDetailPresentation.shipmentFields(shipped, copy: "copy")
-    #expect(rows.map(\.1) == ["EMS · 2026-08-01 发货", "在途", "155 円（≈¥7.31）"])
+    #expect(rows.map(\.1) == ["\(LedgerDate.day("2026-08-01"))发货 · 在途", "155 円（≈¥7.31）"])
     let arrived = Shipment(try copyJSON(#"{"method":"EMS","date":"2026-08-01","currency":"CNY","arrivedDate":"2026-08-09","items":[{"recordId":"copy","fee":"7.31"}]}"#))
-    #expect(CopyDetailPresentation.shipmentFields(arrived, copy: "copy").map(\.1) == ["EMS · 2026-08-01 发货", "已签收 2026-08-09", "¥7.31"])
+    #expect(CopyDetailPresentation.shipmentFields(arrived, copy: "copy").map(\.1)
+            == ["\(LedgerDate.day("2026-08-01"))发货 → \(LedgerDate.day("2026-08-09"))签收", "¥7.31"])
     #expect(CopyDetailPresentation.shipmentFields(arrived, copy: "other").last?.1 == "—")
 }
 

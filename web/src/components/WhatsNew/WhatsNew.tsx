@@ -5,6 +5,7 @@ import {AppContext} from '../../state/AppContext';
 import {markSeen, mayHaveNotes, parseChangelog, unseenNotes} from '../../core/whats-new';
 import type {ReleaseNote} from '../../core/whats-new';
 import './WhatsNew.css';
+import {dayText} from '../../core/format';
 
 export function WhatsNew() {
   const version = useContext(AppContext)?.state.service?.version;
@@ -26,7 +27,7 @@ export function WhatsNew() {
     <h2 id="whats-new-title">更新说明</h2>
     <div className="whats-new-body">
       {notes.map(n => <section key={n.version}>
-        <h3>{n.version}{n.date ? <time> · {n.date}</time> : null}</h3>
+        <h3>{n.version}{n.date ? <time> · {dayText(n.date)}</time> : null}</h3>
         <ul>{n.items.map((t, i) => <li key={i}>{t}</li>)}</ul>
       </section>)}
     </div>

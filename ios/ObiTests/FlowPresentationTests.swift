@@ -48,11 +48,9 @@ import Testing
     let overseas = InventoryBulkAction.available(selection: InventorySelection(), results: records,
                                                shelf: .overseas, snapshot: LedgerSnapshot())
     let first = InventoryActionPlan(domestic)
-    #expect(first.hasTradeSlot)
-    #expect(first.inline.map(\.kind) == [.list])
+    #expect(first.inline.map(\.kind) == [.sell, .list])
     #expect(first.more.map(\.kind) == [.toOverseas, .moveToTrash])
     let second = InventoryActionPlan(overseas)
-    #expect(!second.hasTradeSlot)
     #expect(second.inline.map(\.kind) == [.ship, .list, .moveToTrash])
     #expect(second.more.isEmpty)
     #expect(second.inline.allSatisfy { $0.disabledReason == "请先选择专辑" })
@@ -84,10 +82,11 @@ import Testing
         InventoryActionPlan(InventoryBulkAction.available(selection: selection, results: rows,
                                                           shelf: .domestic, snapshot: LedgerSnapshot()))
     }
-    #expect(plan([first, second]).saleIDs == ["two", "one"])
-    #expect(plan([first]).saleIDs == ["one"])
-    #expect(plan([second]).inline.map(\.kind) == [.unlist])
-    #expect(plan([]).saleIDs == [])
+    func sold(_ rows: [Record]) -> [String]? { plan(rows).inline.first { $0.kind == .sell }?.ids }
+    #expect(sold([first, second]) == ["two", "one"])
+    #expect(sold([first]) == ["one"])
+    #expect(plan([second]).inline.map(\.kind) == [.sell, .unlist])
+    #expect(sold([]) == [])
 }
 
 @Test func stockSwipeUsesHalfWidthThresholdAndElasticEdges() {

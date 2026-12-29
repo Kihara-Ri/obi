@@ -78,6 +78,8 @@ public struct InventoryBulkAction: Equatable, Sendable {
         case joinShipment
         /// 合单售出。
         case sell
+        /// 把已预定的专辑交付给这位客户。
+        case deliver(personID: String)
         /// 标记上架。
         case list
         /// 取消上架。
@@ -96,8 +98,15 @@ public struct InventoryBulkAction: Equatable, Sendable {
     public let ids: [String]
     /// 无法执行时的原因。
     public var disabledReason: String? { ids.isEmpty ? "请先选择专辑" : nil }
-    /// 是否采用主操作样式。
-    public var primary: Bool { kind == .ship || kind == .sell }
+    /// 是否采用主操作样式。一条批量栏只有一个。
+    public let primary: Bool
+
+    init(kind: Kind, label: String, ids: [String], primary: Bool = false) {
+        self.kind = kind
+        self.label = label
+        self.ids = ids
+        self.primary = primary
+    }
 
     /// 生成库存批量条。results 是筛选前的库存范围，快照提供模块、预定与包裹。
     public static func available(
@@ -120,16 +129,31 @@ public struct InventoryBulkAction: Equatable, Sendable {
         var actions: [Self] = []
         if shelf == .overseas {
             guard circulation else { return [] }
-            actions.append(.init(kind: .ship, label: "打包运输", ids: selected))
+            actions.append(.init(kind: .ship, label: "打包运输", ids: selected, primary: true))
             if context.shipments.contains(where: { $0["status"]?.stringValue == "transit" }) {
                 actions.append(.init(kind: .joinShipment, label: "加入已有包裹", ids: selected))
             }
         } else if trading {
-            actions.append(.init(kind: .sell, label: "合单售出", ids: selected))
+            // 已预定的交付给各自的客户，没预定的才合单售出，混选时写明张数。
+            let owners = reservedOwners(in: context.settings)
+            let owned = selected.compactMap { owners[$0] }
+            var customers: [Owner] = []
+            for owner in owned where !customers.contains(owner) { customers.append(owner) }
+            for customer in customers {
+                let ids = selected.filter { owners[$0] == customer }
+                let name = customers.count > 1 ? customer.name + " " : ""
+                actions.append(.init(kind: .deliver(personID: customer.id), label: "交付 \(name)\(ids.count) 张",
+                                     ids: ids, primary: actions.isEmpty))
+            }
+            let free = selected.filter { owners[$0] == nil }
+            if !free.isEmpty || selected.isEmpty {
+                actions.append(.init(kind: .sell, label: customers.isEmpty ? "合单售出" : "售出 \(free.count) 张",
+                                     ids: free, primary: customers.isEmpty))
+            }
         }
         if trading {
             let listed = Set(scoped.filter { $0.listed == true }.compactMap(\.id))
-            let held = reservedIDs(in: context.settings)
+            let held = Set(reservedOwners(in: context.settings).keys)
             let on = selected.filter(listed.contains)
             let off = selected.filter { !listed.contains($0) && !held.contains($0) }
             let mixed = !on.isEmpty && !off.isEmpty
@@ -147,34 +171,20 @@ public struct InventoryBulkAction: Equatable, Sendable {
         return actions
     }
 
-    private static func reservedIDs(in settings: JSONValue) -> Set<String> {
+    private struct Owner: Equatable { let id, name: String }
+
+    /// 已找到、尚未交付的副本归哪位客户。
+    private static func reservedOwners(in settings: JSONValue) -> [String: Owner] {
         guard let doc = settings["reservations-v1"], doc["revision"]?.intValue != nil,
-              let people = doc["people"]?.arrayValues else { return [] }
-        let orders = people.flatMap { $0["orders"]?.arrayValues ?? [] }
-        let items = orders.flatMap { $0["items"]?.arrayValues ?? [] }
-        return Set(items.compactMap { $0["status"]?.stringValue == "found" ? $0["recordId"]?.stringValue : nil })
-    }
-}
-
-/// 副本详情「流转」区的可用动作，对照 web/src/forms/detail/FlowSection.tsx。
-public struct InventoryRecordFlow: Equatable, Sendable {
-    /// 手动切换可抵达的库存区。
-    public let moveDestination: InventoryShelf?
-    /// 库存副本允许移入回收站。
-    public let canMoveToTrash: Bool
-
-    /// 结合副本状态与流转模块判定动作。
-    public init(record: Record, circulation: Bool) {
-        switch record.status {
-        case .overseas:
-            moveDestination = circulation ? .domestic : nil
-            canMoveToTrash = true
-        case .domestic:
-            moveDestination = circulation ? .overseas : nil
-            canMoveToTrash = true
-        default:
-            moveDestination = nil
-            canMoveToTrash = false
+              let people = doc["people"]?.arrayValues else { return [:] }
+        var owners: [String: Owner] = [:]
+        for person in people {
+            let owner = Owner(id: person["id"]?.stringValue ?? "", name: person["name"]?.stringValue ?? "")
+            for item in (person["orders"]?.arrayValues ?? []).flatMap({ $0["items"]?.arrayValues ?? [] })
+            where item["status"]?.stringValue == "found" {
+                if let id = item["recordId"]?.stringValue { owners[id] = owner }
+            }
         }
+        return owners
     }
 }

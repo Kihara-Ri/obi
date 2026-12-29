@@ -2,13 +2,13 @@
 import {useId, useRef, useState} from 'react';
 import {api} from '../../core/api';
 import {Collapse} from '../ui/Collapse';
+import {stamp} from './scopes';
 import './Activity.css';
 
 type Entry = {id: string; at: number; source: string; actor: string; title: string; outcome: string;
   operation: string; detail: string; ms: number};
 type Review = {id: string; title: string; actor: string; summary: string; expiresAt: number};
 type Page = {items: Entry[]; pending: Review[]; next: string | null; incomplete: boolean};
-const clock = (at: number) => new Date(at * 1000).toLocaleString('zh-CN', {hour12: false});
 
 export function Activity({connection = ''}: {connection?: string}) {
   const id = useId();
@@ -47,7 +47,7 @@ export function Activity({connection = ''}: {connection?: string}) {
         <div className="op-log-scroll" ref={scroll}>
           {data?.pending.map(row => <div key={row.id}>
             <button type="button" className="op-log-row" aria-expanded={expanded === row.id} onClick={() => toggle(row.id)}>
-              <span>{row.title}<small>{row.actor} · {clock(row.expiresAt)} 前有效</small></span><b>待确认</b>
+              <span>{row.title}<small>{row.actor} · {stamp(row.expiresAt)} 前有效</small></span><b>待确认</b>
             </button>
             <Collapse open={expanded === row.id}>
               <div className="op-log-text">{row.summary}</div>
@@ -57,7 +57,7 @@ export function Activity({connection = ''}: {connection?: string}) {
           </div>)}
           {data?.items.map(row => <div key={row.id}>
             <button type="button" className="op-log-row" aria-expanded={expanded === row.id} onClick={() => toggle(row.id)}>
-              <span>{row.title}<small>{row.source} · <bdi>{row.actor}</bdi> · {clock(row.at)}</small></span>
+              <span>{row.title}<small>{row.source} · <bdi>{row.actor}</bdi> · {stamp(row.at)}</small></span>
               <b>{row.outcome}</b>
             </button>
             <Collapse open={expanded === row.id} className="op-detail">

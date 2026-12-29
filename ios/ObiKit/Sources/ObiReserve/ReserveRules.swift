@@ -83,10 +83,6 @@ public enum ReserveRules {
         return first.id
     }
 
-    public static func workDate(_ input: String) -> String {
-        String(input.dropFirst(5).prefix(5)).replacingOccurrences(of: "-", with: "/")
-    }
-
     public static func canAssociate(_ record: Record, to target: ReserveTarget, in ledger: ReserveLedger) -> Bool {
         guard target.item.isUnlinked, let id = record.id, record.listed != true,
               [.overseas, .domestic, .transit].contains(record.status) else { return false }

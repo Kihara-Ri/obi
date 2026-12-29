@@ -1,5 +1,5 @@
 // 海外在途：包裹卡片（在途 / 已签收可回滚）。
-import {daysSince} from '../core/format';
+import {dayText, daysSince} from '../core/format';
 import type {Shipment} from '../types';
 import {useApp} from '../state/AppContext';
 import {AlbumSummary} from '../components/AlbumSummary';
@@ -26,12 +26,12 @@ export function ShipmentCard({s, arrived, onArtist, onDetail, expanded}: {
         <span className="method">{s.method}</span>
         {s.batch ? <span className="pill batch" title="运输批次">批次 {s.batch}</span> : null}
         {arrived
-          ? <span className="pill domestic">已签收 {s.arrivedDate}</span>
+          ? <span className="pill domestic">已签收{s.arrivedDate ? ` ${dayText(s.arrivedDate)}` : ''}</span>
           : <span className="pill transit">在途 {days} 天</span>}
         {/* 发货日期与张数改成图标短句，备注单独一行；金额收进下面的金额区（2026-12-16） */}
         <div className="meta">
           <span className="ship-meta-line">
-            {s.date ? <span className="ship-meta-item">{CalendarIco}{s.date} 发货</span> : null}
+            {s.date ? <span className="ship-meta-item">{CalendarIco}{dayText(s.date)}发货</span> : null}
             <span className="ship-meta-item">{StackIco}{s.items.length} 张</span>
           </span>
           <Collapse open={Boolean(s.note)}>

@@ -21,7 +21,7 @@ import Testing
          "condition":"良好","wantedFor":"样本客户","via":"MCP · 样本"}
         """#.utf8))
     let draft = try #require(PurchaseDraft(raw))
-    #expect(draft.details == "为样本客户找的 · ¥120.00 + 运费 ¥12.00 · 测试 · 买入日期 2026-12-11 · 唱片编号 TEST-001 · 条码 4900000000014 · 良好 · MCP · 样本")
+    #expect(draft.details == "为样本客户找的 · ¥120.00 + 运费 ¥12.00 · 测试 · 买入日期 \(LedgerDate.day("2026-12-11")) · 唱片编号 TEST-001 · 条码 4900000000014 · 良好 · MCP · 样本")
 
     let yen = try JSONValue(data: Data(#"{"id":"yen","currency":"JPY","price":"2800.5","buyPostage":"300"}"#.utf8))
     #expect(PurchaseDraft(yen)?.details == "JP¥2,801 + 运费 JP¥300")

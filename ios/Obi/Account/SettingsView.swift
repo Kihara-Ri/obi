@@ -64,7 +64,7 @@ struct SettingsView: View {
                     ForEach(recent.indices, id: \.self) { i in
                         let item = recent[i]
                         HStack {
-                            Text(String((item["at"]?.stringValue ?? "").dropFirst(5).prefix(11)).replacingOccurrences(of: "T", with: " "))
+                            Text(LedgerDate.moment(item["at"]?.stringValue ?? ""))
                                 .foregroundStyle(ObiInk.muted)
                             Text(item["action"]?.stringValue ?? "")
                             Spacer()
@@ -91,7 +91,7 @@ struct SettingsView: View {
             } else if let account = model.account {
                 row("服务器地址", "server.rack", account.origin.absoluteString)
                 Divider()
-                row("登录时间", "clock", account.signedInAt.formatted(date: .numeric, time: .shortened))
+                row("登录时间", "clock", LedgerDate.moment(account.signedInAt))
                 Divider()
             }
             NavigationLink { PendingOperationsView(model: model) } label: {

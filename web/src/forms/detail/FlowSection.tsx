@@ -7,6 +7,8 @@ import {statusName} from '../../core/modules';
 import {Seg} from '../../components/ui/Seg';
 import {bulkAction} from '../shared';
 import type {AlbumRecord} from '../../types';
+import {BoxIco} from '../../components/icons';
+import {DetailSection} from './DetailSection';
 import {Rows} from './Rows';
 
 const HINT: Record<string, string> = {
@@ -37,8 +39,7 @@ export function FlowSection({r}: {r: AlbumRecord}) {
       setBusy(false);
     }
   };
-  return <>
-    <h3 className="section-title">流转</h3>
+  return <DetailSection icon={BoxIco} title="流转">
     {inStock && modules.circulation
       ? <Seg ariaLabel="当前位置" value={r.status} onValue={v => void move(v)} disabled={busy}
           options={[{value: 'overseas', label: '海外库存'}, {value: 'domestic', label: '国内库存'}]}/>
@@ -47,5 +48,5 @@ export function FlowSection({r}: {r: AlbumRecord}) {
     {inStock ? <div className="detail-flow">
       <button type="button" className="danger" onClick={() => bulkAction(app, 'delete', [r.id], '已移入回收站，可在设置中恢复')}>移除</button>
     </div> : null}
-  </>;
+  </DetailSection>;
 }

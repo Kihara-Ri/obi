@@ -34,7 +34,7 @@ struct RecordFlowSection: View {
                 FlowQueuePresentation.operations(ledger.pending, paths: ["/api/bulk"], id: $0)
             } ?? []
             let blocked = flow.submission.busy || queue.contains { $0.state == .waiting }
-            ObiSection("流转") {
+            ObiSection("流转", icon: .web(.box)) {
                 if let id = record.id, let destination = available.moveDestination {
                     ObiSegments(values: [InventoryShelf.overseas, .domestic], selection: Binding(
                         get: { destination == .domestic ? .overseas : .domestic },

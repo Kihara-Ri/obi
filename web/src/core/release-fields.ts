@@ -18,11 +18,11 @@ export function formatReleaseDate({y, m, d}: DateParts): string {
   return `${y}-${m}-${String(day).padStart(2, '0')}`;
 }
 export const daysIn = (y: string, m: string) => new Date(Number(y) || 2000, Number(m), 0).getDate();
-/** 显示用：1999 年 11 月 20 日 */
+/** 显示用：1999年11月20日；发行日期一律带年份 */
 export function releaseDateText(text?: string | null): string {
   const {y, m, d} = parseReleaseDate(text);
   if (!y) return (text || '').trim();
-  return [y + ' 年', m && Number(m) + ' 月', m && d && Number(d) + ' 日'].filter(Boolean).join(' ');
+  return [y + '年', m && Number(m) + '月', m && d && Number(d) + '日'].filter(Boolean).join('');
 }
 /** 年份选项：今年往前到 1900 */
 export function releaseYears(now = new Date()): string[] {

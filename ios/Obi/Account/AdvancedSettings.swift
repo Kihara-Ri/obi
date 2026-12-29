@@ -36,7 +36,7 @@ struct AdvancedSettings: View {
             if LedgerModules(modules: model.tables.modules).acquisition {
                 Divider()
                 let rate = model.snapshot.rateService
-                let latest = rate?["latest"]?.stringValue.map { String($0.dropFirst(5)) } ?? "—"
+                let latest = rate?["latest"]?.stringValue.map { LedgerDate.day($0) } ?? "—"
                 AdvancedRow("汇率缓存", "yensign.circle", "日元成本按购买当天汇率折算",
                             value: rate?["days"]?.intValue.map { "\($0) 天 · \(latest)" } ?? "不可用")
             }

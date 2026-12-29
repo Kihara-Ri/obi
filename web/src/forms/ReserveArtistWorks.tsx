@@ -12,6 +12,7 @@ import {pickKey} from './ReserveAlbumSearch';
 import {ReserveHit} from './ReserveHit';
 import {Chevron} from '../components/ui/Chevron';
 import {ArtistAvatar} from '../components/ArtistAvatar/ArtistAvatar';
+import {releaseDateText} from '../core/release-fields';
 
 export interface FoundArtist {mbid: string; name: string; type: string | null; area: string | null; disambiguation: string | null}
 interface WorksPage {works: ArtistWork[]; total: number; nextOffset: number | null}
@@ -89,7 +90,7 @@ export function ReserveArtistWorks({artist, chosen = new Set(), onToggle = () =>
       const pick = toPick(w), art = artistsApi.artworkUrl(w.mbid);
       return <ReserveHit key={w.mbid} pick={pick} cover={art} full={art} on={chosen.has(pickKey(pick))} onToggle={onToggle}
         meta={[pick.year || '年份不详', category === 'other' ? workTypeText(w) : null].filter(Boolean).join(' · ')}
-        facts={[w.firstReleaseDate ? `首发 ${w.firstReleaseDate}` : '首发日期不详', workTypeText(w)].filter(Boolean).join(' · ')}/>;
+        facts={[w.firstReleaseDate ? `首发 ${releaseDateText(w.firstReleaseDate)}` : '首发日期不详', workTypeText(w)].filter(Boolean).join(' · ')}/>;
     })}</ul> : <p className="reserve-hint">{loading ? '正在读取作品…' : error ? '' : `${artist.name} 没有${CATEGORY_LABELS[category]}。`}</p>}
   </div>;
 }

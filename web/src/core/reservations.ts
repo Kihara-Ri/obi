@@ -83,6 +83,26 @@ export function deliveryOf(person: ReservePerson, recordIds: string[]): Delivery
   return {personId: person.id, name: person.name, deposit: deposit.toFixed(2)};
 }
 
+/** 库存里选中的副本按客户分开：已预定的归各自客户交付，其余照常售出。组按首次出现，组内保持勾选顺序。 */
+export function splitByCustomer(doc: Reservations, ids: string[]): {deliveries: {person: ReservePerson; ids: string[]}[]; rest: string[]} {
+  const owner = new Map(doc.people.flatMap(p => itemsOf(p).filter(i => i.status === 'found' && i.recordId).map(i => [i.recordId!, p] as const)));
+  const groups = new Map<string, {person: ReservePerson; ids: string[]}>();
+  const rest: string[] = [];
+  for (const id of ids) {
+    const person = owner.get(id);
+    if (!person) { rest.push(id); continue; }
+    const group = groups.get(person.id);
+    if (group) group.ids.push(id); else groups.set(person.id, {person, ids: [id]});
+  }
+  return {deliveries: [...groups.values()], rest};
+}
+
+/** 这些副本全是同一位客户的预定时按交付登记，从库存、详情售出都抵扣定金 */
+export function deliveryFor(doc: Reservations, ids: string[]): Delivery | undefined {
+  const {deliveries, rest} = splitByCustomer(doc, ids);
+  return deliveries.length === 1 && !rest.length ? deliveryOf(deliveries[0].person, ids) : undefined;
+}
+
 /** 一次委托的定金：合计（逐张 + 旧版整次）、其中已抵扣的、还没定定金的张数（没交付的）、旧版整次那一笔（legacy，单独列出，
  * 免得分到每张后忘了清空而被看成重复算了一次，2026-12-08 用户反馈） */
 export function orderDeposit(o: ReserveOrder) {
@@ -98,7 +118,6 @@ export function orderDeposit(o: ReserveOrder) {
 
 
 export const itemLabel = (i: Pick<ReserveItem, 'title' | 'artist'>) => [i.title, i.artist].filter(Boolean).join(' — ');
-export const shortDate = (d: string) => d ? d.slice(5, 10).replace('-', '/') : '';
 
 export function reserveAct(revision: number, action: string, payload: Record<string, unknown>) {
   return api<Reservations>('reservations', {action, expectedRevision: revision, ...payload});

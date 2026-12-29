@@ -47,7 +47,7 @@ button.primary[aria-busy=true]::after{content:"";position:absolute;inset:0;backg
 .loading{padding:80px;text-align:center;color:var(--muted)}
 
 /* 状态 pill 与盈亏色 */
-.pill{font-size:11px;font-weight:650;padding:3px 9px;border-radius:99px}
+.pill{flex:none;font-size:11px;font-weight:650;padding:3px 9px;border-radius:99px;white-space:nowrap}
 .pill.overseas{background:rgba(110,168,254,.14);color:var(--blue);border:1px solid rgba(110,168,254,.3)}
 .pill.transit{background:rgba(138,178,248,.15);color:var(--amber);border:1px solid rgba(138,178,248,.3)}
 .pill.domestic{background:rgba(93,211,158,.13);color:var(--green);border:1px solid rgba(93,211,158,.3)}

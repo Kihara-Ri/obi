@@ -37,6 +37,21 @@ export const sum = <T,>(xs: T[], key: keyof T & string): number =>
 export const daysSince = (d?: string): number =>
   d ? Math.max(0, Math.round((new Date(today()).getTime() - new Date(d).getTime()) / 86400000)) : 0;
 
+/** 界面上的日期：「12月15日」，不是今年的带上年份「2025年12月15日」。存储、排序、输入和导出仍用 YYYY-MM-DD */
+export const dayText = (d?: string | null, now = today()): string => {
+  const hit = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || '');
+  if (!hit) return d || '';
+  return `${hit[1] === now.slice(0, 4) ? '' : `${hit[1]}年`}${Number(hit[2])}月${Number(hit[3])}日`;
+};
+
+/** 带时刻：「12月15日 14:38」 */
+export const momentText = (at?: string | null, now = today()): string =>
+  [dayText(at, now), /[T ](\d{2}:\d{2})/.exec(at || '')?.[1]].filter(Boolean).join(' ');
+
+/** 秒级时间戳 → 本地的 YYYY-MM-DDTHH:MM，交给上面两个函数显示 */
+export const localIso = (seconds: number): string =>
+  new Date(seconds * 1000 - new Date(seconds * 1000).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
 export const fmtMonth = (m: string): string =>
   m ? `${Number(m.slice(0, 4))}年${Number(m.slice(5, 7))}月` : '日期未知';
 

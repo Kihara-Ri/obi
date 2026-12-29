@@ -64,7 +64,7 @@ public enum ReservePresentation {
             deposits.used > 0 ? "已抵扣 " + yuan(deposits.used) : "",
             deposits.unset > 0 ? "\(deposits.unset) 张未定" : "",
         ].filter { !$0.isEmpty }.joined(separator: "，") : ""
-        return [order.due.isEmpty ? "" : "约定 " + ReserveRules.workDate(order.due), amounts, order.note]
+        return [order.due.isEmpty ? "" : "约定 " + LedgerDate.day(order.due), amounts, order.note]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
@@ -95,8 +95,10 @@ public struct ReserveDelivery: Equatable, Sendable {
     public let recordIDs: [String]
     public let deposit: Decimal
 
-    public init?(_ person: ReservePerson, records: [Record]) {
+    /// only 限定只交付其中几张（从库存勾选时），不给就是全部能交付的。
+    public init?(_ person: ReservePerson, records: [Record], only: Set<String>? = nil) {
         let stocked = Set(records.filter { [.domestic, .overseas].contains($0.status) }.compactMap(\.id))
+            .filter { only?.contains($0) ?? true }
         var ids: [String] = []
         var credit: Decimal = 0
         for order in person.orders {

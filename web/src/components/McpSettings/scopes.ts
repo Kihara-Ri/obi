@@ -1,4 +1,5 @@
 // 等级和权限目录、分组与闲置判断都由服务端统一提供。
+import {dayText, localIso, momentText} from '../../core/format';
 export type Bundle = {id: string; label: string; summary: string; scopes: string[]};
 export type Permission = {id: string; label: string; effect: string; write: boolean};
 export type Catalog = {bundles: Bundle[]; permissions: Permission[]};
@@ -59,7 +60,7 @@ export function grouped(list: Connection[]): {key: string; conns: Connection[]}[
 
 export const grantSource = (grant: Pick<Grant, 'resource'>) => grant.resource?.endsWith('/api') ? 'iOS 应用' : '网页授权';
 
-/** 「刚刚 / 5 分钟前 / 3 小时前 / 2 天前 / 11-20」 */
+/** 「刚刚 / 5 分钟前 / 3 小时前 / 2 天前 / 11月20日」 */
 export function ago(seconds: number | null | undefined, now = Date.now() / 1000): string {
   if (!seconds) return '';
   const d = Math.max(0, now - seconds);
@@ -70,17 +71,11 @@ export function ago(seconds: number | null | undefined, now = Date.now() / 1000)
   return day(seconds);
 }
 
-/** 「11-20 09:05」 */
-export function stamp(seconds: number) {
-  const d = new Date(seconds * 1000);
-  return `${day(seconds)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
+/** 「11月20日 09:05」 */
+export const stamp = (seconds: number) => momentText(localIso(seconds));
 
-/** 「11-20」；跨年写全「2025-11-20」 */
-export function day(seconds: number): string {
-  const iso = new Date(seconds * 1000 - new Date().getTimezoneOffset() * 60000).toISOString();
-  return iso.slice(0, 4) === String(new Date().getFullYear()) ? iso.slice(5, 10) : iso.slice(0, 10);
-}
+/** 「11月20日」；跨年写全「2025年11月20日」 */
+export const day = (seconds: number): string => dayText(localIso(seconds));
 
 /** 本次授权剩多久：「还剩 12 分钟」 */
 export function remaining(expiresAt: number, now = Date.now() / 1000): string {

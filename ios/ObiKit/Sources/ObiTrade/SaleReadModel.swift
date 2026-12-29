@@ -104,7 +104,7 @@ public struct SaleCardModel: Equatable, Sendable {
     public var badge: String? {
         if let waitDays {
             switch sale.stage {
-            case .balance: return "等尾款" + (sale.due.map { " · " + TradeRules.monthDay($0) } ?? "")
+            case .balance: return "等尾款" + (sale.due.map { " · " + LedgerDate.day($0) } ?? "")
             case .ship: return sale.buyer == nil ? "待发货" : "待合并发货"
             case .sent: return "已 \(waitDays) 天"
             }
@@ -120,10 +120,10 @@ public struct SaleCardModel: Equatable, Sendable {
     public var channelLabel: String? { sale.channel.nonEmpty.map { "平台 \($0)" } }
     /// 售出日期、非售出中的到账日期、订单号和地址，按卡片顺序。
     public var info: [String] {
-        [sale.date.nonEmpty.map { "\($0) 售出" },
-         sale.shippedDate.flatMap { $0 == sale.date ? nil : "\($0) \(sale.isMerged ? "合并发出" : "发出")" },
+        [sale.date.nonEmpty.map { "\(LedgerDate.day($0))售出" },
+         sale.shippedDate.flatMap { $0 == sale.date ? nil : "\(LedgerDate.day($0))\(sale.isMerged ? "合并发出" : "发出")" },
          sale.buyer.map { "给 \($0.name)" },
-         waitDays == nil ? sale.receivedDate.nonEmpty.map { "到账 \($0)" } : nil,
+         waitDays == nil ? sale.receivedDate.nonEmpty.map { "\(LedgerDate.day($0))到账" } : nil,
          sale.orderId.nonEmpty.map { "单 \($0)" }, sale.address.nonEmpty].compactMap { $0 }
     }
     /// 合单张数及备注，可直接用于卡片副行。

@@ -8,7 +8,7 @@ import {ArtistButton} from '../components/ArtistButton';
 import {openArtistDrawer} from './ArtistDrawer';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
-import {fmt, fmtJPY, jpyCost, rmb} from '../core/format';
+import {dayText, fmt, fmtJPY, jpyCost, rmb} from '../core/format';
 import {statusName} from '../core/modules';
 import {Cover} from '../components/Cover';
 import {useArtExpand} from '../components/ReleaseCandidateCard/useArtExpand';
@@ -82,7 +82,7 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
     {/* 实付（金额 + 买入运费 − 优惠）；明细在管理页 */}
     {r.currency === 'JPY' ? fmtJPY(String(paidOf(r.price, r.buyPostage, r.coupon))) + ' 円' : fmt(String(paidOf(r.price, r.buyPostage, r.coupon))) + ' 元'}
     {approx ? <> <span className="rmb">{rmb(approx)}</span></> : null}
-    {r.date ? <span className="rmb"> · {r.date}</span> : null}</>;
+    {r.date ? <span className="rmb"> · {dayText(r.date)}</span> : null}</>;
   return (
     <div className="detail-summary">
       <div className={expand.big ? 'record-detail is-big' : 'record-detail'} ref={expand.head}>
@@ -154,15 +154,16 @@ function DetailFooter({id}: {id: string}) {
   const r = app.rec(id);
   if (!r) return null;
   const inStock = ['overseas', 'domestic'].includes(r.status);
+  const held = reservedBy(reservationsOf(app.state.settings)).has(id);
   return (
     <div className="detail-footer-row" role="group" aria-label="主要操作">
       <button type="button" onClick={() => openRecordForm(app, id)}>编辑</button>
-      {app.modules.trading && inStock && (r.listed || !reservedBy(reservationsOf(app.state.settings)).has(id))
+      {app.modules.trading && inStock && (r.listed || !held)
         ? <button type="button" onClick={() => r.listed ? bulkAction(app, 'unlist', [id], '已取消上架')
           : openListingForm(app, [id], {back: '返回专辑详情'})}>
             {r.listed ? '取消上架' : '上架'}</button> : null}
       {app.modules.trading && inStock
-        ? <button type="button" className="primary" onClick={() => openSaleForm(app, [id])}>记录售出</button> : null}
+        ? <button type="button" className="primary" onClick={() => openSaleForm(app, [id])}>{held ? '交付' : '记录售出'}</button> : null}
     </div>
   );
 }

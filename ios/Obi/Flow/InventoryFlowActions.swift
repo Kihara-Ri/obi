@@ -27,7 +27,7 @@ final class InventoryFlowActions {
             if await submission.send({ try FlowPayload.moveToTrash(ids: action.ids) }, to: ledger) { onQueue() }
         case .unlist:
             if await submission.send({ try FlowPayload.unlist(ids: action.ids) }, to: ledger) { onQueue() }
-        case .sell: break
+        case .sell, .deliver: sale = StockSale(ids: action.ids, model: ledger, fromBulkBar: true)
         }
     }
 

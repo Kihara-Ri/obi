@@ -15,6 +15,13 @@ public struct ReserveHold: Equatable, Sendable {
 }
 
 extension ReserveLedger {
+    /// 这些副本全是同一位客户的预定时按交付登记，对照 web/src/core/reservations.ts 的 deliveryFor。
+    public func delivery(for ids: [String], records: [Record]) -> ReserveDelivery? {
+        let wanted = Set(ids)
+        return people.lazy.compactMap { ReserveDelivery($0, records: records, only: wanted) }
+            .first { Set($0.recordIDs) == wanted }
+    }
+
     /// 按副本 ID 查预定，自己想要的不算。
     public var holds: [String: ReserveHold] {
         var result: [String: ReserveHold] = [:]

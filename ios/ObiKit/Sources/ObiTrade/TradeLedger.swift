@@ -44,7 +44,7 @@ public struct CopySaleHistory: Equatable, Sendable {
     /// 网页管理页的状态和到账日期文案。
     public var statusLabel: String? {
         guard let name = sale.status.flatMap(saleStatusLabel) else { return nil }
-        return name + (sale.receivedDate.nonEmpty.map { " · 到账 \($0)" } ?? "")
+        return name + (sale.receivedDate.nonEmpty.map { " · \(LedgerDate.day($0))到账" } ?? "")
     }
     /// 该副本的人民币到手金额。
     public var net: Money? { item.net }

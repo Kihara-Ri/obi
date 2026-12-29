@@ -23,6 +23,8 @@ const manage = async page => {
   await page.getByRole('button', {name: '管理', exact: true}).click();
   await page.getByRole('heading', {name: '管理', exact: true}).waitFor();
 };
+// 管理页「上架」卡片：一行写平台与状态，右边是商品入口。
+const listingSection = page => page.locator('.detail-section:has(h3:text-is("上架"))');
 try {
   const photos = await openPage('overseas');
   await photos.getByRole('button', {name: 'Lift Your Skinny Fists Like Antennas to Heaven', exact: true}).click();
@@ -45,10 +47,8 @@ try {
   const website = panel.getByRole('link', {name: '打开商品页面 ↗', exact: true});
   await website.waitFor();
   assert.equal(await panel.getByRole('heading', {name: '上架', exact: true}).count(), 1);
-  const rows = panel.locator('dl').filter({has: listing.getByText('链接', {exact: true})});
-  assert.deepEqual(await rows.locator('dt').allTextContents(), ['状态', '平台', '链接']);
-  assert.equal(await rows.locator('dd').first().textContent(), '已上架');
-  await rows.getByText('示例二手平台', {exact: true}).waitFor();
+  const rows = listingSection(panel);
+  await rows.getByText('示例二手平台 · 已上架').waitFor();
   assert.equal(await rows.locator('.shop-mark-inline[aria-hidden="true"] .shop-letter').textContent(), '示');
   const savedUrl = 'https://example.com/listing/1002';
   assert.equal(await website.getAttribute('href'), savedUrl);
@@ -64,11 +64,10 @@ try {
   await manage(unlisted);
   const unlistedSection = unlisted.locator('.detail-page');
   await unlistedSection.getByRole('heading', {name: '上架', exact: true}).waitFor();
-  const unlistedRows = unlistedSection.locator('dl').filter({has: unlisted.getByText('未上架', {exact: true})});
-  assert.deepEqual(await unlistedRows.locator('dt').allTextContents(), ['状态']);
-  assert.deepEqual(await unlistedRows.locator('dd').allTextContents(), ['未上架']);
-  assert.equal(await unlistedSection.getByText('平台', {exact: true}).count(), 0);
-  assert.equal(await unlistedSection.getByText('链接', {exact: true}).count(), 0);
+  const unlistedRows = listingSection(unlistedSection);
+  assert.equal(await unlistedRows.locator('.detail-line').textContent(), '未上架');
+  assert.equal(await unlistedRows.getByRole('button').count(), 0, '未上架时没有编辑入口');
+  assert.equal(await unlistedRows.getByRole('link').count(), 0);
   await settle(unlisted, ['#panel', '.detail-page']);
   await unlisted.screenshot({path: join(output, 'listing-unlisted.png')});
 
@@ -102,7 +101,7 @@ try {
   await url.fill(newUrl);
   await form.getByRole('button', {name: '保存', exact: true}).click();
   await unlisted.getByRole('heading', {name: '管理', exact: true}).waitFor();
-  await unlistedSection.getByText('示例二手平台', {exact: true}).waitFor();
+  await unlistedSection.getByText('示例二手平台 · 已上架').waitFor();
   assert.equal(await unlistedSection.getByRole('link', {name: '打开商品页面 ↗', exact: true}).getAttribute('href'), newUrl);
   const updated = await latestCopy();
   assert.deepEqual([updated.listed, updated.listingOrder, updated.listingChannel, updated.listingUrl],

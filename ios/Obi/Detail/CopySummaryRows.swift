@@ -33,8 +33,8 @@ struct CopySummaryRows: View {
                     CopyPurchaseDetails(record: record, model: model)
                 } else {
                     let fields = CopyDetailPresentation.purchaseFields(record, shipments: model.tables.shipments)
-                    let price = fields.first { $0.0 == "实付" }?.1 ?? fields.first { $0.0 == "金额" }?.1
-                    row("买入", price, term: ShelfPayment(record).converted, date: record.price == nil ? nil : record.date?.whenFilled)
+                    let price = fields.first?.1
+                    row("买入", price, term: ShelfPayment(record).converted, date: record.price == nil ? nil : record.date?.whenFilled.map { LedgerDate.day($0) })
                     row("渠道", record.location)
                 }
             }

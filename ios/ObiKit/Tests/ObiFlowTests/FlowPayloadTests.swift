@@ -57,7 +57,7 @@ func flowMatchesServerRequestBytes(_ name: String) throws {
     case "undo-to-overseas-one", "undo-to-overseas-many", "undo-to-overseas-stale":
         actual = try FlowPayload.undoToOverseas(ids: ids)
     case "delete-one", "delete-many": actual = try FlowPayload.moveToTrash(ids: ids)
-    case "restore": actual = try FlowPayload.restore(id: first)
+    case "restore": actual = try FlowPayload.restore(ids: ids)
     default: Issue.record("未知流转契约 \(name)"); return
     }
     let expected = try JSONSerialization.data(

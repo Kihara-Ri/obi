@@ -50,18 +50,35 @@ import Testing
     let overseas = try record("spiderland")
     let heldID = try #require(held.id)
     let settings = try JSONValue(data: Data("""
-    {"reservations-v1":{"revision":1,"people":[{"orders":[{"items":[{"status":"found","recordId":"\(heldID)"}]}]}]}}
+    {"reservations-v1":{"revision":1,"people":[{"id":"p1","name":"样本客户","orders":[{"items":[{"status":"found","recordId":"\(heldID)"}]}]}]}}
     """.utf8))
     let reserved = try FlowFixture.snapshot(initial, settings: settings)
     var selection = InventorySelection()
     for record in [listed, held, unlisted, overseas] { selection.toggle(record) }
 
     let domestic = InventoryBulkAction.available(selection: selection, results: records, shelf: .domestic, snapshot: reserved)
-    #expect(domestic.map(\.kind) == [.sell, .list, .unlist, .toOverseas, .moveToTrash])
-    #expect(domestic.map(\.label).prefix(3) == ["合单售出", "上架 1 张", "下架 1 张"])
+    #expect(domestic.map(\.kind) == [.deliver(personID: "p1"), .sell, .list, .unlist, .toOverseas, .moveToTrash])
+    #expect(domestic.map(\.primary) == [true, false, false, false, false, false])
+    #expect(domestic.map(\.label).prefix(4) == ["交付 1 张", "售出 2 张", "上架 1 张", "下架 1 张"])
     #expect(domestic.first { $0.kind == .list }?.ids == [unlisted.id].compactMap { $0 })
     #expect(domestic.first { $0.kind == .unlist }?.ids == [listed.id].compactMap { $0 })
-    #expect(domestic.first?.ids == [listed, held, unlisted].compactMap(\.id))
+    #expect(domestic.first?.ids == [heldID])
+    #expect(domestic.first { $0.kind == .sell }?.ids == [listed, unlisted].compactMap(\.id))
+
+    var own = InventorySelection()
+    own.toggle(held)
+    let delivery = InventoryBulkAction.available(selection: own, results: records, shelf: .domestic, snapshot: reserved)
+    #expect(delivery.map(\.kind) == [.deliver(personID: "p1"), .toOverseas, .moveToTrash])
+
+    let listedID = try #require(listed.id)
+    let two = try FlowFixture.snapshot(initial, settings: JSONValue(data: Data("""
+    {"reservations-v1":{"revision":1,"people":[
+      {"id":"p1","name":"甲","orders":[{"items":[{"status":"found","recordId":"\(heldID)"}]}]},
+      {"id":"p2","name":"乙","orders":[{"items":[{"status":"found","recordId":"\(listedID)"}]}]}]}}
+    """.utf8)))
+    let split = InventoryBulkAction.available(selection: selection, results: records, shelf: .domestic, snapshot: two)
+    #expect(split.map(\.label).prefix(3) == ["交付 乙 1 张", "交付 甲 1 张", "售出 1 张"])
+    #expect(split.filter(\.primary).count == 1)
 
     let abroad = InventoryBulkAction.available(selection: selection, results: records, shelf: .overseas, snapshot: ledger)
     #expect(abroad.map(\.kind) == [.ship, .joinShipment, .list, .moveToTrash])

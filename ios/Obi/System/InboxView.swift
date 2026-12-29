@@ -1,4 +1,5 @@
 // 本机收件箱只带入查询框。用户核对后点查询才交给资料库。
+import ObiCore
 import ObiSync
 import SwiftUI
 
@@ -35,7 +36,7 @@ struct InboxView: View {
                 NavigationLink(value: LedgerRoute.lookup(item.text)) {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(item.text).lineLimit(3)
-                        Text(item.date, style: .date).obiType(.caption).foregroundStyle(ObiInk.muted)
+                        Text(LedgerDate.day(item.date)).obiType(.caption).foregroundStyle(ObiInk.muted)
                     }
                 }
                 .swipeActions(allowsFullSwipe: false) {

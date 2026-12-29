@@ -136,8 +136,8 @@ struct SaleSheet: View {
         let doc = ReserveLedger(ledger.snapshot)
         guard LedgerModules(modules: ledger.tables.modules).trading, ReserveQueue.reserve(ledger) == nil,
               let person = doc.people.first(where: { $0.id == delivery.personID }),
-              let ready = ReserveDelivery(person, records: ledger.tables.copies) else { return false }
-        return ready == delivery && ready.recordIDs == form.recordIDs
+              let ready = ReserveDelivery(person, records: ledger.tables.copies, only: Set(delivery.recordIDs)) else { return false }
+        return ready == delivery && Set(ready.recordIDs) == Set(form.recordIDs)
     }
 
     private func request() throws -> TradeRequest {

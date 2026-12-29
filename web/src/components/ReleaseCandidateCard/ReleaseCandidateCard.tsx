@@ -13,6 +13,7 @@ import {useArtExpand} from './useArtExpand';
 import {coverReveal} from '../../core/cover-reveal';
 import {BORROWED_NOTE, borrowedCover, ownCoverBase, type BorrowedCover, type CoverOrigin} from '../../core/version-cover';
 import './ReleaseCandidateCard.css';
+import {releaseDateText} from '../../core/release-fields';
 
 export interface CardCtx {info: ReleaseInfo; load: () => Promise<ReleaseInfo>; busy: boolean}
 
@@ -171,7 +172,7 @@ export function ReleaseCandidateCard({c, fold, tag, fallbackArt, children}: {c: 
       <span className="rcc-break" aria-hidden="true"/>
       <span className="rcc-main">
         <strong>{dedupeCatalog(i0.catalogNumber) || c.title}{tag ? <em className="rcc-tag">{tag}</em> : null}</strong>
-        <span>{[digital ? '数字参考' : medium && MEDIUM_LABEL[medium], !digital && regionName(i0.country), i0.releaseDate, i0.label].filter(Boolean).join(' · ')}</span>
+        <span>{[digital ? '数字参考' : medium && MEDIUM_LABEL[medium], !digital && regionName(i0.country), releaseDateText(i0.releaseDate), i0.label].filter(Boolean).join(' · ')}</span>
         {i0.barcode ? <span className="num">{i0.barcode}</span> : null}
         <SourceTags names={candidateSources(c)}/>
       </span>

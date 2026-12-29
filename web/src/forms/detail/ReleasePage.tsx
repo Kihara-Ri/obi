@@ -6,11 +6,14 @@ import {PackagingLabel} from '../../components/PackagingIcon';
 import {dedupeCatalog, displayCopyRegion, UNKNOWN_REGION} from '../../core/release-metadata';
 import {Tracklist} from '../../components/Tracklist';
 import {undeterminedRegion} from '../../core/release-group';
-import {Rows} from './Rows';
+import {BarcodeIco, DiscIco} from '../../components/icons';
+import {DetailSection} from './DetailSection';
+import {Rows, type Row} from './Rows';
 import {boundSource, isDigitalReference, sourceName, sourceUrl} from '../../core/release-source';
 import {regionCode, regionOption} from '../../core/regions';
 import {releasePending} from '../../core/lookup';
 import {queueConfirm} from '../../core/lookup-handoff';
+import {releaseDateText} from '../../core/release-fields';
 
 export function openReleasePage(app: AppCtx, id: string) {
   app.openDrawer({title: '发行资料', content: <ReleaseBody id={id}/>,
@@ -30,9 +33,17 @@ function ReleaseBody({id}: {id: string}) {
   const source = boundSource(info) ? {name: sourceName(info), url: sourceUrl(info)} : null;
   const pkg = info.packaging || formatPackagingName(r.version, r.packaging);
   const catalog = reference ? '' : dedupeCatalog(info.catalogNumber);
+  const specs: Row[] = [
+    pkg && {label: '包装', value: pkg === '待核对' ? '包装待核对' : <PackagingLabel text={pkg}/>},
+    info.edition && {label: '版次', value: info.edition},
+    info.format && {label: '介质', value: info.format},
+    !reference && info.discCount && {label: '碟数', value: info.discCount},
+    info.matrix && {label: '内圈刻码', value: info.matrix, copy: info.matrix},
+    info.extras && {label: '附件与特典', value: info.extras},
+    info.observations && {label: '照片可见情况', value: info.observations},
+  ];
   return <div className="detail-page">
-    <h3 className="section-title">身份</h3>
-    <Rows rows={[
+    <DetailSection icon={BarcodeIco} title="身份"><Rows rows={[
       info.unofficial === '1' && {label: '来源', value: '非官方发行（私版）· 无资料库条目'},
       source && {label: reference ? '数字参考' : '来源', value: <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name} ↗</a>},
       reference && releasePending(r) && {label: '实体版本', value: <button type="button" className="quiet" onClick={() => {
@@ -42,21 +53,12 @@ function ReleaseBody({id}: {id: string}) {
         : undeterminedRegion(info) || displayCopyRegion(info, r.pressing) || UNKNOWN_REGION},
       conflict && {label: '资料库地区', value: regionOption(catalogCountry)},
       !!info.country && !catalogCountry && {label: '历史地区（未核对）', value: info.country},
-      !reference && info.releaseDate && {label: '发行日期', value: info.releaseDate},
+      !reference && info.releaseDate && {label: '发行日期', value: releaseDateText(info.releaseDate)},
       !reference && info.label && {label: '厂牌', value: info.label},
       catalog && {label: '唱片编号', value: catalog, copy: info.catalogNumber},
       info.barcode && {label: info.barcodeConfirmedByUser === '1' ? '条码（用户确认）' : '条码', value: info.barcode, copy: info.barcode},
-    ]}/>
-    <h3 className="section-title">规格</h3>
-    <Rows rows={[
-      pkg && {label: '包装', value: pkg === '待核对' ? '包装待核对' : <PackagingLabel text={pkg}/>},
-      info.edition && {label: '版次', value: info.edition},
-      info.format && {label: '介质', value: info.format},
-      !reference && info.discCount && {label: '碟数', value: info.discCount},
-      info.matrix && {label: '内圈刻码', value: info.matrix, copy: info.matrix},
-      info.extras && {label: '附件与特典', value: info.extras},
-      info.observations && {label: '照片可见情况', value: info.observations},
-    ]}/>
+    ]}/></DetailSection>
+    {specs.some(Boolean) ? <DetailSection icon={DiscIco} title="规格"><Rows rows={specs}/></DetailSection> : null}
     {r.releaseInfo ? <Tracklist releaseInfo={r.releaseInfo} reference={reference}/> : null}
   </div>;
 }

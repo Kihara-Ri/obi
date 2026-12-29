@@ -11,6 +11,7 @@ import {BoxIco} from '../components/icons';
 import {openDetail} from '../forms/DetailDrawer';
 import {openArtistDrawer} from '../forms/ArtistDrawer';
 import {ShipmentCard} from './ShipmentCard';
+import {dayText} from '../core/format';
 
 export function openShipmentDrawer(app: AppCtx, id: string) {
   app.openDrawer({title: '运输批次', content: <ShipmentBody id={id}/>,
@@ -47,8 +48,8 @@ export function ShipmentEntry({r}: {r: AlbumRecord}) {
   return <Collapse open={!!s}>
     {shown ? <NavRow icon={BoxIco} title={<span key={arrived ? 'a' : 't'} className="ship-entry-value">{arrived ? '运回' : '在途'}</span>}
       value={<span key={`${shown.status}${shown.arrivedDate}${shown.date}`} className="ship-entry-value">
-        {arrived ? shown.arrivedDate : `${shown.date.slice(5)} 发货`}</span>}
-      ariaLabel={arrived ? `运回 ${shown.arrivedDate}，查看运输批次` : `在途，${shown.date} 发货，查看运输批次`}
+        {arrived ? dayText(shown.arrivedDate) : `${dayText(shown.date)}发货`}</span>}
+      ariaLabel={arrived ? `运回 ${dayText(shown.arrivedDate)}，查看运输批次` : `在途，${dayText(shown.date)}发货，查看运输批次`}
       onClick={() => openShipmentDrawer(app, shown.id)}/> : null}
   </Collapse>;
 }

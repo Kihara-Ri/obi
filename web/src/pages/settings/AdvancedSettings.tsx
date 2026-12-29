@@ -8,6 +8,7 @@ import {AlbumEngineSettings} from '../../components/AlbumEngineSettings';
 import {McpSettings} from '../../components/McpSettings';
 import {AppUpdateSection} from '../../components/AppUpdateSection';
 import {FeedbackSection} from '../../components/FeedbackSection';
+import {dayText} from '../../core/format';
 
 const ON = {text: '开启', tone: 'on'} as const;
 
@@ -40,7 +41,7 @@ export function AdvancedSettings() {
     <SettingsGroup label="关于">
       <SettingsRow icon={SI.obi} tone="gray" title="版本" value={<span onClick={tapVersion}>{state.service?.version || 'dev'}</span>}/>
       {app.modules.acquisition ? <SettingsRow icon={SI.rate} tone="gray" title="汇率缓存" sub="日元成本按购买当天汇率折算"
-        value={rate ? `${rate.days} 天 · ${rate.latest?.slice(5) || '—'}` : '不可用'}/> : null}
+        value={rate ? `${rate.days} 天 · ${dayText(rate.latest) || '—'}` : '不可用'}/> : null}
       <AppUpdateSection/>
       <FeedbackSection/>
     </SettingsGroup>

@@ -112,8 +112,8 @@ public enum FlowPayload {
     }
 
     /// 恢复回收站副本。
-    public static func restore(id: String) throws -> FlowRequest {
-        try bulk("restore", [id], "恢复专辑")
+    public static func restore(ids: [String]) throws -> FlowRequest {
+        try bulk("restore", ids, "恢复专辑")
     }
 
     /// 批量取消上架，对照 web/src/pages/BulkBar.tsx。

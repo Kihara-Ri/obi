@@ -53,10 +53,10 @@ enum CopyDetailPresentation {
         return "含国际运费 \(original.formatted(as: .jpy)) ≈ \(fee.formatted(as: .cny))"
     }
 
-    static func identityFields(_ record: Record) -> [(String, String?)] {
-        [("编号", record.label),
-         ("录入时间", record.createdAt?.whenFilled?.replacingOccurrences(of: "T", with: " ") ?? "未记录"),
-         ("存放位置", record.storage)]
+    /// 编号后面的小字：什么时候录入、放在哪里。
+    static func identityNote(_ record: Record) -> String {
+        let created = record.createdAt?.whenFilled.map { LedgerDate.moment($0) + " 录入" } ?? "录入时间未记录"
+        return [created, record.storage?.whenFilled.map { "存放 " + $0 }].compactMap { $0 }.joined(separator: " · ")
     }
 
     static func shipmentFields(_ shipment: Shipment, copy: String?) -> [(String, String?)] {
@@ -64,37 +64,65 @@ enum CopyDetailPresentation {
         let item = shipment.items?.first { $0.recordId == copy }
         let fee = item?.fee?.formatted(as: .cny)
         let original = shipment.currency == .jpy ? item?.feeOriginal?.formatted(as: .jpy) : nil
+        let arrived = shipment.arrivedDate?.whenFilled.map { "→ " + LedgerDate.day($0) + "签收" }
         return [
-            ("包裹", [info.method, info.shipped].compactMap { $0 }.joined(separator: " · ")),
-            ("状态", shipment.arrivedDate?.whenFilled.map { "已签收 " + $0 } ?? "在途"),
+            (info.method, [info.shipped, arrived ?? "· 在途"].compactMap { $0 }.joined(separator: " ")),
             ("运费分摊", original.map { $0 + (fee.map { "（≈" + $0 + "）" } ?? "") } ?? fee ?? "—"),
         ]
     }
 
+    static func purchaseCost(_ record: Record) -> String { record.cost?.formatted(as: .cny) ?? "待补" }
+
+    private static func purchaseExtras(_ record: Record) -> (postage: Money?, coupon: Money?) {
+        (record.buyPostage.flatMap { $0.decimal > 0 ? $0 : nil }, record.coupon.flatMap { $0.decimal > 0 ? $0 : nil })
+    }
+
+    /// 首行是实付，没有运费和优惠时就是金额。没有额外费用不列第二行。
     static func purchaseFields(_ record: Record, shipments: [JSONValue]) -> [(String, String?)] {
         let currency = record.currency ?? .cny
-        let postage = record.buyPostage.flatMap { $0.decimal > 0 ? $0 : nil }
-        let coupon = record.coupon.flatMap { $0.decimal > 0 ? $0 : nil }
+        let (postage, coupon) = purchaseExtras(record)
         let paid = record.price.flatMap { price in
             (postage != nil || coupon != nil)
                 ? formatAmount(price.decimal + (postage?.decimal ?? 0) - (coupon?.decimal ?? 0), currency: currency)
                 : nil
         }
-        let rate = Money(json: record.json["rate"]).map { "100 円 = " + $0.formatted(as: .cny) }
-        let fees = record.fees.flatMap { $0.decimal != 0 ? $0.formatted(as: .cny) : nil } ?? "—"
+        let fees = record.fees.flatMap { $0.decimal != 0 ? $0.formatted(as: .cny) : nil }
+        let freight = internationalPostage(record: record, shipments: shipments)
         return [
-            ("金额", record.price?.formatted(as: currency) ?? "待补"),
-            ("买入运费", postage?.formatted(as: currency)),
-            ("优惠", coupon.map { "−" + $0.formatted(as: currency) }),
-            ("实付", paid),
-            ("日期", record.date?.isEmpty == false ? record.date : "待补"),
-            ("渠道", record.location?.isEmpty == false ? record.location : "—"),
-            ("当日汇率", currency == .jpy ? rate : nil),
-            ("额外费用", [fees, internationalPostage(record: record, shipments: shipments)]
-                .compactMap { $0 }.joined(separator: "\n")),
-            ("折合成本", record.cost?.formatted(as: .cny) ?? "待补"),
+            (paid == nil ? "金额" : "实付", paid ?? record.price?.formatted(as: currency) ?? "待补"),
+            ("额外费用", fees ?? freight.map { _ in "—" }),
         ]
     }
+
+    /// 实付和额外费用下面的小字：各由哪几项组成。
+    static func purchaseDetails(_ record: Record, shipments: [JSONValue]) -> [String: String] {
+        let currency = record.currency ?? .cny
+        let (postage, coupon) = purchaseExtras(record)
+        var details: [String: String] = [:]
+        if let price = record.price, postage != nil || coupon != nil {
+            details["实付"] = ["金额 " + price.formatted(as: currency), postage.map { "+ 运费 " + $0.formatted(as: currency) },
+                             coupon.map { "− 优惠 " + $0.formatted(as: currency) }].compactMap { $0 }.joined(separator: " ")
+        }
+        details["额外费用"] = internationalPostage(record: record, shipments: shipments)
+        return details
+    }
+
+    /// 买入卡片末行的图标短句。
+    static func purchaseFacts(_ record: Record) -> [PurchaseFact] {
+        let rate = record.currency == .jpy ? Money(json: record.json["rate"]).map { "100 円 = " + $0.formatted(as: .cny) } : nil
+        return [
+            PurchaseFact(kind: .date, text: record.date?.whenFilled.map { LedgerDate.day($0) } ?? "日期待补"),
+            record.location?.whenFilled.map { PurchaseFact(kind: .shop, text: $0) },
+            rate.map { PurchaseFact(kind: .rate, text: $0) },
+        ].compactMap { $0 }
+    }
+}
+
+struct PurchaseFact: Identifiable, Equatable {
+    enum Kind: String { case date = "买入日期", shop = "购买渠道", rate = "当日汇率" }
+    let kind: Kind
+    let text: String
+    var id: Kind { kind }
 }
 
 enum CopyEditKind: String, Identifiable {

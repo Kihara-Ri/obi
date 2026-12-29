@@ -7,6 +7,7 @@ import {BackupSection} from './BackupSection';
 import {ExportSection} from './ExportSection';
 import {RestoreRow} from './RestoreRow';
 import './DataSettings.css';
+import {momentText} from '../../core/format';
 
 export function DataSettings() {
   const {state} = useLedger();
@@ -18,7 +19,7 @@ export function DataSettings() {
     <SettingsGroup label="记录">
       <SettingsRow icon={SI.trash} title="回收站" href="#trash" value={trash ? `${trash} 张` : '空'}/>
       {recent.length ? <SettingsRow icon={SI.history} title="最近操作" value={`${recent.length} 条`}>
-        <ol className="data-audit">{recent.map((a, i) => <li key={i}><time>{a.at.replace('T', ' ').slice(5, 16)}</time>{a.action}{viaTag(a.data)}</li>)}</ol>
+        <ol className="data-audit">{recent.map((a, i) => <li key={i}><time>{momentText(a.at)}</time>{a.action}{viaTag(a.data)}</li>)}</ol>
       </SettingsRow> : <SettingsRow icon={SI.history} title="最近操作" value="暂无"/>}
     </SettingsGroup>
     <RestoreRow/>

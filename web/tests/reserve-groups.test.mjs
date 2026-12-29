@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {join} from 'node:path';
 
 const {output, require} = compiledSources();
-const {byArtist, orderDeposit, openArtistFirst} = require(join(output, 'core/reservations.js'));
+const {byArtist, orderDeposit, openArtistFirst, splitByCustomer, deliveryFor} = require(join(output, 'core/reservations.js'));
 
 test('找专辑自动整理：同一艺人排在一起，组按首次出现、组内保持原顺序', () => {
   const items = [
@@ -34,4 +34,17 @@ test('名字正好是艺人：有别人的同名专辑先不进艺人，结果�
   assert.equal(openArtistFirst('kate bush', [{title: 'Kate Bush', artist: 'Viva City'}, {title: 'Hounds of Love', artist: 'Kate Bush'}]), true);
   assert.equal(openArtistFirst('The Cure', [{title: 'Disintegration', artist: 'Cure'}]), true);
   assert.equal(openArtistFirst('boris', []), true);
+});
+
+test('库存里选中的按客户分开交付：定金只算选中的几张，混选和多位客户不合成一笔', () => {
+  const it = (recordId, deposit, status = 'found') => ({id: 'i' + recordId, artist: '', title: recordId, requirement: '', note: '', status, recordId, deposit});
+  const person = (id, items) => ({id, name: id, note: '', createdAt: '', orders: [{id: 'o' + id, createdAt: '', due: '', deposit: '0.00', note: '', items}]});
+  const doc = {revision: 1, mine: [it('mine')], people: [
+    person('甲', [it('a', '20.00'), it('b', '30.50'), it('c', '9.00', 'delivered')]), person('乙', [it('d', '5.00')])]};
+  assert.deepEqual(deliveryFor(doc, ['b', 'a']), {personId: '甲', name: '甲', deposit: '50.50'});
+  assert.equal(deliveryFor(doc, ['a']).deposit, '20.00');
+  for (const ids of [['a', 'x'], ['a', 'd'], ['x'], ['mine'], ['c'], []]) assert.equal(deliveryFor(doc, ids), undefined);
+  const {deliveries, rest} = splitByCustomer(doc, ['d', 'x', 'b', 'mine', 'a']);
+  assert.deepEqual(deliveries.map(g => [g.person.id, g.ids]), [['乙', ['d']], ['甲', ['b', 'a']]]);
+  assert.deepEqual(rest, ['x', 'mine']);
 });

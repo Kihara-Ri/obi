@@ -1,7 +1,7 @@
 // 售出单的收款与发货进度（服务端 domain_sale_progress.py 同口径，iOS 见 ObiTrade/SaleProgress.swift）。
 // 等尾款 balance → 待发货 ship → 已发出 sent。没有这些字段的旧单一律算已发出、款项已清。
 import type {Sale} from '../types';
-import {daysSince, today} from './format';
+import {daysSince, dayText, today} from './format';
 
 export type SaleStage = 'balance' | 'ship' | 'sent';
 
@@ -21,14 +21,13 @@ export const stageOf = (s: Sale): SaleStage => !s.awaitingShip ? 'sent' : owedOf
 
 export const customerOf = (s: Sale) => s.buyer ?? s.reservation;
 
-const monthDay = (d: string) => `${Number(d.slice(5, 7))}月${Number(d.slice(8, 10))}日`;
 
 /** 卡片左上角的徽标；urgent = 提醒色（发出太久，或尾款到期） */
 export function saleBadge(s: Sale, day = today()): {text: string; urgent: boolean; hint?: string} {
   const stage = stageOf(s);
   if (stage === 'balance') {
     const urgent = !!s.due && s.due <= day;
-    return {text: `等尾款${s.due ? ` · ${monthDay(s.due)}` : ''}`, urgent, hint: urgent ? '约定的尾款日到了，可以联系买家' : undefined};
+    return {text: `等尾款${s.due ? ` · ${dayText(s.due, day)}` : ''}`, urgent, hint: urgent ? '约定的尾款日到了，可以联系买家' : undefined};
   }
   if (stage === 'ship') return {text: s.buyer ? '待合并发货' : '待发货', urgent: false};
   const days = daysSince(s.shippedDate || s.date);

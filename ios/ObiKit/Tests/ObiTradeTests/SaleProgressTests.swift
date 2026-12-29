@@ -44,7 +44,7 @@ private func copyNamed(_ key: String, _ fixture: TradeFixture, _ snapshot: Ledge
     #expect(merged.sale.isMerged && merged.waitDays == 2)
     let sent = try #require(TradeLedger.shipping(shipped, today: "2026-12-16").first { $0.sale.id == mate.sale.id })
     #expect(sent.badge == "已 2 天" && !sent.isOverdue)
-    #expect(sent.info.contains("2026-12-14 合并发出"))
+    #expect(sent.info.contains("\(LedgerDate.day("2026-12-14"))合并发出"))
     #expect(sent.sale.postage?.decimal == 10)
 }
 

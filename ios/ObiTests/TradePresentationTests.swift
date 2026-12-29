@@ -70,7 +70,7 @@ import Testing
     #expect(TradePresentation.rateLine(online: false, hasPrice: true, quoteRequested: true, quote: quote, gross: 45)
             == "联网后由服务器折算")
     #expect(TradePresentation.rateLine(online: true, hasPrice: true, quoteRequested: true, quote: quote, gross: 45)
-            == "折合 ¥45.00 · 2026-12-11 报价 · 100 円 = ¥4.50")
+            == "折合 ¥45.00 · \(LedgerDate.day("2026-12-11"))报价 · 100 円 = ¥4.50")
     #expect(TradePresentation.originalAmount(yen: Money("100"), cny: nil) == "100 円（—）")
 }
 

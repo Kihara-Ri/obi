@@ -1,4 +1,5 @@
 // 一个 MCP 连接：标题行点开后先是操作，再是活动、权限和来源。对应网页 McpConnection。
+import ObiCore
 import ObiSync
 import SwiftUI
 
@@ -89,7 +90,7 @@ struct MCPConnectionRow: View {
     }
 
     static func stamp(_ seconds: Double) -> String {
-        Date(timeIntervalSince1970: seconds).formatted(.dateTime.month(.twoDigits).day(.twoDigits).hour().minute())
+        LedgerDate.moment(Date(timeIntervalSince1970: seconds))
     }
 }
 

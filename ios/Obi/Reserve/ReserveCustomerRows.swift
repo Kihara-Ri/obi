@@ -1,4 +1,5 @@
 // 委托汇总数字、客户入口和委托入口，对照 web/src/pages/{ReservationCard,ReservationsPage}.tsx。
+import ObiCore
 import ObiReserve
 import SwiftUI
 
@@ -86,7 +87,7 @@ struct ReserveOrderHeader: View {
     private func title(_ got: Int) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("委托 " + ReserveRules.workDate(order.createdAt))
+                Text("委托 " + LedgerDate.day(order.createdAt))
                     .obiType(.body, .semibold).foregroundStyle(ObiInk.text)
                 let detail = ReservePresentation.orderDetail(order)
                 if !detail.isEmpty {

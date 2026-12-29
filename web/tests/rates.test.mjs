@@ -9,7 +9,7 @@ test('换日期时不允许复用上一日期的报价，未来与等待状态�
   const quote={requestedDate:'2026-08-20',quoteDate:'2026-08-19',rate:'4.7',status:'previous'};
   assert.equal(quoteMatches(quote,'2026-08-21'),false);
   assert.equal(quoteMatches(quote,'2026-08-20'),true);
-  assert.match(quoteText(quote),/2026-08-19/);
+  assert.match(quoteText(quote),/8月19日报价/);
   assert.equal(quoteText({...quote,status:'future',rate:null}),'未来汇率未知');
   assert.equal(quoteText(null),'查询汇率…');
 });

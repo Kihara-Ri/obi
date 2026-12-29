@@ -12,11 +12,6 @@ struct InventoryBulkBar: View {
         let plan = InventoryActionPlan(actions)
         let empty = actions.allSatisfy { $0.ids.isEmpty }
         HStack(spacing: 6) {
-            if let ids = plan.saleIDs {
-                BundleSaleButton(recordIDs: ids) { flow.selection.exit() }
-                    .buttonStyle(BulkButtonStyle(primary: true))
-                    .entryTransition()
-            }
             ForEach(plan.inline, id: \.kind) { action in
                 button(action).buttonStyle(BulkButtonStyle(primary: action.primary)).entryTransition()
             }
@@ -41,11 +36,20 @@ struct InventoryBulkBar: View {
             Task { await flow.run(action, ledger: ledger) { flow.selection.exit() } }
         }
         .contentTransition(.opacity)
-        .disabled(action.disabledReason != nil)
+        .disabled(action.disabledReason != nil || !sellable(action))
+    }
+
+    /// 售出和交付要等这几张排队中的写入完成。
+    private func sellable(_ action: InventoryBulkAction) -> Bool {
+        switch action.kind {
+        case .sell, .deliver: StockSale(ids: action.ids, model: ledger, fromBulkBar: true) != nil
+        default: true
+        }
     }
 }
 
-private struct BulkButtonStyle: ButtonStyle {
+/// 库存批量条与回收站恢复条共用。
+struct BulkButtonStyle: ButtonStyle {
     let primary: Bool
     @Environment(\.isEnabled) private var enabled
 

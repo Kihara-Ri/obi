@@ -1,5 +1,6 @@
 // 对照 core/backup-file.ts 与 ConfirmForm。只检查包头和账本摘要，完整性由服务器核验。
 import Foundation
+import ObiCore
 import ObiSync
 import SwiftUI
 import UniformTypeIdentifiers
@@ -56,7 +57,7 @@ final class BackupPreview: Identifiable, Sendable {
     static func describe(_ bytes: Data) throws -> String {
         let ledger = try JSONDecoder().decode(Ledger.self, from: bytes)
         guard ledger.format == "album-ledger" else { throw Failure.invalid }
-        let date = ledger.createdAt?.replacingOccurrences(of: "T", with: " ") ?? "—"
+        let date = ledger.createdAt.map { LedgerDate.moment($0) } ?? "—"
         return "备份日期  \(date)\n\(ledger.records.count) 张专辑、\(ledger.shipments?.count ?? 0) 个包裹和 \(ledger.sales.count) 笔交易。"
     }
     private static func entry(_ handle: FileHandle, _ name: String, limit: Int) throws -> Data {

@@ -11,7 +11,7 @@ test('release date keeps the MusicBrainz shape and clamps the day', () => {
   assert.deepEqual(f.parseReleaseDate('1994-4'), {y: '1994', m: '04', d: ''});
   assert.equal(f.formatReleaseDate({y: '1994', m: '', d: '05'}), '1994');
   assert.equal(f.formatReleaseDate({y: '2023', m: '02', d: '31'}), '2023-02-28');
-  assert.equal(f.releaseDateText('1994-04'), '1994 年 4 月');
+  assert.equal(f.releaseDateText('1994-04'), '1994年4月');
 });
 
 test('edition text becomes known tags plus extra, joined with 、', () => {

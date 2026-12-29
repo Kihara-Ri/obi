@@ -13,7 +13,7 @@ struct CopyReleasePage: View {
     var body: some View {
         let discs = info?.trackDiscs ?? []
         ObiDetailPage(title: "发行资料") {
-            ObiSection("身份") {
+            ObiSection("身份", icon: "barcode") {
                 ObiRows {
                     source
                     entity
@@ -21,9 +21,9 @@ struct CopyReleasePage: View {
                 }
             }
             if !specs.isEmpty {
-                ObiSection("规格") { ObiRows { ForEach(specs) { ReleaseRow(field: $0) } } }.entryTransition()
+                ObiSection("规格", icon: "opticaldisc") { ObiRows { ForEach(specs) { ReleaseRow(field: $0) } } }.entryTransition()
             }
-            if !discs.isEmpty { CopyTracklist(discs: discs, reference: reference).padding(.top, 16).entryTransition() }
+            if !discs.isEmpty { CopyTracklist(discs: discs, reference: reference).padding(.top, 4).entryTransition() }
         }
         .toolbar(.hidden, for: .tabBar)
         .ledgerAnimation(value: metadata.record)
@@ -58,7 +58,7 @@ struct CopyReleasePage: View {
             (override != nil ? "地区（手动补录）" : "地区", region, nil),
             ("资料库地区", conflict ? regionOption(catalog) : nil, nil),
             ("历史地区（未核对）", catalog.isEmpty ? info?.country : nil, nil),
-            ("发行日期", reference ? nil : info?.releaseDate, nil),
+            ("发行日期", reference ? nil : info?.releaseDate.map(LedgerDate.release), nil),
             ("厂牌", reference ? nil : info?.label, nil),
             ("唱片编号", metadata.catalogNumber, info?.catalogNumber),
             (info?.barcodeConfirmedByUser == "1" ? "条码（用户确认）" : "条码", info?.barcode, info?.barcode),

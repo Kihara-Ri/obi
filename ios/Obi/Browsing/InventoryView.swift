@@ -142,7 +142,8 @@ struct InventoryView: View {
             flow.bulkActions = next
         }
         .sheet(item: $flow.sale) { sale in
-            SaleSheet(records: sale.records, ledger: model, lastChannel: lastChannel, fromBulkBar: false)
+            SaleSheet(records: sale.records, ledger: model, lastChannel: lastChannel, fromBulkBar: sale.fromBulkBar,
+                      delivery: sale.delivery) { if sale.fromBulkBar { flow.selection.exit() } }
         }
         .sheet(item: $flow.sheet) { sheet in
             sheet.content(ledger: model) { flow.selection.exit() }

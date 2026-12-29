@@ -47,14 +47,14 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
   if (shelfView === 'list') return <SwipeRow as="article" className={'card album-list-card' + (swipe.length ? ' has-swipe' : '')}
       data-id={r.id} actions={swipe} disabled={selecting} hint={swipeHint} onHintShown={onSwipeHint}>
     {/* 手机：行首圆形选择钮（不压在封面上）；桌面仍用封面右上角的 card-check */}
-    {page !== 'trash' && onSelect ? <label className="select-lead">
+    {onSelect ? <label className="select-lead">
       <input type="checkbox" checked={checked} aria-label={`选择 ${r.title}`}
         onChange={e => onSelect(r.id, e.target.checked)}/>
       <span className="select-mark" aria-hidden="true"/>
     </label> : null}
     <AlbumSummary r={r} onDetail={() => onDetail(r.id)} onArtist={onArtist}
       coverOverlay={<>
-        {page !== 'trash' && onSelect ? <label className="card-check">
+        {onSelect ? <label className="card-check">
           <input type="checkbox" checked={checked} aria-label={`选择 ${r.title}`}
             onChange={e => onSelect(r.id, e.target.checked)}/>
         </label> : null}
@@ -75,7 +75,7 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
           {modules.circulation && page === 'overseas' ? <span className="badge overseas">海外</span> : null}
           {badges}
         </div>
-        {page !== 'trash' && onSelect ? (
+        {onSelect ? (
           <label className="card-check">
             <input type="checkbox" checked={checked} aria-label={`选择 ${r.title}`}
                    onChange={e => onSelect(r.id, e.target.checked)}/>

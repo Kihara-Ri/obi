@@ -10,7 +10,7 @@ import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import type {Sale} from '../types';
 import {SALE_NAMES} from '../types';
-import {shipFeeText, sum, yuan} from '../core/format';
+import {dayText, shipFeeText, sum, yuan} from '../core/format';
 import {AlbumSummary} from '../components/AlbumSummary';
 import {ShopMark} from '../components/ShopField';
 import {MoreIco, RefundIco, UndoIco} from '../components/icons';
@@ -58,10 +58,10 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
             title={wait.hint}>{wait.text}</span>
     : <span className={`pill ${s.status === 'complete' ? 'sold' : 'pending-pill'}`}>{s.unshipped ? '未发货退款' : SALE_NAMES[s.status]}</span>;
   const info = [
-    `${s.date} 售出`,
-    s.shippedDate && s.shippedDate !== s.date ? `${s.shippedDate} ${s.shipGroup ? '合并发出' : '发出'}` : '',
+    `${dayText(s.date)}售出`,
+    s.shippedDate && s.shippedDate !== s.date ? `${dayText(s.shippedDate)}${s.shipGroup ? '合并发出' : '发出'}` : '',
     s.buyer ? `给 ${s.buyer.name}` : '',
-    !shipping && s.receivedDate ? `到账 ${s.receivedDate}` : '',
+    !shipping && s.receivedDate ? `${dayText(s.receivedDate)}到账` : '',
     s.orderId ? `单 ${s.orderId}` : '', s.address || '',
   ].filter(Boolean);
   // 收尾款、发货、改费用后徽标、说明和按钮一起换：卡片高度平滑过渡，后面的卡片随之移动

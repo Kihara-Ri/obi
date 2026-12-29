@@ -52,8 +52,32 @@
 .detail-notes i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:20px;color:var(--faint)}
 .detail-entries{margin-top:4px}
 .detail-entries .nav-row{min-height:52px}
-.detail-page .section-title{margin:20px 0 6px;font-size:14px}
-.detail-page .section-title:first-child{margin-top:0}
+/* 分组卡片：图标 + 标题 + 右上角编辑；内容行靠卡片留白分开，不再逐行画线到边 */
+.detail-page{gap:12px}
+.detail-section{padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)}
+.detail-section-head{display:flex;align-items:center;gap:8px;min-height:28px;margin-bottom:6px}
+.detail-section-head h3{flex:1;min-width:0;margin:0;font-size:14px;font-weight:650}
+.detail-section-ico{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:8px;background:var(--surface-3);color:var(--muted)}
+.detail-section-ico svg{width:16px;height:16px}
+.detail-section-edit{display:inline-flex;align-items:center;gap:5px;flex:none;min-height:44px;margin:-8px -10px;padding:0 10px;border:0;background:none;box-shadow:none;
+  color:var(--accent-deep);font-size:13px;font-weight:600;white-space:nowrap}
+.detail-section-edit svg{width:14px;height:14px}
+.manage-id{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:0 2px}
+.manage-id p{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin:0;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.manage-id b{font-size:15px;color:var(--text)}
+.detail-figure{display:flex;align-items:baseline;gap:8px;margin:2px 0 4px}
+.detail-figure b{font-size:24px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.detail-figure span{font-size:12px;color:var(--muted)}
+.detail-note{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
+.detail-facts{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.detail-facts li{display:inline-flex;align-items:center;gap:5px}
+.detail-facts i{display:inline-flex;color:var(--faint)}
+.detail-facts .shop-mark-inline{margin:0;top:0}
+.detail-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:0;font-size:14px}
+.detail-line.hint,.detail-line .hint{color:var(--muted)}
+.detail-section .detail-grid+.detail-grid{margin-top:6px;padding-top:6px;border-top:1px solid var(--border-strong)}
+.detail-section .note-text{background:none;padding:0}
+.detail-section .note-text:last-child{margin-bottom:0}
 .detail-page .detail-grid{margin:0}
 .detail-page .note-text{margin:0 0 8px}
 .detail-page .note-text b{display:block;margin-bottom:2px;font-size:11px;font-weight:600;color:var(--faint)}
@@ -70,7 +94,7 @@
 .record-detail-sub{margin-top:4px}
 .detail-summary .detail-grid>div{padding:6px 2px}
 .detail-summary .detail-grid dd{font-size:14px}
-.detail-page .detail-grid>div{padding:7px 2px}
+.detail-page .detail-grid>div{padding:7px 0}
 
 /* 详情头部（用户反馈）：名称 / 艺人 / 地区紧凑成一组；复制钮紧贴专辑名；爱心脱离文档流放右上角，不再撑高标题行 */
 .detail-summary .record-detail{position:relative}
@@ -117,11 +141,7 @@
 .detail-summary .record-detail-tail .copy-btn svg{display:block}
 .detail-summary .record-detail-main{gap:4px}
 
-/* 管理页的编辑买入入口。 */
-.detail-page .entry-btn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin-top:8px;padding:0 14px;
-  border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text);font-size:14px;font-weight:600}
-.detail-page .entry-btn i{font-style:normal;font-size:22px;color:var(--faint)}
-.detail-page .entry-btn:hover{border-color:var(--accent-deep)}
+/* 手机打开闲鱼商品的入口：看起来是链接，长按不弹菜单 */
 .detail-page .listing-entry{display:inline;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 

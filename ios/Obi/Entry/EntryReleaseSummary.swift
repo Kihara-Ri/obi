@@ -36,7 +36,7 @@ struct EntryReleaseSummary: View {
     private var facts: [String] {
         let digital = isDigitalReference(info)
         let number = digital ? nil : CopyMetadata(Record(.object([JSONMember("releaseInfo", info)]))).catalogNumber
-        return [digital ? "" : releaseRegion(info), info["releaseDate"]?.stringValue, number,
+        return [digital ? "" : releaseRegion(info), info["releaseDate"]?.stringValue.map(LedgerDate.release), number,
                 digital ? "数字参考" : reportedMedium(info)?.label,
                 digital ? nil : info["packaging"]?.stringValue.map { packagingDisplay($0).name },
                 info["barcode"]?.stringValue, info["label"]?.stringValue].compactMap { $0?.whenFilled }
@@ -76,7 +76,7 @@ struct EntryReleaseFacts: View {
             (info["barcodeConfirmedByUser"]?.stringValue == "1" ? "条码（用户确认）" : "条码", info["barcode"]?.stringValue),
             ("厂牌", copy && digital ? nil : info["label"]?.stringValue),
             (manual != nil ? "地区（手动补录）" : "发行地区", region),
-            (digital ? "数字发行日" : "发行日", copy && digital ? nil : info["releaseDate"]?.stringValue),
+            (digital ? "数字发行日" : "发行日", copy && digital ? nil : info["releaseDate"]?.stringValue.map(LedgerDate.release)),
             ("介质", copy ? reportedMedium(info)?.label : nil),
         ]
         return all.compactMap { label, value in value?.whenFilled.map { (label, $0) } }

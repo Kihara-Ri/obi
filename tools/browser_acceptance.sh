@@ -93,6 +93,8 @@ step "委托与想要封面放大和高清图回退验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/reserve-cover-acceptance.mjs || fail "委托与想要封面放大和高清图回退验收"
 step "委托点圆圈记为找到、之后扫码入库验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/reserve-found-acceptance.mjs || fail "委托点圆圈记为找到、之后扫码入库验收"
+step "库存交付、合并发出与回收站批量恢复验收"
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/reserve-deliver-acceptance.mjs || fail "库存交付、合并发出与回收站批量恢复验收"
 step "查询页按艺人搜索验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/lookup-artist-acceptance.mjs || fail "查询页按艺人搜索验收"
 stop_server

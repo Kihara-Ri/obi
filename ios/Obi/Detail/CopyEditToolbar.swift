@@ -44,7 +44,7 @@ struct CopyDetailFooter: View {
                         ListingActionButton(action: action, record: record, ledger: ledger, actions: actions)
                             .entryTransition()
                     }
-                    SaleEntryButton(ids: [id], fromBulkBar: false, context: context)
+                    SaleEntryButton(id: id, context: context)
                         .buttonStyle(DrawerButton(primary: true))
                         .entryTransition()
                 }

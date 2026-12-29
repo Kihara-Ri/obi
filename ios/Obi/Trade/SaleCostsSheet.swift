@@ -94,7 +94,7 @@ struct SaleCostsSheet: View {
         let amount = TradePresentation.originalAmount(yen: form.currency == .jpy ? sale.grossOriginal : nil,
                                                        cny: sale.gross?.decimal)
         let price = form.canEditPrices ? "成交合计" : "成交价"
-        return [sale.date?.whenFilled.map { "\($0) 售出" }, sale.channel?.whenFilled, "\(price) \(amount)"]
+        return [sale.date?.whenFilled.map { "\(LedgerDate.day($0))售出" }, sale.channel?.whenFilled, "\(price) \(amount)"]
             .compactMap { $0 }.joined(separator: " · ")
     }
 

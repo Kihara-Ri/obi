@@ -3,8 +3,8 @@
 // 已找到且在库的专辑不分委托汇总成「交付 N 张」（记录售出，渠道固定「私人」，抵扣这几张的定金）。
 import {useRef, useState, type ReactNode} from 'react';
 import {useApp} from '../state/AppContext';
-import {deliveryOf, itemLabel, itemsOf, orderDeposit, orderOpen, shortDate, viaLabel, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
-import {yuan} from '../core/format';
+import {deliveryOf, itemLabel, itemsOf, orderDeposit, orderOpen, viaLabel, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
+import {dayText, yuan} from '../core/format';
 import {Collapse} from '../components/ui/Collapse/Collapse';
 import {openItemForm, openPersonForm} from '../forms/ReservationForms';
 import {openAddAlbumsForm, openOrderForm} from '../forms/ReservationOrderForm';
@@ -72,11 +72,11 @@ function OrderBlock({person, order}: {person: ReservePerson; order: ReserveOrder
   const each = dep.total - dep.legacy;
   const money = dep.total ? [each ? `定金 ${fmt(each)}` : '', dep.legacy ? `整次定金（旧）${fmt(dep.legacy)}` : '',
     dep.used ? `已抵扣 ${fmt(dep.used)}` : '', dep.unset ? `${dep.unset} 张未定` : ''].filter(Boolean).join('，') : '';
-  const meta = [order.due ? `约定 ${shortDate(order.due)}` : '', money, order.note].filter(Boolean).join(' · ');
+  const meta = [order.due ? `约定 ${dayText(order.due)}` : '', money, order.note].filter(Boolean).join(' · ');
   return <section className="reserve-order" data-id={order.id}>
     <div className="reserve-order-top">
     <button type="button" className="reserve-order-head" onClick={() => openOrderForm(app, person, order)} aria-label="编辑这次委托">
-      <span className="reserve-order-title"><strong>委托 {shortDate(order.createdAt)}</strong>{meta ? <span>{meta}</span> : null}</span>
+      <span className="reserve-order-title"><strong>委托 {dayText(order.createdAt)}</strong>{meta ? <span>{meta}</span> : null}</span>
       <span className="reserve-count" aria-label={`已找到 ${got} 张，共 ${total} 张`}><b>{got}</b>/{total}</span>
     </button>
     {orderOpen(order) ? <button type="button" className="reserve-add" aria-label="添加专辑"

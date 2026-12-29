@@ -30,6 +30,7 @@ import {openDetail} from '../forms/DetailDrawer';
 import {openArtistDrawer} from '../forms/ArtistDrawer';
 import {bulkAction} from '../forms/shared';
 import {queueLookup} from '../core/lookup-handoff';
+import {reservationsOf, reservedBy} from '../core/reservations';
 import {releasePending} from '../core/lookup';
 import {recordMedium} from '../core/medium';
 import {prefs} from '../core/prefs';
@@ -74,7 +75,7 @@ export function ShelfPage() {
   // 未核对筛选下最后一张也核对完了：退回全部，免得留下空列表
   useEffect(() => { if (shelfFilter === 'pending' && noPending) app.setShelfFilter('all'); }, [shelfFilter, noPending]);
 
-  const eligible = new Set(shelf.filter(r => !isTrash && r.status !== 'transit').map(r => r.id));
+  const eligible = new Set(shelf.filter(r => r.status !== 'transit').map(r => r.id));
   const curSelected = new Set([...selected].filter(id => eligible.has(id)));
   const allOn = selectable.length > 0 && selectable.every(r => curSelected.has(r.id));
   const toggleSelect = (ids: string[], on: boolean) => {
@@ -106,11 +107,12 @@ export function ShelfPage() {
   // 以管理为主的用户：手机顶栏中间是「库存｜展示」切换（桌面仍是文字标题）
   const titleNode = switchOn ? <><span className="head-title-text">{baseTitle}</span><span className="title-switch"><ShowcaseSwitch current="manage"/></span></> : baseTitle;
 
+  const held = reservedBy(reservationsOf(state.settings)), sellLabel = (r: AlbumRecord) => held.has(r.id) ? '交付' : '记录售出';
   const cardActions = (r: AlbumRecord) => {
     if (page === 'trash') return <button onClick={() => bulkAction(app, 'restore', [r.id])}>恢复</button>;
     return (
       <>
-        {modules.trading && r.status !== 'transit' ? <button className="primary" aria-label={`记录售出：${r.title}`} onClick={() => openSaleForm(app, [r.id])}>记录售出</button> : null}
+        {modules.trading && r.status !== 'transit' ? <button className="primary" aria-label={`${sellLabel(r)}：${r.title}`} onClick={() => openSaleForm(app, [r.id])}>{sellLabel(r)}</button> : null}
         <button className="card-edit" aria-label={`编辑：${r.title}`} onClick={() => openRecordForm(app, r.id)}>编辑</button>
       </>
     );
@@ -120,28 +122,29 @@ export function ShelfPage() {
   const swipeActions = (r: AlbumRecord): SwipeAction[] => page === 'trash' || !modules.trading || r.status === 'transit' ? [] : [
     {label: r.listed ? '下架' : '上架', ariaLabel: `${r.listed ? '取消上架' : '标记上架'}：${r.title}`,
      onClick: () => r.listed ? bulkAction(app, 'unlist', [r.id], '已取消上架') : openListingForm(app, [r.id])},
-    {label: '记录售出', tone: 'primary', ariaLabel: `记录售出：${r.title}`, onClick: () => openSaleForm(app, [r.id])},
+    {label: sellLabel(r), tone: 'primary', ariaLabel: `${sellLabel(r)}：${r.title}`, onClick: () => openSaleForm(app, [r.id])},
   ];
 
-  const swipeHint = useSwipeHint();
-  const selecting = app.mobileSelecting || curSelected.size > 0;
+  const swipeHint = useSwipeHint(), selecting = app.mobileSelecting || curSelected.size > 0;
   const firstSwipe = app.shelfView === 'list' && !selecting ? rs.find(r => swipeActions(r).length)?.id : undefined;
 
   const renderCard = (r: AlbumRecord) => (
     <AlbumCard key={r.id} r={r} page={page} checked={curSelected.has(r.id)}
-               onSelect={isTrash || r.status === 'transit' ? undefined : (id, on) => toggleSelect([id], on)}
+               onSelect={r.status === 'transit' ? undefined : (id, on) => toggleSelect([id], on)}
                onDetail={id => openDetail(app, id)}
                onArtist={page === 'trash' ? undefined : name => openArtistDrawer(app, name)}
                actions={cardActions(r)} swipeActions={swipeActions(r)}
                selecting={selecting} swipeHint={swipeHint.isHint(r.id, firstSwipe)} onSwipeHint={swipeHint.shown}/>
   );
 
+  const selectToggle = selectable.length
+    ? <button className="mobile-select-toggle" onClick={() => app.setMobileSelecting(true)}>选择</button> : null;
   return (
     <div ref={pageRef} className={`shelf-page shelf-${app.shelfView}${alignList ? ' align-list' : ''}${app.mobileSelecting || curSelected.size ? ' is-selecting' : ''}`}>
-      {/* 手机「选择」在顶栏左侧（与右侧「＋」对称）；进入选择后顶栏由 BulkBar 换成「取消｜已选 N 张｜全选」 */}
+      {/* 手机「选择」在顶栏左侧（与右侧「＋」对称），回收站左侧是返回，放右侧；进入选择后顶栏由 BulkBar 换成「取消｜已选 N 张｜全选」 */}
       <PageHead title={titleNode} desc={keepDesc ? desc : undefined} label="COLLECTION"
-        lead={!isTrash && selectable.length ? <button className="mobile-select-toggle" onClick={() => app.setMobileSelecting(true)}>选择</button> : null}
-        actions={isTrash ? null : (
+        lead={isTrash ? null : selectToggle}
+        actions={isTrash ? selectToggle : (
         <>
           {modules.showcase ? <a className="link-button gallery-link" href="#gallery">展示收藏</a> : null}
           <button className="link-button head-text" aria-label="导出唱片一览（PDF）" onClick={() => openExportList(app)}>
@@ -164,13 +167,11 @@ export function ShelfPage() {
         onPendingOnly={on => app.setShelfFilter(on ? 'pending' : 'all')}/>
       {isTrash ? null : <PurchaseDrafts/>}
       <div className={hasVinyl ? 'toolbar has-medium' : 'toolbar'}>
-        {!isTrash && (
-          <label className="select-all" title="全选当前结果">
-            <input type="checkbox" aria-label="全选当前结果"
-                   checked={allOn} disabled={!selectable.length} onChange={toggleAll}/>
-            全选
-          </label>
-        )}
+        <label className="select-all" title="全选当前结果">
+          <input type="checkbox" aria-label="全选当前结果"
+                 checked={allOn} disabled={!selectable.length} onChange={toggleAll}/>
+          全选
+        </label>
         <SearchField ariaLabel="搜索专辑" placeholder={modules.acquisition ? '搜索专辑、艺人或渠道…' : '搜索专辑或艺人…'}
                      value={query} onChange={app.setQuery}/>
         {!isTrash && modules.trading ? (

@@ -8,6 +8,7 @@ import {isDigitalReference, SOURCE_LABEL, sourceName, type ReleaseSource} from '
 import {regionCode} from '../../core/regions';
 import type {ReleaseCandidate, ReleaseInfo} from '../../types';
 import {useArtExpand} from './useArtExpand';
+import {releaseDateText} from '../../core/release-fields';
 
 /** 来源显示名由 core/release-source 统一决定；这里重新导出，保持既有调用点的导入路径。 */
 export {sourceName};
@@ -45,7 +46,7 @@ export function ReleaseSummary({title, artist, info, source, url, art, origin, h
     ['唱片编号', !reference && dedupeCatalog(info.catalogNumber)],
     [info.barcodeConfirmedByUser === '1' ? '条码（用户确认）' : '条码', info.barcode], ['厂牌', !copy && reference ? info.label : !reference && info.label],
     [copy && info.countryOverride ? '地区（手动补录）' : '发行地区', region],
-    [reference ? '数字发行日' : '发行日', (!copy || !reference) && info.releaseDate],
+    [reference ? '数字发行日' : '发行日', (!copy || !reference) && releaseDateText(info.releaseDate)],
     ['介质', !headless && medium ? MEDIUM_LABEL[medium] : undefined]];
   return <>
     {headless ? null : <header className={'rcc-head' + (expand.big ? ' is-big' : '')} ref={expand.head}>

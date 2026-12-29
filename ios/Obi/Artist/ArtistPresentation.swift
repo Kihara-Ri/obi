@@ -112,7 +112,7 @@ enum ArtistPresentation {
                      "Remix": "混音", "Soundtrack": "原声", "Demo": "小样", "Interview": "访谈",
                      "DJ-mix": "连续混音", "Mixtape": "混音带", "Field Recording": "田野录音"]
         let types = ([work.primaryType].compactMap { $0 } + work.secondaryTypes).map { names[$0] ?? $0 }
-        return ([work.firstReleaseDate ?? "日期未知"] + types).joined(separator: " · ")
+        return ([work.firstReleaseDate.map(LedgerDate.release) ?? "日期未知"] + types).joined(separator: " · ")
     }
 
     static func status(_ status: RecordStatus?, circulation: Bool) -> String? {

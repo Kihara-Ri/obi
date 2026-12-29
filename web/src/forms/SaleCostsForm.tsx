@@ -3,7 +3,7 @@
 // 闲鱼同步登记的订单成交价以订单为准，只改费用。
 import {useState} from 'react';
 import {api} from '../core/api';
-import {shipFeeText, sum, yuan} from '../core/format';
+import {dayText, shipFeeText, sum, yuan} from '../core/format';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import type {Currency, Sale} from '../types';
@@ -71,7 +71,7 @@ function SaleCostsForm({sale}: {sale: Sale}) {
       {editPrices ? <SalePrices frozen={sale.rateQuote} day={sale.date} rs={rs} prices={prices} currency={currency}
                                 showCost={app.modules.acquisition} onPrice={onPrice}/>
         : rs.map(r => <AlbumLine key={r.id} r={r} showCost={app.modules.acquisition}/>)}
-      <p className="small-note">{sale.date} 售出 · {sale.channel} · 成交{editPrices ? '合计' : '价'} {shipFeeText(sale.currency, sale.grossOriginal, sale.gross)}</p>
+      <p className="small-note">{dayText(sale.date)}售出 · {sale.channel} · 成交{editPrices ? '合计' : '价'} {shipFeeText(sale.currency, sale.grossOriginal, sale.gross)}</p>
       <div className="row-group form-section sale-cost-rows">
         {FEES.filter(([k]) => !(k === 'fees' && priv && !Number(initialFees.fees))).map(([k, label]) =>
           <MoneyRow key={k} label={label} exchange={currency} day={sale.date} frozen={sale.rateQuote}

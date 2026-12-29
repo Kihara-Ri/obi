@@ -1,4 +1,5 @@
 // 包裹的批次、日期和已入账金额，对照 web/src/pages/ShipmentCard.tsx。
+import ObiCore
 import ObiFlow
 import SwiftUI
 
@@ -9,15 +10,16 @@ struct ShipmentFacts: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
+            // 批次和签收标签各自不换行，一行放不下时整枚换到下一行。
+            TagLines(gap: 6, centered: true) {
                 Text(info.method).obiType(.body, .semibold).foregroundStyle(ObiInk.text)
-                if let batch = info.batch { Text(batch).obiBadge(ObiInk.text).entryTransition() }
-                Text(status).obiBadge(info.shipment.status == "arrived" ? ObiInk.green : ObiInk.blue)
+                if let batch = info.batch { Text(batch).lineLimit(1).obiBadge(ObiInk.text).entryTransition() }
+                Text(status).lineLimit(1).obiBadge(info.shipment.status == "arrived" ? ObiInk.green : ObiInk.blue)
             }
             // 发货日期与张数改成图标短句，备注单独一行。
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 14) {
-                    if let date = info.shipment.date { meta("calendar", date + " 发货").entryTransition() }
+                    if let date = info.shipment.date { meta("calendar", LedgerDate.day(date) + "发货").entryTransition() }
                     meta(.web(.stack), "\(info.count) 张")
                 }
                 if let note = info.shipment.note?.whenFilled {

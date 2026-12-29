@@ -91,6 +91,10 @@ private struct Fixture {
     #expect(ReserveDelivery(readyPerson, records: [copy("transit")]) == nil)
     let delivery = try #require(ReserveDelivery(readyPerson, records: [copy("overseas")]))
     #expect(delivery.deposit == Decimal(string: "31.50"))
+    #expect(ReserveDelivery(readyPerson, records: [copy("domestic")], only: [received]) == delivery)
+    #expect(ReserveDelivery(readyPerson, records: [copy("domestic")], only: ["other"]) == nil)
+    #expect(associated.delivery(for: [received], records: [copy("domestic")]) == delivery)
+    #expect(associated.delivery(for: [received, "other"], records: [copy("domestic")]) == nil)
     #expect(delivery.line(gross: 135) == "已收定金 ¥31.50，还需收 ¥103.50")
     #expect(delivery.line(gross: 20) == "已收定金 ¥31.50，还需收 ¥0.00")
 
