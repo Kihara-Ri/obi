@@ -41,21 +41,21 @@
   #toast{top:calc(10px + env(safe-area-inset-top))}
 }
 
-/* 灵动岛（2026-12-26）：从岛里长出来的黑色胶囊。第一行与岛同高，左右两翼放「圆点 + 动作」和「撤销」，中间空出岛本身；
-   对象名或较长的话在岛下面一行（最多两行）。只占状态栏，不压页头。进场：从岛的大小（clip-path）弹开，两翼随后淡入；
+/* 灵动岛：安全区下方的黑色胶囊，不与系统时间、信号、电池重叠。首行放「圆点 + 动作」和「撤销」；
+   对象名或较长的话在下一行（最多两行）。进场：从岛的大小（clip-path）弹开，内容随后淡入；
    离场：两翼先淡出，再收回岛的大小并淡掉。底色是不随主题变化的 --island（岛本身就是黑的）。 */
-#toast.island{--flank:calc((min(100vw - 24px,380px) - 126px) / 2);top:11px;display:grid;grid-template-columns:var(--flank) 126px var(--flank);
-  grid-template-rows:37px auto;width:min(calc(100vw - 24px),380px);max-width:none;min-height:37px;padding:0;gap:0;
+#toast.island{top:calc(env(safe-area-inset-top) + 4px);display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:minmax(44px,auto) auto;width:min(calc(100vw - 24px),380px);max-width:none;min-height:44px;padding:0;gap:0;
   background:var(--island);color:var(--island-ink);border:0;border-radius:24px;box-shadow:var(--shadow);
   -webkit-backdrop-filter:none;backdrop-filter:none;transform-origin:50% 18px;
   clip-path:inset(0 round 24px);animation:island-in .56s cubic-bezier(.3,1.25,.4,1) both}
-#toast.island .toast-flank{display:flex;align-items:center;gap:8px;min-width:0;grid-row:1;padding:0 6px 0 7px;
+#toast.island .toast-flank{display:flex;align-items:center;gap:8px;min-width:0;grid-row:1;padding:0 6px 0 10px;
   animation:island-content .28s .16s ease-out both}
-#toast.island .toast-flank.is-end{grid-column:3;justify-content:flex-end;padding:0 5px 0 6px}
+#toast.island .toast-flank.is-end{grid-column:2;justify-content:flex-end;padding:0 5px 0 6px}
 #toast.island .toast-ico{width:24px;height:24px;color:var(--island)}
 #toast.island .toast-ico svg{width:14px;height:14px}
 #toast.island .toast-lead{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:650}
-#toast.island .toast-text{grid-column:1 / -1;grid-row:2;margin:0;padding:0 18px 9px;font-size:13px;font-weight:600;line-height:1.35;
+#toast.island .toast-text{grid-column:1 / -1;grid-row:2;margin:0;padding:0 18px 10px;font-size:13px;font-weight:600;line-height:1.35;
   color:var(--island-muted);text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
   animation:island-content .28s .2s ease-out both}
 #toast.island .toast-action{margin:0;min-height:28px;padding:0 13px}

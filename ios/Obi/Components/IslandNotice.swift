@@ -1,7 +1,7 @@
 // 顶部通知（对照 web/src/components/ui/Toast/Toast.tsx 与 core/notice.ts，2026-12-26 用户：撤销浮条简陋、灵动岛没用上）。
-// 灵动岛机型（竖屏、安全区顶部 ≥ 51pt）：通知是从岛里长出来的黑色胶囊。第一行与岛同高，左翼「级别圆点 + 动作」，
-// 右翼操作按钮（如「撤销」），对象名在岛下面一行；只占状态栏，不压页头的按钮。出现时从岛的大小弹开，消失时收回成岛，
-// 收到岛的大小时和真正的岛重合，看不出断口。其他机型和横屏是顶部毛玻璃胶囊，与网页 Toast 同一样子，从顶端落下。
+// 灵动岛机型（竖屏、安全区顶部 ≥ 51pt）：通知是状态栏下方的黑色胶囊。系统时钟与电池不可被应用通知覆盖；
+// 首行显示级别、动作和操作按钮，对象名在下一行。出现时从岛的大小在安全区下缘弹开，消失时缩回并淡出。
+// 其他机型和横屏是顶部毛玻璃胶囊，与网页 Toast 同一样子，从顶端落下。
 // 操作按钮底部一道细线随剩余时间退去；向上轻扫或点通知本身收起。减少动态效果时只淡入淡出。
 import SwiftUI
 
@@ -23,9 +23,9 @@ enum NoticeText {
     }
 }
 
-/// 灵动岛的位置与大小（pt）。不同机型相差 1–2pt，岛形通知盖得住就行。
+/// 岛形通知的起始动画尺寸（pt）；真实系统安全区决定通知位置。
 enum IslandMetric {
-    static let top: CGFloat = 11
+    static let gap: CGFloat = 4
     static let width: CGFloat = 126
     static let height: CGFloat = 37
     static let radius: CGFloat = 24
@@ -68,36 +68,29 @@ struct IslandNotice: View {
 
     private var islandBody: some View {
         let parts = NoticeText.split(text)
-        return GeometryReader { proxy in
-            let total = min(proxy.size.width - 24, IslandMetric.maxWidth)
-            let flank = (total - IslandMetric.width) / 2
-            VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    HStack(spacing: 8) {
-                        dot(side: 24)
-                        if !parts.lead.isEmpty {
-                            Text(parts.lead).obiType(.body, .semibold).lineLimit(1)
-                        }
-                    }
-                    .padding(.leading, 7).frame(width: flank, alignment: .leading)
-                    Spacer(minLength: IslandMetric.width)
-                    Group { if let action { button(action, height: 28) } }
-                        .padding(.trailing, 5).frame(width: flank, alignment: .trailing)
+        return VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                dot(side: 24)
+                if !parts.lead.isEmpty {
+                    Text(parts.lead).obiType(.body, .semibold).lineLimit(1)
                 }
-                .frame(height: IslandMetric.height)
-                if !parts.detail.isEmpty {
-                    Text(parts.detail).obiType(.control, .semibold).lineLimit(2).multilineTextAlignment(.center)
-                        .foregroundStyle(Color.white.opacity(0.72))
-                        .padding(.horizontal, 18).padding(.bottom, 9)
-                }
+                Spacer(minLength: 8)
+                if let action { button(action, height: 32) }
             }
-            .foregroundStyle(Color.white)
-            .frame(width: total)
-            .background(Color.black, in: .rect(cornerRadius: IslandMetric.radius, style: .continuous))
-            .frame(maxWidth: .infinity)
-            .padding(.top, IslandMetric.top)
+            .padding(.leading, 10).padding(.trailing, 6)
+            .frame(minHeight: 44)
+            if !parts.detail.isEmpty {
+                Text(parts.detail).obiType(.control, .semibold).lineLimit(2).multilineTextAlignment(.center)
+                    .foregroundStyle(Color.white.opacity(0.72))
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 18).padding(.bottom, 10)
+            }
         }
-        .frame(height: IslandMetric.top + IslandMetric.height + (parts.detail.isEmpty ? 0 : 44), alignment: .top)
+        .foregroundStyle(Color.white)
+        .frame(maxWidth: IslandMetric.maxWidth)
+        .background(Color.black, in: .rect(cornerRadius: IslandMetric.radius, style: .continuous))
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: 普通胶囊（与网页 Toast 同样子）
@@ -181,12 +174,12 @@ struct IslandMorph: ViewModifier, Animatable {
             GeometryReader { proxy in
                 let size = proxy.size
                 let total = min(size.width - 24, IslandMetric.maxWidth)
-                let height = max(IslandMetric.height, size.height - IslandMetric.top)
+                let height = max(IslandMetric.height, size.height)
                 let width = IslandMetric.width + (total - IslandMetric.width) * progress
                 let tall = IslandMetric.height + (height - IslandMetric.height) * progress
                 RoundedRectangle(cornerRadius: min(IslandMetric.radius, tall / 2), style: .continuous)
                     .frame(width: width, height: tall)
-                    .frame(maxWidth: .infinity).padding(.top, IslandMetric.top)
+                    .frame(maxWidth: .infinity)
             }
         }
         .compositingGroup()
@@ -195,7 +188,7 @@ struct IslandMorph: ViewModifier, Animatable {
 }
 
 extension AnyTransition {
-    /// 灵动岛机型：从岛里长出、收回岛里；其他机型：从顶端落下、收回顶端（同网页 toast-in / toast-out）。
+    /// 灵动岛机型：在安全区内从岛的大小展开、收回；其他机型：从顶端落下、收回顶端。
     static func notice(island: Bool, reduced: Bool) -> AnyTransition {
         if reduced { return .opacity }
         if island { return .modifier(active: IslandMorph(progress: 0), identity: IslandMorph(progress: 1)) }
