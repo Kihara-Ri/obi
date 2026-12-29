@@ -1,4 +1,4 @@
-// 用 CDP 提供真实 CSS env(safe-area-inset-top)，测量通知位置及撤销操作。
+// CDP 提供真实 CSS env 安全区；在合成详情页测试通知与交互内容无相交。
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {mkdirSync} from 'node:fs';
@@ -19,32 +19,63 @@ const shots = process.env.OBI_PREVIEW_SCREENSHOTS || '/tmp/obi-island-shots';
 mkdirSync(shots, {recursive: true});
 const browser = await chromium.launch();
 try {
-  for (const [width, height, top] of [[390,844,59], [402,874,62]]) {
-    const context = fastFail(await browser.newContext({...devices['iPhone 13'], viewport: {width,height}}));
+  const cases = [
+    {width:390,height:844,top:59,theme:'dark',motion:'no-preference',undo:true,text:'编辑专辑 · Sample Album with a deliberately very long title'},
+    {width:402,height:874,top:62,theme:'light',motion:'reduce',undo:true,text:'新增 · Sample Album'},
+    {width:320,height:720,top:59,theme:'dark',motion:'reduce',undo:false,text:'副本资料已变化，请重新打开清单核对。'},
+    {width:402,height:874,top:62,theme:'light',motion:'no-preference',undo:false,text:'已同步'},
+  ];
+  for (const [index, {width,height,top,theme,motion,undo,text}] of cases.entries()) {
+    const context = fastFail(await browser.newContext({...devices['iPhone 13'], viewport: {width,height}, colorScheme:theme, reducedMotion:motion}));
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
-    await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><body></body>');
-    await cdp.send('Emulation.setSafeAreaInsetsOverride', {insets: {top,bottom:34,left:0,right:0}});
+    await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><body><header><button id="back">返回</button><strong>专辑详情</strong><button id="more">更多</button></header><main><div id="art"></div><strong>示例专辑</strong></main></body>');
+    await page.addStyleTag({content:`
+      body{margin:0;padding-top:env(safe-area-inset-top);background:var(--bg);color:var(--text)}
+      header{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 16px}
+      header button{box-sizing:border-box;width:44px;height:44px;border-radius:50%;padding:0}
+      main{display:flex;gap:12px;align-items:center;padding:12px 16px}
+      #art{width:86px;height:86px;border-radius:9px;background:var(--accent)}
+    `});
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', {insets:{top,bottom:34,left:0,right:0}});
+    await page.evaluate(({theme,undo,text})=>{
+      document.documentElement.dataset.theme=theme;
+      document.body.dataset.notice=new URLSearchParams({text,...undo?{undo:'1'}:{warn:'1'}}).toString();
+      document.querySelector('#back').addEventListener('click',()=>document.body.dataset.back='1');
+      document.querySelector('#more').addEventListener('click',()=>document.body.dataset.more='1');
+    },{theme,undo,text});
     await page.addScriptTag({content: js});
     const toast = page.locator('#toast.island');
     await toast.waitFor();
-    // 从展开首帧到稳定帧，每一帧都不能侵入系统信息所在区域。
-    for (let i=0; i<7; i++) {
+    // 全程不占状态栏、不侵入两侧按钮与下方封面，即使动画未稳定。
+    const left = await page.locator('#back').boundingBox(), right = await page.locator('#more').boundingBox(), art = await page.locator('#art').boundingBox();
+    for (let i=0;i<5;i++) {
       const box = await toast.boundingBox();
-      assert.ok(box.y >= top, `通知 y=${box.y} 侵入安全区 ${top}`);
+      assert.ok(box.y>=top && box.y+box.height<=art.y && box.x>=left.x+left.width && box.x+box.width<=right.x, `通知遮挡交互内容：${JSON.stringify(box)}`);
       await page.waitForTimeout(100);
     }
-    assert.equal(Math.round((await toast.boundingBox()).y), top + 4);
-    for (const part of ['.toast-ico','.toast-lead','.toast-text','.toast-action']) {
-      assert.ok((await toast.locator(part).boundingBox()).y >= top);
-    }
-    await page.screenshot({path:join(shots,`notice-safe-area-${width}.png`)});
-    await toast.getByRole('button',{name:'撤销'}).tap();
+    const box = await toast.boundingBox();
+    assert.equal(Math.round(box.y), top + 4);
+    assert.equal(Math.round(box.height),44);
+    assert.ok(box.width<=224 && box.x>=72);
+    assert.equal(await toast.getAttribute('aria-label'),text);
+    if (motion==='reduce') assert.ok(['toast-fade','none'].includes(await toast.evaluate(el=>getComputedStyle(el).animationName)));
+    // 侧边按钮实际点击仍生效，通知不具有全屏命中区。
+    await page.locator('#back').tap(); await page.locator('#more').tap();
+    assert.equal(await page.locator('body').getAttribute('data-back'),'1');
+    assert.equal(await page.locator('body').getAttribute('data-more'),'1');
+    await page.screenshot({path:join(shots,`notice-compact-${index}-${width}-${theme}.png`)});
+    if (undo) {
+      const action=toast.getByRole('button',{name:'撤销'});
+      assert.equal(Math.round((await action.boundingBox()).height),44);
+      assert.ok((await toast.locator('.toast-track').boundingBox()).width>=20);
+      await action.tap();
+      assert.equal(await page.locator('body').getAttribute('data-undone'),'true');
+    } else await toast.tap();
     await toast.waitFor({state:'detached'});
-    assert.equal(await page.locator('body').getAttribute('data-undone'),'true');
     await context.close();
   }
-  console.log('59/62px 安全区、展开动画、撤销和收回均通过');
+  console.log('深浅主题、窄屏、长文、动画/减少动态效果、侧边按钮、封面、撤销和关闭均通过');
 } finally {
   await browser.close();
 }

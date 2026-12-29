@@ -26,32 +26,98 @@ import Testing
 }
 
 
-/// 真实窗口里，即使底层页面忽略安全区，通知也必须从系统状态栏下缘开始。
+/// 在真正的手机窗口渲染合成详情页，确认通知不会挡住系统状态栏、导航或封面。
 @MainActor private final class NoticeFrames {
     var frames: [CGRect] = []
+    var back = CGRect.zero
+    var more = CGRect.zero
+    var art = CGRect.zero
+}
+
+@MainActor private struct NoticeFixture: View {
+    var text: String
+    var action: Bool
+    var reduced: Bool
+    let probe: NoticeFrames
+    @State var show = false
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Button("返回") {}.frame(width: 44, height: 44)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { probe.back = $0 }
+                Spacer()
+                Text("专辑详情").obiType(.page, .semibold)
+                Spacer()
+                Button("更多") {}.frame(width: 44, height: 44)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { probe.more = $0 }
+            }
+            .frame(height: 52).padding(.horizontal, 16)
+            HStack {
+                RoundedRectangle(cornerRadius: 9).fill(ObiInk.yellow).frame(width: 86, height: 86)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { probe.art = $0 }
+                Text("示例专辑").obiType(.page, .semibold)
+                Spacer()
+            }.padding(.horizontal, 16)
+            Spacer()
+        }
+        .background(ObiInk.page.ignoresSafeArea())
+        .overlay(alignment: .top) {
+            NoticeOverlay { island in
+                if show {
+                    IslandNotice(kind: action ? .ok : .warn, text: text,
+                                 action: action ? .init(label: "撤销", run: {}) : nil,
+                                 until: action ? Date.now.addingTimeInterval(8) : nil, island: island)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { probe.frames.append($0) }
+                        .transition(.notice(island: island, reduced: reduced))
+                }
+            }
+            .animation(reduced ? .easeOut(duration: 0.2) : .notice, value: show)
+        }
+        .task { show = true }
+    }
 }
 
 @MainActor @Test func noticeStartsBelowStatusBar() async throws {
     let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
     let previous = scene.windows.first(where: \.isKeyWindow)
-    let window = UIWindow(windowScene: scene)
-    let probe = NoticeFrames()
-    let view = Color.white.ignoresSafeArea().overlay(alignment: .top) {
-        NoticeOverlay { island in
-            IslandNotice(kind: .ok, text: "编辑专辑 · Sample Album",
-                         action: .init(label: "撤销", run: {}), island: island)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { probe.frames.append($0) }
+    for (idx, fixture) in [
+        ("编辑专辑 · Sample Album with a deliberately very long title", true, false, ColorScheme.dark),
+        ("新增 · Sample Album", true, true, ColorScheme.light),
+        ("副本资料已变化，请重新打开清单核对。", false, false, ColorScheme.dark),
+        ("已同步", false, true, ColorScheme.light),
+    ].enumerated() {
+        let window = UIWindow(windowScene: scene)
+        let probe = NoticeFrames()
+        let view = NoticeFixture(text: fixture.0, action: fixture.1, reduced: fixture.2, probe: probe)
+            .preferredColorScheme(fixture.3)
+        let host = UIHostingController(rootView: view)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; previous?.makeKeyAndVisible() }
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(600))
+        let frame = try #require(probe.frames.last)
+        let safeTop = host.view.safeAreaInsets.top
+        #expect(safeTop > 0)
+        #expect(frame.minY >= safeTop, "Notification at \(frame.minY) overlaps system safe area \(safeTop)")
+        if safeTop >= IslandMetric.inset {
+            #expect(abs(frame.height - 44) < 1)
+            #expect(frame.width <= 224.1)
+            #expect(frame.minX >= probe.back.maxX && frame.maxX <= probe.more.minX)
+            #expect(frame.maxY <= probe.art.minY)
+            for measured in probe.frames {
+                #expect(measured.minY >= safeTop && measured.maxY <= probe.art.minY)
+            }
+        }
+        // 只保存合成验收页面截图，可由模拟器容器取出做视觉核验。
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        if let png = image.pngData() {
+            try png.write(to: URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("notice-compact-\(idx).png"))
         }
     }
-    let host = UIHostingController(rootView: view)
-    window.rootViewController = host
-    window.makeKeyAndVisible()
-    defer { window.isHidden = true; previous?.makeKeyAndVisible() }
-    host.view.layoutIfNeeded()
-    try await Task.sleep(for: .milliseconds(400))
-    let frame = try #require(probe.frames.last)
-    let safeTop = host.view.safeAreaInsets.top
-    #expect(safeTop > 0)
-    #expect(frame.minY >= safeTop, "Notification at \(frame.minY) overlaps system safe area \(safeTop)")
-    #expect(frame.height >= 44)
+    #expect(IslandMetric.availableWidth(320) == 176)
+    #expect(IslandMetric.availableWidth(390) == 224)
 }

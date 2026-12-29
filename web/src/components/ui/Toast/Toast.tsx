@@ -7,7 +7,7 @@
 // 动效（2026-11-21）：从屏幕顶端弹性落下、图标圆点弹出、✓ 一笔画出；消失时收回顶端；
 // 上一条还在显示就来了新的，不再先硬切掉再重新落下，而是原地轻轻换一下内容（swap）。
 // 灵动岛（2026-12-26 用户：通知简陋、灵动岛没用上）：手机主屏幕 App 在灵动岛机型上，通知变成从岛里长出来的黑色胶囊，
-//   状态栏安全区下方放级别圆点和动作（如「新增」）及「撤销」，对象名在下一行，不与系统信息重叠。
+//   状态栏下方页头中央的小胶囊，保留两侧按钮与正文。动作、对象、撤销在一行高度内排列。
 //   消失时收回成岛的大小再淡掉。其他设备仍是顶部毛玻璃胶囊。拆分与判断见 core/notice.ts，iOS 原生同口径（IslandNotice）。
 // 撤销按钮底部有一道随剩余时间退去的细线，暂停计时它也停住。细线用 requestAnimationFrame 按计时器剩余毫秒直接写缩放，
 //   不用 8 秒的 CSS 动画：长动画会让「等界面稳定」的验收一直等不到空闲。
@@ -115,18 +115,20 @@ export function Toast({kind, text, action, onDone}: ToastProps) {
   return (
     <div id="toast" className={kind + (island ? ' island' : '') + (leaving ? ' leaving' : swap ? ' swap' : '')}
          role={kind === 'err' ? 'alert' : 'status'} aria-live={kind === 'err' ? 'assertive' : 'polite'}
-         data-paused={paused || undefined} data-ms={showMs}
+         data-paused={paused || undefined} data-ms={showMs} title={text} aria-label={text}
          onPointerEnter={pause} onPointerLeave={resume} onFocus={pause} onBlur={resume}
          onClick={() => { if (phase.current === 'show') { window.clearTimeout(timer.current); leave(); } }}>
       <span className="toast-flank">
         <span className="toast-ico" aria-hidden="true">{ICONS[kind]}</span>
-        {lead ? <span className="toast-lead">{lead}</span> : null}
       </span>
-      {detail ? <span className="toast-text">{detail}</span> : null}
+      <span className="toast-copy">
+        {lead ? <span className="toast-lead">{lead}</span> : null}
+        {detail ? <span className="toast-text">{detail}</span> : null}
+      </span>
       {action ? <span className="toast-flank is-end">
         <button type="button" className="toast-action"
                 onClick={e => { e.stopPropagation(); window.clearTimeout(timer.current); leave(); action.run(); }}>
-          <span className="toast-drain" ref={drain} aria-hidden="true"/><span className="toast-action-label">{action.label}</span>
+          <span className="toast-track" aria-hidden="true"><span className="toast-drain" ref={drain}/></span><span className="toast-action-label">{action.label}</span>
         </button>
       </span> : null}
     </div>

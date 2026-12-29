@@ -1,6 +1,6 @@
 // 顶部通知（对照 web/src/components/ui/Toast/Toast.tsx 与 core/notice.ts，2026-12-26 用户：撤销浮条简陋、灵动岛没用上）。
-// 灵动岛机型（竖屏、安全区顶部 ≥ 51pt）：通知是状态栏下方的黑色胶囊。系统时钟与电池不可被应用通知覆盖；
-// 首行显示级别、动作和操作按钮，对象名在下一行。出现时从岛的大小在安全区下缘弹开，消失时缩回并淡出。
+// 灵动岛机型（竖屏、安全区顶部 ≥ 51pt）：状态栏下方、页头中央的紧凑黑色胶囊，不遮挡时钟、侧边按钮和正文。
+// 动作、对象与撤销在同一行高内排列，出现时从岛的大小弹开，消失时缩回并淡出。
 // 其他机型和横屏是顶部毛玻璃胶囊，与网页 Toast 同一样子，从顶端落下。
 // 操作按钮底部一道细线随剩余时间退去；向上轻扫或点通知本身收起。减少动态效果时只淡入淡出。
 import SwiftUI
@@ -21,17 +21,6 @@ enum NoticeText {
         }
         return width(text) <= leadFits ? (text, "") : ("", text)
     }
-}
-
-/// 岛形通知的起始动画尺寸（pt）；真实系统安全区决定通知位置。
-enum IslandMetric {
-    static let gap: CGFloat = 4
-    static let width: CGFloat = 126
-    static let height: CGFloat = 37
-    static let radius: CGFloat = 24
-    /// 灵动岛机型的安全区顶部是 59 / 62，刘海机型 44–50。
-    static let inset: CGFloat = 51
-    static let maxWidth: CGFloat = 380
 }
 
 struct IslandNotice: View {
@@ -68,29 +57,27 @@ struct IslandNotice: View {
 
     private var islandBody: some View {
         let parts = NoticeText.split(text)
-        return VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                dot(side: 24)
+        return HStack(spacing: 6) {
+            dot(side: 20)
+            VStack(alignment: .leading, spacing: 1) {
                 if !parts.lead.isEmpty {
-                    Text(parts.lead).obiType(.body, .semibold).lineLimit(1)
+                    Text(parts.lead).obiType(.control, .semibold).lineLimit(1)
                 }
-                Spacer(minLength: 8)
-                if let action { button(action, height: 32) }
+                if !parts.detail.isEmpty {
+                    Text(parts.detail)
+                        .obiType(parts.lead.isEmpty ? .control : .detail, .medium)
+                        .lineLimit(parts.lead.isEmpty ? 2 : 1)
+                        .foregroundStyle(parts.lead.isEmpty ? Color.white : Color.white.opacity(0.72))
+                }
             }
-            .padding(.leading, 10).padding(.trailing, 6)
-            .frame(minHeight: 44)
-            if !parts.detail.isEmpty {
-                Text(parts.detail).obiType(.control, .semibold).lineLimit(2).multilineTextAlignment(.center)
-                    .foregroundStyle(Color.white.opacity(0.72))
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 18).padding(.bottom, 10)
-            }
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let action { button(action, height: 32, compact: true) }
         }
+        .padding(.leading, 9).padding(.trailing, action == nil ? 12 : 5)
+        .frame(height: IslandMetric.rowHeight)
         .foregroundStyle(Color.white)
-        .frame(maxWidth: IslandMetric.maxWidth)
-        .background(Color.black, in: .rect(cornerRadius: IslandMetric.radius, style: .continuous))
-        .padding(.horizontal, 12)
-        .frame(maxWidth: .infinity)
+        .background(Color.black, in: Capsule())
     }
 
     // MARK: 普通胶囊（与网页 Toast 同样子）
@@ -132,13 +119,18 @@ struct IslandNotice: View {
         }
     }
 
-    private func button(_ action: Action, height: CGFloat) -> some View {
+    private func button(_ action: Action, height: CGFloat, compact: Bool = false) -> some View {
         Button(action: action.run) {
             Text(action.label).obiType(.control, .semibold).foregroundStyle(ObiInk.black)
-                .padding(.horizontal, 14).frame(minHeight: height)
+                .minimumScaleFactor(0.8).lineLimit(1)
+                .padding(.horizontal, compact ? 9 : 14).frame(minHeight: height)
+                .padding(.bottom, until == nil ? 0 : 2)
                 .background(ObiInk.yellow, in: Capsule())
                 .overlay(alignment: .bottom) {
-                    if let until { DrainLine(until: until).padding(.horizontal, 12).padding(.bottom, 4) }
+                    if let until {
+                        DrainLine(until: until)
+                            .padding(.horizontal, compact ? 8 : 12).padding(.bottom, 4)
+                    }
                 }
                 .frame(minHeight: 44).contentShape(Rectangle())
         }
@@ -152,8 +144,10 @@ private struct DrainLine: View {
     @State private var drained = false
 
     var body: some View {
-        Capsule().fill(ObiInk.black.opacity(0.4)).frame(height: 2)
-            .scaleEffect(x: drained ? 0 : 1, anchor: .leading)
+        Capsule().fill(ObiInk.black.opacity(0.18)).frame(height: 2)
+            .overlay(alignment: .leading) {
+                Capsule().fill(ObiInk.black.opacity(0.65)).scaleEffect(x: drained ? 0 : 1, anchor: .leading)
+            }
             .onAppear {
                 withAnimation(.linear(duration: max(0, until.timeIntervalSinceNow))) { drained = true }
             }
@@ -173,9 +167,10 @@ struct IslandMorph: ViewModifier, Animatable {
         content.mask(alignment: .top) {
             GeometryReader { proxy in
                 let size = proxy.size
-                let total = min(size.width - 24, IslandMetric.maxWidth)
+                let total = size.width
                 let height = max(IslandMetric.height, size.height)
-                let width = IslandMetric.width + (total - IslandMetric.width) * progress
+                let start = min(IslandMetric.width, total)
+                let width = start + (total - start) * progress
                 let tall = IslandMetric.height + (height - IslandMetric.height) * progress
                 RoundedRectangle(cornerRadius: min(IslandMetric.radius, tall / 2), style: .continuous)
                     .frame(width: width, height: tall)
