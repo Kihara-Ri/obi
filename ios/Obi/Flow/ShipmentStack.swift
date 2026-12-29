@@ -8,14 +8,19 @@ struct ShipmentStack: View {
     let iconOnly: Bool
     let covers: CoverLoader?
     let lastSynced: Date?
+    let focus: CopyLink?
+    let pulse: Bool
     @State private var stack: ShipmentStackState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(copies: [ShipmentCopy], iconOnly: Bool, covers: CoverLoader?, lastSynced: Date?, expanded: Bool) {
+    init(copies: [ShipmentCopy], iconOnly: Bool, covers: CoverLoader?, lastSynced: Date?, expanded: Bool,
+         focus: CopyLink? = nil, pulse: Bool = false) {
         self.copies = copies
         self.iconOnly = iconOnly
         self.covers = covers
         self.lastSynced = lastSynced
+        self.focus = focus
+        self.pulse = pulse
         _stack = State(initialValue: ShipmentStackState(expanded: expanded))
     }
 
@@ -38,7 +43,8 @@ struct ShipmentStack: View {
             .accessibilityLabel(stack.expanded ? "收起专辑列表" : "展开 \(copies.count) 张专辑")
             .accessibilityValue(stack.expanded ? "已展开" : "已收起")
             // 保持同一个内容树，让反向操作直接从当前高度收放。
-            ShipmentAlbums(copies: copies, iconOnly: iconOnly, covers: covers, lastSynced: lastSynced)
+            ShipmentAlbums(copies: copies, iconOnly: iconOnly, covers: covers, lastSynced: lastSynced,
+                           focus: focus, pulse: pulse)
                 .geometryGroup()
                 .frame(height: stack.expanded ? nil : 0, alignment: .top)
                 .clipped().opacity(stack.expanded ? 1 : 0)
@@ -86,14 +92,34 @@ private struct ShipmentAlbums: View {
     let iconOnly: Bool
     let covers: CoverLoader?
     let lastSynced: Date?
+    let focus: CopyLink?
+    let pulse: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(copies, id: \.record.id) { copy in
-                OrderAlbum(record: copy.record, covers: covers, lastSynced: lastSynced, iconOnly: iconOnly) { EmptyView() }
+                if let id = copy.record.id {
+                    album(copy, focused: CopyLink(id) == focus).id(CopyLink(id))
+                } else {
+                    album(copy, focused: false)
+                }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
         .ledgerAnimation(value: copies)
     }
+
+    @ViewBuilder private func album(_ copy: ShipmentCopy, focused: Bool) -> some View {
+        let row = OrderAlbum(record: copy.record, covers: covers, lastSynced: lastSynced, iconOnly: iconOnly) { EmptyView() }
+        if focused {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("当前唱片").obiType(.caption, .semibold).foregroundStyle(ObiInk.link)
+                row
+            }
+            .padding(6)
+            .background(pulse ? ObiInk.yellow.opacity(0.22) : ObiInk.wash, in: .rect(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(ObiInk.link, lineWidth: pulse ? 2 : 1).allowsHitTesting(false) }
+        } else { row }
+    }
+
 }

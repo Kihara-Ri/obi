@@ -43,3 +43,12 @@ import Testing
     path.removeLast()
     #expect(path.count == 1)
 }
+
+// One shipment can be opened from several copies; their targets must not collapse.
+@Test func shipmentRouteRetainsExactCopyFocus() {
+    let first = CopyLink("copy-a")
+    let second = CopyLink("copy-b")
+    #expect(LedgerRoute.shipment("batch", focus: first) != LedgerRoute.shipment("batch", focus: second))
+    #expect(LedgerRoute.shipment("batch", focus: first) != LedgerRoute.shipment("batch"))
+    #expect(LedgerRoute.shipment("batch", focus: first) == LedgerRoute.shipment("batch", focus: first))
+}

@@ -150,7 +150,7 @@ extension View {
                 switch route {
                 case .history(let copy):
                     CopyHistoryPage(record: model.tables.record(bytes: copy.id).map(Record.init), model: model, covers: covers)
-                case .shipment(let id): ShipmentDetailView(id: id, ledger: model, covers: covers)
+                case .shipment(let id, let focus): ShipmentDetailView(id: id, ledger: model, covers: covers, focus: focus)
                 case .sale(let id): RollbackSaleView(id: id, ledger: model, covers: covers)
                 case .trash: TrashView(ledger: model).environment(\.coverLoader, covers)
                 case .lookup(let text): LookupRootView(model: model, covers: covers, initialInput: text)

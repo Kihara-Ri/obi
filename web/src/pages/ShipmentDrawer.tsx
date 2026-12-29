@@ -6,18 +6,18 @@ import {openDetail} from '../forms/DetailDrawer';
 import {openArtistDrawer} from '../forms/ArtistDrawer';
 import {ShipmentCard} from './ShipmentCard';
 
-export function openShipmentDrawer(app: AppCtx, id: string, backLabel = '返回专辑详情') {
-  app.openDrawer({title: '运输批次', content: <ShipmentBody id={id}/>,
+export function openShipmentDrawer(app: AppCtx, id: string, backLabel = '返回专辑详情', focusCopyId?: string) {
+  app.openDrawer({title: '运输批次', content: <ShipmentBody id={id} focusCopyId={focusCopyId}/>,
     back: {label: backLabel, run: () => { app.backDrawer(); }}});
 }
 
-function ShipmentBody({id}: {id: string}) {
+function ShipmentBody({id, focusCopyId}: {id: string; focusCopyId?: string}) {
   const app = useApp();
   const s = app.state.shipments.find(x => x.id === id);
   if (!s) return <p className="small-note">这批运输已不存在。</p>;
   const back = {label: '返回运输批次', run: () => { app.backDrawer(); }};
   return <div className="shipment-sheet">
-    <ShipmentCard s={s} arrived={s.status === 'arrived'} expanded
+    <ShipmentCard s={s} arrived={s.status === 'arrived'} expanded focusCopyId={focusCopyId}
       onDetail={rid => openDetail(app, rid, back)}
       onArtist={name => openArtistDrawer(app, name, {back})}/>
   </div>;

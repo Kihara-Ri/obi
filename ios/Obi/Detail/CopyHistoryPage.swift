@@ -24,7 +24,7 @@ struct CopyHistoryPage: View {
                     TradeQueueRow(entry: queued, showSummary: false) { pendingShown = true }.entryTransition()
                 }
                 ForEach(history.groups.reversed()) { group in
-                    CopyHistoryCard(group: group, current: history.current, showUndone: showUndone)
+                    CopyHistoryCard(group: group, current: history.current, showUndone: showUndone, focus: record.id.map(CopyLink.init))
                         .entryTransition()
                 }
                 if undone > 0 {
@@ -57,6 +57,7 @@ private struct CopyHistoryCard: View {
     let group: CopyHistoryGroup
     let current: CopyHistoryStep?
     let showUndone: Bool
+    let focus: CopyLink?
     @Environment(\.dynamicTypeSize) private var size
 
     private struct Row: Identifiable {
@@ -97,7 +98,7 @@ private struct CopyHistoryCard: View {
         let row = CopyHistoryRow(step: step, now: step == current, last: last)
         switch step.undone ? nil : step.source {
         case .shipment(let id):
-            RouteLink(value: LedgerRoute.shipment(id)) { row }.buttonStyle(.plain).accessibilityHint("查看运输批次")
+            RouteLink(value: LedgerRoute.shipment(id, focus: focus)) { row }.buttonStyle(.plain).accessibilityHint("查看运输批次")
         case .sale(let id):
             RouteLink(value: LedgerRoute.sale(id)) { row }
                 .buttonStyle(.plain).accessibilityHint("查看售出单")

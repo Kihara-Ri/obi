@@ -28,7 +28,7 @@ function HistoryBody({id}: {id: string}) {
   const groups = historyOf(app, r);
   const undone = groups.reduce((n, g) => n + g.steps.filter(s => s.undone).length, 0);
   const back = {label: '返回流转记录', run: () => { app.backDrawer(); }};
-  const open = (s: HistoryStep) => s.shipmentId ? openShipmentDrawer(app, s.shipmentId, back.label) : openSaleDrawer(app, s.saleId!, back);
+  const open = (s: HistoryStep) => s.shipmentId ? openShipmentDrawer(app, s.shipmentId, back.label, id) : openSaleDrawer(app, s.saleId!, back);
   return <div className="detail-page">
     <HistoryTimeline groups={groups} showUndone={showUndone} onOpen={open}/>
     {undone ? <button type="button" className="history-undone" aria-expanded={showUndone} onClick={() => setShowUndone(v => !v)}>

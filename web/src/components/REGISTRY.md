@@ -106,7 +106,7 @@
 | `ThemeToggle` | 浅色 / 深色 / 跟随系统 | 基于 `Seg` |
 | `BulkBar`（`pages/`，要打开表单） | 库存页底部悬浮的批量操作条；清空选择时先播放退出动画再卸载 | `page` `ids` `isTrash` | role=toolbar | 已选数量 |
 | `useActionFlip`（`pages/`） | 一排操作按钮增减、改字时的过渡：留下的滑到新位置和宽度，新的淡入 | `(root, layout)`，按钮带 `data-act` | 减少动态效果时直接切换 | — |
-| `openShipmentDrawer`（`pages/ShipmentDrawer`，要挂卡片） | 运输批次抽屉（复用 `ShipmentCard`，可签收 / 回滚），从流转记录点开 | `id` `backLabel?` | 返回钮写明回到哪里 | 沿用抽屉下钻 |
+| `openShipmentDrawer`（`pages/ShipmentDrawer`，要挂卡片） | 运输批次抽屉（复用 `ShipmentCard`，可签收 / 回滚），从流转记录点开 | `id` `backLabel?` `focusCopyId?` | 返回钮写明回到哪里；当前副本有文字标记 | 抽屉下钻完成后平滑定位，颜色高亮退为描边 |
 | `HistoryTimeline`（`components/HistoryTimeline`） | 流转记录的时间线，每组一张卡片，新的在上；只展示，步骤由 `core/copy-history` 推出 | `groups` `showUndone` `onOpen` | 当前一步 `aria-current="step"`；能点开的步骤是按钮 | 撤销的步骤走 `Collapse`，其余变化走 `useAmountTransition` |
 | `HistoryEntry` / `openHistoryPage`（`forms/detail/HistoryPage`） | 专辑详情的「流转记录」入口行（右侧写最近一步）与二级页 | `r` / `id` | 基于 `NavRow`，`aria-label` 带最近一步 | 文字变化淡入 |
 | `RollbackBlocked` / `rollbackStuck` / `rollbackTitle`（`forms/RollbackBlockers`） | 「回滚签收」被挡时的弹窗正文（方案 A 精简列表）：灰字「这批 N 张里有 M 张不在国内库存」、卡住的专辑逐行（小封面 + 专辑名 / 艺人 + 状态标签 + 箭头，最多 5 行，再多写「等 N 张」）、按状态的解决提示；标题换成「还不能回滚签收」，底部只有「知道了」。售出中的行打开售出单，其余打开专辑详情，都带「返回回滚签收」 | `shipmentId` `stuck` / `(app, shipmentId)` | 基于 `NavRow`；`aria-label` 带专辑名、状态和去向；列表是 `role=group` | 状态标签写文字（售出中 / 回收站…），回收站虚线框；行逐个淡入上移 |

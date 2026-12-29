@@ -1,4 +1,5 @@
 // 海外在途：包裹卡片（在途 / 已签收可回滚）。
+import {useEffect, useRef, useState} from 'react';
 import {dayText, daysSince} from '../core/format';
 import type {Shipment} from '../types';
 import {useApp} from '../state/AppContext';
@@ -12,14 +13,53 @@ import {ShipmentCosts} from '../components/ShipmentCosts/ShipmentCosts';
 import {CalendarIco, QuoteIco, StackIco} from '../components/icons';
 import {Collapse} from '../components/ui';
 
-export function ShipmentCard({s, arrived, onArtist, onDetail, expanded}: {
+export function ShipmentCard({s, arrived, onArtist, onDetail, expanded, focusCopyId}: {
   s: Shipment; arrived: boolean; onArtist: (artist: string) => void;
   /** 批次抽屉里：点专辑回到带「返回」的详情；列表展开 */
-  onDetail?: (id: string) => void; expanded?: boolean;
+  onDetail?: (id: string) => void; expanded?: boolean; focusCopyId?: string;
 }) {
   const app = useApp();
   const days = daysSince(s.date);
   const recs = s.items.map(i => app.rec(i.recordId)).filter((r): r is NonNullable<typeof r> => !!r);
+  const target = useRef<HTMLDivElement>(null);
+  const didLocate = useRef(false);
+  const [located, setLocated] = useState(false);
+  const available = expanded && !!focusCopyId && recs.some(r => r.id === focusCopyId);
+  useEffect(() => {
+    const row = target.current;
+    const body = row?.closest<HTMLElement>('.drawer-body');
+    const layer = row?.closest<HTMLElement>('.drawer-page');
+    if (!available || !row || !body || !layer || didLocate.current) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    // Wait for the actual page-push animation, not a guessed duration. Scroll only
+    // the current drawer, never the underlying page, and do not override a manual gesture.
+    const locate = () => {
+      if (cancelled || didLocate.current || !row.isConnected || layer.matches('.is-covered,.is-leaving')) return;
+      didLocate.current = true;
+      const box = body.getBoundingClientRect(), rect = row.getBoundingClientRect();
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      body.scrollTo({top: body.scrollTop + rect.top - box.top - (body.clientHeight - rect.height) / 2,
+        behavior: reduced ? 'instant' : 'smooth'});
+      setLocated(true);
+    };
+    const cancel = () => { cancelled = true; didLocate.current = true; };
+    body.addEventListener('pointerdown', cancel, {passive: true});
+    body.addEventListener('wheel', cancel, {passive: true});
+    const frame = requestAnimationFrame(() => {
+      if (cancelled) return;
+      const animations = layer.getAnimations().filter(a => a.playState === 'running');
+      void Promise.allSettled(animations.map(a => a.finished)).then(locate);
+      timer = window.setTimeout(locate, 1200);
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      if (timer !== undefined) window.clearTimeout(timer);
+      body.removeEventListener('pointerdown', cancel);
+      body.removeEventListener('wheel', cancel);
+    };
+  }, [available, focusCopyId]);
   return (
     <article className={`shipment-card${arrived ? ' arrived' : ''}`} data-id={s.id}>
       <div className="shipment-head">
@@ -56,7 +96,12 @@ export function ShipmentCard({s, arrived, onArtist, onDetail, expanded}: {
       <ShipmentStack records={recs} defaultOpen={expanded}>
         <div className="shipment-items">
           {recs.map(r => (
-            <AlbumSummary key={r.id} r={r} onDetail={() => onDetail ? onDetail(r.id) : openDetail(app, r.id)} onArtist={onArtist} packagingIconOnly={!arrived}/>
+            <div key={r.id} ref={available && r.id === focusCopyId ? target : undefined}
+              className={available && r.id === focusCopyId ? `shipment-focused-copy${located ? ' is-located' : ''}` : 'shipment-copy'}
+              data-shipment-focus={available && r.id === focusCopyId ? 'true' : undefined}>
+              {available && r.id === focusCopyId ? <span className="shipment-focus-label">当前唱片</span> : null}
+              <AlbumSummary r={r} onDetail={() => onDetail ? onDetail(r.id) : openDetail(app, r.id)} onArtist={onArtist} packagingIconOnly={!arrived}/>
+            </div>
           ))}
         </div>
       </ShipmentStack>

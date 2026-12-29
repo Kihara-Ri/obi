@@ -73,6 +73,8 @@ fail() {
   echo "  服务日志：${server_log}    单独重跑：tools/browser_acceptance.sh" >&2
   exit 1
 }
+step "流转记录运输批次自动定位验收"
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/shipment-focus-acceptance.mjs || fail "运输批次自动定位验收"
 step "封面缓存跨重启与预取验收"
 node web/tests/browser/cover-disk-acceptance.mjs || fail "封面持久化验收"
 step "库存跨搜索多选验收"

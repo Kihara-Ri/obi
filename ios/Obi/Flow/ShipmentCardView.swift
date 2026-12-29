@@ -9,15 +9,20 @@ struct ShipmentCardView: View {
     private let detail: Bool
     let ledger: LedgerModel
     let covers: CoverLoader?
+    private let focus: CopyLink?
+    private let pulse: Bool
     @State private var sheet: ShipmentSheet?
     @State private var cancelling = false
     @State private var submission = FlowSubmission()
 
-    init(shipment: Shipment, ledger: LedgerModel, covers: CoverLoader?, expanded: Bool = false) {
+    init(shipment: Shipment, ledger: LedgerModel, covers: CoverLoader?, expanded: Bool = false,
+         focus: CopyLink? = nil, pulse: Bool = false) {
         self.shipment = shipment
         detail = expanded
         self.ledger = ledger
         self.covers = covers
+        self.focus = focus
+        self.pulse = pulse
     }
 
     var body: some View {
@@ -43,7 +48,7 @@ struct ShipmentCardView: View {
                 }
                 if !copies.isEmpty {
                     ShipmentStack(copies: copies, iconOnly: shipment.status != "arrived", covers: covers,
-                                  lastSynced: ledger.lastSynced, expanded: detail)
+                                  lastSynced: ledger.lastSynced, expanded: detail, focus: focus, pulse: pulse)
                 }
             }
             .obiType(.control)
@@ -152,17 +157,46 @@ struct ShipmentDetailView: View {
     let id: String
     let ledger: LedgerModel
     let covers: CoverLoader?
+    var focus: CopyLink? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var didLocate = false
+    @State private var pulse = false
 
     var body: some View {
-        let shipment = ShipmentReadModel(snapshot: ledger.snapshot).shipment(id: id)
-        ObiDetailPage(title: "运输批次") {
-            if let shipment {
-                ShipmentCardView(shipment: shipment, ledger: ledger, covers: covers, expanded: true).entryTransition()
-            } else {
-                ContentUnavailableView("这批运输已不存在。", image: WebIcon.box.rawValue).entryTransition()
+        let read = ShipmentReadModel(snapshot: ledger.snapshot)
+        let shipment = read.shipment(id: id)
+        let target = focus.flatMap { wanted in
+            shipment.map { read.copies(in: $0) }.flatMap { copies in
+                copies.contains { $0.record.id.map(CopyLink.init) == wanted } ? wanted : nil
             }
         }
-        .refreshable { await ledger.refresh() }
-        .ledgerAnimation(value: shipment)
+        ScrollViewReader { scroll in
+            ObiDetailPage(title: "运输批次") {
+                if let shipment {
+                    ShipmentCardView(shipment: shipment, ledger: ledger, covers: covers, expanded: true,
+                                     focus: target, pulse: pulse).entryTransition()
+                } else {
+                    ContentUnavailableView("这批运输已不存在。", image: WebIcon.box.rawValue).entryTransition()
+                }
+            }
+            .refreshable { await ledger.refresh() }
+            .ledgerAnimation(value: shipment)
+            .task(id: target) {
+                guard let target, !didLocate else { return }
+                // Give the system navigation push and the initially expanded layout time
+                // to settle. Never retry after a return or a normal data refresh.
+                do {
+                    try await Task.sleep(for: .milliseconds(reduced ? 50 : 400))
+                    try Task.checkCancellation()
+                    didLocate = true
+                    withAnimation(reduced ? nil : .smooth(duration: 0.48)) {
+                        scroll.scrollTo(target, anchor: .center)
+                        pulse = !reduced
+                    }
+                    try await Task.sleep(for: .milliseconds(1800))
+                    withAnimation(reduced ? nil : .easeOut(duration: 0.55)) { pulse = false }
+                } catch { pulse = false }
+            }
+        }
     }
 }

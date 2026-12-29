@@ -26,7 +26,7 @@ struct RouteLink<Route: Hashable, Label: View>: View {
 /// 能继续点进专辑或艺人的二级页。必须走路由：用 `NavigationLink { 页面 }` 打开的页面不在路径里，
 /// 之后追加的页面会排到它下面。
 enum LedgerRoute: Hashable {
-    case history(CopyLink), shipment(String), sale(String), trash, lookup(String)
+    case history(CopyLink), shipment(String, focus: CopyLink? = nil), sale(String), trash, lookup(String)
 }
 
 /// 打开专辑详情。旁边标了同一 place 的封面会飞进详情，返回时缩回那里。弹窗里没有转场，按普通页面推入。

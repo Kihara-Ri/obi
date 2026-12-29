@@ -38,6 +38,15 @@
 /* 运输批次抽屉（pages/ShipmentDrawer）：卡片不再半透明（这里它就是主角），专辑列表默认展开 */
 .shipment-sheet .shipment-card{margin-bottom:0}
 .shipment-sheet .shipment-card.arrived{opacity:1}
+/* 目标副本的布局从进页起就固定；定位结束时只改变颜色/描边，不移动行。 */
+.shipment-focused-copy{padding:6px;border-radius:var(--radius-sm);background:var(--accent-wash);box-shadow:inset 0 0 0 1px var(--accent-deep)}
+.shipment-focus-label{display:block;margin:0 0 4px;color:var(--accent-text);font-size:12px;font-weight:650}
+.shipment-focused-copy.is-located{animation:shipment-focus-pulse 1.8s var(--ease-out) both}
+@keyframes shipment-focus-pulse{
+  from{background:var(--accent-hl);box-shadow:inset 0 0 0 2px var(--accent-deep)}
+  to{background:var(--accent-wash);box-shadow:inset 0 0 0 1px var(--accent-deep)}
+}
+@media (prefers-reduced-motion:reduce){.shipment-focused-copy.is-located{animation:none}}
 /* 还不能回滚签收（forms/RollbackBlockers，方案 A 精简列表）：灰字张数 → 细线分隔的专辑行 → 按状态的解决提示 */
 .rollback-stuck-count{margin:0 0 6px;color:var(--muted);font-size:13px}
 .rollback-stuck-list{border-top:1px solid var(--border)}
