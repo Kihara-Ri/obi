@@ -54,9 +54,9 @@ try {
   if(process.env.OBI_PREVIEW_SCREENSHOTS) await page.screenshot({path:process.env.OBI_PREVIEW_SCREENSHOTS+'/stock-quantity-inventory.png'});
   const cards=page.locator(result.ids.map(id=>'article[data-id="'+id+'"]').join(','));
   assert.equal(await cards.count(),1);
-  // Edit only one of the two copies using the fixed sample library's real photo.
+  // Edit only one of the two copies using the fixed sample library's verified reference image (not a user photo).
   const photoSample=before.records.find(r=>r.photoCount>0);
-  assert.ok(photoSample,'fixed sample contains a real photo');
+  assert.ok(photoSample,'fixed sample contains a reference photo');
   const photo=await ctx.request.get(base+'/api/photo/'+photoSample.id+'/0');
   assert.equal(photo.status(),200);
   const uploaded='data:'+photo.headers()['content-type']+';base64,'+(await photo.body()).toString('base64');

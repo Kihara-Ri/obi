@@ -337,8 +337,9 @@ def seed_rate_review(data_dir):
 
 
 def seed_quantity_purchase_drafts(data_dir):
-    """Two distinct draft ids for the same sample edition and same purchase."""
+    """Two distinct draft ids and a verified reference photo for the edit regression."""
     from server.purchasing.purchase_drafts import add
+    seed_listing_reference_photos(data_dir)
     record = dict(RECORDS)['dsotm-jp']
     items = [dict(artist=record['artist'], title=record['title'], currency='JPY', price='1500',
                   date='2026-10-01', location='示例二手平台', note=f'示例订单第 {i} 张') for i in (1, 2)]
