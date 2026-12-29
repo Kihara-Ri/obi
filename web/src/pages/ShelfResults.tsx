@@ -5,10 +5,11 @@ import {fmtMonth, sum, yuan} from '../core/format';
 import {CardGrid} from '../components/Cards';
 import {useApp} from '../state/AppContext';
 import {openRecordForm} from '../forms/RecordForm';
+import {stockLots} from '../core/stock-lots';
 import {openArtistDrawer} from '../forms/ArtistDrawer';
 
 export function ShelfResults({records: rs, sort, renderCard, medium, clearMedium}: {
-  records: AlbumRecord[]; sort: SortMode; renderCard: (record: AlbumRecord) => ReactNode;
+  records: AlbumRecord[]; sort: SortMode; renderCard: (record: AlbumRecord, quantity?:number) => ReactNode;
   /** 介质筛选生效时的名称（CD / 黑胶）；空结果按筛选说明，而不是说库存是空的 */
   medium?: string; clearMedium?: () => void;
 }) {
@@ -16,6 +17,10 @@ export function ShelfResults({records: rs, sort, renderCard, medium, clearMedium
   const {page, query, modules} = app;
   const isTrash = page === 'trash';
   const searching = query.trim() !== '';
+  const displayGrid=(records:AlbumRecord[],groupCopies?:boolean|'adjacent')=>{
+    const {visible,counts}=stockLots(records,app.mobileSelecting||app.selected.size>0,id=>!!app.holder(id));
+    return <CardGrid records={visible} renderCard={r=>renderCard(r,counts.get(r.id))} groupCopies={groupCopies}/>;
+  };
   const timeline = !searching && sort === 'new' && modules.acquisition;
   if (!rs.length && medium && !query) {
     return <div className="empty">
@@ -53,7 +58,7 @@ export function ShelfResults({records: rs, sort, renderCard, medium, clearMedium
       <section className="tl-group" key={m}>
         <div className="tl-label" data-shelf-heading data-id={`month:${m}`}><b>{fmtMonth(m)}</b><span>{list.length} 张</span></div>
         <div className="tl-rail" data-shelf-heading data-id={`rail:${m}`}/>
-        <div className="tl-cards"><CardGrid records={list} renderCard={renderCard} groupCopies="adjacent"/></div>
+        <div className="tl-cards">{displayGrid(list,"adjacent")}</div>
       </section>
     ));
   }
@@ -83,10 +88,10 @@ export function ShelfResults({records: rs, sort, renderCard, medium, clearMedium
               {modules.acquisition && knownList.length < list.length ? ` · ${list.length - knownList.length} 张成本待补` : ''}
             </span>
           </header>
-          <CardGrid records={list} renderCard={renderCard}/>
+          {displayGrid(list)}
         </section>
       );
     });
   }
-  return <CardGrid records={rs} renderCard={renderCard} groupCopies={sort !== 'listed' && sort !== 'added'}/>;
+  return displayGrid(rs,sort !== 'listed' && sort !== 'added');
 }

@@ -15,6 +15,11 @@ STATUSES = ('overseas', 'transit', 'domestic', 'shipping', 'sold', 'trash')
 def clean_record(data):
     r = dict(data)
     r.pop('rateQuote', None)  # Read-only derived purchase quote, never accepted from an editor.
+    if 'stockLot' in r:
+        lot = str(r['stockLot']).lower()
+        if not re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', lot):
+            raise ValidationError('同款库存标识无效')
+        r['stockLot'] = lot
     r.pop('label', None)  # 副本编号只在打包运输时生成（storage.ship），编辑表单不能写
     for k in ('title','artist'):
         r[k] = str(r.get(k,'')).strip()

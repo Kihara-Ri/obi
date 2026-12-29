@@ -129,8 +129,8 @@ export function ShelfPage() {
   const swipeHint = useSwipeHint(), selecting = app.mobileSelecting || curSelected.size > 0;
   const firstSwipe = app.shelfView === 'list' && !selecting ? rs.find(r => swipeActions(r).length)?.id : undefined;
 
-  const renderCard = (r: AlbumRecord) => (
-    <AlbumCard key={r.id} r={r} page={page} checked={curSelected.has(r.id)}
+  const renderCard = (r: AlbumRecord, quantity?: number) => (
+    <AlbumCard key={r.id} r={r} quantity={quantity} page={page} checked={curSelected.has(r.id)}
                onSelect={r.status === 'transit' ? undefined : (id, on) => toggleSelect([id], on)}
                onDetail={id => openDetail(app, id)}
                onArtist={page === 'trash' ? undefined : name => openArtistDrawer(app, name)}

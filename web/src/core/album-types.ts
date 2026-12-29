@@ -88,6 +88,8 @@ export interface AlbumRecord {
   modelAccessories?: (TwinAccessory & {source: string})[];
   modelCalibration?: TwinCalibration;
   id: string;
+  /** 用户确认同款且同次采购时的库存组；仍按实体副本流转。 */
+  stockLot?: string;
   title: string;
   artist: string;
   status: Status;

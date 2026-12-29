@@ -1,9 +1,32 @@
 // 批量采购以最小货币单位平摊整单费用，尾差按录入顺序分配，原始单价不变。
-import type {Currency, Status} from '../types';
+import type {Currency, Status, PackagingSpec} from '../types';
+import {remapPackagingPhotos} from './album-packaging';
 
 export type BatchCommon = {currency: Currency; date: string; location: string; status: Status; order: string;
   postage: string; coupon: string; fees: string};
 export type BatchRow = Record<string, unknown>;
+export type BatchSibling = {id: string; note: string};
+export const batchQuantity = (row: BatchRow) => Number(row._quantity ?? 1);
+export const batchCount = (rows: BatchRow[]) => rows.reduce((n,r)=>n+batchQuantity(r),0);
+export const batchDraftIds = (row: BatchRow) => [row.purchaseDraft, ...((row._siblings ?? []) as BatchSibling[]).map(d=>d.id)].filter(Boolean);
+export function expandBatchRows(rows: BatchRow[]): BatchRow[] {
+  if (!Number.isSafeInteger(batchCount(rows)) || batchCount(rows)<1 || batchCount(rows)>500) throw new Error('一次可录入 1–500 张唱片');
+  return rows.flatMap(row=>{
+    const {_quantity, _siblings, _lot, ...base}=row;
+    const count=batchQuantity(row), siblings=(_siblings??[]) as BatchSibling[];
+    if(!Number.isInteger(count)||count<1||count>500||base.purchaseDraft&&count!==1+siblings.length) throw new Error('数量与已关联草稿不一致');
+    if(count>1 && typeof _lot!=='string') throw new Error('缺少同款批次标识');
+    if(count===1) return [base];
+    return Array.from({length:count},(_,i)=>{
+      const copy:BatchRow={...base,stockLot:_lot};
+      if(!i) return copy;
+      const {purchaseDraft, ...rest}=copy;
+      const sibling=siblings[i-1];
+      return {...rest, ...(sibling ? {purchaseDraft:sibling.id,note:sibling.note} : {}), photos:[],
+        packaging:remapPackagingPhotos(base.packaging as PackagingSpec|null,[])};
+    });
+  });
+}
 
 export function minor(value: string, currency: Currency): number {
   const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(value.trim() || '0');
@@ -24,6 +47,7 @@ export function batchBody(rows: BatchRow[], shared: BatchCommon) {
   const {currency, date, location, status, order} = shared;
   if (!date || !location.trim()) throw new Error('请填写整单购买日期和渠道');
   if (!rows.length) throw new Error('请先添加专辑');
+  rows = expandBatchRows(rows);
   const ids = rows.map(r => r.purchaseDraft).filter(Boolean);
   if (new Set(ids).size !== ids.length) throw new Error('同一张草稿不能重复入账');
   const shares = [allocateBatch(shared.postage, rows.length, currency), allocateBatch(shared.coupon, rows.length, currency),

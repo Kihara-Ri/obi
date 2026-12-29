@@ -20,6 +20,7 @@ struct ShelfRowItem: Identifiable, Equatable {
     let entry: InventoryEntryItem
     let action: ListingDetails.Action?
     let hint: Bool
+    var quantity = 1
     var id: InventoryEntryItem.ID { entry.id }
 }
 
@@ -85,6 +86,7 @@ struct ShelfRecordRow: View {
             InventoryEntryRow(entry: item.entry, acquisition: shelf.modules.acquisition, covers: shelf.covers,
                               lastSynced: shelf.model.lastSynced, showPending: shelf.flow.showPending)
                 .disabled(selecting)
+            if item.quantity>1 { Text("×\(item.quantity) 张").obiBadge(ObiInk.muted).entryTransition() }
         }
     }
 }

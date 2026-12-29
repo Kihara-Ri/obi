@@ -13,6 +13,11 @@ enum RecordRules {
     static func clean(_ data: LocalRow) throws -> LocalRow {
         var row = data
         row.remove("rateQuote", "label")
+        if row.has("stockLot") {
+            let lot = UUID(uuidString: row.text("stockLot"))
+            try ensure(lot != nil, "同款库存标识无效")
+            row["stockLot"] = .string(lot!.uuidString.lowercased())
+        }
         for (key, name) in [("title", "专辑名"), ("artist", "艺人")] {
             let text = row.text(key).stripped
             try ensure(!text.isEmpty, "请填写\(name)")

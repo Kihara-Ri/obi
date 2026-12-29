@@ -50,7 +50,35 @@ public struct BatchPurchase: Equatable, Sendable {
         return (0..<count).map { n / c + (Int64($0) < n % c ? 1 : 0) }
     }
 
-    public func items(_ rows: [JSONValue]) throws -> [JSONValue] {
+    public static func quantity(_ row: JSONValue) -> Int { row["_quantity"]?.intValue ?? 1 }
+    public static func count(_ rows: [JSONValue]) -> Int { rows.reduce(0) { $0 + quantity($1) } }
+    public static func draftIDs(_ row: JSONValue) -> [String] {
+        ([row.text("purchaseDraft")] + (row["_siblings"]?.arrayValues ?? []).map { $0.text("id") }).filter { !$0.isEmpty }
+    }
+    static func expand(_ rows: [JSONValue]) throws -> [JSONValue] {
+        guard 1...500 ~= count(rows) else { throw Invalid.count }
+        return try rows.flatMap { row -> [JSONValue] in
+            let quantity = Self.quantity(row)
+            let siblings = row["_siblings"]?.arrayValues ?? []
+            guard 1...500 ~= quantity, row.text("purchaseDraft").isEmpty || quantity == 1 + siblings.count else { throw Invalid.count }
+            let base = JSONValue.object((row.objectMembers ?? []).filter { !["_quantity","_siblings","_lot"].contains($0.key) })
+            guard quantity > 1 else { return [base] }
+            let lot = row.text("_lot")
+            guard UUID(uuidString: lot) != nil else { throw Invalid.count }
+            let shared = base.withText("stockLot", lot.lowercased())
+            return (0..<quantity).map { index in
+                guard index > 0 else { return shared }
+                let cleared = JSONValue.object((shared.objectMembers ?? []).filter { $0.key != "purchaseDraft" })
+                    .with("photos", .array([])).with("packaging", remapPackagingPhotos(shared["packaging"], entries: []) ?? .null)
+                guard siblings.indices.contains(index-1) else { return cleared }
+                let sibling = siblings[index-1]
+                return cleared.withText("purchaseDraft", sibling.text("id")).withText("note", sibling.text("note"))
+            }
+        }
+    }
+
+    public func items(_ input: [JSONValue]) throws -> [JSONValue] {
+        let rows = try Self.expand(input)
         guard !date.isEmpty, !location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Invalid.information }
         let ids = rows.map { $0.text("purchaseDraft") }.filter { !$0.isEmpty }
         guard Set(ids).count == ids.count else { throw Invalid.duplicate }
@@ -71,6 +99,12 @@ public struct BatchPurchase: Equatable, Sendable {
         }
     }
 
+    public func paidTotal(_ items:[JSONValue]) throws -> String {
+        let sum = try items.reduce(Int64(0)) { s,r in
+            try s+Self.minor(r.text("price"),currency)+Self.minor(r.text("buyPostage"),currency)-Self.minor(r.text("coupon"),currency)
+        }
+        return Self.money(sum,currency)
+    }
     public func body(_ rows: [JSONValue]) throws -> Data {
         let body = try JSONValue.object([.init("items", .array(items(rows)))]).sortedKeys.encoded()
         guard body.count <= 50 * 1024 * 1024 else { throw RecordEntryError.bodyTooLarge }

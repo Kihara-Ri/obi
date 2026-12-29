@@ -18,8 +18,8 @@ import {SwipeRow} from './ui/SwipeRow';
 import type {SwipeAction} from './ui/SwipeRow';
 import './Cards.css';
 
-export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actions, swipeActions, selecting, swipeHint, onSwipeHint}: {
-  r: AlbumRecord; page: string; checked: boolean;
+export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actions, swipeActions, selecting, swipeHint, onSwipeHint, quantity}: {
+  r: AlbumRecord; page: string; checked: boolean; quantity?:number;
   /** 手机列表行左滑露出的操作（有它时手机上行内操作按钮收起） */
   swipeActions?: SwipeAction[];
   /** 选择模式中：停用左滑 */
@@ -38,6 +38,7 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
   const listed = modules.trading && r.listed && page !== 'trash';
   const tags = labelTags(r);   // 与手机列表同一套：地区写成「X版」，包装用中文名
   const badges = <>
+    {quantity && quantity>1 ? <span className="badge" title="同款库存，进入选择模式可逐张操作">库存 ×{quantity}</span> : null}
     {listed ? <span className="badge listed">已上架</span> : null}
     {holder ? <ReserveTag hold={holder}/> : null}
     {!modules.circulation && r.status === 'transit' ? <span className="badge transit">历史在途</span> : null}

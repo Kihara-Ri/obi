@@ -336,6 +336,15 @@ def seed_rate_review(data_dir):
     return ids
 
 
+def seed_quantity_purchase_drafts(data_dir):
+    """Two distinct draft ids for the same sample edition and same purchase."""
+    from server.purchasing.purchase_drafts import add
+    record = dict(RECORDS)['dsotm-jp']
+    items = [dict(artist=record['artist'], title=record['title'], currency='JPY', price='1500',
+                  date='2026-10-01', location='示例二手平台', note=f'示例订单第 {i} 张') for i in (1, 2)]
+    return add(open_store(data_dir), items, 'sample')
+
+
 def seed_purchase_review(data_dir):
     """Verify the purchase query with the same roster and isolated edition metadata."""
     ids = seed(data_dir)

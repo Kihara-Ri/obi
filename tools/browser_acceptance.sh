@@ -117,6 +117,13 @@ copy_instance "$instance"
 start_server batch --barcode-fixture
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/batch-purchase-acceptance.mjs || fail "批量采购分摊及一次入账验收"
 stop_server
+step "同款库存数量验收"
+instance="${RUN}/quantity-instance"
+copy_instance "$instance"
+python3 -c "import sys; from tools.seed_samples import seed_quantity_purchase_drafts; seed_quantity_purchase_drafts(sys.argv[1])" "$instance"
+start_server quantity --barcode-fixture
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/stock-quantity-acceptance.mjs || fail "同款库存数量验收"
+stop_server
 step "发行版核对与地区纠错验收"
 instance="${RUN}/release-instance"
 copy_instance "$instance"

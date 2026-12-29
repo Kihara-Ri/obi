@@ -4,7 +4,6 @@ import ObiEntry
 import ObiReserve
 import ObiSync
 import SwiftUI
-
 struct BatchPurchaseView: View {
     let ledger: LedgerModel
     let covers: CoverLoader?
@@ -17,7 +16,7 @@ struct BatchPurchaseView: View {
     @State private var saving = false
     @State private var error: String?
     @State private var initialized = false
-
+    @State private var mergeDraft: PurchaseDraft?
     private struct Row: Identifiable, Equatable {
         let id = UUID()
         var payload: JSONValue
@@ -26,13 +25,15 @@ struct BatchPurchaseView: View {
     private struct Selection: Identifiable {
         let id = UUID()
         let draft: PurchaseDraft?
+        var siblings: [PurchaseDraft] = []
     }
     private var modules: LedgerModules { LedgerModules(modules: ledger.tables.modules) }
     private var drafts: [PurchaseDraft] {
         PurchaseDraft.read(ledger.snapshot).filter { draft in
-            !rows.contains { $0.text("purchaseDraft") == draft.id } && ReserveQueue.draft(ledger,id:draft.id) == nil
+            !rows.contains { BatchPurchase.draftIDs($0.payload).contains(draft.id) } && ReserveQueue.draft(ledger,id:draft.id) == nil
         }
     }
+    private var count: Int { BatchPurchase.count(rows.map(\.payload)) }
     private var prepared: Result<[JSONValue], Error> { Result { try common.items(rows.map(\.payload)) } }
     private var items: [JSONValue]? { try? prepared.get() }
     private var issue: String? {
@@ -49,7 +50,7 @@ struct BatchPurchaseView: View {
         return sum.map { BatchPurchase.money($0,common.currency) }
     }
     var body: some View {
-        ObiPanelForm(title:"批量采购", submitTitle:"批量入库 \(rows.count) 张", canSubmit:items != nil && !saving,
+        ObiPanelForm(title:"批量采购", submitTitle:"批量入库 \(count) 张", canSubmit:items != nil && !saving,
                      edited:!rows.isEmpty || !common.order.isEmpty, busy:saving, message:error ?? issue, leaving:$leaving,
                      submit:save) {
             Section("整单购买信息") {
@@ -76,12 +77,19 @@ struct BatchPurchaseView: View {
                 amount("整单额外费用（人民币）",$common.fees,.cny)
                 Text("按实体唱片张数等额分摊，尾差按加入顺序分配。").obiType(.caption).foregroundStyle(ObiInk.muted)
             }
-            Section("已核对 · \(rows.count) 张") {
+            Section("已核对 · \(count) 张") {
                 ForEach(rows) { row in
                     HStack {
                         VStack(alignment:.leading,spacing:4) {
                             Text(row.text("title")).obiType(.body,.semibold)
                             Text(row.text("artist")).obiType(.caption).foregroundStyle(ObiInk.muted)
+                            HStack {
+                                Text("数量 \(BatchPurchase.quantity(row.payload)) 张").obiType(.caption)
+                                if row.text("purchaseDraft").isEmpty {
+                                    Button { adjust(row, -1) } label: { Image(systemName:"minus.circle") }.buttonStyle(.borderless).disabled(BatchPurchase.quantity(row.payload)<=1)
+                                    Button { adjust(row, 1) } label: { Image(systemName:"plus.circle") }.buttonStyle(.borderless).disabled(count>=500)
+                                }
+                            }
                             HStack {
                                 Text("单价").obiType(.caption)
                                 TextField("0",text:Binding(get:{row.text("price")},set:{price in
@@ -90,11 +98,8 @@ struct BatchPurchaseView: View {
                                     rows[i].payload = .object(members+[.init("price",.string(price))])
                                 })).keyboardType(common.currency == .jpy ? .numberPad:.decimalPad).multilineTextAlignment(.trailing)
                             }
-                            if let index=rows.firstIndex(where:{$0.id==row.id}), let item=items?[index],
-                               let paid=try? BatchPurchase.minor(item["price"]?.stringValue ?? "",common.currency)
-                                   + BatchPurchase.minor(item["buyPostage"]?.stringValue ?? "",common.currency)
-                                   - BatchPurchase.minor(item["coupon"]?.stringValue ?? "",common.currency) {
-                                Text("优惠 "+(item["coupon"]?.stringValue ?? "")+" / 运费 "+(item["buyPostage"]?.stringValue ?? "")+" / 实付 "+BatchPurchase.money(paid,common.currency)).obiType(.caption)
+                            if let index=rows.firstIndex(where:{$0.id==row.id}), let paid=BatchQuantityPresentation.paid(index:index, rows:rows.map(\.payload), items:items, common:common) {
+                                Text("本组实付 "+paid).obiType(.caption)
                             }
                         }
                         Spacer()
@@ -105,7 +110,8 @@ struct BatchPurchaseView: View {
             }
             if !drafts.isEmpty {
                 Section("从待确认买入加入") {
-                    ForEach(drafts) { draft in
+                    ForEach(BatchQuantityPresentation.leaders(drafts)) { draft in
+                        VStack(alignment:.leading) {
                         Button { start(draft) } label: {
                             HStack {
                                 VStack(alignment:.leading,spacing:4) {
@@ -116,6 +122,11 @@ struct BatchPurchaseView: View {
                                 Text("核对并加入").obiType(.control)
                             }
                         }.entryTransition()
+                        if !BatchQuantityPresentation.matching(draft, among:drafts).isEmpty {
+                            Button("核对同款 ×\(BatchQuantityPresentation.matching(draft, among:drafts).count+1)") { mergeDraft=draft }
+                                .buttonStyle(.borderless)
+                        }
+                        }
                     }
                 }.entryTransition()
             }
@@ -136,10 +147,19 @@ struct BatchPurchaseView: View {
             common.status=modules.circulation && common.currency == .jpy ? "overseas":"domestic"
         }
         .onChange(of:common.currency) { _,_ in common.postage="0";common.coupon="0" }
+        .confirmationDialog("确认这些实物版本、品相、单价完全一致？", isPresented: Binding(get:{mergeDraft != nil},set:{if !$0 {mergeDraft=nil}}),presenting:mergeDraft) { draft in
+            Button("确认同款，批量加入") { start(draft, siblings:BatchQuantityPresentation.matching(draft, among:drafts)) }
+            Button("取消",role:.cancel){}
+        }
         .sheet(item:$selecting) { sel in
             AddRecordView(ledger:ledger,catalog:entryCatalog(ledger:ledger),covers:covers,reauthorize:reauthorize,
                           reserve:sel.draft.map { .draft($0) },batch:common,batchKey:sel.id,
-                          onCollected:{payload in rows.append(Row(payload:payload))},onSaved:{_ in})
+                          onCollected:{payload in
+                            let siblingData=sel.siblings.map { JSONValue.object([.init("id",.string($0.id)),.init("note",.string($0.entryNote))]) }
+                            let members=(payload.objectMembers ?? [])+[.init("_lot",.string(UUID().uuidString.lowercased())),
+                                .init("_quantity",.number(String(1+sel.siblings.count))),.init("_siblings",.array(siblingData))]
+                            rows.append(Row(payload:.object(members)))
+                          },onSaved:{_ in})
         }
     }
     private func amount(_ label:String,_ value:Binding<String>,_ currency:Currency)->some View {
@@ -147,14 +167,20 @@ struct BatchPurchaseView: View {
             TextField("0",text:value).keyboardType(currency == .jpy ? .numberPad:.decimalPad).multilineTextAlignment(.trailing)
         }
     }
-    private func start(_ draft:PurchaseDraft?) {
+    private func start(_ draft:PurchaseDraft?, siblings:[PurchaseDraft] = []) {
         if let draft, rows.isEmpty {
             common.currency=draft.currency ?? common.currency;common.date=draft.date ?? common.date
             common.location=draft.location ?? common.location
             common.status=modules.circulation && common.currency == .jpy ? "overseas":"domestic"
         } else if let draft, draft.currency != common.currency {error="不同币种请另建批次";return}
         guard !common.location.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else {error="请先填写整单购买渠道";return}
-        error=nil;selecting=Selection(draft:draft)
+        error=nil;selecting=Selection(draft:draft,siblings:siblings)
+    }
+    private func adjust(_ row:Row,_ delta:Int) {
+        guard let i=rows.firstIndex(where:{$0.id==row.id}), count+delta<=500 else {return}
+        let quantity=BatchPurchase.quantity(row.payload)+delta
+        guard quantity>=1 else {return}
+        rows[i].payload = .object((row.payload.objectMembers ?? []).filter{$0.key != "_quantity"}+[.init("_quantity",.number(String(quantity)))])
     }
     private func save() {
         guard !saving else {return}
@@ -162,7 +188,7 @@ struct BatchPurchaseView: View {
         Task {
             do {
                 let body=try common.body(rows.map(\.payload))
-                try await ledger.enqueue(path:"/api/records",body:body,summary:"批量采购 · \(rows.count) 张")
+                try await ledger.enqueue(path:"/api/records",body:body,summary:"批量采购 · \(count) 张")
                 onSaved(common.status);leaving=true
             } catch {self.error=error.localizedDescription}
             saving=false

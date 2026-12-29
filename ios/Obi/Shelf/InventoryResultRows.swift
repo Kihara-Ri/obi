@@ -47,14 +47,19 @@ struct InventoryResultRows: View {
 
     private func list(_ entries: [InventoryEntryItem]) -> some View {
         let first = page.results.sections.first?.records.first?.id
-        let items = entries.map { entry in
+        let grouped = lots(entries.compactMap(\.record))
+        let visible=Set(grouped.visible.compactMap(\.id))
+        let items = entries.filter { $0.record?.id.map(visible.contains) ?? true }.map { entry in
             let id = entry.record?.id
-            return ShelfRowItem(entry: entry, action: id.flatMap { page.available[$0] }, hint: id != nil && id == first)
+            return ShelfRowItem(entry: entry, action: id.flatMap { page.available[$0] }, hint: id != nil && id == first, quantity:id.flatMap{grouped.counts[$0]} ?? 1)
         }
         // 只捕获共用对象。闭包若带上 self，系统会逐行比较整本账。
         return ForEach(items) { [shelf] item in ShelfRecordRow(item: item, shelf: shelf).entryTransition() }
     }
 
+    private func lots(_ records:[Record]) -> (visible:[Record],counts:[String:Int]) {
+        StockLots.group(records,selecting:shelf.flow.selection.isSelecting,reserved:{page.holds[$0] != nil})
+    }
     private func sectionTitle(_ section: ShelfSection) -> some View {
         ShelfGroupHeader(section: section, acquisition: shelf.modules.acquisition)
             .padding(.top, 12).padding(.bottom, display == .cards ? 10 : 8)
@@ -62,11 +67,12 @@ struct InventoryResultRows: View {
     }
 
     private func cardSection(_ section: ShelfSection) -> some View {
-        Group {
+        let grouped=lots(section.records)
+        return Group {
             if section.id != .flat { sectionTitle(section) }
             Section {
-                ShelfCardGrid(records: section.records, grouped: section.id != .flat) { [shelf, available = page.available] record in
-                    ShelfRecordCard(record: record, action: record.id.flatMap { available[$0] }, shelf: shelf)
+                ShelfCardGrid(records: grouped.visible, grouped: section.id != .flat) { [shelf, available = page.available] record in
+                    ShelfRecordCard(record: record, action: record.id.flatMap { available[$0] }, shelf: shelf, quantity:record.id.flatMap{grouped.counts[$0]} ?? 1)
                 }
             }
         }

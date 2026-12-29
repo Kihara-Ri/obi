@@ -23,3 +23,27 @@ test('five copies including duplicates, cent-exact totals, append order referenc
   assert.throws(()=>batchBody([{...rows[0],price:'0'},...rows.slice(1)],common));
   assert.throws(()=>batchBody([rows[0],rows[0]],common));
 });
+test('identical quantity expands into distinct draft ids with one explicit stock lot and exact per-copy allocation', () => {
+  const lot='00000000-0000-4000-8000-000000000001';
+  const row={title:'T',price:'800',currency:'JPY',purchaseDraft:'one',_quantity:2,_lot:lot,
+    _siblings:[{id:'two',note:'copy two'}], photos:['photo1'],packaging:null};
+  const result=batchBody([row],{...common,coupon:'101'});
+  assert.equal(result.items.length,2);
+  assert.equal(result.items[0].stockLot,lot);
+  assert.equal(result.items[1].stockLot,lot);
+  assert.deepEqual(result.items.map(r=>r.purchaseDraft),['one','two']);
+  assert.deepEqual(result.items.map(r=>r.coupon),['51','50']);
+  assert.deepEqual(result.items[1].photos,[]);
+  assert.ok(!('_quantity' in result.items[0]));
+  assert.throws(()=>batchBody([{...row,_quantity:3}],common));
+});
+test('only explicitly grouped, unmodified and free copies collapse; quantity drops on sale and selection shows all', () => {
+ const {stockLots}=require(join(output,'core/stock-lots.js'));
+ const a={id:'a',stockLot:'lot',revision:1,status:'overseas',title:'a',artist:'b',price:'100',currency:'JPY'};
+ const b={...a,id:'b'}, c={...a,id:'c',price:'200'};
+ assert.deepEqual(stockLots([a,b,c],false,()=>false).visible.map(r=>r.id),['a','c']);
+ assert.equal(stockLots([a,b,c],false,()=>false).counts.get('a'),2);
+ assert.equal(stockLots([a,b,c],true,()=>false).visible.length,3);
+ assert.equal(stockLots([a,b,c],false,id=>id==='b').visible.length,3);
+ assert.equal(stockLots([a,{...b,listed:true}],false,()=>false).visible.length,2);
+});

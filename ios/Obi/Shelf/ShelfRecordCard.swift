@@ -7,6 +7,7 @@ struct ShelfRecordCard: View {
     let record: Record
     let action: ListingDetails.Action?
     let shelf: ShelfRowContext
+    var quantity = 1
 
     var body: some View {
         let flow = shelf.flow
@@ -28,6 +29,7 @@ struct ShelfRecordCard: View {
                             }
                         }
                     }
+                if quantity>1 { Text("库存 ×\(quantity)").obiBadge(ObiInk.muted).entryTransition() }
                 if !selecting && sale {
                     StockSaleButton(record: record, model: shelf.model, flow: flow)
                         .buttonStyle(ShelfSaleStyle()).entryTransition()
