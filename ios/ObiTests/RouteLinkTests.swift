@@ -25,3 +25,21 @@ import Testing
     let copy = CopyLink("a")
     #expect(ShelfZoom(copy: copy, order: []) != ShelfZoom(copy: copy, order: [], place: "sale"))
 }
+
+// Nested history destinations must be on the same typed path; a pop reveals
+// the history page, not another shipment or an implicit view destination.
+@MainActor @Test func historyShipmentAndSaleUseSinglePath() {
+    let copy = CopyLink("test-copy")
+    var path = NavigationPath()
+    path.append(copy)
+    path.append(LedgerRoute.history(copy))
+    #expect(path.count == 2)
+    for route in [LedgerRoute.shipment("test-shipment"), LedgerRoute.sale("test-sale")] {
+        path.append(route)
+        #expect(path.count == 3)
+        path.removeLast()
+        #expect(path.count == 2)
+    }
+    path.removeLast()
+    #expect(path.count == 1)
+}

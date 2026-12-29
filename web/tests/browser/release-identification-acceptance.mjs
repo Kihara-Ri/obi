@@ -124,7 +124,7 @@ try {
   await options.waitFor({state: 'hidden'});
   assert.match(await region.innerText(), /日本（JP）/);
   await needs.getByRole('button', {name: '地区', exact: true}).waitFor({state: 'detached'});
-  await form.locator('#record-obi').getByText('日版必选', {exact: true}).waitFor();
+  await form.locator('#record-obi').getByText('日本发行必选', {exact: true}).waitFor();
   await choose('无侧标');
   const digital = await save();
   assert.equal(digital.releaseInfo.itunesId, '1458696389');
@@ -170,10 +170,10 @@ try {
   await fixOptions.waitFor({state: 'hidden'});
   assert.match(await fixRegion.innerText(), /沿用原地区/);
   // 沿用资料库的美国：侧标提示换成外版口径，已选的「无侧标」保留
-  await form.locator('#record-obi').getByText(/外版一般没有/).waitFor();
+  await form.locator('#record-obi').getByText(/其他地区如有侧标/).waitFor();
   const restored = await save();
   assert.equal(restored.releaseInfo.countryOverride, '');
-  await detail.getByText('美版', {exact: true}).waitFor();
+  await detail.getByText('美国', {exact: true}).waitFor();
 
   await page.goto(base + '/#domestic');
   await page.getByRole('button', {name: '添加专辑', exact: true}).click();

@@ -17,20 +17,15 @@ export function releaseRegion(country?: string, oldPressing?: string): string {
 }
 
 export const UNKNOWN_REGION = '地区待核对';
-const EDITION_NAMES: Record<string, string> = {
-  JP: '日版', US: '美版', GB: '英版', UK: '英版', DE: '德版', FR: '法版', KR: '韩版', CN: '内地版',
-  HK: '港版', TW: '台版', XE: '欧版', AU: '澳版', XW: '全球版',
-};
-const editionName = (code: string) => EDITION_NAMES[code] ?? regionName(code) + '版';
-/** 列表 / 标签里的地区：有发行国家时写成日版 / 美版 / 德版…；同版多地区（candidates，「 / 」分隔）写成「澳/英/美版」，
- *  超过三个写「多地区版」；都没有时退回旧的日版 / 外版。 */
+/** 展示发行地区全称；旧「外版」不代表具体地区，不能据此猜填国家。 */
 export function displayRegion(country?: string, oldPressing?: string, candidates?: string): string {
   const code = regionCode(country);
-  if (country?.trim()) return code && code !== 'XU' ? editionName(code) : UNKNOWN_REGION;
-  const codes = (candidates || '').split('/').map(regionCode).filter(x => x && x !== 'XU');
-  if (codes.length > 3) return '多地区版';
-  if (codes.length) return [...new Set(codes.map(c => editionName(c).replace(/版$/, '')))].join('/') + '版';
-  return releaseRegion(undefined, oldPressing);
+  if (country?.trim()) return code && code !== 'XU' ? regionName(code) : UNKNOWN_REGION;
+  const codes = [...new Set((candidates || '').split('/').map(regionCode).filter(x => x && x !== 'XU'))];
+  if (codes.length > 3) return '多地区';
+  if (codes.length) return codes.map(regionName).join(' / ');
+  if (oldPressing === '日版') return '日本（待核对）';
+  return oldPressing === '外版' ? UNKNOWN_REGION : '';
 }
 
 export function copyPressing(info?: ReleaseInfo | null, legacy?: string): string {

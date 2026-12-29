@@ -50,11 +50,12 @@ test('日版 / 外版只在整组一致时归类', () => {
   assert.equal(groupPressing([cand('a', '', ''), cand('b', 'GB', '')]), '');
 });
 
-test('列表地区：同版多地区写成「澳/英/美版」，超过三个写「多地区版」', () => {
+test('列表地区：同版多地区写完整地区名称，超过三个写「多地区」', () => {
   const {displayRegion} = require(join(output, 'core/release-metadata.js'));
-  assert.equal(displayRegion('', '外版', 'AU / GB / US'), '澳/英/美版');
-  assert.equal(displayRegion('', '', 'SE / JP'), '瑞典/日版');
-  assert.equal(displayRegion('', '', 'AU / GB / US / DE'), '多地区版');
-  assert.equal(displayRegion('GB', '', 'AU / GB'), '英版');
-  assert.equal(displayRegion('', '外版', ''), '外版');
+  assert.equal(displayRegion('', '外版', 'AU / GB / US'), '澳大利亚 / 英国 / 美国');
+  assert.equal(displayRegion('', '', 'SE / JP'), '瑞典 / 日本');
+  assert.equal(displayRegion('', '', 'AU / GB / US / DE'), '多地区');
+  assert.equal(displayRegion('GB', '', 'AU / GB'), '英国');
+  assert.equal(displayRegion('', '外版', ''), '地区待核对');
+  assert.equal(displayRegion('', '', 'UK / GB / US / US'), '英国 / 美国');
 });

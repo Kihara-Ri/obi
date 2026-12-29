@@ -1,6 +1,7 @@
 // 对照网页的发行地区、实体识别及包装标签读取展示资料。
 import Foundation
 import ObiCore
+import ObiEntry
 
 struct CopyMetadata {
     let record: Record
@@ -32,16 +33,7 @@ struct CopyMetadata {
     }
 
     var region: String? {
-        if let override = info?.countryOverride?.whenFilled { return Self.regionName(override) }
-        if isDigitalReference || info?.pendingRelease == "1" { return "地区待核对" }
-        if let country = info?.country?.whenFilled { return Self.regionName(country) }
-        if let raw = info?.regionCandidates?.whenFilled {
-            let candidates = raw.components(separatedBy: "/").compactMap(\.whenFilled).map(Self.regionName)
-            let known = candidates.filter { $0 != "地区待核对" }
-            if known.count > 3 { return "多地区版" }
-            if !known.isEmpty { return known.joined(separator: " / ") }
-        }
-        return record.pressing?.whenFilled
+        displayCopyRegion(info?.json, legacy: record.pressing).whenFilled
     }
 
     var catalogPackaging: String? {
@@ -87,13 +79,5 @@ struct CopyMetadata {
         format.lowercased().firstMatch(of: /\b(digital|file|mp3|flac|wav|download)\b/) != nil
     }
 
-    private static func regionName(_ source: String) -> String {
-        let code = source.uppercased() == "UK" ? "GB" : source.uppercased()
-        let names = ["HK": "中国香港", "TW": "中国台湾", "MO": "中国澳门", "XE": "欧洲", "XW": "全球"]
-        if code == "XU" { return "地区待核对" }
-        if let name = names[code] ?? Locale(identifier: "zh-Hans").localizedString(forRegionCode: code), name != code {
-            return "\(name)（\(code)）"
-        }
-        return source
-    }
+
 }

@@ -27,8 +27,8 @@ test('历史副本的侧标仍可独立编辑', () => {
   assert.match(render('无侧标'), /class="on">无侧标/);
 });
 test('旧版次与侧标组合函数兼容已有记录', () => {
-  assert.equal(copyEditionLabel('日版', '带侧标'), '日版·带侧标');
-  assert.equal(copyEditionLabel('外版', '无侧标'), '外版·无侧标');
+  assert.equal(copyEditionLabel('日本', '带侧标'), '日本·带侧标');
+  assert.equal(copyEditionLabel('地区待核对', '无侧标'), '地区待核对·无侧标');
 });
 test('编辑表单的发行资料允许更正，侧标独立保存', () => {
   // 表单已按职责拆到 forms/record/，行为断言覆盖主文件与全部拆分模块。
@@ -46,7 +46,7 @@ test('编辑表单的发行资料允许更正，侧标独立保存', () => {
   assert.match(form, /recordMedium\(info\) === 'vinyl' \? vinylPackagingFromCatalog\(text\) : text/);
   // 发行地区在详情的二级页「发行资料」里完整显示（D-015）
   const detail = readFileSync(join(source, 'forms/detail/ReleasePage.tsx'), 'utf8');
-  // 已由发行版确定国家时详情显示地区名与代码（美国（US）），没有国家才退回日版 / 外版
+  // 已由发行版确定国家时详情显示地区名与代码（美国（US）），没有具体地区时用待核对提示
   assert.match(detail, /regionOption\(code\)/);
   assert.match(detail, /displayCopyRegion\(info, r\.pressing\)/);
 });

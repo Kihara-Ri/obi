@@ -110,11 +110,12 @@ func makeCandidate(_ id: String, _ country: String, _ date: String, _ extra: [St
     #expect(groupPressing([makeCandidate("a", "JP", "1"), makeCandidate("b", "JP", "2")]) == "日版")
     #expect(groupPressing([makeCandidate("a", "JP", ""), makeCandidate("b", "GB", "")]).isEmpty)
     #expect(groupPressing([makeCandidate("a", "", ""), makeCandidate("b", "GB", "")]).isEmpty)
-    #expect(displayRegion("", legacy: "外版", candidates: "AU / GB / US") == "澳/英/美版")
-    #expect(displayRegion("", candidates: "SE / JP") == "瑞典/日版")
-    #expect(displayRegion("", candidates: "AU / GB / US / DE") == "多地区版")
-    #expect(displayRegion("GB", candidates: "AU / GB") == "英版")
-    #expect(displayRegion("", legacy: "外版", candidates: "") == "外版")
+    #expect(displayRegion("", legacy: "外版", candidates: "AU / GB / US") == "澳大利亚 / 英国 / 美国")
+    #expect(displayRegion("", candidates: "SE / JP") == "瑞典 / 日本")
+    #expect(displayRegion("", candidates: "AU / GB / US / DE") == "多地区")
+    #expect(displayRegion("GB", candidates: "AU / GB") == "英国")
+    #expect(displayRegion("", legacy: "外版", candidates: "") == "地区待核对")
+    #expect(displayRegion("", candidates: "UK / GB / US / US") == "英国 / 美国")
 }
 
 @Test(arguments: [

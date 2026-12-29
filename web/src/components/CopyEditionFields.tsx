@@ -10,7 +10,7 @@ export function CopyEditionFields({obi, japan, onChange}: {
   japan: boolean;
   onChange: (change: {obi: string}) => void;
 }) {
-  return <CopyField label="侧标（OBI）" hint={japan ? '日版必选' : '外版一般没有，有就改「带侧标」'} value={obi}>
+  return <CopyField label="侧标（OBI）" hint={japan ? '日本发行必选' : '其他地区如有侧标，选「带侧标」'} value={obi}>
     <Seg ariaLabel="侧标状态" options={[
       {value: '带侧标', label: '带侧标'}, {value: '无侧标', label: '无侧标'},
     ]} value={obi} onValue={value => onChange({obi: value})}/>

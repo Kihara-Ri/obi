@@ -82,14 +82,14 @@ func recognizesMedium(_ input: String, _ expected: Medium?) { #expect(mediumOf(i
     #expect(!REGION_CHOICES.contains { $0.value == "XU" })
     #expect(regionCode(" uk ") == "GB")
     #expect(regionCode("ZZ") == "")
-    for (raw, label) in [("GB", "英版"), ("jp", "日版"), ("SE", "瑞典版"), ("ZZ", "地区待核对"), ("XW", "全球版")] {
+    for (raw, label) in [("GB", "英国"), ("jp", "日本"), ("SE", "瑞典"), ("ZZ", "地区待核对"), ("XW", "全球")] {
         #expect(displayRegion(raw, legacy: "外版") == label)
     }
-    #expect(displayRegion("", legacy: "日版") == "日版")
+    #expect(displayRegion("", legacy: "日版") == "日本（待核对）")
     #expect(displayRegion(legacy: "") == "")
     #expect(displayCopyRegion(textFields(["country": "JA"]), legacy: "外版") == "地区待核对")
     #expect(displayCopyRegion(textFields(["itunesId": "7", "country": "JP"]), legacy: "日版") == "地区待核对")
-    #expect(displayCopyRegion(textFields(["country": "US", "countryOverride": "JP"])) == "日版")
+    #expect(displayCopyRegion(textFields(["country": "US", "countryOverride": "JP"])) == "日本")
     #expect(copyPressing(textFields(["country": "JP", "countryOverride": "XU"]), legacy: "日版").isEmpty)
 }
 

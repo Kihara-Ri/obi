@@ -28,18 +28,8 @@ struct ShelfLabels {
     }
 
     static func edition(country: String?, candidates: String?, legacy: String?, pending: Bool) -> String {
-        let names = ["JP":"日", "US":"美", "GB":"英", "DE":"德", "FR":"法", "KR":"韩", "CN":"内地",
-                     "HK":"港", "TW":"台", "XE":"欧", "AU":"澳", "XW":"全球"]
         if pending { return "地区待核对" }
-        let codes = (country?.whenFilled ?? candidates ?? "").components(separatedBy: "/")
-            .map { regionCode($0) }.filter { !$0.isEmpty && $0 != "XU" }
-        if codes.count > 3 { return "多地区版" }
-        if codes.isEmpty {
-            if country?.whenFilled != nil { return "地区待核对" }
-            return legacy == "日版" || legacy == "外版" ? legacy ?? "" : ""
-        }
-        var seen = Set<String>()
-        return codes.map { names[$0] ?? regionName($0) }.filter { seen.insert($0).inserted }.joined(separator: "/") + "版"
+        return displayRegion(country, legacy: legacy, candidates: candidates)
     }
 }
 

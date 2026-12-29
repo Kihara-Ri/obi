@@ -22,11 +22,11 @@ import Testing
     func label(_ country: String? = nil, _ codes: String? = nil, pending: Bool = false) -> String {
         ShelfLabels.edition(country: country, candidates: codes, legacy: "外版", pending: pending)
     }
-    #expect(label("US") == "美版")
+    #expect(label("US") == "美国")
     #expect(label("JP", pending: true) == "地区待核对")
-    #expect(label(nil, "AU / UK / US") == "澳/英/美版")
-    #expect(label(nil, "JP / US / GB / DE") == "多地区版")
-    #expect(label() == "外版")
+    #expect(label(nil, "AU / UK / US") == "澳大利亚 / 英国 / 美国")
+    #expect(label(nil, "JP / US / GB / DE") == "多地区")
+    #expect(label() == "地区待核对")
 }
 
 @Test func moreBackTracksEdgeSwipe() {

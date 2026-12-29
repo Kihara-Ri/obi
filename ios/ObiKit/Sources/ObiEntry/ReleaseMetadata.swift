@@ -29,24 +29,17 @@ public func copyPressing(_ info: JSONValue?, legacy: String? = nil) -> String {
     return releaseRegion(info?["country"]?.stringValue, legacy: legacy)
 }
 
-private let editionNames = [
-    "JP": "日版", "US": "美版", "GB": "英版", "DE": "德版", "FR": "法版", "KR": "韩版",
-    "CN": "内地版", "HK": "港版", "TW": "台版", "XE": "欧版", "AU": "澳版", "XW": "全球版",
-]
-
-/// 列表地区标签，支持同版多地区。
+/// 展示发行地区全称；旧「外版」不代表具体地区。
 public func displayRegion(_ country: String? = nil, legacy: String? = nil, candidates: String? = nil) -> String {
-    func edition(_ code: String) -> String { editionNames[code] ?? regionName(code) + "版" }
     let code = regionCode(country)
-    if !(country ?? "").trimmed.isEmpty { return code.isEmpty || code == "XU" ? "地区待核对" : edition(code) }
-    let codes = (candidates ?? "").components(separatedBy: "/").map(regionCode).filter { !$0.isEmpty && $0 != "XU" }
-    if codes.count > 3 { return "多地区版" }
-    if !codes.isEmpty {
-        var names: Set<String> = []
-        return codes.map { String(edition($0).dropLast()) }.filter { names.insert($0).inserted }
-            .joined(separator: "/") + "版"
-    }
-    return releaseRegion(legacy: legacy)
+    if !(country ?? "").trimmed.isEmpty { return code.isEmpty || code == "XU" ? "地区待核对" : regionName(code) }
+    var seen = Set<String>()
+    let codes = (candidates ?? "").components(separatedBy: "/").map(regionCode)
+        .filter { !$0.isEmpty && $0 != "XU" && seen.insert($0).inserted }
+    if codes.count > 3 { return "多地区" }
+    if !codes.isEmpty { return codes.map(regionName).joined(separator: " / ") }
+    if legacy == "日版" { return "日本（待核对）" }
+    return legacy == "外版" ? "地区待核对" : ""
 }
 
 /// 根据副本自身的资料显示地区。

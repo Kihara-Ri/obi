@@ -93,9 +93,9 @@ struct CopyDetailView: View {
                 // 只整理收藏、没有交易和海外周转时没有流转可看。
                 if modules.trading || modules.circulation {
                     let now = CopyHistoryPage.entry(CopyHistory(record: record, in: model.snapshot))
-                    NavigationLink {
-                        CopyHistoryPage(record: record, model: model, covers: covers)
-                    } label: { link("流转记录", icon: .web(.flow), value: now) }.entryTransition()
+                    RouteLink(value: LedgerRoute.history(id)) {
+                        link("流转记录", icon: .web(.flow), value: now)
+                    }.entryTransition()
                     Divider()
                 }
                 Button { managing = true } label: { link("管理", icon: .web(.sliders)) }
@@ -148,7 +148,10 @@ extension View {
         .navigationDestination(for: LedgerRoute.self) { route in
             Group {
                 switch route {
+                case .history(let copy):
+                    CopyHistoryPage(record: model.tables.record(bytes: copy.id).map(Record.init), model: model, covers: covers)
                 case .shipment(let id): ShipmentDetailView(id: id, ledger: model, covers: covers)
+                case .sale(let id): RollbackSaleView(id: id, ledger: model, covers: covers)
                 case .trash: TrashView(ledger: model).environment(\.coverLoader, covers)
                 case .lookup(let text): LookupRootView(model: model, covers: covers, initialInput: text)
                 }
