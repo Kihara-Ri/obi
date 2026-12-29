@@ -25,3 +25,8 @@ private func noon(_ year: Int, _ month: Int, _ day: Int) -> Date {
     #expect(LedgerDate.release("1999") == "1999年")
     #expect(LedgerDate.release("年份不详") == "年份不详")
 }
+
+@Test func dayFollowsTheGivenToday() {
+    #expect(LedgerDate.day("2027-02-10", today: "2027-02-09") == "2月10日")
+    #expect(LedgerDate.day("2027-02-10", today: "2026-12-29") == "2027年2月10日")
+}

@@ -96,6 +96,7 @@ public struct SaleCardModel: Equatable, Sendable {
     public let waitDays: Int?
     /// 约定的尾款日已到。
     var dueArrived = false
+    var today = "" // 列表按哪天算，决定尾款日带不带年份；空值按系统日期。
     /// 需要提醒：寄出超过七天，或尾款日已到。
     public var isOverdue: Bool {
         sale.stage == .balance ? dueArrived : sale.stage == .sent && (waitDays ?? 0) > Self.longWaitDays
@@ -104,7 +105,7 @@ public struct SaleCardModel: Equatable, Sendable {
     public var badge: String? {
         if let waitDays {
             switch sale.stage {
-            case .balance: return "等尾款" + (sale.due.map { " · " + LedgerDate.day($0) } ?? "")
+            case .balance: return "等尾款" + (sale.due.map { " · " + LedgerDate.day($0, today: today) } ?? "")
             case .ship: return sale.buyer == nil ? "待发货" : "待合并发货"
             case .sent: return "已 \(waitDays) 天"
             }

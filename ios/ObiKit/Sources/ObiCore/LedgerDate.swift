@@ -10,6 +10,12 @@ public enum LedgerDate {
         return (parts[0] == current ? "" : "\(parts[0])年") + "\(parts[1])月\(parts[2])日"
     }
 
+    /// 按给定的今天（YYYY-MM-DD）判断要不要带年份。
+    public static func day(_ text: String, today: String) -> String {
+        guard let parts = split(text), parts.count == 3, let year = split(today)?.first else { return day(text) }
+        return (parts[0] == year ? "" : "\(parts[0])年") + "\(parts[1])月\(parts[2])日"
+    }
+
     /// 带时刻：「12月15日 14:38」。
     public static func moment(_ text: String, now: Date = .now) -> String {
         let day = day(text, now: now), rest = text.dropFirst(10)

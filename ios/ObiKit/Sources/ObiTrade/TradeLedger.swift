@@ -175,6 +175,6 @@ public enum TradeLedger {
     private static func card(_ sale: Sale, records: Records, showsProfit: Bool, today: String) -> SaleCardModel {
         SaleCardModel(sale: sale, details: details(of: sale, records: records), showsProfit: showsProfit,
                       waitDays: sale.status == "shipping" ? waited(sale, today: today) : nil,
-                      dueArrived: dueArrived(sale, today: today))
+                      dueArrived: dueArrived(sale, today: today), today: today)
     }
 }
