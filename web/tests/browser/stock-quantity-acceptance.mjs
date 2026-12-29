@@ -78,7 +78,8 @@ try {
   await cards.locator('.card-tags .stock-quantity').waitFor();
   assert.equal(await cards.locator('.stock-quantity').count(),1);
   assert.equal(await cards.locator('.cover-wrap .stock-quantity').count(),0);
-  if(process.env.OBI_PREVIEW_SCREENSHOTS) await page.screenshot({path:process.env.OBI_PREVIEW_SCREENSHOTS+'/stock-quantity-card.png'});
+  await settle(page,['.card-tags .stock-quantity']);
+  if(process.env.OBI_PREVIEW_SCREENSHOTS) await cards.screenshot({path:process.env.OBI_PREVIEW_SCREENSHOTS+'/stock-quantity-card.png'});
   await page.getByRole('button',{name:'列表视图',exact:true}).click();
   await page.getByRole('button',{name:'选择',exact:true}).click();
   await cards.nth(1).waitFor();assert.equal(await cards.count(),2);
