@@ -277,7 +277,7 @@ def seed(data_dir):
 
     # 已签收包裹：4 副本一条 CNY 包裹（运费 + 打包费），08-25 发货、09-02 签收。
     # 签收后 glow 售出未确认（下面「售出中」），rmp 误卖后买家退回（售出后退货，回到国内库存）。
-    # glow 挡住回滚：回滚签收弹窗预先列出它，点进售出单处理；专辑详情的「运回」行指向这一批
+    # glow 挡住回滚：回滚签收弹窗预先列出它，点进售出单处理；专辑详情的「流转记录」指向这一批
     batch = [ids['frengers'], ids['american-football'], ids['rmp'], ids['glow']]
     store.bulk({'ids': batch, 'action': 'to_overseas'})
     arrived = store.ship({'ids': batch, 'currency': 'CNY', 'cost': '60', 'packing': '6', 'method': '国际小包',

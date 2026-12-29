@@ -10,6 +10,7 @@ import {NavIcon} from './navIcons';
 import {isLocalSite} from '../core/backend';
 import {mobileTabs} from '../core/page-motion';
 import {useNavTuck} from './useNavTuck';
+import {isSettled} from '../core/sale-progress';
 
 const NAV = [
   {hash: 'gallery', ico: '▦', label: '收藏展示'},
@@ -32,7 +33,7 @@ export function navCounts(state: AppState, modules: ModuleFlags): Record<string,
     overseas: 0, transit: 0, domestic: 0, shipping: 0, trades: 0,
   };
   state.records.forEach(r => { if (r.status in counts) counts[r.status]++; });
-  counts.trades = state.sales.filter(s => s.status === 'complete').length;
+  counts.trades = state.sales.filter(isSettled).length;
   if (!modules.circulation) counts.domestic += counts.overseas + counts.transit;
   counts.inventory = counts.domestic + (modules.circulation ? counts.overseas : 0);
   return counts;

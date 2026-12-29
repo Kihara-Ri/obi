@@ -15,7 +15,9 @@ struct LedgerMonth: Equatable, Identifiable {
     var loss: Decimal = 0
     var knownNet: Decimal = 0
 
-    var hasRealizedSales: Bool { sold > 0 || returned > 0 }
+    /// 只有退款的月份没有售出，到手和利润仍有变化。
+    var hasRealizedSales: Bool { sold > 0 || returned > 0 || profit != 0 }
+    var hasNet: Bool { sold > 0 || net != 0 }
 }
 
 struct StockCount: Equatable, Identifiable {
@@ -40,6 +42,7 @@ enum LedgerStatistics {
         }
 
         for sale in sales {
+            if addLateRefund(sale, to: &months) { continue }
             let date: String?
             switch sale.status {
             case "complete":
@@ -70,6 +73,39 @@ enum LedgerStatistics {
         }
 
         return months.values.sorted { $0.id < $1.id }
+    }
+
+    /// 收货后才退款：到账那个月照原样算一次售出，退款那个月减掉差额（退货时冲掉原利润，再记损失）。对照 ledger.ts 的 addLateRefund。
+    private static func addLateRefund(_ sale: Sale, to months: inout [String: LedgerMonth]) -> Bool {
+        guard ["returned", "refunded"].contains(sale.status), let received = monthKey(sale.receivedDate),
+              let refunded = monthKey(sale.refundDate) else { return false }
+        let back = sale.status == "returned"
+        var before = months[received, default: LedgerMonth(id: received)], after = LedgerMonth(id: refunded)
+        if back { after.returned = 1 }
+        for item in sale.items ?? [] {
+            let net = item.json["netBefore"]?.moneyValue?.decimal ?? 0, profit = item.json["profitBefore"]?.moneyValue?.decimal
+            let cut = (back ? 0 : item.net?.decimal ?? 0) - net
+            before.sold += 1
+            before.net += net
+            after.net += cut
+            if let profit {
+                before.profit += profit
+                before.knownNet += net
+                after.knownNet += cut
+            } else { before.unknownCost += 1 }
+            guard let final = item.profit?.decimal else { continue }
+            after.profit += final - (profit ?? 0)
+            if back { after.loss += final }
+        }
+        months[received] = before
+        var month = months[refunded, default: LedgerMonth(id: refunded)]
+        month.net += after.net
+        month.knownNet += after.knownNet
+        month.profit += after.profit
+        month.loss += after.loss
+        month.returned += after.returned
+        months[refunded] = month
+        return true
     }
 
     static func stock(records: [JSONValue], circulation: Bool) -> [StockCount] {

@@ -39,18 +39,26 @@ public enum SaleAction: String, Equatable, Sendable {
     }
 }
 
-/// 网页允许主动办理的两种退款场景。
+/// 办理退款的场景。收货前是没发货退款或退货，收货后是退货或只退款。
 public enum SaleRefundMode: String, CaseIterable, Sendable {
     /// 未发货的退款，副本回原库存。
     case unshipped
     /// 已发货后退回国内库存。
     case returned
+    /// 收货后只退款，专辑留给买家。
+    case kept
+
+    /// 这笔交易现在能选的场景。
+    public static func choices(for sale: Sale) -> [SaleRefundMode] {
+        sale.status == "complete" ? [.returned, .kept] : [.unshipped, .returned]
+    }
 
     /// 退款场景选项文案。
-    public var title: String {
+    public func title(for sale: Sale) -> String {
         switch self {
         case .unshipped: "还没发货 · 退款"
-        case .returned: "已发货 · 退货"
+        case .returned: sale.status == "complete" ? "退货 · 专辑寄回" : "已发货 · 退货"
+        case .kept: "仅退款 · 买家留着"
         }
     }
 }
@@ -85,6 +93,11 @@ public enum SaleActionPayload {
                  summary: "确认退货 · \(title)")
     }
 
+    /// 收货后只退款，专辑留给买家。
+    public static func refundKept(_ sale: Sale, refund: String, date: String, title: String) throws -> TradeRequest {
+        try make(sale, action: .refund, date: date, mode: .kept, refund: refund, summary: "确认退款 · \(title)")
+    }
+
     /// 撤销退款或退货，附上网页同样发送的日期。
     public static func undoRefund(_ sale: Sale, date: String, title: String) throws -> TradeRequest {
         try make(sale, action: .undoRefund, date: date, summary: "撤销退款 · \(title)")
@@ -103,14 +116,14 @@ public enum SaleActionPayload {
             case .editCosts: message = "只有售出中或已确认收货的销售单能修改费用"
             case .undoRefund: message = "只有已退款或已退货的交易能撤销退款"
             case .returnPostage: message = "只有已退货的交易能填寄回运费"
-            default: message = sale.status == "complete" ? "已确认收货，只能修改销售费用，不能重复收货、撤销或退款"
+            default: message = sale.status == "complete" ? "已确认收货，只能修改销售费用或登记退款、退货"
                 : "这笔交易已处理，不能重复操作"
             }
             return [TradeIssue(.sale, message)]
         }
         var result: [TradeIssue] = []
         if action == .refund {
-            if mode == nil { result.append(TradeIssue(.refundMode, "请先选择：还没发货，还是买家已退回")) }
+            if mode == nil { result.append(TradeIssue(.refundMode, "请先选择退款场景")) }
             if let issue = TradeRules.amountIssue(refund, field: .refund, label: "退款总额", maximum: sale.gross) {
                 result.append(issue)
             }
@@ -124,6 +137,8 @@ public enum SaleActionPayload {
             let label = action == .receive ? "到账日期" : action == .refund ? "退款日期" : "收款日期"
             if let issue = TradeRules.dateIssue(date, label) {
                 result.append(issue)
+            } else if action == .refund, sale.status == "complete", date < (sale.receivedDate.nonEmpty ?? sale.date ?? "") {
+                result.append(TradeIssue(.date, "退款日期不能早于到账日期"))
             }
         }
         return result

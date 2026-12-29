@@ -177,3 +177,10 @@ export const QuoteIco = (
     <path d="M5 7h14M9 12h10M9 17h10M5 12v5"/>
   </svg>
 );
+
+// 流转记录（2026-12-29）：两个站点与三行记录
+export const FlowIco = (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <circle cx="6" cy="5.5" r="2"/><circle cx="6" cy="18.5" r="2"/><path d="M6 7.5v9M11 5.5h9M11 12h7M11 18.5h9"/>
+  </svg>
+);

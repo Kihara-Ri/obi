@@ -73,7 +73,7 @@ class IosContractFixtureTests(unittest.TestCase):
         fixture = json.loads(TRADE_FIXTURE.read_bytes())
         cases = {case['name']: case for case in fixture['cases']}
         app_cases = [case for case in cases.values() if case['source'] == 'app']
-        self.assertEqual(len(app_cases), 21)
+        self.assertEqual(len(app_cases), 24)
         for case in app_cases:
             with self.subTest(case=case['name']):
                 self.assertEqual(case['result']['status'], 200)
@@ -108,6 +108,9 @@ class IosContractFixtureTests(unittest.TestCase):
         self.assertEqual(cases['agent-settled-date']['after']['status'], 'shipping')
         settled = cases['agent-buyer-received']['after']
         self.assertEqual((settled['status'], settled['receivedDate']), ('complete', '2026-12-11'))
+        self.assertEqual((cases['late-kept']['after']['status'], set(cases['late-kept']['copyStatuses'].values())), ('refunded', {'sold'}))
+        self.assertEqual(cases['undo-late-kept']['after']['status'], 'complete')
+        self.assertEqual((cases['late-returned']['after']['status'], set(cases['late-returned']['copyStatuses'].values())), ('returned', {'domestic'}))
         self.assertEqual(fixture['quote']['requestedDate'], '2026-12-04')
 
     def test_copy_detail_writes_follow_web_contract(self):

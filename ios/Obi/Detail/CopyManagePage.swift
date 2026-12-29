@@ -1,5 +1,5 @@
 // 副本管理页，每组一张图标卡片，编辑入口在卡片右上角。分组顺序对照 web/src/forms/detail/ManagePage.tsx。
-// 换封面在「编辑」里，上架与售出在详情底栏，这里不再重复放入口。
+// 运输和交易在「流转记录」里。换封面在「编辑」里，上架与售出在详情底栏，这里不再重复放入口。
 import ObiCore
 import ObiFlow
 import ObiSync
@@ -22,8 +22,6 @@ struct CopyManagePage: View {
                 }
                 notes(record)
                 RecordListingSection(record: record)
-                RecordShipmentSection(record: record, model: model)
-                RecordTradeSection(record: record)
                 RecordFlowSection(record: record).flowContext(model, covers: covers)
             } else { ContentUnavailableView("记录不存在", systemImage: "opticaldisc") }
         }
@@ -66,23 +64,5 @@ struct CopyManagePage: View {
             }
             .entryTransition()
         }
-    }
-}
-
-private struct RecordShipmentSection: View {
-    let record: Record
-    let model: LedgerModel
-
-    var body: some View {
-        let shipment = ShipmentReadModel(snapshot: model.snapshot).shipment(for: record)
-        Group {
-            if let shipment {
-                ObiSection("运输", icon: .web(.modulePlane)) {
-                    ObiFieldRows(fields: CopyDetailPresentation.shipmentFields(shipment, copy: record.id))
-                }
-                .entryTransition()
-            }
-        }
-        .ledgerAnimation(value: shipment)
     }
 }

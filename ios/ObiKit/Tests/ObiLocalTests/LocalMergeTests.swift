@@ -156,3 +156,19 @@ private func row(_ ledger: LocalLedger, _ id: String) async throws -> JSONValue 
     #expect(try await bench.merge() == ["conflict"])
     #expect(try await snapshot(bench.host).sales[0]["postage"]?.stringValue == "12.00")
 }
+
+@Test func copyKeepsFlowStepsFromServer() async throws {
+    let bench = try await Bench.make { host in
+        let id = try await add(host, "甲")
+        try await write(host, "/api/bulk", #"{"action":"delete","ids":["\#(id)"]}"#)
+        // 带到手机的操作记录只有最近一百条，之前的步骤靠副本自带的 moves 留住。
+        for _ in 0..<101 { try await write(host, "/api/modules", #"{"enabled":{"acquisition":true,"trading":true,"circulation":true,"showcase":true}}"#) }
+    }
+    defer { bench.cleanUp() }
+    let id = try #require(try await snapshot(bench.host).records.first?["id"]?.stringValue)
+    let kept = try await row(bench.phone, id)["moves"]
+    #expect(try await kept == row(bench.host, id)["moves"] && kept?[0]?["kind"]?.stringValue == "trash")
+    try await write(bench.phone, "/api/bulk", #"{"action":"restore","ids":["\#(id)"]}"#)
+    let moves = try #require(try await row(bench.phone, id)["moves"]?.arrayValues)
+    #expect(moves.count == 1 && moves[0]["undone"]?.boolValue == true)
+}

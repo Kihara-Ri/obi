@@ -13,6 +13,8 @@ interface Props {
   showYear: boolean;
 }
 
+// 只有退款的月份到手是负数，负号写在 ¥ 前面
+const signed = (v: number) => v < 0 ? signedYuan(v) : yuan(v);
 const tone = (v: number) => v < 0 ? 'negative' : v > 0 ? 'positive' : '';
 
 function detail(m: LedgerMonth, buy: boolean, sell: boolean, profit: boolean): string {
@@ -40,8 +42,8 @@ export function LedgerTable({months, total, buy, sell, profit, showYear}: Props)
                 <small>{detail(m, buy, sell, profit)}</small>
               </td>
               {buy ? <td>{m.buyCount ? yuan(m.buy) : '—'}</td> : null}
-              {sell ? <td>{m.sold ? yuan(m.net) : '—'}</td> : null}
-              {profit ? <td className={tone(m.profit)}>{m.sold || m.returned ? signedYuan(m.profit) : '—'}</td> : null}
+              {sell ? <td>{m.sold || m.net ? signed(m.net) : '—'}</td> : null}
+              {profit ? <td className={tone(m.profit)}>{m.sold || m.returned || m.profit ? signedYuan(m.profit) : '—'}</td> : null}
             </tr>
           ))}
         </tbody>

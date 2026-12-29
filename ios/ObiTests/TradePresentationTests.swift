@@ -18,8 +18,15 @@ import Testing
     #expect(!undoReturn.contains("清零的平台扣费"))
     #expect(TradePresentation.confirmationNote(.receive, sale: unshipped, acquisition: false).contains("到账金额计入统计"))
     #expect(TradePresentation.confirmationNote(.receive, sale: unshipped, acquisition: true).contains("利润计入统计"))
-    #expect(TradePresentation.refundNote(.returned, circulation: false).contains("我的收藏"))
-    #expect(TradePresentation.refundNote(.returned, circulation: true).contains("国内库存"))
+    let open = Sale(.object([JSONMember("status", .string("shipping"))]))
+    let done = Sale(.object([JSONMember("status", .string("complete")), JSONMember("receivedDate", .string("2026-12-03"))]))
+    let all = LedgerModules(modules: nil), plain = LedgerModules(modules: .object([JSONMember("enabled", .object([JSONMember("circulation", .bool(false))]))]))
+    #expect(TradePresentation.refundNote(.returned, sale: open, modules: plain).contains("我的收藏"))
+    #expect(TradePresentation.refundNote(.returned, sale: open, modules: all).contains("国内库存"))
+    #expect(!TradePresentation.refundNote(.returned, sale: open, modules: all).contains("到账时"))
+    #expect(TradePresentation.refundNote(.kept, sale: done, modules: all).contains("\(LedgerDate.day("2026-12-03"))到账时已经算进去的利润"))
+    let late = Sale(.object([JSONMember("status", .string("returned")), JSONMember("receivedDate", .string("2026-12-03"))]))
+    #expect(TradePresentation.confirmationNote(.undoRefund, sale: late, acquisition: true).contains("回到「已售出」"))
 }
 
 @Test func pendingTradeRowsIdentifyTargetsAndHideOnlyAffectedActions() throws {
@@ -59,7 +66,7 @@ import Testing
     #expect(TradePresentation.agentLabel(try #require(SaleAgentFacts(shipping))) == "闲鱼同步")
     #expect(TradePresentation.agentLabel(try #require(SaleAgentFacts(complete))) == "闲鱼同步 · 已结算")
     #expect(!complete.canEditPrices)
-    #expect(complete.allowedActions == [.editCosts])
+    #expect(complete.allowedActions == [.refund, .editCosts])
 }
 
 @Test func tradeRateCopyHidesOfflineEstimatesAndKeepsCurrencyFacts() {

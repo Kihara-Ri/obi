@@ -25,12 +25,12 @@ struct LocalImage: Sendable {
 
 enum LocalSeed {
     static func record(_ json: JSONValue) -> LocalRow {
-        LocalRow(LocalRow(json)?.without("cost", "rate", "rateQuote", "listingOrder", "xianyuItemId")) ?? [:]
+        LocalRow(LocalRow(json)?.without("cost", "rate", "rateQuote", "listingOrder", "xianyuItemId", "moves")) ?? [:]
     }
 
     static func sale(_ json: JSONValue) -> LocalRow {
         var row = LocalRow(json) ?? [:]
-        row[rows: "items"] = row[rows: "items"].map { LocalRow($0.without("net", "profit")) ?? $0 }
+        row[rows: "items"] = row[rows: "items"].map { LocalRow($0.without("net", "profit", "netBefore", "profitBefore")) ?? $0 }
         return row
     }
 
@@ -102,6 +102,7 @@ extension LocalLedger {
             }
             let last = snapshot.audit.compactMap { $0["id"]?.intValue }.max() ?? 0
             try store.setLocal("listing-seed", LocalRow(dictionaryLiteral: ("audit", .int(last)), ("order", .object(order))).json)
+            try store.setLocal("moves-seed", LocalStore.movesSeed(snapshot, after: last))
             try store.setLocal("base", base)
         }
     }

@@ -1,0 +1,690 @@
+[
+ {
+  "name": "运回、退货后再卖出，等买家收货",
+  "record": {
+   "id": "r",
+   "date": "2026-08-15",
+   "price": "1700",
+   "currency": "JPY",
+   "location": "示例唱片店",
+   "cost": "166.24",
+   "status": "shipping",
+   "createdAt": "2026-08-16T10:00:00"
+  },
+  "modules": {
+   "acquisition": true,
+   "trading": true
+  },
+  "shipments": [
+   {
+    "id": "p",
+    "date": "2026-11-20",
+    "status": "arrived",
+    "arrivedDate": "2026-12-01",
+    "method": "EMS",
+    "currency": "CNY",
+    "batch": "261120",
+    "items": [
+     {
+      "recordId": "x",
+      "fee": "1.00"
+     },
+     {
+      "recordId": "r",
+      "fee": "86.00"
+     }
+    ]
+   }
+  ],
+  "sales": [
+   {
+    "id": "b",
+    "date": "2026-12-20",
+    "status": "shipping",
+    "receivedDate": "",
+    "createdAt": "2026-12-20T12:00:00",
+    "channel": "闲鱼",
+    "gross": "175.00",
+    "items": [
+     {
+      "recordId": "r",
+      "gross": "175.00",
+      "postage": "9.00",
+      "refund": "0.00",
+      "net": "166.00",
+      "profit": "-7.24"
+     }
+    ],
+    "shippedDate": "2026-12-21"
+   },
+   {
+    "id": "a",
+    "date": "2026-12-05",
+    "status": "returned",
+    "receivedDate": "",
+    "createdAt": "2026-12-05T12:00:00",
+    "channel": "闲鱼",
+    "gross": "168.00",
+    "items": [
+     {
+      "recordId": "r",
+      "gross": "168.00",
+      "postage": "9.00",
+      "refund": "168.00",
+      "net": "-21.00",
+      "profit": "-21.00",
+      "returnPostage": "12.00"
+     }
+    ],
+    "shippedDate": "2026-12-06",
+    "refundDate": "2026-12-15"
+   }
+  ],
+  "expected": {
+   "now": "2026-12-21 已发给买家",
+   "groups": [
+    {
+     "title": "入手",
+     "note": "成本 ¥166.24",
+     "steps": [
+      "2026-08-15 买入｜示例唱片店 · 1,700 円",
+      "2026-11-20 海外发出｜批次 261120 第 2 张 · EMS · 分摊 ¥86.00",
+      "2026-12-01 到国内｜路上 11 天"
+     ]
+    },
+    {
+     "title": "第 1 次售出",
+     "note": "损失 ¥21.00",
+     "steps": [
+      "2026-12-05 售出｜闲鱼 · ¥168.00",
+      "2026-12-06 发给买家｜寄出运费 ¥9.00",
+      "2026-12-15 买家退货，回到库存｜退款 ¥168.00 · 寄回运费 ¥12.00"
+     ]
+    },
+    {
+     "title": "第 2 次售出",
+     "note": "预计到手 ¥166.00",
+     "steps": [
+      "2026-12-20 售出｜闲鱼 · ¥175.00",
+      "*2026-12-21 发给买家｜寄出运费 ¥9.00",
+      "> 等买家确认收货｜"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "旧单没有发货日期；日元运费；没有批次号；买入待补",
+  "record": {
+   "id": "r",
+   "date": "",
+   "price": "",
+   "currency": "JPY",
+   "location": "",
+   "cost": null,
+   "status": "sold",
+   "createdAt": "2026-08-16T10:00:00"
+  },
+  "modules": {
+   "acquisition": true,
+   "trading": true
+  },
+  "shipments": [
+   {
+    "id": "p",
+    "date": "2026-09-01",
+    "status": "arrived",
+    "arrivedDate": "2026-09-01",
+    "method": "EMS",
+    "currency": "JPY",
+    "batch": null,
+    "items": [
+     {
+      "recordId": "r",
+      "fee": "48.06",
+      "feeOriginal": "1000"
+     }
+    ]
+   }
+  ],
+  "sales": [
+   {
+    "id": "a",
+    "date": "2026-10-01",
+    "status": "complete",
+    "receivedDate": "2026-10-09",
+    "createdAt": "2026-10-01T12:00:00",
+    "channel": "闲鱼",
+    "gross": "168.00",
+    "items": [
+     {
+      "recordId": "r",
+      "gross": "168.00",
+      "postage": "0.00",
+      "refund": "0.00",
+      "net": "159.00",
+      "profit": "-7.24"
+     }
+    ]
+   }
+  ],
+  "expected": {
+   "now": "2026-10-09 买家已收货",
+   "groups": [
+    {
+     "title": "入手",
+     "note": "成本待补",
+     "steps": [
+      " 买入｜",
+      "2026-09-01 海外发出｜EMS · 分摊 1,000 円（≈¥48.06）",
+      "2026-09-01 到国内｜路上 0 天"
+     ]
+    },
+    {
+     "title": "第 1 次售出",
+     "note": "到手 ¥159.00",
+     "steps": [
+      "2026-10-01 售出并发出｜闲鱼 · ¥168.00",
+      "*2026-10-09 确认收货｜"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "收货后只退一部分款，专辑留给买家",
+  "record": {
+   "id": "r",
+   "date": "2026-08-15",
+   "price": "80",
+   "currency": "CNY",
+   "location": "示例唱片店",
+   "cost": "166.24",
+   "status": "sold",
+   "createdAt": "2026-08-16T10:00:00",
+   "buyPostage": "6",
+   "coupon": "1.5"
+  },
+  "modules": {
+   "acquisition": true,
+   "trading": true
+  },
+  "shipments": [],
+  "sales": [
+   {
+    "id": "a",
+    "date": "2026-10-01",
+    "status": "refunded",
+    "receivedDate": "2026-10-09",
+    "createdAt": "2026-10-01T12:00:00",
+    "channel": "闲鱼",
+    "gross": "168.00",
+    "items": [
+     {
+      "recordId": "r",
+      "gross": "168.00",
+      "postage": "9.00",
+      "refund": "20.00",
+      "net": "139.00",
+      "profit": "-7.24"
+     }
+    ],
+    "shippedDate": "2026-10-02",
+    "refundDate": "2026-11-03"
+   }
+  ],
+  "expected": {
+   "now": "2026-11-03 已退款",
+   "groups": [
+    {
+     "title": "入手",
+     "note": "成本 ¥166.24",
+     "steps": [
+      "2026-08-15 买入｜示例唱片店 · ¥84.50"
+     ]
+    },
+    {
+     "title": "第 1 次售出",
+     "note": "到手 ¥139.00",
+     "steps": [
+      "2026-10-01 售出｜闲鱼 · ¥168.00",
+      "2026-10-02 发给买家｜寄出运费 ¥9.00",
+      "2026-10-09 确认收货｜",
+      "*2026-11-03 退款，专辑留给买家｜退款 ¥20.00"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "撤销的售出、运输、调库、移除和退款默认收起，回滚过的签收归在入手",
+  "record": {
+   "id": "r",
+   "date": "2026-08-15",
+   "price": "1700",
+   "currency": "JPY",
+   "location": "示例唱片店",
+   "cost": "166.24",
+   "status": "shipping",
+   "createdAt": "2026-08-16T10:00:00",
+   "moves": [
+    {
+     "kind": "domestic",
+     "at": "2026-08-20T09:00:00",
+     "undone": true
+    },
+    {
+     "kind": "trash",
+     "at": "2026-08-21T09:00:00",
+     "undone": true
+    },
+    {
+     "kind": "arrived",
+     "at": "2026-09-05",
+     "undone": true,
+     "of": "p"
+    },
+    {
+     "kind": "returned",
+     "at": "2026-10-06",
+     "undone": true,
+     "of": "a"
+    }
+   ]
+  },
+  "modules": {
+   "acquisition": true,
+   "trading": true
+  },
+  "shipments": [
+   {
+    "id": "q",
+    "date": "2026-08-25",
+    "status": "cancelled",
+    "arrivedDate": "",
+    "method": "EMS",
+    "currency": "CNY",
+    "batch": "261120",
+    "items": [
+     {
+      "recordId": "x",
+      "fee": "1.00"
+     },
+     {
+      "recordId": "r",
+      "fee": "86.00"
+     }
+    ]
+   },
+   {
+    "id": "p",
+    "date": "2026-09-01",
+    "status": "transit",
+    "arrivedDate": "",
+    "method": "EMS",
+    "currency": "CNY",
+    "batch": "261120",
+    "items": [
+     {
+      "recordId": "x",
+      "fee": "1.00"
+     },
+     {
+      "recordId": "r",
+      "fee": "86.00"
+     }
+    ]
+   }
+  ],
+  "sales": [
+   {
+    "id": "c",
+    "date": "2026-09-10",
+    "status": "cancelled",
+    "receivedDate": "",
+    "createdAt": "2026-09-10T12:00:00",
+    "channel": "闲鱼",
+    "gross": "168.00",
+    "items": [
+     {
+      "recordId": "r",
+      "gross": "168.00",
+      "postage": "9.00",
+      "refund": "0.00",
+      "net": "159.00",
+      "profit": "-7.24"
+     }
+    ]
+   },
+   {
+    "id": "a",
+    "date": "2026-10-01",
+    "status": "shipping",
+    "receivedDate": "",
+    "createdAt": "2026-10-01T12:00:00",
+    "channel": "闲鱼",
+    "gross": "168.00",
+    "items": [
+     {
+      "recordId": "r",
+      "gross": "168.00",
+      "postage": "9.00",
+      "refund": "0.00",
+      "net": "159.00",
+      "profit": "-7.24"
+     }
+    ],
+    "shipGroup": "g",
+    "shippedDate": "2026-10-02"
+   }
+  ],
+  "expected": {
+   "now": "2026-10-02 已发给买家",
+   "groups": [
+    {
+     "title": "入手",
+     "note": "成本 ¥166.24",
+     "steps": [
+      "2026-08-15 买入｜示例唱片店 · 1,700 円",
+      "!2026-08-20 移到国内库存｜",
+      "!2026-08-21 移入回收站｜",
+      "!2026-08-25 海外发出｜批次 261120 第 2 张 · EMS · 分摊 ¥86.00",
+      "2026-09-01 海外发出｜批次 261120 第 2 张 · EMS · 分摊 ¥86.00",
+      "!2026-09-05 到国内｜",
+      "!2026-09-10 售出｜闲鱼 · ¥168.00",
+      "> 等国内签收｜"
+     ]
+    },
+    {
+     "title": "第 1 次售出",
+     "note": "预计到手 ¥159.00",
+     "steps": [
+      "2026-10-01 售出｜闲鱼 · ¥168.00",
+      "*2026-10-02 合并发给买家｜寄出运费 ¥9.00",
+      "!2026-10-06 买家退货｜",
+      "> 等买家确认收货｜"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "没发货就退款后又调回海外再运；等尾款",
+  "record": {
+   "id": "r",
+   "date": "2026-08-15",
+   "price": "1700",
+   "currency": "JPY",
+   "location": "示例唱片店",
+   "cost": "166.24",
+   "status": "shipping",
+   "createdAt": "2026-08-16T10:00:00",
+   "moves": [
+    {
+     "kind": "overseas",
+     "at": "2026-10-20T08:00:00"
+    }
+   ]
+  },
+  "modules": {
+   "acquisition": true,
+   "trading": true
+  },
+  "shipments": [
+   {
+    "id": "p",
+    "date": "2026-10-25",
+    "status": "arrived",
+    "arrivedDate": "2026-11-01",
+    "method": "EMS",
+    "currency": "CNY",
+    "batch": "261120",
+    "items": [
+     {
+      "recordId": "x",
+      "fee": "1.00"
+     },
+     {
+      "recordId": "r",
+      "fee": "86.00"
+     }
+    ]
+   }
+  ],
+  "sales": [
+   {
+    "id": "a",
+    "date": "2026-10-01",
+    "status": "refunded",
+    "receivedDate": "",
+    "createdAt": "2026-10-01T12:00:00",
+    "channel": "闲鱼",
+    "gross": "168.00",
+    "items": [
+     {
+      "recordId": "r",
+      "gross": "168.00",
+      "postage": "0.00",
+      "refund": "168.00",
+      "net": "0.00",
+      "profit": "-7.24"
+     }
+    ],
+    "unshipped": true,
+    "shippedDate": "2026-10-01",
+    "refundDate": "2026-10-03"
+   },
+   {
+    "id": "b",
+    "date": "2026-12-01",
+    "status": "shipping",
+    "receivedDate": "",
+    "createdAt": "2026-12-01T12:00:00",
+    "channel": "闲鱼",
+    "gross": "168.00",
+    "items": [
+     {
+      "recordId": "r",
+      "gross": "168.00",
+      "postage": "9.00",
+      "refund": "0.00",
+      "net": "159.00",
+      "profit": "-7.24"
+     }
+    ],
+    "awaitingShip": true,
+    "deposit": "40.00"
+   }
+  ],
+  "expected": {
+   "now": "2026-12-01 已售出",
+   "groups": [
+    {
+     "title": "入手",
+     "note": "成本 ¥166.24",
+     "steps": [
+      "2026-08-15 买入｜示例唱片店 · 1,700 円"
+     ]
+    },
+    {
+     "title": "第 1 次售出",
+     "note": "已退款",
+     "steps": [
+      "2026-10-01 售出｜闲鱼 · ¥168.00",
+      "2026-10-03 没发货就退款，专辑没有寄出｜退款 ¥168.00",
+      "2026-10-20 移到海外库存｜",
+      "2026-10-25 海外发出｜批次 261120 第 2 张 · EMS · 分摊 ¥86.00",
+      "2026-11-01 到国内｜路上 7 天"
+     ]
+    },
+    {
+     "title": "第 2 次售出",
+     "note": "预计到手 ¥159.00",
+     "steps": [
+      "*2026-12-01 售出｜闲鱼 · ¥168.00",
+      "> 等买家付尾款｜"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "尾款已收，等着发货",
+  "record": {
+   "id": "r",
+   "date": "2026-08-15",
+   "price": "1700",
+   "currency": "JPY",
+   "location": "示例唱片店",
+   "cost": "166.24",
+   "status": "shipping",
+   "createdAt": "2026-08-16T10:00:00"
+  },
+  "modules": {
+   "acquisition": true,
+   "trading": true
+  },
+  "shipments": [],
+  "sales": [
+   {
+    "id": "a",
+    "date": "2026-12-01",
+    "status": "shipping",
+    "receivedDate": "",
+    "createdAt": "2026-12-01T12:00:00",
+    "channel": "闲鱼",
+    "gross": "168.00",
+    "items": [
+     {
+      "recordId": "r",
+      "gross": "168.00",
+      "postage": "9.00",
+      "refund": "0.00",
+      "net": "159.00",
+      "profit": "-7.24"
+     }
+    ],
+    "awaitingShip": true,
+    "deposit": "40.00",
+    "balancePaid": "2026-12-02"
+   }
+  ],
+  "expected": {
+   "now": "2026-12-01 已售出",
+   "groups": [
+    {
+     "title": "入手",
+     "note": "成本 ¥166.24",
+     "steps": [
+      "2026-08-15 买入｜示例唱片店 · 1,700 円"
+     ]
+    },
+    {
+     "title": "第 1 次售出",
+     "note": "预计到手 ¥159.00",
+     "steps": [
+      "*2026-12-01 售出｜闲鱼 · ¥168.00",
+      "> 等着发货｜"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "没开购入与交易时不显示金额和售出",
+  "record": {
+   "id": "r",
+   "date": "2026-08-15",
+   "price": "1700",
+   "currency": "JPY",
+   "location": "示例唱片店",
+   "cost": "166.24",
+   "status": "domestic",
+   "createdAt": "2026-08-16T10:00:00",
+   "moves": [
+    {
+     "kind": "refunded",
+     "at": "2026-10-06",
+     "undone": true,
+     "of": "a"
+    }
+   ]
+  },
+  "modules": {
+   "acquisition": false,
+   "trading": false
+  },
+  "shipments": [],
+  "sales": [
+   {
+    "id": "a",
+    "date": "2026-10-01",
+    "status": "complete",
+    "receivedDate": "",
+    "createdAt": "2026-10-01T12:00:00",
+    "channel": "闲鱼",
+    "gross": "168.00",
+    "items": [
+     {
+      "recordId": "r",
+      "gross": "168.00",
+      "postage": "9.00",
+      "refund": "0.00",
+      "net": "159.00",
+      "profit": "-7.24"
+     }
+    ]
+   }
+  ],
+  "expected": {
+   "now": "2026-08-16 录入",
+   "groups": [
+    {
+     "title": "入手",
+     "note": "",
+     "steps": [
+      "*2026-08-16 录入｜"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "还在回收站",
+  "record": {
+   "id": "r",
+   "date": "2026-08-15",
+   "price": "1700",
+   "currency": "JPY",
+   "location": "示例唱片店",
+   "cost": "166.24",
+   "status": "trash",
+   "createdAt": "2026-08-16T10:00:00",
+   "moves": [
+    {
+     "kind": "trash",
+     "at": "2026-11-02T20:00:00"
+    }
+   ]
+  },
+  "modules": {
+   "acquisition": true,
+   "trading": true
+  },
+  "shipments": [],
+  "sales": [],
+  "expected": {
+   "now": "2026-11-02 移入回收站",
+   "groups": [
+    {
+     "title": "入手",
+     "note": "成本 ¥166.24",
+     "steps": [
+      "2026-08-15 买入｜示例唱片店 · 1,700 円",
+      "*2026-11-02 移入回收站｜"
+     ]
+    }
+   ]
+  }
+ }
+]

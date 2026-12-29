@@ -1,4 +1,4 @@
-// 专辑详情（摘要层）：身份 → 状态行 → 关键信息（≤6 项）→ 照片 → 备注摘要 → 「发行资料」「管理」入口；底栏只放主要操作。
+// 专辑详情（摘要层）：身份 → 状态行 → 关键信息（≤6 项）→ 照片 → 备注摘要 → 「发行资料」「流转记录」「管理」入口；底栏只放主要操作。
 // 更详细的内容在二级页：发行资料页（forms/detail/ReleasePage）与管理页（forms/detail/ManagePage），决定见 D-015。
 // 备注在这里只截两行，全文在管理页；调回海外 / 移除等流转操作也在管理页。
 import {useRef} from 'react';
@@ -34,7 +34,7 @@ import {openManagePage} from './detail/ManagePage';
 import {releasePending} from '../core/lookup';
 import {queueConfirm} from '../core/lookup-handoff';
 import {UnverifiedTag} from '../components/UnverifiedTag/UnverifiedTag';
-import {ShipmentEntry} from '../pages/ShipmentDrawer';
+import {HistoryEntry} from './detail/HistoryPage';
 import {paidOf} from '../core/purchase';
 import {reservationsOf, reservedBy} from '../core/reservations';
 import {ReserveTag} from '../components/ReserveTag';
@@ -141,8 +141,8 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
         {releasePending(r) || hasRelease || reference ? <NavRow icon={InfoIco} title="发行资料" value={<UnverifiedTag r={r}/>}
             ariaLabel={releasePending(r) && !reference ? '发行资料：未核对，去核对' : undefined}
             onClick={() => { if (!releasePending(r) || reference) {openReleasePage(app, id); return;} queueConfirm(id); app.closeDrawerAndGo('#lookup'); }}/> : null}
-        {/* 走过运输的专辑：运回日期（在途则发货日），点开看这一批包裹；没运过不显示 */}
-        <ShipmentEntry r={r}/>
+        {/* 从哪买、哪批运回、什么时候卖出发出，右侧是现在停在哪一步 */}
+        <HistoryEntry r={r}/>
         <NavRow icon={SlidersIco} title="管理" onClick={() => openManagePage(app, id)}/>
       </nav>
     </div>

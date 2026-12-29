@@ -99,7 +99,7 @@ def tools(tool):
               'create 用 ids、method、date、cost、currency；update 用 id 和变更字段，add/remove 调整成员；arrive 用 id、date；undo_arrive 撤销签收、cancel 取消在途包裹，只用 id。',SHIP),
         write('manage_sale','销售与退款',('sale:write', 'ledger:read'),
               'sell 用 ids、date、channel、currency、gross 或逐张 prices；交付另传 reservation 客户ID。'
-              'update 用 id 改费用或逐张价；receive 用 id、date；refund 另传人民币 refund，退货 returned，未发货 unshipped；return_postage 补填寄回运费 returnPostage；undo_refund 撤销退款、cancel 取消未完成交易，只用 id。'
+              'update 用 id 改费用或逐张价；receive 用 id、date；refund 另传人民币 refund，退货 returned，未发货 unshipped，收货后也能退，两者都不传为仅退款；return_postage 补填寄回运费 returnPostage；undo_refund 撤销退款、cancel 取消未完成交易，只用 id。'
               '还没发货的单 awaitingShip=true，已收部分记 deposit，尾款日 due，归属客户 buyer，sell 与 terms 均可带；terms 用 id 改这些项，'
               '改为已发货时传 awaitingShip=false 与 shippedDate；pay_balance 用 id、date 登记收到尾款；'
               'ship 用销售单 ids、date 登记发货，同一客户可多笔合并，postage 为整包运费；sell 的 shipWith 为一起发出的待发货销售单ID。',SALE),

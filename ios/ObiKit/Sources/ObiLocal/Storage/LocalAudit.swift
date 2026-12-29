@@ -26,4 +26,11 @@ extension LocalStore {
             return (id, at, data)
         }
     }
+
+    func events(_ actions: [String], after id: Int) throws -> [(at: String, action: String, data: String)] {
+        try db.run("SELECT at, action, data FROM audit WHERE id>? ORDER BY id", .int(id)).compactMap { row in
+            guard let at = row[0].text, let action = row[1].text, let data = row[2].text, actions.contains(action) else { return nil }
+            return (at, action, data)
+        }
+    }
 }

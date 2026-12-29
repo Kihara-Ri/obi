@@ -64,15 +64,21 @@ enum TradePresentation {
         return summary.amountOrderCount > 0
     }
 
-    static func refundNote(_ mode: SaleRefundMode?, circulation: Bool) -> String {
-        switch mode {
+    static func refundNote(_ mode: SaleRefundMode?, sale: Sale, modules: LedgerModules) -> String {
+        let received = sale.status == "complete"
+        let scene = switch mode {
         case .unshipped:
             "专辑没离手，回到售出前的库存；平台扣费与寄出运费清零，不计损失。"
         case .returned:
-            "买家收到后退回，专辑回到\(circulation ? "国内库存" : "我的收藏")；平台扣费、寄出运费与自己承担的寄回运费记为损失。"
+            "买家收到后退回，专辑回到\(modules.circulation ? "国内库存" : "我的收藏")；平台扣费、寄出运费与自己承担的寄回运费记为损失。"
+        case .kept:
+            "专辑仍算已售出，退掉的钱从到手和利润里扣。"
         case nil:
-            "先选场景：还没发货就退款，还是买家收到后退货。"
+            received ? "先选场景：专辑寄回来，还是只退一部分钱。" : "先选场景：还没发货就退款，还是买家收到后退货。"
         }
+        guard received, mode != nil else { return scene }
+        let day = sale.receivedDate?.whenFilled.map { LedgerDate.day($0) } ?? ""
+        return scene + "\(day)到账时已经算进去的\(modules.acquisition ? "利润" : "到手")，在处理日期那个月减掉。"
     }
 
     static func confirmationNote(_ action: SaleAction, sale: Sale, acquisition: Bool) -> String {
@@ -82,12 +88,12 @@ enum TradePresentation {
         case .cancel:
             "用于纠正误记或未成交，专辑回到原状态，交易保留撤销历史。"
         case .undoRefund:
-            "用于纠正点错的退款 / 退货：交易回到「售出中」，退款金额清空"
+            "用于纠正点错的退款 / 退货：交易回到「\(sale.receivedDate?.whenFilled == nil ? "售出中" : "已售出")」，退款金额清空"
             + (sale.status == "returned" || sale.unshipped == true
                ? "，退回库存的专辑重新挂回这笔交易（专辑已再次售出或移动时不能撤销）" : "")
             + (sale.unshipped == true ? "，清零的平台扣费与寄出运费恢复" : "")
             + (sale.returnPostage != nil ? "，寄回运费清空" : "")
-            + "。之后可重新选退款、退货或确认收货。"
+            + "。之后可重新选退款或退货。"
         case .returnPostage:
             "买家退回专辑时由你承担的运费，与寄出运费分开记，计入这笔交易的损失；买家承担就留空。"
         case .refund, .editCosts, .payBalance, .ship, .terms:

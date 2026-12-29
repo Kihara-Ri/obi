@@ -123,7 +123,7 @@ func singleSalePriceValidation(value: String, message: String) {
     #expect(model.refund == "150.50")
     #expect(model.date == "2026-12-11")
     #expect(model.mode == nil)
-    #expect(model.issues.first?.message == "请先选择：还没发货，还是买家已退回")
+    #expect(model.issues.first?.message == "请先选择退款场景")
     #expect(throws: TradeIssue.self) { try model.save() }
     model.mode = .unshipped
     model.refund = "150.51"
@@ -145,7 +145,7 @@ func singleSalePriceValidation(value: String, message: String) {
     #expect(receive.issues.first?.message == "到账日期格式应为 YYYY-MM-DD")
     let complete = try fixture.sale(after: "receive")
     let invalid: [(SaleAction, Sale, String)] = [
-        (.receive, complete, "已确认收货，只能修改销售费用，不能重复收货、撤销或退款"),
+        (.receive, complete, "已确认收货，只能修改销售费用或登记退款、退货"),
         (.cancel, try fixture.sale(after: "cancel"), "这笔交易已处理，不能重复操作"),
         (.undoRefund, sale, "只有已退款或已退货的交易能撤销退款"),
         (.returnPostage, sale, "只有已退货的交易能填寄回运费"),
@@ -153,6 +153,21 @@ func singleSalePriceValidation(value: String, message: String) {
     for (action, sale, message) in invalid {
         #expect(SaleConfirmationModel(action: action, sale: sale).issues.first?.message == message)
     }
+}
+
+@Test @MainActor func receivedSaleRefundsWithoutUnshippedChoice() throws {
+    let sale = try TradeFixture().sale(after: "completed-fees")
+    #expect(sale.isSettled && sale.allowedActions == [.refund, .editCosts])
+    #expect(SaleRefundMode.choices(for: sale).map { $0.title(for: sale) } == ["退货 · 专辑寄回", "仅退款 · 买家留着"])
+    let model = SaleConfirmationModel(action: .refund, sale: sale, today: "2026-12-02")
+    model.mode = .kept
+    #expect(model.refund.isEmpty && !model.showsReturnPostage && model.confirmationTitle == "确认退款")
+    model.refund = "20"
+    #expect(model.issues.map(\.message) == ["退款日期不能早于到账日期"])
+    model.date = "2026-12-03"
+    #expect(model.issues.isEmpty)
+    model.mode = .returned
+    #expect(model.refund == "150.50" && model.showsReturnPostage && model.confirmationTitle == "确认退货")
 }
 
 @Test func tradeChannelSuggestionsUseFrequencyAndKeepCustomChoices() throws {

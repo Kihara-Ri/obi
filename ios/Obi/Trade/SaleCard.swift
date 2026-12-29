@@ -155,7 +155,8 @@ struct SaleCard: View {
     }
 
     @ViewBuilder private func buttons(_ actions: [SaleAction]) -> some View {
-        let more = actions.filter { [.refund, .cancel].contains($0) }
+        // 收货后只剩退款和修改费用，直接列出来。
+        let more = card.sale.status == "complete" ? [] : actions.filter { [.refund, .cancel].contains($0) }
         if !more.isEmpty {
             Button { moreOpen = true } label: {
                 Label("更多操作", systemImage: "ellipsis").labelStyle(.iconOnly)
@@ -166,7 +167,7 @@ struct SaleCard: View {
             Button(TradePresentation.actionTitle(action, card: card)) {
                 sheet = ActionSheet(action: action)
             }
-            .buttonStyle(ObiActionStyle(primary: [.payBalance, .ship, .receive].contains(action), quiet: action == .undoRefund))
+            .buttonStyle(ObiActionStyle(primary: [.payBalance, .ship, .receive].contains(action), quiet: [.undoRefund, .refund].contains(action)))
         }
     }
 }

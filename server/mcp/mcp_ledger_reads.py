@@ -19,6 +19,17 @@ def page(rows, args):
     return dict(items=rows[start:start+40], total=len(rows), nextOffset=start+40 if start+40 < len(rows) else None)
 
 
+def settled(sale):
+    """利润按发生的月份给出：[(日期, 逐张 (到手, 利润))]。收货后才退的分成两笔，到账当月不变，差额记在退款当月。"""
+    now = [(Decimal(i['net']), None if i.get('profit') is None else Decimal(i['profit'])) for i in sale['items']]
+    if sale['status'] == 'complete' or not sale.get('receivedDate'):
+        return [(sale.get('receivedDate') or sale.get('refundDate') or '', now)]
+    first = [(Decimal(i['netBefore']), None if i.get('profitBefore') is None else Decimal(i['profitBefore'])) for i in sale['items']]
+    # 成本待补的，到账那笔算不出利润；退货后的损失不依赖成本，仍然计入
+    later = [(n - b, p - q if None not in (p, q) else p) for (n, p), (b, q) in zip(now, first)]
+    return [(sale['receivedDate'], first), (sale['refundDate'], later)]
+
+
 def reservations(store):
     store.require_module('trading')
     with store.reader() as db:
@@ -84,14 +95,12 @@ def ledger(_h, svc, args):
     for s in state['shipments' if kind == 'shipments' else 'sales']:
         if args.get('id', s['id']) != s['id'] or args.get('status', s['status']) != s['status']:
             continue
-        when = s['date']
+        entries = [(s['date'], None)]
         if kind == 'profit':
             if s['status'] not in ('complete', 'returned', 'refunded'):
                 continue
-            when = s.get('receivedDate') or s.get('refundDate') or ''
-        if not start <= when <= end:
-            continue
-        for item in s['items']:
+            entries = settled(s)
+        for item, amounts in [(i, a and a[n]) for when, a in entries if start <= when <= end for n, i in enumerate(s['items'])]:
             r = records.get(item['recordId'], {})
             row = pick(s, 'id date status method currency packingCurrency dutyCurrency receivedDate refundDate channel')
             row.update(pick(s, 'cost costOriginal packing packingOriginal duty dutyOriginal gross grossOriginal fees postage '
@@ -99,11 +108,13 @@ def ledger(_h, svc, args):
             row.update(pick(r, 'artist title'), item=pick(item, 'recordId gross net profit refund fees packing postage cost duty'))
             rows.append(row)
             if kind == 'profit':
-                totals[0] += Decimal(item['net'])
-                if item.get('profit') is None:
+                net, profit = amounts
+                row['item'].update(net=money(net), profit=None if profit is None else money(profit))
+                totals[0] += net
+                if profit is None:
                     unknown += 1
                 else:
-                    totals[1] += Decimal(item['profit'])
+                    totals[1] += profit
     result = page(rows, args)
     if kind == 'profit':
         result.update(net=money(totals[0]), knownProfit=money(totals[1]) if len(rows)>unknown else None,

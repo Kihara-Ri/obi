@@ -164,7 +164,7 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(self.sale(sid)['items'][0]['net'],'145.00')
     def test_no_actions_after_receive(self):
         sid=self.sell([self.buy()]);self.store.sale_action({'id':sid,'action':'receive','date':'2026-09-08'})
-        for act in ({'action':'refund','refund':'10','date':'2026-09-09'},{'action':'cancel'},{'action':'receive','date':'2026-09-09'}):
+        for act in ({'action':'refund','refund':'150','date':'2026-09-09','unshipped':True},{'action':'cancel'},{'action':'receive','date':'2026-09-09'}):
             with self.assertRaises(ValidationError):self.store.sale_action({'id':sid,**act})
     def test_double_sale_rejected(self):
         id=self.buy();self.sell([id]);

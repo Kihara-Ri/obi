@@ -11,11 +11,6 @@ public struct ShipmentPresentation: Equatable, Sendable {
     public var method: String { shipment.method ?? "包裹" }
     public var batch: String? { shipment.batch.flatMap { $0.isEmpty ? nil : "批次 \($0)" } }
     public var shipped: String? { shipment.date.map { "\(LedgerDate.day($0))发货" } }
-    public var entryDate: String? {
-        if shipment.status == "arrived" { return shipment.arrivedDate.map { LedgerDate.day($0) } }
-        return shipment.date.map { "\(LedgerDate.day($0))发货" }
-    }
-    public var entryTitle: String { shipment.status == "arrived" ? "运回" : "在途" }
     public var freight: String { amount(shipment.cost?.decimal, shipment.costOriginal?.decimal) }
     private var packingUnit: Currency? { shipment.json["packingCurrency"]?.currencyValue ?? shipment.currency }
     private var dutyUnit: Currency? { shipment.json["dutyCurrency"]?.currencyValue ?? .cny }

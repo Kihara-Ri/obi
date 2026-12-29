@@ -12,6 +12,7 @@ enum WebIcon: String, CaseIterable {
     case bell = "WebBell"
     case plus = "WebPlus"
     case download = "WebDownload"
+    case flow = "WebFlow"
     case navGallery = "WebNavGallery"
     case navDomestic = "WebNavDomestic"
     case navTransit = "WebNavTransit"

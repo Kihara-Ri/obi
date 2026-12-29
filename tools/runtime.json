@@ -8,6 +8,7 @@
     "domain.py",
     "domain_accounting.py",
     "domain_common.py",
+    "domain_copy_moves.py",
     "domain_listing.py",
     "domain_record.py",
     "domain_release.py",

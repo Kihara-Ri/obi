@@ -52,6 +52,8 @@
 [components/PhotoDownload/PhotoDownload.tsx](../../web/src/components/PhotoDownload/PhotoDownload.tsx) | [Detail/PhotoSaveButton.swift](../Obi/Detail/PhotoSaveButton.swift) | 有实物照片就显示，一次把全部原图存进相册
 [forms/DetailDrawer.tsx](../../web/src/forms/DetailDrawer.tsx) | [Browsing/CopyDetailView.swift](../Obi/Browsing/CopyDetailView.swift) | 详情摘要、已上架标记、发行资料与管理入口、底部三个操作
 [forms/detail/ManagePage.tsx](../../web/src/forms/detail/ManagePage.tsx) | [Detail/CopyManagePage.swift](../Obi/Detail/CopyManagePage.swift) | 管理页分组与顺序，最上面一行编号和录入时间
+[forms/detail/HistoryPage.tsx](../../web/src/forms/detail/HistoryPage.tsx) | [Detail/CopyHistoryPage.swift](../Obi/Detail/CopyHistoryPage.swift) | 流转记录页与专辑详情里的入口行
+[components/HistoryTimeline/HistoryTimeline.tsx](../../web/src/components/HistoryTimeline/HistoryTimeline.tsx) | [Detail/CopyHistoryPage.swift](../Obi/Detail/CopyHistoryPage.swift) | 流转记录时间线。实心点现在，虚线接下来，删除线已撤销
 [forms/detail/DetailSection.tsx](../../web/src/forms/detail/DetailSection.tsx) | [Components/ObiDetailPage.swift](../Obi/Components/ObiDetailPage.swift) | 带图标的分组卡片，编辑入口在右上角
 [forms/detail/PurchaseSection.tsx](../../web/src/forms/detail/PurchaseSection.tsx) | [Detail/CopyPurchaseDetails.swift](../Obi/Detail/CopyPurchaseDetails.swift) | 买入卡片。折合成本大字，日期、渠道、汇率一行
 [forms/detail/FlowSection.tsx](../../web/src/forms/detail/FlowSection.tsx) | [Flow/RecordFlowSection.swift](../Obi/Flow/RecordFlowSection.swift) | 海外与国内分段、说明和移除
@@ -66,7 +68,7 @@
 [components/ui/Drawer.css](../../web/src/components/ui/Drawer.css) | [Components/ObiEditSheet.swift](../Obi/Components/ObiEditSheet.swift) | 编辑面板高度、拖动条与分组卡片
 [forms/SaleCostsForm.tsx](../../web/src/forms/SaleCostsForm.tsx) | [Trade/SaleCostsSheet.swift](../Obi/Trade/SaleCostsSheet.swift) | 修改销售费用。逐张改价和到手预览与记录售出共用
 [forms/ConfirmForm.tsx](../../web/src/forms/ConfirmForm.tsx) | [Trade/SaleConfirmationSheet.swift](../Obi/Trade/SaleConfirmationSheet.swift) | 确认收货、退款退货和撤销。先选场景，再出相应字段
-[pages/SaleDrawer.tsx](../../web/src/pages/SaleDrawer.tsx) | [Flow/RollbackSaleView.swift](../Obi/Flow/RollbackSaleView.swift) | 回滚受阻时进入的售出单，复用销售单卡片
+[pages/SaleDrawer.tsx](../../web/src/pages/SaleDrawer.tsx) | [Flow/RollbackSaleView.swift](../Obi/Flow/RollbackSaleView.swift) | 从流转记录和回滚受阻的列表进入的售出单，复用销售单卡片
 [forms/SaleProgressRows.tsx](../../web/src/forms/SaleProgressRows.tsx) | [Trade/SaleProgressRows.swift](../Obi/Trade/SaleProgressRows.swift) | 发货状态、定金、尾款日、归属客户的输入行。与记录售出共用
 [forms/ShipMates.tsx](../../web/src/forms/ShipMates.tsx) | [Trade/SaleProgressRows.swift](../Obi/Trade/SaleProgressRows.swift) | 合并发货的勾选列表
 [forms/SaleProgressForm.tsx](../../web/src/forms/SaleProgressForm.tsx) | [Trade/SaleProgressSheet.swift](../Obi/Trade/SaleProgressSheet.swift) | 定金与发货、发货两张面板。收到尾款在 SaleConfirmationSheet

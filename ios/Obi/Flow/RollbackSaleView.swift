@@ -1,4 +1,4 @@
-// 从「不能回滚」的列表进入的售出单，与售出中页共用销售单卡片，对照 web/src/pages/SaleDrawer.tsx。
+// 从流转记录和「不能回滚」的列表进入的售出单，与售出中页共用销售单卡片，对照 web/src/pages/SaleDrawer.tsx。
 import ObiCore
 import ObiSync
 import ObiTrade

@@ -1525,6 +1525,12 @@
 "listingOrder": 1,
 "listingUrl": "https://example.com/listing/1001",
 "location": "示例唱片行·B 店",
+"moves": [
+{
+"at": "2026-12-11T12:00:00",
+"kind": "overseas"
+}
+],
 "note": "",
 "noteAlbum": "",
 "obi": "",
@@ -1698,6 +1704,12 @@
 "fees": "0.00",
 "id": "00000000000040008000000000000015",
 "location": "示例唱片行·A 店",
+"moves": [
+{
+"at": "2026-12-11T12:00:00",
+"kind": "trash"
+}
+],
 "note": "",
 "noteAlbum": "",
 "obi": "",
@@ -1946,6 +1958,12 @@
 "id": "0000000000004000800000000000001b",
 "label": "260825-02",
 "location": "BOOKOFF 秋葉原駅前店",
+"moves": [
+{
+"at": "2026-12-11T12:00:00",
+"kind": "overseas"
+}
+],
 "note": "",
 "noteAlbum": "",
 "obi": "",
@@ -2020,6 +2038,12 @@
 "id": "0000000000004000800000000000001d",
 "label": "260825-01",
 "location": "diskunion 新宿",
+"moves": [
+{
+"at": "2026-12-11T12:00:00",
+"kind": "overseas"
+}
+],
 "note": "",
 "noteAlbum": "",
 "obi": "带侧标",
@@ -2064,6 +2088,12 @@
 "id": "0000000000004000800000000000001e",
 "label": "260825-03",
 "location": "示例唱片行·B 店",
+"moves": [
+{
+"at": "2026-12-11T12:00:00",
+"kind": "overseas"
+}
+],
 "note": "",
 "noteAlbum": "",
 "obi": "",

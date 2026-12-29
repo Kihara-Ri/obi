@@ -54,11 +54,7 @@ struct SaleConfirmationSheet: View {
             } header: {
                 receiveSummary(acquisition: modules.acquisition).obiFormMargin(bottom: 12)
             } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    hint(note)
-                    hint("确认后不再支持退款操作。", ink: ObiInk.warning).fontWeight(.medium)
-                }
-                .obiFormMargin(top: 10)
+                hint(note).obiFormMargin(top: 10)
             }
         case .payBalance:
             Section {
@@ -116,18 +112,18 @@ struct SaleConfirmationSheet: View {
             ObiDateChips(title: "处理日期", day: $model.date)
         } header: {
             VStack(alignment: .leading, spacing: 10) {
-                ObiSegments(values: SaleRefundMode.allCases.map(Optional.some), selection: mode) {
-                    Text($0?.title ?? "")
+                ObiSegments(values: SaleRefundMode.choices(for: card.sale).map(Optional.some), selection: mode) {
+                    Text($0?.title(for: card.sale) ?? "")
                 }
                 .accessibilityElement(children: .contain).accessibilityLabel("退款场景")
-                hint(TradePresentation.refundNote(form.mode, circulation: modules.circulation))
+                hint(TradePresentation.refundNote(form.mode, sale: card.sale, modules: modules))
             }
             .obiFormMargin(bottom: 12)
         }
     }
 
-    private func hint(_ text: String, ink: Color = ObiInk.muted) -> some View {
-        Text(text).obiType(.caption).foregroundStyle(ink).contentTransition(.opacity)
+    private func hint(_ text: String) -> some View {
+        Text(text).obiType(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
             .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 2)
             .ledgerAnimation(value: text)
     }

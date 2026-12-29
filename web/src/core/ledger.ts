@@ -1,5 +1,6 @@
 // 账本统计：纯函数，从 records / sales / shipments 算出利润、库存成本、每月收支。
 // 口径：利润只算已确认收货（含旧版「仅退款、买家留着专辑」）；已发货退货的损失计入退款当月；
+// 收货后才退的分两笔：到账当月按原来的到手和利润计，差额记在退款当月，过去的月份不变。
 // 未发货退款不算损失。买入支出按买入日期，金额取成本（运费已摊入），成本待补的单独计数。
 import type {AlbumRecord, Sale, Shipment} from '../types';
 import {yuan} from './format';
@@ -43,6 +44,19 @@ function saleMonth(s: Sale): {key: string; kind: 'sold' | 'returned'} | null {
 
 const blank = (key: string): LedgerMonth => ({key, buy: 0, buyCount: 0, buyUnknown: 0, net: 0, sold: 0, profit: 0, unknown: 0, returned: 0});
 
+/** 收货后才退款：到账那个月照原样算一次售出，退款那个月减掉差额（退货时等于冲掉原利润，再记损失） */
+function addLateRefund(at: (key: string) => LedgerMonth, s: Sale) {
+  const before = at(s.receivedDate.slice(0, 7)), after = at(s.refundDate!.slice(0, 7)), back = s.status === 'returned';
+  if (back) after.returned++;
+  for (const i of s.items) {
+    const net = n(i.netBefore), known = i.profitBefore != null;
+    before.sold++; before.net += net;
+    if (known) before.profit += n(i.profitBefore); else before.unknown++;
+    after.net += back ? -net : n(i.net) - net;
+    if (i.profit !== null) after.profit += n(i.profit) - (known ? n(i.profitBefore) : 0);
+  }
+}
+
 /** 全部月份（新的在前）。records 里回收站的不算买入 */
 export function ledgerMonths(records: AlbumRecord[], sales: Sale[]): LedgerMonth[] {
   const map = new Map<string, LedgerMonth>();
@@ -56,6 +70,7 @@ export function ledgerMonths(records: AlbumRecord[], sales: Sale[]): LedgerMonth
   for (const s of sales) {
     const w = saleMonth(s);
     if (!w || !w.key) continue;
+    if (s.receivedDate && s.refundDate && s.status !== 'complete') { addLateRefund(at, s); continue; }
     const m = at(w.key);
     if (w.kind === 'returned') { m.returned++; m.profit += s.items.reduce((t, i) => t + n(i.profit), 0); continue; }
     for (const i of s.items) {

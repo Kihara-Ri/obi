@@ -13,12 +13,12 @@ export interface SaleProgressValue {
 export const emptyProgress = (): SaleProgressValue =>
   ({awaitingShip: false, shippedDate: '', deposit: '', due: '', balancePaid: '', buyer: ''});
 
-/** 新记录售出时要带的字段；没填就不带，和旧单同一形状 */
-export function newSaleProgress(v: SaleProgressValue, shipWith: string[], fixed: boolean, cny: boolean) {
+/** 新记录售出时要带的字段；选「已发货」就把售出日记为发货日，流转记录里才有这一步 */
+export function newSaleProgress(v: SaleProgressValue, shipWith: string[], fixed: boolean, cny: boolean, day: string) {
   const {awaitingShip, deposit, due, buyer} = v;
   const held = !fixed && cny && Number(deposit || 0) > 0;
   return {
-    ...(awaitingShip ? {awaitingShip} : shipWith.length ? {shipWith} : {}),
+    ...(awaitingShip ? {awaitingShip} : shipWith.length ? {shipWith} : {awaitingShip, shippedDate: day}),
     ...(held ? {deposit, ...(awaitingShip && due ? {due} : {})} : {}),
     ...(awaitingShip && !fixed && buyer ? {buyer} : {}),
   };

@@ -187,10 +187,23 @@ def selling(s, ids):
     s.run('/api/sale-action', {'id': sale, 'action': 'undo_refund'})
     s.run('/api/sale-action', {'id': sale, 'action': 'receive', 'date': '2026-12-05'})
     s.run('/api/sale-action', {'id': sale, 'action': 'cancel'}, expect=400)
+    late_refund(s, sale)
     yen = s.run('/api/sales', {'ids': [ids[4]], 'gross': '3000', 'fees': '100', 'currency': 'JPY', 'date': '2026-11-21'})['id']
     s.run('/api/sale-update', {'id': yen, 'fees': '150'})
     s.run('/api/sale-action', {'id': yen, 'action': 'cancel'})
     s.run('/api/sales', {'ids': [ids[0]], 'gross': '1', 'date': '2026-12-06'}, expect=400)
+
+
+def late_refund(s, sale):
+    """收货之后才退款、退货（D-078）。"""
+    def refund(expect=200, **fields): return s.run('/api/sale-action', {'id': sale, 'action': 'refund', 'refund': '20', **fields}, expect=expect)
+    def undo(): return s.run('/api/sale-action', {'id': sale, 'action': 'undo_refund'})
+    refund(400, date='2026-12-04', returned=True)
+    refund(400, date='2026-12-07', unshipped=True)
+    refund(date='2026-12-07')
+    undo()
+    refund(date='2026-12-08', returned=True, returnPostage='7')
+    undo()
 
 
 def reserving(s, ids):

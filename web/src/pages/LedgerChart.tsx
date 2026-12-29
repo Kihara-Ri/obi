@@ -40,7 +40,7 @@ export function LedgerChart({months, buy, sell, profit, showYear}: Props) {
             const yearMark = showYear && (i === 0 || m.key.slice(0, 4) !== list[i - 1].key.slice(0, 4));
             return (
               <div className="ledger-chart-col" key={m.key}>
-                {profit && (m.sold || m.returned) ? <span className={'ledger-chart-pv' + (m.profit < 0 ? ' negative' : m.profit > 0 ? ' positive' : '')}>{short(m.profit)}</span> : null}
+                {profit && (m.sold || m.returned || m.profit) ? <span className={'ledger-chart-pv' + (m.profit < 0 ? ' negative' : m.profit > 0 ? ' positive' : '')}>{short(m.profit)}</span> : null}
                 <div className="ledger-chart-bars">
                   {buy ? <i className="is-buy" style={{height: h(m.buy)}}/> : null}
                   {sell ? <i className="is-net" style={{height: h(m.net)}}/> : null}

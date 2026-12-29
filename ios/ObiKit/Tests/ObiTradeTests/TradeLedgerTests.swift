@@ -84,17 +84,6 @@ import Testing
     #expect(detail[1].record?.cost == nil)
     #expect(detail[1].item.profit == nil)
     #expect(detail[0].item.net?.decimal == decimal("12.73"))
-    let copy = try fixture.id("court-jp")
-    let history = try #require(TradeLedger.copyHistory(copy, in: snapshot).first)
-    #expect(history.statusLabel == "已售出 · \(LedgerDate.day("2026-12-03"))到账")
-    #expect(history.net?.decimal == decimal("134.38"))
-    #expect(history.profit == nil)
-    #expect(history.address == "示例买家收件地")
-    let cancelled = try #require(TradeLedger.copyHistory(fixture.id("spiderland"), in: snapshot).first)
-    #expect(cancelled.statusLabel == "已撤销")
-    #expect(cancelled.profit?.decimal == decimal("-10.80"))
-    #expect(try TradeLedger.copyHistory(copy, in: fixture.snapshot(trading: false)).isEmpty)
-    #expect(try TradeLedger.copyHistory(fixture.id("spiderland"), in: fixture.snapshot(acquisition: false)).first?.profit == nil)
     let returned = try fixture.sale(after: "correct-return-postage")
     let card = TradeLedger.card(for: returned, in: snapshot, today: "2026-12-11")
     #expect(card.charges.map(\.label) == ["成交", "扣费", "运费", "打包", "退款", "寄回运费"])
@@ -127,7 +116,7 @@ import Testing
     #expect(first.agent?.isAgentSettled == true)
     #expect(first.info == ["\(LedgerDate.day("2026-12-10"))售出", "\(LedgerDate.day("2026-12-11"))到账", "单 DEMO-X03"])
     #expect(first.details.first?.record?.status == .sold)
-    #expect(first.actions == [.editCosts])
+    #expect(first.actions == [.refund, .editCosts])
     #expect(TradeLedger.history(final).dropFirst().allSatisfy { $0.agent == nil })
 }
 
@@ -163,7 +152,6 @@ import Testing
     let combined = try TradeFixture.snapshot(records: snapshot.records, sales: snapshot.sales,
         modules: .object([JSONMember("enabled", .object([JSONMember("circulation", .bool(false))]))]))
     #expect(TradeLedger.saleRecords([domestic[0], overseas], in: combined, fromBulkBar: true)?.count == 2)
-    #expect(TradeLedger.copyHistory(try fixture.id("court-jp"), in: combined).count == 1)
 }
 
 @Test func shippingSummaryExcludesPendingOrderAmountsButKeepsServerTaskCount() throws {

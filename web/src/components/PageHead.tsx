@@ -5,6 +5,7 @@ import {sum, yuan} from '../core/format';
 import {ThemeToggle} from './ThemeToggle';
 import {useShownRoute} from '../hooks/useHashRoute';
 import {BACK_TARGET} from '../core/page-back';
+import {isSettled} from '../core/sale-progress';
 
 const BackIco = (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -42,9 +43,9 @@ export function Ledger() {
   const {state, modules} = useLedger();
   const inv = state.records.filter(r => ['overseas', 'transit', 'domestic'].includes(r.status));
   const known = inv.filter(r => r.cost !== null);
-  const ks = state.sales.filter(s => s.status === 'complete').flatMap(s => s.items).filter(i => i.profit !== null);
+  const ks = state.sales.filter(isSettled).flatMap(s => s.items).filter(i => i.profit !== null);
   const profit = sum(ks, 'profit');
-  const sold = sum(state.sales.filter(s => s.status === 'complete').flatMap(s => s.items), 'net');
+  const sold = sum(state.sales.filter(isSettled).flatMap(s => s.items), 'net');
   const unknownCount = inv.length - known.length;
   return (
     <div className="side-ledger" aria-label="账本概览">

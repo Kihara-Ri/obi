@@ -72,10 +72,11 @@ export function ConfirmForm({kind, id, arriveCount, sale, restoreData, restoreFi
   const {error, saving, run} = useFormSubmit();
   const feedback = useFormFeedback();
   const [date, setDate] = useState(today());
-  const [refund, setRefund] = useState(sale ? sale.gross : '');
+  const [refund, setRefund] = useState(sale ? sale.gross : '');   // 收货后仅退款多半只退一部分，选了再清空
   const [returnPostage, setReturnPostage] = useState(sale?.returnPostage ?? '');
-  // 退款场景：还没发货（unshipped）/ 已发货买家退回（returned）。默认不选，避免点错
-  const [mode, setMode] = useState<'' | 'unshipped' | 'returned'>('');
+  // 退款场景：还没发货（unshipped）/ 已发货买家退回（returned）/ 收货后只退款、专辑留给买家（kept）。默认不选，避免点错
+  const [mode, setMode] = useState<'' | 'unshipped' | 'returned' | 'kept'>('');
+  const received = sale?.status === 'complete';
   const [ack, setAck] = useState(false);
   // 回滚签收预检：有卡住的专辑就换成「还不能回滚签收」，只留「知道了」（服务端仍兜底）
   const stuck = kind === 'undo_arrive' ? rollbackStuck(app, id) : [];
@@ -89,7 +90,7 @@ export function ConfirmForm({kind, id, arriveCount, sale, restoreData, restoreFi
       if (kind === 'undo_arrive') return api('shipment-action', {id, action: 'undo_arrive'});
       if (kind === 'cancel_shipment') return api('shipment-action', {id, action: 'cancel'});
       if (kind === 'refund') {
-        if (!mode) throw new Error('请先选择：还没发货，还是买家已退回');
+        if (!mode) throw new Error('请先选择退款场景');
         const returned = mode === 'returned';
         return api('sale-action', {id, action: kind, refund, date, unshipped: mode === 'unshipped', returned, ...(returned ? {returnPostage} : {})});
       }
@@ -120,21 +121,23 @@ export function ConfirmForm({kind, id, arriveCount, sale, restoreData, restoreFi
               <DateChipsRow label="到账日期" value={date} onChange={setDate}/>
             </div>
             <p className="confirm-note">交易将转为「已售出」，{app.modules.acquisition ? '利润' : '到账金额'}计入统计；平台扣费与寄出运费仍可修改。</p>
-            <p className="confirm-warn">确认后不再支持退款操作。</p>
           </>
         )}
         {kind === 'cancel' && <p>用于纠正误记或未成交，专辑回到原状态，交易保留撤销历史。</p>}
-        {kind === 'undo_refund' && <p>用于纠正点错的退款 / 退货：交易回到「售出中」，退款金额清空{sale?.status === 'returned' || sale?.unshipped
-          ? '，退回库存的专辑重新挂回这笔交易（专辑已再次售出或移动时不能撤销）' : ''}{sale?.unshipped ? '，清零的平台扣费与寄出运费恢复' : ''}{sale?.returnPostage ? '，寄回运费清空' : ''}。之后可重新选退款、退货或确认收货。</p>}
+        {kind === 'undo_refund' && <p>用于纠正点错的退款 / 退货：交易回到「{sale?.receivedDate ? '已售出' : '售出中'}」，退款金额清空{sale?.status === 'returned' || sale?.unshipped
+          ? '，退回库存的专辑重新挂回这笔交易（专辑已再次售出或移动时不能撤销）' : ''}{sale?.unshipped ? '，清零的平台扣费与寄出运费恢复' : ''}{sale?.returnPostage ? '，寄回运费清空' : ''}。之后可重新选退款或退货。</p>}
         {kind === 'refund' && (
           <>
-            <Seg className="refund-mode" ariaLabel="退款场景" value={mode} onValue={v => setMode(v as typeof mode)}
-                 options={[{value: 'unshipped', label: '还没发货 · 退款'}, {value: 'returned', label: '已发货 · 退货'}]}/>
+            <Seg className="refund-mode" ariaLabel="退款场景" value={mode} onValue={v => { setMode(v as typeof mode); if (received) setRefund(v === 'kept' ? '' : sale.gross); }}
+                 options={received ? [{value: 'returned', label: '退货 · 专辑寄回'}, {value: 'kept', label: '仅退款 · 买家留着'}]
+                   : [{value: 'unshipped', label: '还没发货 · 退款'}, {value: 'returned', label: '已发货 · 退货'}]}/>
             <p className="help">{mode === 'unshipped'
               ? '专辑没离手，回到售出前的库存；平台扣费与寄出运费清零，不计损失。'
               : mode === 'returned'
                 ? <>买家收到后退回，专辑回到{app.modules.circulation ? '国内库存' : '我的收藏'}；平台扣费、寄出运费与自己承担的寄回运费记为损失。</>
-                : '先选场景：还没发货就退款，还是买家收到后退货。'}</p>
+                : mode === 'kept' ? '专辑仍算已售出，退掉的钱从到手和利润里扣。'
+                  : received ? '先选场景：专辑寄回来，还是只退一部分钱。' : '先选场景：还没发货就退款，还是买家收到后退货。'}{received && mode
+                ? <> {sale.receivedDate ? `${dayText(sale.receivedDate)}到账时` : '到账时'}已经算进去的{app.modules.acquisition ? '利润' : '到手'}，在处理日期那个月减掉。</> : null}</p>
             <div className="row-group">
               <MoneyRow label="退款总额" exchange="CNY" day={date} id="f-refund" name="refund" required min="0"
                 max={sale?.gross} step="0.01" inputMode="decimal" placeholder="0.00" value={refund} onValue={setRefund}/>

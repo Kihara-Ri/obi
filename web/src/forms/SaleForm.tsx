@@ -107,7 +107,7 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
     e.preventDefault();
     run(app, async () => {
       if (!delivery) prefs.set('saleChannel', v.channel);
-      await api('sales', {...v, ...(priv ? {fees: '0'} : {}), ids, ...(delivery ? {reservation: delivery.personId} : {}), ...newSaleProgress(progress, together.map(m => m.id), !!delivery, v.currency === 'CNY')});   // prices 逐件成交价，服务端合计为成交总价
+      await api('sales', {...v, ...(priv ? {fees: '0'} : {}), ids, ...(delivery ? {reservation: delivery.personId} : {}), ...newSaleProgress(progress, together.map(m => m.id), !!delivery, v.currency === 'CNY', v.date)});   // prices 逐件成交价，服务端合计为成交总价
     });
   };
 

@@ -137,7 +137,10 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
           </div>
         )}
         {s.status === 'complete' && (
-          <div className="actions"><button onClick={onEditCosts}>修改费用</button></div>
+          <div className="actions">
+            <button className="quiet" onClick={() => openConfirm(app, 'refund', {id: s.id, sale: s})}>退款 / 退货</button>
+            <button onClick={onEditCosts}>修改费用</button>
+          </div>
         )}
         {refunded && (
           <div className="actions">
@@ -151,7 +154,7 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
   );
 }
 
-/** 销售单的去处：跟着第一张专辑走（收货 → 交易记录，撤销 / 退货 → 库存，撤销退款 → 售出中） */
+/** 销售单的去处：跟着第一张专辑走（收货 → 交易记录，撤销 / 退货 → 库存，撤销退款 → 售出中或留在交易记录） */
 export const saleDest = (app: AppCtx) => (id: string) => {
   const s = app.state.sales.find(x => x.id === id);
   return destOfStatus(app.rec(s?.items[0]?.recordId ?? '')?.status);

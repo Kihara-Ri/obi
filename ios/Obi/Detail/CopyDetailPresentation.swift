@@ -59,18 +59,6 @@ enum CopyDetailPresentation {
         return [created, record.storage?.whenFilled.map { "存放 " + $0 }].compactMap { $0 }.joined(separator: " · ")
     }
 
-    static func shipmentFields(_ shipment: Shipment, copy: String?) -> [(String, String?)] {
-        let info = ShipmentPresentation(shipment)
-        let item = shipment.items?.first { $0.recordId == copy }
-        let fee = item?.fee?.formatted(as: .cny)
-        let original = shipment.currency == .jpy ? item?.feeOriginal?.formatted(as: .jpy) : nil
-        let arrived = shipment.arrivedDate?.whenFilled.map { "→ " + LedgerDate.day($0) + "签收" }
-        return [
-            (info.method, [info.shipped, arrived ?? "· 在途"].compactMap { $0 }.joined(separator: " ")),
-            ("运费分摊", original.map { $0 + (fee.map { "（≈" + $0 + "）" } ?? "") } ?? fee ?? "—"),
-        ]
-    }
-
     static func purchaseCost(_ record: Record) -> String { record.cost?.formatted(as: .cny) ?? "待补" }
 
     private static func purchaseExtras(_ record: Record) -> (postage: Money?, coupon: Money?) {

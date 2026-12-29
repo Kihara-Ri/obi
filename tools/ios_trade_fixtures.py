@@ -20,7 +20,9 @@ class Reply:
 
 
 def sale_body(prices, date, **fields):
-    # SaleForm.tsx 的初值展开，不使用服务端兼容的 gross 总价。
+    # SaleForm.tsx 的初值展开，不使用服务端兼容的 gross 总价。选「已发货」时把售出日记为发货日。
+    if not fields.get('awaitingShip') and not fields.get('shipWith'):
+        fields = {'awaitingShip': False, 'shippedDate': date, **fields}
     return {'prices': prices, 'ids': list(prices), 'date': date, 'fees': '0', 'postage': '0', 'packing': '0',
             'channel': '闲鱼', 'address': '', 'orderId': '', 'note': '', 'currency': 'CNY', **fields}
 
@@ -157,7 +159,13 @@ def build_trades(data_dir):
          sale_id=held, source='progress')
     sell('merged-delivery', {'frengers': '100'}, '2026-12-14', source='progress', postage='20', channel='私人',
          address=person['name'], reservation=person['id'], shipWith=[mate])
+    shipped = snapshot()
+
+    # 收货之后才退（D-078）：只退款、买家留着，撤销后再退货。
+    action('late-kept', single, 'refund', date='2026-12-20', refund='20.00', unshipped=False, returned=False)
+    action('undo-late-kept', single, 'undo_refund', date='2026-12-20')
+    action('late-returned', single, 'refund', date='2026-12-21', refund='150.50', unshipped=False, returned=True, returnPostage='8.00')
 
     return {'cases': steps, 'keys': ids, 'snapshots': {'paid': paid, 'partial': partial, 'final': final,
-                                                         'waiting': waiting, 'shipped': snapshot()},
+                                                         'waiting': waiting, 'shipped': shipped, 'late': snapshot()},
             'quote': read('/api/rate', '/api/rate?date=2026-12-04')}

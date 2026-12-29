@@ -97,7 +97,7 @@ struct LedgerMoneyCharts: View {
 
     private func values(_ m: LedgerMonth) -> [String] {
         [buy && m.buyCount > 0 ? "买入 " + formatAmount(m.buy) : nil,
-         sell && m.sold > 0 ? "到手 " + formatAmount(m.net) : nil,
+         sell && m.hasNet ? "到手 " + netText(m.net) : nil,
          profit && m.hasRealizedSales ? "利润 " + signedAmount(m.profit) : nil].compactMap { $0 }
     }
 
@@ -136,7 +136,7 @@ struct LedgerMoneyCharts: View {
                         }
                     }.frame(minWidth: month, idealWidth: month, maxWidth: .infinity, alignment: .leading)
                     if buy { Text(m.buyCount > 0 ? formatAmount(m.buy) : "—").fixedSize() }
-                    if sell { Text(m.sold > 0 ? formatAmount(m.net) : "—").fixedSize() }
+                    if sell { Text(m.hasNet ? netText(m.net) : "—").fixedSize() }
                     if profit {
                         Text(m.hasRealizedSales ? signedAmount(m.profit) : "—").fixedSize().foregroundStyle(tone(m.profit))
                     }
@@ -157,6 +157,9 @@ struct LedgerMoneyCharts: View {
         }
     }
 }
+
+/// 只有退款的月份到手是负数，负号写在 ¥ 前面。
+func netText(_ amount: Decimal) -> String { amount < 0 ? signedAmount(amount) : formatAmount(amount) }
 
 func signedAmount(_ amount: Decimal) -> String {
     (amount > 0 ? "+" : amount < 0 ? "−" : "") + formatAmount(abs(amount))

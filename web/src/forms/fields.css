@@ -31,7 +31,6 @@
 /* 确认收货摘要卡与后果提示：金额是主角，不可逆后果独立成警示行 */
 .receive-summary .line b{font-size:20px}
 .confirm-note{font-size:12.5px;color:var(--muted);margin:10px 0 0}
-.confirm-warn{font-size:12.5px;color:var(--orange);font-weight:550;margin:6px 0 0}
 .cost-line{font-size:12.5px;color:var(--muted);background:var(--surface-2);border:1px dashed var(--border-strong);border-radius:var(--radius-sm);padding:7px 10px;margin-top:10px}
 .cost-line b{color:var(--text);font-size:13.5px;font-variant-numeric:tabular-nums;margin-right:2px}
 details.adv{margin-top:10px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px}

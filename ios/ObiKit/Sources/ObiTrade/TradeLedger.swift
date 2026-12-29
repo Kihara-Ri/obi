@@ -1,4 +1,4 @@
-// 从只读账本构建交易列表和汇总，对照 web/src/{pages/ShippingPage,pages/TradesPage,forms/detail/ManagePage}.tsx。
+// 从只读账本构建交易列表和汇总，对照 web/src/{pages/ShippingPage,pages/TradesPage}.tsx。
 import Foundation
 import ObiCore
 
@@ -33,25 +33,6 @@ public struct CompletedTradesSummary: Equatable, Sendable {
     public var unknownCostLabel: String? {
         unknownCostCount > 0 ? "\(unknownCostCount) 条成本待补，未计入利润" : nil
     }
-}
-
-/// 副本管理页中的一笔历史销售。
-public struct CopySaleHistory: Equatable, Sendable {
-    /// 服务器销售单。
-    public let sale: Sale
-    /// 仅该副本对应的分摊明细。
-    public let item: SaleItem
-    /// 网页管理页的状态和到账日期文案。
-    public var statusLabel: String? {
-        guard let name = sale.status.flatMap(saleStatusLabel) else { return nil }
-        return name + (sale.receivedDate.nonEmpty.map { " · \(LedgerDate.day($0))到账" } ?? "")
-    }
-    /// 该副本的人民币到手金额。
-    public var net: Money? { item.net }
-    /// 已知且开启买入模块时展示利润。
-    public let profit: Money?
-    /// 已记录的地址或私人交易买家称呼。
-    public var address: String? { sale.address.nonEmpty }
 }
 
 /// 交易页面的纯读取逻辑，保留服务器数组顺序和逐张分摊。
@@ -103,7 +84,7 @@ public enum TradeLedger {
 
     /// 汇总所有已确认收货的销售单，查询或筛选不会改变汇总范围。
     public static func completedSummary(_ snapshot: LedgerSnapshot) -> CompletedTradesSummary {
-        let sales = snapshot.sales.map(Sale.init).filter { $0.status == "complete" }
+        let sales = snapshot.sales.map(Sale.init).filter(\.isSettled)
         let showsProfit = acquisition(snapshot)
         let amounts = amounts(sales, showsProfit: showsProfit)
         return CompletedTradesSummary(orderCount: sales.count, net: amounts.net,
@@ -118,18 +99,6 @@ public enum TradeLedger {
     /// 为副本详情或确认表单读取一笔销售单。
     public static func card(for sale: Sale, in snapshot: LedgerSnapshot, today: String) -> SaleCardModel {
         card(sale, records: index(snapshot), showsProfit: acquisition(snapshot), today: today)
-    }
-
-    /// 管理页按服务器顺序列出该副本的历次交易，含撤销记录。
-    public static func copyHistory(_ recordID: String, in snapshot: LedgerSnapshot) -> [CopySaleHistory] {
-        let key = Array(recordID.utf8)
-        let records = index(snapshot)
-        guard (snapshot.modules.map(Modules.init)?.trading ?? true), records[key] != nil else { return [] }
-        let showsProfit = acquisition(snapshot)
-        return snapshot.sales.map(Sale.init).compactMap { sale in
-            guard let item = sale.items?.first(where: { $0.recordId?.utf8.elementsEqual(key) == true }) else { return nil }
-            return CopySaleHistory(sale: sale, item: item, profit: showsProfit ? item.profit : nil)
-        }
     }
 
     private static func amounts(_ sales: [Sale], showsProfit: Bool) -> (net: Decimal?, profit: Decimal?, unknown: Int) {

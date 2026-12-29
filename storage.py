@@ -20,6 +20,7 @@ import twins
 import financial_rates
 import domain_trade_sync as trade_sync
 import audit_actor
+import domain_copy_moves as copy_moves
 import op_receipt
 from domain_listing import clean_listing_preparation
 import domain_reservations as reservations
@@ -442,6 +443,7 @@ class Store:
                 if item_id:
                     record['xianyuItemId'] = item_id
             self._listing_order(db, b['records'])
+            copy_moves.attach(db, b['records'])
         enabled = meta.get('modules-v1')
         b['modules'] = {'enabled': clean_modules(enabled) if enabled is not None else {k: k != 'showcase' for k in MODULE_NAMES},
                         'configured': enabled is not None,
@@ -468,6 +470,10 @@ class Store:
                 # Returned stock retains its acquisition cost; sale shows only residual loss.
                 p=net if s['status']=='returned' or s.get('unshipped') else (net-c if c is not None else None)
                 item['profit']=money(p) if p is not None else None
+                # 收货后才退款：到账当月按原来的到手和利润算，差额记在退款当月，已经过去的月份不变
+                if s.get('receivedDate') and s['status'] in ('returned','refunded'):
+                    before=net+Decimal(item.get('refund','0'))+Decimal(item.get('returnPostage','0'))
+                    item['netBefore']=money(before);item['profitBefore']=money(before-c) if c is not None else None
         if self.rates:
             b['rateService'] = self.rates.status()
             b['rateService']['neededDates'] = sorted(
@@ -1567,19 +1573,20 @@ class Store:
                 return {'ok':True}
             s=self.get(db,'sales',data.get('id'));old=json.loads(dumps(s))
             if action=='undo_refund':
-                # 撤销退款 / 退货：纠正误操作，交易回到「售出中」，可重新选退款、退货、收货或撤销；审计保留前后。
+                # 撤销退款 / 退货：纠正误操作，交易回到退款前（售出中或已售出）；审计保留前后。
                 if s['status'] not in ('refunded','returned'): raise ValidationError('只有已退款或已退货的交易能撤销退款')
+                settled=bool(s.get('receivedDate'))   # 收货后才退的，撤销后回到「已售出」
                 if s['status']=='returned' or s.get('unshipped'):
                     recs=[self.get(db,'records',item['recordId']) for item in s['items']]
                     if any(r['status'] not in ('overseas','domestic') or r.get('saleId') for r in recs):
                         raise ValidationError('退回的专辑已再次售出、移动或删除，不能撤销')
-                    for r in recs: r['status']='shipping';r['saleId']=s['id'];r['revision']+=1;self.put(db,'records',r)
+                    for r in recs: r['status']='sold' if settled else 'shipping';r['saleId']=s['id'];r['revision']+=1;self.put(db,'records',r)
                 # 未发货退款清零过的平台扣费、寄出运费原样恢复
                 kept=s.pop('refundKeptCosts',None)
                 if kept:
                     for k,v in kept['sale'].items(): s[k]=v
                     for item,costs in zip(s['items'],kept['items']): item.update(costs)
-                s['status']='shipping';s.pop('refundDate',None);s.pop('unshipped',None);set_return_postage(s,0)
+                s['status']='complete' if settled else 'shipping';s.pop('refundDate',None);s.pop('unshipped',None);set_return_postage(s,0)
                 for item in s['items']: item.pop('refund',None)
                 self.put(db,'sales',s);self.audit(db,'销售 undo_refund',{'before':old,'after':s})
                 return {'ok':True}
@@ -1589,8 +1596,9 @@ class Store:
                 set_return_postage(s,number(data.get('returnPostage') or 0,'寄回运费'))
                 self.put(db,'sales',s);self.audit(db,'修改寄回运费',{'before':old,'after':s})
                 return {'ok':True}
-            if s['status']=='complete': raise ValidationError('已确认收货，只能修改销售费用，不能重复收货、撤销或退款')
-            if s['status'] not in ('shipping',): raise ValidationError('这笔交易已处理，不能重复操作')
+            settled=s['status']=='complete'
+            if settled and action!='refund': raise ValidationError('已确认收货，只能修改销售费用或登记退款、退货')
+            if s['status'] not in ('shipping','complete'): raise ValidationError('这笔交易已处理，不能重复操作')
             if action=='terms': sale_progress.set_terms(s, data, self._customer_name(db))
             elif action=='pay_balance': sale_progress.pay_balance(s, data.get('date'))
             elif action=='receive':
@@ -1608,10 +1616,15 @@ class Store:
                 if refund>Decimal(s['gross']): raise ValidationError('退款不能超过买家支付总额')
                 shares=allocate(refund,[Decimal(i['gross']) for i in s['items']])
                 # 两种场景：unshipped = 还没发货就退款（专辑没离手，回到售出前的位置，平台扣费与运费没发生、清零，撤销时恢复）；
-                # returned = 已发货、买家退回（专辑回国内库存，平台扣费、寄出运费与自己承担的寄回运费记为损失）。两者都不传是旧版「仅退款，买家留着专辑」
+                # returned = 已发货、买家退回（专辑回国内库存，平台扣费、寄出运费与自己承担的寄回运费记为损失）。
+                # 两者都不传 = 仅退款，买家留着专辑（收货后的售后补偿，以及旧版单）
                 unshipped=data.get('unshipped') is True;returned=data.get('returned') is True and not unshipped
+                if settled:
+                    if unshipped: raise ValidationError('买家已经收货，请选择退货或仅退款')
+                    if not s.get('receivedDate'): s['receivedDate']=s['date']   # 旧单没记到账日，沿用统计口径
+                    if day(data.get('date'),'退款日期')<s['receivedDate']: raise ValidationError('退款日期不能早于到账日期')
                 s['status']='returned' if returned else 'refunded';s['refundDate']=day(data.get('date'),'退款日期')
-                s.pop('xianyuSettlement', None)
+                if not settled: s.pop('xianyuSettlement', None)
                 if returned: set_return_postage(s,number(data.get('returnPostage') or 0,'寄回运费'))
                 if unshipped:
                     keys=('fees','postage','packing','feesOriginal','postageOriginal','packingOriginal')

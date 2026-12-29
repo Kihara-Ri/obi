@@ -46,7 +46,7 @@ import Testing
                       "refund-sale", "refund-unshipped", "undo-unshipped", "refund-again", "return-sale",
                       "returned-blank-postage", "return-postage", "undo-returned", "returned-with-postage",
                       "clear-return-postage", "correct-return-postage", "private-delivery", "legacy-refund-sale",
-                      "agent-fees"])
+                      "agent-fees", "late-kept", "undo-late-kept", "late-returned"])
 }
 
 @MainActor
@@ -83,15 +83,15 @@ private func confirmation(_ body: JSONValue, sale: Sale) throws -> TradeRequest 
                                       today: body["date"]?.stringValue ?? "2026-12-11")
     #expect(model.canConfirm == (action != .refund))
     if let refund = body["refund"]?.stringValue {
+        model.mode = body["unshipped"]?.boolValue == true ? .unshipped : body["returned"]?.boolValue == true ? .returned : .kept
         model.refund = refund
-        model.mode = body["unshipped"]?.boolValue == true ? .unshipped : .returned
     }
     #expect(model.canConfirm)
     if let postage = body["returnPostage"]?.stringValue { model.returnPostage = postage }
     let result = try model.save()
     let summary = switch action {
     case .receive: "确认到账"
-    case .refund: model.mode == .unshipped ? "确认退款" : "确认退货"
+    case .refund: model.mode == .returned ? "确认退货" : "确认退款"
     default: action.title
     }
     #expect(result.summary == "\(summary) · 专辑")

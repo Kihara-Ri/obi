@@ -32,6 +32,7 @@ extension LocalStore {
         var records = try rows(.records), sales = try rows(.sales)
         let shipments = try rows(.shipments), pending = shipments.filter(LocalRates.isPending)
         try applyListingOrder(&records)
+        try attachMoves(&records)
         let unpriced = Set(pending.flatMap { $0[rows: "items"].map { $0.text("recordId") } })
         var quotes: [String: LocalRow] = [:], costs: [String: Decimal] = [:]
         func usesYen(_ row: LocalRow) -> Bool {
@@ -61,6 +62,12 @@ extension LocalStore {
                 let profit = residual ? net : costs[item.text("recordId")].map { net - $0 }
                 item["net"] = LocalMoney.json(net)
                 item["profit"] = profit.map(LocalMoney.json) ?? .null
+                // 收货后才退款：留下退款前的到手与利润，到账当月按它计。
+                if sale["receivedDate"].truthy, ["returned", "refunded"].contains(sale.status) {
+                    let before = net + LocalMoney.stored(item["refund"]) + LocalMoney.stored(item["returnPostage"])
+                    item["netBefore"] = LocalMoney.json(before)
+                    item["profitBefore"] = costs[item.text("recordId")].map { LocalMoney.json(before - $0) } ?? .null
+                }
                 return item
             }
         }

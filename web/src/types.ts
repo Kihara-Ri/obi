@@ -6,7 +6,9 @@ import {recordMedium} from './core/medium';
 import {vinylTag} from './core/vinyl';
 import {displayCopyRegion} from './core/release-metadata';
 import type {AlbumRecord} from './core/album-types';
+import type {BackupStatus} from './core/backup-types';
 export type * from './core/album-types';
+export type * from './core/backup-types';
 
 export type Status = 'overseas' | 'transit' | 'domestic' | 'shipping' | 'sold' | 'trash';
 export type SaleStatus = 'shipping' | 'complete' | 'cancelled' | 'returned' | 'refunded';
@@ -34,6 +36,9 @@ export interface SaleItem {
   refund: string;
   net: string;
   profit: string | null;
+  /** 收货后才退款的：退款前的到手与利润，到账当月按它计 */
+  netBefore?: string;
+  profitBefore?: string | null;
   grossOriginal?: string;   // 日元售出：原币金额（人民币折算后留存，同运费口径）
   feesOriginal?: string;
   postageOriginal?: string;
@@ -130,12 +135,6 @@ export interface AuditEntry {
   data?: string;
 }
 
-export interface BackupStatus {
-  last: string | null;
-  count: number;
-  error: string;
-}
-
 export interface AppState {
   format: 'album-ledger';
   schema: number;
@@ -157,14 +156,6 @@ export interface ModuleFlags {
 }
 
 export type StartPage = 'domestic' | 'gallery';
-
-export interface BackupFile {
-  format: 'album-ledger';
-  createdAt: string;
-  records: AlbumRecord[];
-  sales: Sale[];
-  shipments?: Shipment[];
-}
 
 export const SALE_NAMES: Record<SaleStatus, string> = {
   shipping: '售出中', complete: '已售出', cancelled: '已撤销',

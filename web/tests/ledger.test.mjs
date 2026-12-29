@@ -39,6 +39,21 @@ test('汇总：利润率只看成本已知的部分，退货损失单列且已�
   assert.equal(ledgerSummary([], []).margin, null);
 });
 
+test('收货后才退：到账当月不变，差额记在退款当月，合计等于最后的结果', () => {
+  const late = [
+    {status: 'returned', date: '2026-09-01', receivedDate: '2026-09-10', refundDate: '2026-11-05',
+      items: [{...item('a', '-12.00', '-12.00'), netBefore: '180.00', profitBefore: '80.00'}]},
+    {status: 'refunded', date: '2026-09-01', receivedDate: '2026-09-12', refundDate: '2026-11-06',
+      items: [{...item('b', '40.00', null), netBefore: '60.00', profitBefore: null}, {...item('c', '90.00', '20.00'), netBefore: '100.00', profitBefore: '30.00'}]},
+  ];
+  const ms = ledgerMonths([], late), [nov, sep] = ms;
+  assert.deepEqual([sep.key, sep.net, sep.profit, sep.sold, sep.returned, sep.unknown], ['2026-09', 340, 110, 3, 0, 1]);
+  assert.deepEqual([nov.key, nov.net, nov.profit, nov.sold, nov.returned, nov.unknown], ['2026-11', -210, -102, 0, 1, 0]);
+  const y = ledgerSummary(ms, late);
+  assert.deepEqual([y.net, y.profit, y.loss], [130, 8, -12]);
+  assert.ok(Math.abs(y.margin - 20 / 90) < 1e-9);
+});
+
 test('库存分桶与平均在途天数', () => {
   assert.deepEqual(stockBucket([rec('a', '', '10.10', {listed: true}), rec('b', '', null), rec('c', '', '0.20')]),
     {count: 3, cost: 10.3, unknown: 1, listed: 1});

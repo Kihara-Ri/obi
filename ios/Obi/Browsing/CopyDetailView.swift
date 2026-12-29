@@ -4,6 +4,7 @@ import ObiCatalog
 import ObiFlow
 import ObiSync
 import ObiReserve
+import ObiTrade
 import SwiftUI
 
 struct CopyDetailView: View {
@@ -89,10 +90,12 @@ struct CopyDetailView: View {
                     } label: { link("发行资料", icon: "info.circle", verify: verify) }
                 }
                 Divider()
-                if let shipment = ShipmentReadModel(snapshot: model.snapshot).shipment(for: record),
-                   let id = shipment.id {
-                    let info = ShipmentPresentation(shipment)
-                    NavigationLink(value: LedgerRoute.shipment(id)) { link(info.entryTitle + "  " + (info.entryDate ?? ""), icon: .web(.box)) }
+                // 只整理收藏、没有交易和海外周转时没有流转可看。
+                if modules.trading || modules.circulation {
+                    let now = CopyHistoryPage.entry(CopyHistory(record: record, in: model.snapshot))
+                    NavigationLink {
+                        CopyHistoryPage(record: record, model: model, covers: covers)
+                    } label: { link("流转记录", icon: .web(.flow), value: now) }.entryTransition()
                     Divider()
                 }
                 Button { managing = true } label: { link("管理", icon: .web(.sliders)) }
@@ -102,11 +105,12 @@ struct CopyDetailView: View {
         .padding(.horizontal, 16).padding(.vertical, 12)
     }
 
-    private func link(_ title: String, icon: ObiGlyph, verify: Bool = false) -> some View {
+    private func link(_ title: String, icon: ObiGlyph, value: String = "", verify: Bool = false) -> some View {
         HStack(spacing: 14) {
             ObiIcon(icon, 20).foregroundStyle(ObiInk.muted)
-            Text(title).obiType(.row, .semibold)
-            Spacer()
+            Text(title).obiType(.row, .semibold).fixedSize()
+            Text(value).obiType(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
+                .multilineTextAlignment(.trailing).frame(maxWidth: .infinity, alignment: .trailing).ledgerAnimation(value: value)
             if verify { Text("未核对").obiType(.caption).foregroundStyle(ObiInk.muted) }
             Image(systemName: "chevron.right").obiType(.caption).foregroundStyle(ObiInk.muted)
         }

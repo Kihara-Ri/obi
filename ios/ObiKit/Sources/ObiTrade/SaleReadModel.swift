@@ -21,7 +21,7 @@ extension Sale {
         switch status {
         case "shipping": [.editCosts, stage == .balance ? .payBalance : stage == .ship ? .ship : .receive,
                           .terms, .refund, .cancel]
-        case "complete": [.editCosts]
+        case "complete": [.refund, .editCosts]
         case "refunded": [.undoRefund]
         case "returned": [.undoRefund, .returnPostage]
         default: []

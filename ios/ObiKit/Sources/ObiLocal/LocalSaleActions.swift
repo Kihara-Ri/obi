@@ -19,8 +19,8 @@ extension LocalStore {
             try setReturnPostage(&sale, try postage(body))
             event = "修改寄回运费"
         default:
-            try ensure(sale.status != "complete", "已确认收货，只能修改销售费用，不能重复收货、撤销或退款")
-            try ensure(sale.status == "shipping", "这笔交易已处理，不能重复操作")
+            try ensure(sale.status != "complete" || action == "refund", "已确认收货，只能修改销售费用或登记退款、退货")
+            try ensure(["shipping", "complete"].contains(sale.status), "这笔交易已处理，不能重复操作")
             switch action {
             case "terms": try SaleProgressRules.setTerms(&sale, body, name: customerName)
             case "pay_balance": try SaleProgressRules.payBalance(&sale, body["date"])
@@ -67,11 +67,17 @@ extension LocalStore {
         let amount = try LocalMoney.required(body["refund"], "退款总额")
         try ensure(amount <= LocalMoney.stored(sale["gross"]), "退款不能超过买家支付总额")
         let shares = try LocalMoney.allocate(amount, sale[rows: "items"].map { LocalMoney.stored($0["gross"]) })
-        // 还没发货就退款：费用没有发生，清零并留底。已发货退回：费用与寄回运费记为损失。
+        // 还没发货就退款：费用没有发生，清零并留底。已发货退回：费用与寄回运费记为损失。都不是：只退款，买家留着专辑。
         let unshipped = body["unshipped"] == .bool(true), returned = body["returned"] == .bool(true) && !unshipped
+        let settled = sale.status == "complete"
+        if settled {
+            try ensure(!unshipped, "买家已经收货，请选择退货或仅退款")
+            if !sale["receivedDate"].truthy { sale["receivedDate"] = sale["date"] }
+            try ensure(try LocalDay.clean(body["date"], "退款日期") >= sale.text("receivedDate"), "退款日期不能早于到账日期")
+        }
         sale["status"] = .string(returned ? "returned" : "refunded")
         sale["refundDate"] = .string(try LocalDay.clean(body["date"], "退款日期"))
-        sale.remove("xianyuSettlement")
+        if !settled { sale.remove("xianyuSettlement") }
         if returned { try setReturnPostage(&sale, try postage(body)) }
         var items = sale[rows: "items"]
         if unshipped {
@@ -91,12 +97,13 @@ extension LocalStore {
 
     private func undoRefund(_ sale: inout LocalRow) throws {
         try ensure(["refunded", "returned"].contains(sale.status), "只有已退款或已退货的交易能撤销退款")
+        let settled = sale["receivedDate"].truthy   // 收货后才退的，撤销后回到「已售出」
         if sale.status == "returned" || sale["unshipped"].truthy {
             let records = try sale[rows: "items"].map { try get(.records, $0["recordId"]) }
             try ensure(records.allSatisfy { ["overseas", "domestic"].contains($0.status) && !$0["saleId"].truthy },
                        "退回的专辑已再次售出、移动或删除，不能撤销")
             let id = sale.id
-            try eachRecord(of: sale) { $0.merge(["status": .string("shipping"), "saleId": .string(id)]) }
+            try eachRecord(of: sale) { $0.merge(["status": .string(settled ? "sold" : "shipping"), "saleId": .string(id)]) }
         }
         var items = sale[rows: "items"]
         if let kept = LocalRow(sale["refundKeptCosts"]) {
@@ -105,7 +112,7 @@ extension LocalStore {
         }
         for index in items.indices { items[index].remove("refund") }
         sale[rows: "items"] = items
-        sale["status"] = .string("shipping")
+        sale["status"] = .string(settled ? "complete" : "shipping")
         sale.remove("refundKeptCosts", "refundDate", "unshipped")
         try setReturnPostage(&sale, 0)
     }

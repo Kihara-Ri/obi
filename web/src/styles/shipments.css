@@ -38,9 +38,6 @@
 /* 运输批次抽屉（pages/ShipmentDrawer）：卡片不再半透明（这里它就是主角），专辑列表默认展开 */
 .shipment-sheet .shipment-card{margin-bottom:0}
 .shipment-sheet .shipment-card.arrived{opacity:1}
-/* 详情里的「运回 / 在途」入口：状态或日期变了，文字以 key 重挂淡入 */
-.ship-entry-value{animation:ship-entry-in var(--dur-fast) var(--ease-out)}
-@keyframes ship-entry-in{from{opacity:0}to{opacity:1}}
 /* 还不能回滚签收（forms/RollbackBlockers，方案 A 精简列表）：灰字张数 → 细线分隔的专辑行 → 按状态的解决提示 */
 .rollback-stuck-count{margin:0 0 6px;color:var(--muted);font-size:13px}
 .rollback-stuck-list{border-top:1px solid var(--border)}

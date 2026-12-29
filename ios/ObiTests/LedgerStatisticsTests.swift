@@ -7,7 +7,7 @@ import Testing
 @Test func groupsRealizedSalesAndReturnsByEventMonth() throws {
     let sales = try [
         sale(#"{"status":"complete","date":"2026-09-29","receivedDate":"2026-10-02","items":[{"net":"42.10","profit":"12.10"},{"net":"0.20","profit":null}]}"#),
-        sale(#"{"status":"returned","date":"2026-09-29","receivedDate":"2026-10-02","refundDate":"2026-11-01","items":[{"net":"10.00","profit":"-4.21"}]}"#),
+        sale(#"{"status":"returned","date":"2026-09-29","receivedDate":"2026-10-02","refundDate":"2026-11-01","items":[{"net":"-4.21","profit":"-4.21","netBefore":"30.00","profitBefore":"8.00"}]}"#),
         sale(#"{"status":"refunded","date":"2026-09-29","refundDate":"2026-11-06","items":[{"net":"3.30","profit":"-0.09"}]}"#),
         sale(#"{"status":"refunded","unshipped":true,"date":"2026-12-10","items":[{"net":"99.00","profit":"99.00"}]}"#),
         sale(#"{"status":"shipping","date":"2026-12-10","items":[{"net":"99.00","profit":"99.00"}]}"#)
@@ -17,14 +17,14 @@ import Testing
     #expect(months.map(\.id) == ["2026-10", "2026-11"])
     let october = try #require(months.first)
     let november = try #require(months.last)
-    #expect(chartCents(october.net) == 4230)
-    #expect(chartCents(october.profit) == 1210)
-    #expect(october.sold == 2)
+    #expect(chartCents(october.net) == 7230)
+    #expect(chartCents(october.profit) == 2010)
+    #expect(october.sold == 3)
     #expect(october.unknownCost == 1)
-    #expect(chartCents(october.knownNet) == 4210)
+    #expect(chartCents(october.knownNet) == 7210)
     #expect(chartCents(november.loss) == -421)
-    #expect(chartCents(november.net) == 330)
-    #expect(chartCents(november.profit) == -430)
+    #expect(chartCents(november.net) == -2670)
+    #expect(chartCents(november.profit) == -1230)
     #expect(november.returned == 1)
     #expect(november.sold == 1)
 }
@@ -33,13 +33,15 @@ import Testing
     let sales = try [
         sale(#"{"status":"complete","date":"2026-07-10","receivedDate":"","items":[{"net":"7.00","profit":"2.00"}]}"#),
         sale(#"{"status":"returned","date":"2026-08-10","items":[{"profit":"-1.20"}]}"#),
-        sale(#"{"status":"refunded","date":"2026-08-10","receivedDate":"2026-09-10","refundDate":"2026-10-10","items":[{"net":"4.10","profit":null}]}"#)
+        sale(#"{"status":"refunded","date":"2026-08-10","receivedDate":"2026-09-10","refundDate":"2026-10-10","items":[{"net":"4.10","profit":null,"netBefore":"9.10","profitBefore":null}]}"#)
     ]
 
     let months = LedgerStatistics.months(records: [], sales: sales)
-    #expect(months.map(\.id) == ["2026-07", "2026-08", "2026-09"])
-    #expect(months.map(\.unknownCost) == [0, 0, 1])
-    #expect(months.map(\.returned) == [0, 1, 0])
+    #expect(months.map(\.id) == ["2026-07", "2026-08", "2026-09", "2026-10"])
+    #expect(months.map(\.unknownCost) == [0, 0, 1, 0])
+    #expect(months.map(\.returned) == [0, 1, 0, 0])
+    #expect(months.map { chartCents($0.net) } == [700, 0, 910, -500])
+    #expect(months.map(\.hasNet) == [true, false, true, true])
 }
 
 @Test func onlyUsesKnownCostsAndPreservesStockBuckets() throws {

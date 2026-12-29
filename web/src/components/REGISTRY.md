@@ -106,7 +106,9 @@
 | `ThemeToggle` | 浅色 / 深色 / 跟随系统 | 基于 `Seg` |
 | `BulkBar`（`pages/`，要打开表单） | 库存页底部悬浮的批量操作条；清空选择时先播放退出动画再卸载 | `page` `ids` `isTrash` | role=toolbar | 已选数量 |
 | `useActionFlip`（`pages/`） | 一排操作按钮增减、改字时的过渡：留下的滑到新位置和宽度，新的淡入 | `(root, layout)`，按钮带 `data-act` | 减少动态效果时直接切换 | — |
-| `ShipmentEntry` / `openShipmentDrawer`（`pages/ShipmentDrawer`，要挂卡片） | 专辑详情的「运回 日期 / 在途 MM-DD 发货」入口行，点开运输批次抽屉（复用 `ShipmentCard`，可签收 / 回滚）；没走过运输不显示 | `r` / `id` | 基于 `NavRow`；`aria-label` 带日期 | 出现 / 消失走 `Collapse`，文字变化淡入 |
+| `openShipmentDrawer`（`pages/ShipmentDrawer`，要挂卡片） | 运输批次抽屉（复用 `ShipmentCard`，可签收 / 回滚），从流转记录点开 | `id` `backLabel?` | 返回钮写明回到哪里 | 沿用抽屉下钻 |
+| `HistoryTimeline`（`components/HistoryTimeline`） | 流转记录的时间线，每组一张卡片，新的在上；只展示，步骤由 `core/copy-history` 推出 | `groups` `showUndone` `onOpen` | 当前一步 `aria-current="step"`；能点开的步骤是按钮 | 撤销的步骤走 `Collapse`，其余变化走 `useAmountTransition` |
+| `HistoryEntry` / `openHistoryPage`（`forms/detail/HistoryPage`） | 专辑详情的「流转记录」入口行（右侧写最近一步）与二级页 | `r` / `id` | 基于 `NavRow`，`aria-label` 带最近一步 | 文字变化淡入 |
 | `RollbackBlocked` / `rollbackStuck` / `rollbackTitle`（`forms/RollbackBlockers`） | 「回滚签收」被挡时的弹窗正文（方案 A 精简列表）：灰字「这批 N 张里有 M 张不在国内库存」、卡住的专辑逐行（小封面 + 专辑名 / 艺人 + 状态标签 + 箭头，最多 5 行，再多写「等 N 张」）、按状态的解决提示；标题换成「还不能回滚签收」，底部只有「知道了」。售出中的行打开售出单，其余打开专辑详情，都带「返回回滚签收」 | `shipmentId` `stuck` / `(app, shipmentId)` | 基于 `NavRow`；`aria-label` 带专辑名、状态和去向；列表是 `role=group` | 状态标签写文字（售出中 / 回收站…），回收站虚线框；行逐个淡入上移 |
 | `openSaleDrawer` / `shippingSaleOf`（`pages/SaleDrawer`，要挂卡片） | 单独打开一笔售出单的抽屉，复用 `SaleCard`（修改费用 / 确认收货 / ⋯ 退款退货、撤销售出）；`shippingSaleOf` 找专辑当前挂着的售出中交易 | `(app, id, back)` / `(app, recordId)` | 抽屉自带返回按钮；卡片里的专辑和艺人带「返回售出单」 | 沿用 `SaleCard` 的天数徽标与按钮 |
 | `PurchaseDrafts`（`pages/PurchaseDrafts`，要开表单） | 库存页「待确认买入」：Agent 经 MCP `draft_purchase` 记下的草稿（`core/purchase-drafts`）。每行专辑、艺人、标价 · 店铺 · 品相 · 来源，「商品页」「丢弃」（点两下）「核对入账」（`openRecordForm` 带 `draft`：表单顶部 `DraftBanner`，按条码 / 唱片编号自动查发行版，保存时同一事务清掉草稿） | 无（读 `state.settings`） | 区域 aria-label「待确认买入」；「丢弃」失焦即撤销待确认 | 整卡 `Collapse`；行出现展开、消失先收起 320ms；「确认丢弃」红字 |
@@ -115,7 +117,7 @@
 | `Cover` `Thumb` `PriceCell` | 封面、缩略图、价格格 | 卡片 / 详情 / 销售行共用 |
 | `PageHead` `Ledger` | 页头与侧栏账本 | |
 | `Sidebar` `MobileNav`（`AppNav`） | 桌面侧栏与手机底栏；`navCounts` 算两处共用的各页数量 | 仅供 `App` 外壳使用；入口按模块开关过滤 |
-| `SaleProgressRows` / `newSaleProgress`（`forms/`） | 发货状态、已收定金、尾款日、归属客户的输入行，记录售出和「定金与发货」共用 | `value` `onValue` `day` `people` `fixed?` `cny?` `showShipped?` | 基于 `Seg` `MoneyRow` `DateChipsRow` | 行增减走 `Collapse` |
+| `SaleProgressRows` / `newSaleProgress`（`forms/`） | 发货状态、已收定金、尾款日、归属客户的输入行，记录售出和「定金与发货」共用；`newSaleProgress` 在选「已发货」时把售出日记为发货日 | `value` `onValue` `day` `people` `fixed?` `cny?` `showShipped?` | 基于 `Seg` `MoneyRow` `DateChipsRow` | 行增减走 `Collapse` |
 | `ShipMates` / `defaultMates`（`forms/`） | 合并发货的勾选列表：同一位客户其余待发的交易，发货表单和委托交付共用 | `sales` `chosen` `onToggle` | 原生复选框；还差尾款写文字 | — |
 | `openSaleTermsForm` `openBalanceForm` `openShipForm`（`forms/SaleProgressForm`） | 定金与发货、收到尾款、发货三个抽屉表单 | `(app, sale)` | 底栏取消 + 主按钮 | 主按钮文案随勾选笔数变化 |
 | `DetailSection`（`forms/detail/`） | 二级查看页（管理、发行资料）的分组卡片：图标 + 标题，右上角可带「编辑」 | `icon` `title` `edit?` | 编辑按钮的读屏名写全称 | — |

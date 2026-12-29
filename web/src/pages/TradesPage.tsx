@@ -12,6 +12,7 @@ import {openSaleCostsForm} from '../forms/SaleCostsForm';
 import {useRef} from 'react';
 import {useListFlip} from './useListFlip';
 import {saleDest} from './SaleCard';
+import {isSettled} from '../core/sale-progress';
 
 const TRADE_FILTERS = [
   {value: 'all', label: '全部'},
@@ -33,7 +34,7 @@ export function TradesPage() {
     }))
     .sort((a, b) => (b.receivedDate || b.date).localeCompare(a.receivedDate || a.date));
 
-  const all = state.sales.filter(s => s.status === 'complete');
+  const all = state.sales.filter(isSettled);
   const items = all.flatMap(s => s.items);
   const ks = items.filter(i => i.profit !== null);
   // 撤销退款 → 回到售出中：封面飞过去；搜索、筛选掉的原地淡出

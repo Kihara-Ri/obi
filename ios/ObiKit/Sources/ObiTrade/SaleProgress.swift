@@ -40,6 +40,9 @@ extension Sale {
     /// 当前阶段。
     public var stage: SaleStage { !awaitingShip ? .sent : owed > 0 ? .balance : .ship }
 
+    /// 钱已到账的交易，收货后只退了一部分款的也算。
+    public var isSettled: Bool { status == "complete" || status == "refunded" && receivedDate.nonEmpty != nil }
+
     private static func person(_ json: JSONValue?) -> SaleDelivery? {
         guard let id = json?["personId"]?.stringValue.nonEmpty else { return nil }
         return SaleDelivery(personID: id, name: json?["name"]?.stringValue ?? "")

@@ -17,7 +17,10 @@ public final class SaleConfirmationModel {
     /// 人民币寄回运费，可留空。
     public var returnPostage: String
     /// 退款或退货场景，打开时要求主动选择。
-    public var mode: SaleRefundMode?
+    public var mode: SaleRefundMode? {
+        // 收货后只退款多半只退一部分，不替他填满。
+        didSet { if sale.status == "complete", mode != oldValue { refund = mode == .kept ? "" : sale.gross?.original ?? "" } }
+    }
     private let title: String
 
     /// 从销售单回填退款金额和寄回运费。
@@ -62,6 +65,7 @@ public final class SaleConfirmationModel {
                 return try SaleActionPayload.returnShipped(sale, refund: refund, returnPostage: returnPostage,
                                                            date: date, title: title)
             }
+            if mode == .kept { return try SaleActionPayload.refundKept(sale, refund: refund, date: date, title: title) }
             return try SaleActionPayload.refundUnshipped(sale, refund: refund, date: date, title: title)
         case .undoRefund: return try SaleActionPayload.undoRefund(sale, date: date, title: title)
         case .returnPostage: return try SaleActionPayload.returnPostage(sale, postage: returnPostage, title: title)

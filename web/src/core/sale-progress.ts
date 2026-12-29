@@ -17,6 +17,9 @@ export function owedOf(s: Sale): number {
   return deposit && !s.balancePaid ? Number(Math.max(0, Number(s.gross) - deposit).toFixed(2)) : 0;
 }
 
+/** 钱已到账的交易：收货后只退了一部分款的也算 */
+export const isSettled = (s: Sale): boolean => s.status === 'complete' || (s.status === 'refunded' && !!s.receivedDate);
+
 export const stageOf = (s: Sale): SaleStage => !s.awaitingShip ? 'sent' : owedOf(s) ? 'balance' : 'ship';
 
 export const customerOf = (s: Sale) => s.buyer ?? s.reservation;

@@ -56,11 +56,9 @@ import Testing
     #expect(second.inline.allSatisfy { $0.disabledReason == "请先选择专辑" })
 }
 
-@Test func labelAndRefundCopyKeepPageCountAndModuleLanguage() {
+@Test func labelCopyKeepsPageCount() {
     #expect(!LabelSheet.instructions(count: 24).contains("页"))
     #expect(LabelSheet.instructions(count: 25).contains("25 张，2 页"))
-    #expect(RefundCopy.hint(mode: nil, circulation: true).hasPrefix("先选场景"))
-    #expect(RefundCopy.hint(mode: .returned, circulation: false).contains("我的收藏"))
 }
 
 @Test func saleEntryRequiresInventoryAndTrading() throws {
