@@ -26,6 +26,7 @@ struct InventoryView: View {
     @State private var filter = ShelfFilter.all
     @State private var sorts = ShelfSortPreferences()
     @State private var entry: EntrySheet?
+    @State private var batchPurchase = false
     @Bindable var flow: InventoryFlowActions
     @AppStorage("saleChannel") private var lastChannel = "闲鱼"
     @State private var listing = ListingActions()
@@ -124,7 +125,7 @@ struct InventoryView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             ShelfHeader(modules: modules, gallery: $gallery, selection: $flow.selection, visible: visible,
                         count: selection.visibleIDs(in: records).count, canAdd: model.apiClient != nil, export: { exporting = true },
-                        add: { entry = EntrySheet(catalog: entryCatalog(ledger: model)) })
+                        add: { entry = EntrySheet(catalog: entryCatalog(ledger: model)) }, batch: { batchPurchase = true })
         }
         .sheet(isPresented: $exporting) { StockExport(model: model, covers: covers) }
         .accessibilityHidden(gallery).allowsHitTesting(!gallery)
@@ -151,6 +152,12 @@ struct InventoryView: View {
         .sheet(item: $listing.form) { $0.content(ledger: model) }
         .flowFeedback(flow.submission)
         .flowFeedback(listing.submission)
+        .sheet(isPresented: $batchPurchase) {
+            BatchPurchaseView(ledger: model, covers: covers, reauthorize: reauthorize) { status in
+                if modules.circulation { shelf = status == "overseas" ? .overseas : .domestic }
+                query = ""
+            }
+        }
         .sheet(item: $entry) { item in
             AddRecordView(ledger: model, catalog: item.catalog, covers: covers, reauthorize: reauthorize) { status in
                 if modules.circulation { shelf = status == "overseas" ? .overseas : .domestic }

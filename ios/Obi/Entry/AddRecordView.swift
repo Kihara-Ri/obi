@@ -13,6 +13,9 @@ struct AddRecordView: View {
     let reserve: ReserveEntryContext?
     let onSaved: (String) -> Void
     private let fromCatalog: Bool
+    let batch: BatchPurchase?
+    let batchKey: UUID?
+    let onCollected: ((JSONValue) -> Void)?
 
     @State var model: RecordEntryModel
     @State var recovery = EntryRecovery()
@@ -34,18 +37,23 @@ struct AddRecordView: View {
 
     init(ledger: LedgerModel, catalog: CatalogService, covers: CoverLoader?,
          reauthorize: (() async -> Void)?, reserve: ReserveEntryContext? = nil,
-         prefilledModel: RecordEntryModel? = nil, onSaved: @escaping (String) -> Void) {
+         prefilledModel: RecordEntryModel? = nil, batch: BatchPurchase? = nil, batchKey: UUID? = nil,
+         onCollected: ((JSONValue) -> Void)? = nil, onSaved: @escaping (String) -> Void) {
         self.ledger = ledger
         self.catalog = catalog
         self.covers = covers
         self.reauthorize = reauthorize
         self.onSaved = onSaved
         self.reserve = reserve
+        self.batch = batch; self.batchKey = batchKey; self.onCollected = onCollected
         let modules = EntryModules(Modules(ledger.tables.modules ?? .object([])))
         fromCatalog = prefilledModel != nil
         let model = prefilledModel ?? RecordEntryModel(catalog: catalog, modules: modules)
         model.withoutCatalog = ledger.isLocal
         if let reserve { model.applyPrefill(reserve.prefill) }
+        if let batch {
+            model.setCurrency(batch.currency); model.setDate(batch.date); model.setLocation(batch.location); model.setStatus(batch.status)
+        }
         _model = State(initialValue: model)
         _initial = State(initialValue: model.draft)
     }
@@ -65,7 +73,8 @@ struct AddRecordView: View {
     }
 
     var draftKey: String {
-        switch reserve {
+        if let batchKey { return "batch-entry/" + batchKey.uuidString }
+        return switch reserve {
         case .wanted(let target): "wanted/\(target.personID)/\(target.id)"
         case .draft(let draft): "purchase/\(draft.id)"
         case nil: fromCatalog ? "catalog/" + identityOf(initial.releaseInfo) : "add"
@@ -87,7 +96,7 @@ struct AddRecordView: View {
                     }
                     if model.modules.acquisition || model.modules.circulation {
                         EntryPurchaseSection(model: model, catalog: catalog, records: ledger.tables.records,
-                                             focus: $focus, announced: $announced)
+                                             focus: $focus, announced: $announced, batch: batch != nil)
                     }
                     EntryRemarks(model: model, focus: $focus)
                 }
@@ -144,11 +153,11 @@ struct AddRecordView: View {
                     .confirmationDialog("放弃这次录入？", isPresented: $confirmDiscard, titleVisibility: .visible) {
                         Button("保存草稿并退出") {
                             recovery.finish(EntryCheckpoint(model)) { model.cancelSearch(); dismiss() }
-                        }.disabled(photoImporting || model.photos.contains { $0.state == .processing })
+                        }.disabled(batch != nil || photoImporting || model.photos.contains { $0.state == .processing })
                         Button("放弃录入", role: .destructive, action: abandon)
                         Button("继续录入", role: .cancel) {}
                     }
-                Button(saving ? "正在保存…" : "保存并入库") {
+                Button(saving ? "正在保存…" : batch != nil ? "加入本批" : "保存并入库") {
                     queueError = nil
                     if let first = needs.first { go(to: first, proxy: proxy) }
                     else { submit() }

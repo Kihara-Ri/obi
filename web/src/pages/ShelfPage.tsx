@@ -23,6 +23,7 @@ import {useSwipeHint} from './useSwipeHint';
 import {SearchField} from '../components/ui/SearchField';
 import {ShowcaseSwitch, useShowcaseSwitch} from '../components/ShowcaseSwitch';
 import {useSlidingThumb} from '../components/ui/SlidingThumb';
+import {openBatchPurchase} from '../forms/BatchPurchaseForm';
 import {openRecordForm} from '../forms/RecordForm';
 import {openSaleForm} from '../forms/SaleForm';
 import {openListingForm} from '../forms/ListingForm';
@@ -141,7 +142,6 @@ export function ShelfPage() {
     ? <button className="mobile-select-toggle" onClick={() => app.setMobileSelecting(true)}>选择</button> : null;
   return (
     <div ref={pageRef} className={`shelf-page shelf-${app.shelfView}${alignList ? ' align-list' : ''}${app.mobileSelecting || curSelected.size ? ' is-selecting' : ''}`}>
-      {/* 手机「选择」在顶栏左侧（与右侧「＋」对称），回收站左侧是返回，放右侧；进入选择后顶栏由 BulkBar 换成「取消｜已选 N 张｜全选」 */}
       <PageHead title={titleNode} desc={keepDesc ? desc : undefined} label="COLLECTION"
         lead={isTrash ? null : selectToggle}
         actions={isTrash ? selectToggle : (
@@ -166,6 +166,7 @@ export function ShelfPage() {
       <ShelfSummary all={all} modules={modules} page={page} pendingOnly={shelfFilter === 'pending'}
         onPendingOnly={on => app.setShelfFilter(on ? 'pending' : 'all')}/>
       {isTrash ? null : <PurchaseDrafts/>}
+      {!isTrash && modules.acquisition ? <button type="button" className="quiet shelf-batch-purchase" onClick={()=>openBatchPurchase(app)}>批量采购</button> : null}
       <div className={hasVinyl ? 'toolbar has-medium' : 'toolbar'}>
         <label className="select-all" title="全选当前结果">
           <input type="checkbox" aria-label="全选当前结果"
@@ -187,7 +188,6 @@ export function ShelfPage() {
              onValue={v => { snapshotFlip(); app.setShelfView(v as 'list' | 'cards'); }}/>
       </div>
       <BulkBar page={page} ids={[...curSelected]} allOn={allOn} toggleAll={selectable.length ? toggleAll : undefined} isTrash={isTrash}/>
-      {/* 库存里搜不到或想看别的版本：同一个词直接带去「查询」页查资料库（条码、编号、专辑名都行） */}
       {searching && !isTrash ? <a className="shelf-lookup-row" href="#lookup" onClick={() => queueLookup(query.trim())}>
         <span>在资料库查「<b>{query.trim()}</b>」</span><i aria-hidden="true">›</i></a> : null}
       <TabPanel value={page} order={['domestic', 'overseas']}>

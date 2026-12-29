@@ -20,13 +20,13 @@ async function request(url: string, init: RequestInit, message: string) {
 }
 
 export async function api<T = unknown>(path: string, data?: unknown,
-                                       opts?: {signal?: AbortSignal; readOnly?: boolean}): Promise<T> {
+                                       opts?: {signal?: AbortSignal; readOnly?: boolean; operationId?: string}): Promise<T> {
   if (data !== undefined && serverOffline()) {
     throw new ApiError('网络已断开，输入仍保留，请联网后再保存');
   }
   const r = await request('/api/' + path, {
     method: data === undefined ? 'GET' : 'POST',
-    headers: data === undefined ? {} : {'Content-Type': 'application/json'},
+    headers: data === undefined ? {} : {'Content-Type': 'application/json', ...(opts?.operationId ? {'Idempotency-Key':opts.operationId} : {})},
     body: data === undefined ? undefined : JSON.stringify(data),
     signal: opts?.signal,   // 迟到的响应由调用方丢弃，不影响既有调用（不传即不中断）
   }, data === undefined || opts?.readOnly ? '网络连接中断，请检查网络后重试'

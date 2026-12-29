@@ -1,4 +1,5 @@
 // 新增表单的缺项定位、草稿清理和提交。
+import ObiCore
 import ObiEntry
 import SwiftUI
 
@@ -29,6 +30,14 @@ extension AddRecordView {
         let request: (path: String, body: Data, summary: String)
         do { request = try ReserveEntryWorkflow.request(model, context: reserve, ledger: ledger) }
         catch { preparationError = error.localizedDescription; return }
+        if let onCollected {
+            do {
+                let row = try JSONValue(data: request.body)
+                saving = true
+                recovery.finish { onCollected(row); dismiss() }
+            } catch { preparationError = error.localizedDescription }
+            return
+        }
         saving = true
         Task {
             do {

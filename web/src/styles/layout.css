@@ -39,6 +39,7 @@
 /* 主题滑块与标准按钮同高（8×2 内边距 + 2 边框 + 行高 = 38px）：
    在途/售出中页头只有滑块一个元素，不固定会被撑成 36px，跨页差 2px。 */
 .head-actions .seg{height:38px}
+.shelf-batch-purchase{display:block;margin:0 0 12px auto;min-height:40px}
 
 /* 五个状态页（.align-list）统一内容列右缘 = 1147px（海外库存时间线几何：左槽147 + 1000），
    页头 / 汇总条 / 工具条跨页零位移；时间线组内网格另行让出左槽（见 shelf.css）。

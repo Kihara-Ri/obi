@@ -10,7 +10,7 @@ struct ShelfHeader: View {
     let visible: [Record]
     let count: Int
     let canAdd: Bool
-    let export, add: () -> Void
+    let export, add, batch: () -> Void
     var body: some View {
         let empty = InventorySelection.selectableIDs(in: visible).isEmpty
         CollectionHeader(gallery: $gallery, switchable: modules.showcase && !modules.galleryHome,
@@ -30,14 +30,20 @@ struct ShelfHeader: View {
                 Button("导出", action: export).headerAction()
                     .accessibilityLabel("导出唱片一览（PDF）")
                 if canAdd {
-                    Button(action: add) {
-                        Text("＋").webSize(WebMetric.addSize, WebWeight.primary).frame(width: WebMetric.addSide, height: WebMetric.addSide)
-                            .foregroundStyle(ObiInk.black).background(ObiInk.yellow, in: Circle())
-                            .shadow(color: ObiInk.glow, radius: WebMetric.addRadius, y: WebMetric.addY)
-                    }.accessibilityLabel("添加")
+                    if modules.acquisition {
+                        Menu {
+                            Button("添加专辑", systemImage: "plus", action: add)
+                            Button("批量采购", systemImage: "square.stack", action: batch)
+                        } label: { addLabel }.accessibilityLabel("添加")
+                    } else { Button(action: add) { addLabel }.accessibilityLabel("添加") }
                 }
             }
         }.ledgerAnimation(value: selection).ledgerAnimation(value: empty)
+    }
+    private var addLabel: some View {
+        Text("＋").webSize(WebMetric.addSize, WebWeight.primary).frame(width: WebMetric.addSide, height: WebMetric.addSide)
+            .foregroundStyle(ObiInk.black).background(ObiInk.yellow, in: Circle())
+            .shadow(color: ObiInk.glow, radius: WebMetric.addRadius, y: WebMetric.addY)
     }
 }
 

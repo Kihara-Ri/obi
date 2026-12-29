@@ -11,13 +11,15 @@ struct EntryPurchaseSection: View {
     let announced: AccessibilityFocusState<EntryAnchor?>.Binding
     /// 单独编辑时显示专辑名。
     let title: String?
+    let batch: Bool
 
     @State private var quote: EntryRate?
     @State private var quotedDay: String?
 
     init(model: RecordEntryModel, catalog: CatalogService, records: [JSONValue],
-         focus: FocusState<EntryAnchor?>.Binding, announced: AccessibilityFocusState<EntryAnchor?>.Binding, title: String? = nil) {
+         focus: FocusState<EntryAnchor?>.Binding, announced: AccessibilityFocusState<EntryAnchor?>.Binding, title: String? = nil, batch: Bool = false) {
         self.title = title
+        self.batch = batch
         self.model = model
         self.catalog = catalog
         self.records = records
@@ -32,11 +34,16 @@ struct EntryPurchaseSection: View {
     var body: some View {
         Section {
             if model.modules.acquisition {
-                moneyRows
-                EntryShopField(model: model, locations: records.compactMap { $0["location"]?.stringValue },
+                if batch {
+                    amount("买入金额", draft.price, model.setPrice, anchor: .price, placeholder: "必填，0 也可").id(EntryAnchor.price)
+                    Text("整单优惠、运费与额外费用在批量采购页分摊。").obiType(.caption).foregroundStyle(ObiInk.muted)
+                } else {
+                    moneyRows
+                    EntryShopField(model: model, locations: records.compactMap { $0["location"]?.stringValue },
                                focus: focus, announced: announced)
+                }
             }
-            if model.modules.circulation && model.originalRecord == nil {
+            if !batch && model.modules.circulation && model.originalRecord == nil {
                 LabeledContent("入库位置") {
                     ObiSegments(values: ["overseas", "domestic"], selection: Binding(get: { draft.status }, set: model.setStatus),
                                 height: 30) { Text($0 == "overseas" ? "海外库存" : "国内库存") }
@@ -96,7 +103,7 @@ struct EntryPurchaseSection: View {
                         integer: Bool? = nil) -> some View {
         EntryAmountRow(title: title, anchor: anchor, placeholder: placeholder,
                        integer: integer ?? jpy, modelValue: value, onEdit: set, focus: focus, announced: announced,
-                       direct: anchor == .price ? Binding(get: { draft.currency }, set: changeCurrency) : nil)
+                       direct: anchor == .price && !batch ? Binding(get: { draft.currency }, set: changeCurrency) : nil)
     }
 
     private func changeCurrency(_ value: Currency) {

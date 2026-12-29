@@ -27,8 +27,11 @@ extension InventoryView {
     func displayedQueue(trading: Bool) -> [PendingOperation] {
         let queue = FlowQueuePresentation.operations(
             model.pending, paths: ["/api/bulk", "/api/shipments", "/api/shipment-update", "/api/listing/details"])
-        guard !trading else { return queue }
+        let batch = model.pending.filter {
+            $0.path == "/api/records" && (try? JSONValue(data: $0.body))?["items"]?.arrayValues != nil
+        }
+        guard !trading else { return queue + batch }
         let listing = Set(ListingPresentation.operations(queue).map(\.id))
-        return queue.filter { !listing.contains($0.id) }
+        return queue.filter { !listing.contains($0.id) } + batch
     }
 }

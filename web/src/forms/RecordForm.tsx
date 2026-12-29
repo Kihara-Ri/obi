@@ -1,6 +1,5 @@
 // 添加 / 编辑专辑表单：先以条码 / 唱片编号确定发行版（连续查不到才可手动录入），再在「这一张」里确认实物；
 // 底栏「还差 N 项」列出保存前还缺的项（口径见 core/record-requirements，服务端同一套），补齐才能保存。
-// 封面自动抓取、日元成本实时折算、库内模糊匹配带入、实物照片（HEIC 压缩）。各区块与逻辑拆在 forms/record/。
 import {useEffect, useRef, useState} from 'react';
 import {api} from '../core/api';
 import type {RecordMetadataSave} from '../core/record-metadata';
@@ -15,7 +14,8 @@ import {NeedChips} from '../components/NeedChips/NeedChips';
 import {Collapse} from '../components/ui/Collapse';
 import {Seg} from '../components/ui/Seg';
 import {ShopField} from '../components/ShopField';
-import {TextareaField} from './fields';
+import {MoneyRow, TextareaField} from './fields';
+import type {BatchCommon, BatchRow} from '../core/batch-purchases';
 import {usePhotoSlots} from './PhotoSlots';
 import {useFormSubmit} from './shared';
 import {FormMessage} from './form-feedback';
@@ -45,19 +45,23 @@ export function openRecordForm(app: AppCtx, id?: string, seed?: ReleaseCandidate
     content: <RecordForm id={id} seed={seed} reserve={reserve} draft={draft}/>});
 }
 
-export function RecordForm({id, seed, reserve, draft}: {id?: string; seed?: ReleaseCandidate; reserve?: ReserveTarget; draft?: PurchaseDraft}) {
+type BatchEntry = {common: BatchCommon; collect: (row: BatchRow) => void; cancel: () => void};
+export function RecordForm({id, seed, reserve, draft, batch}: {id?: string; seed?: ReleaseCandidate; reserve?: ReserveTarget; draft?: PurchaseDraft; batch?: BatchEntry}) {
   const app = useApp();
   const {modules} = app;
   const r = id ? app.rec(id) : undefined;
   const {error, saving, run, setError} = useFormSubmit();
   const formRef = useRef<HTMLFormElement>(null);
+  const collecting = useRef(false);
+  const [collectBusy,setCollectBusy] = useState(false);
   const base = useRef<Partial<AlbumRecord>>(r ? {...r} : {
     title: '', artist: '', price: '', date: modules.acquisition ? today() : '',
     currency: (prefs.get('currency', modules.circulation ? 'JPY' : 'CNY') as Currency) || 'CNY',
     location: modules.acquisition ? prefs.get('location', '') : '', fees: '0', actual: '', note: '',
     ...(seed ? seedFields(seed) : {}), ...(draft ? draftFields(draft, today()) : {}),
+    ...(batch ? {currency: batch.common.currency, date: batch.common.date, location: batch.common.location} : {}),
   });
-  const where: Status | null = r ? null : !modules.circulation ? 'domestic' : (base.current.currency === 'CNY' ? 'domestic' : 'overseas');
+  const where: Status | null = batch ? batch.common.status : r ? null : !modules.circulation ? 'domestic' : (base.current.currency === 'CNY' ? 'domestic' : 'overseas');
   const [v, setV] = useState<RecordValues>(() => initialValues(base.current, where));
   const live = useRef(v); live.current = v;
   const dirty = () => app.setDrawerDirty(true);
@@ -78,7 +82,6 @@ export function RecordForm({id, seed, reserve, draft}: {id?: string; seed?: Rele
   const preview = useCostPreview(v, modules.acquisition && !id);
   const photos = usePhotoSlots(
     r ? Array.from({length: r.photoCount || 0}, (_, i) => ({existing: i})) : [], app.toast);
-  // 该副本若在日元运单里分摊过运费，费用字段下注明日元原额与折算
   const shipItem = (() => {
     const s = r?.shipmentId ? app.state.shipments.find(x => x.id === r.shipmentId) : undefined;
     return s && s.currency === 'JPY' ? s.items.find(i => i.recordId === id) : undefined;
@@ -96,7 +99,6 @@ export function RecordForm({id, seed, reserve, draft}: {id?: string; seed?: Rele
   // 专辑名 / 艺人：手动录入、编辑、只有书目资料时显示；资料库版本缺名称时也显示，好让人补上
   const showCredits = !!(id || lookup.entry || info.ndlBibId) || (releaseSettled(info) && !(v.title.trim() && v.artist.trim()));
   useReservePrefill(ctx, showCredits, reserve);
-  // 版本卡「更正资料」：编辑已绑定的专辑时含专辑名 / 艺人（缺名字时自动展开）
   const creditsInFix = !!id && bound;
   const [fixing, setFixing] = useState(false);
   const fixOpen = fixing || (creditsInFix && !(v.title.trim() && v.artist.trim()));
@@ -115,6 +117,13 @@ export function RecordForm({id, seed, reserve, draft}: {id?: string; seed?: Rele
     e.preventDefault();
     setError('');
     if (needs.length) { goTo(needs[0].key); return; }
+    if (batch) {
+      if (collecting.current) return;
+      collecting.current = true; setCollectBusy(true);
+      void photos.prepare().then(slots => batch.collect(buildPayload(base.current, {...v, obi: copyObi(v.obi, info)}, where, slots, true)))
+        .catch(e => {setError(e instanceof Error ? e.message : String(e)); collecting.current=false; setCollectBusy(false);});
+      return;
+    }
     let prompt: (() => void) | null = null;   // 新专辑对上某条待找的预定：保存流程结束后弹出提示
     void run(app, async () => {
       const readyPhotos = await photos.prepare();
@@ -128,7 +137,7 @@ export function RecordForm({id, seed, reserve, draft}: {id?: string; seed?: Rele
   return (
     <form id="record-form" ref={formRef} onSubmit={submit} noValidate
           data-status={where || r?.status} data-cur={v.currency}>
-      <div className="drawer-body" inert={saving}>
+      <div className="drawer-body" inert={saving || collectBusy}>
         <ReserveBanner target={reserve}/><DraftBanner draft={draft}/>
         <PhotoEntry ctx={ctx} photos={photos} recordId={r?.id ?? null}/>
         <h3 className="section-title form-group-title">专辑资料</h3>
@@ -148,7 +157,12 @@ export function RecordForm({id, seed, reserve, draft}: {id?: string; seed?: Rele
         <Collapse open={!!id || releaseSettled(info)} className="collapse-overflow"><h3 className="section-title form-group-title">这一张</h3>
           <CopyCard ctx={ctx} lookup={lookup} editing={!!id} credits={showCredits} creditsInFix={creditsInFix} onTitle={onTitleInput} onArtist={onArtistInput}/></Collapse>
         {/* 编辑已有专辑时不含买入信息：钱的部分在「管理」里编辑（PurchaseForm） */}
-        {!id && (modules.acquisition || modules.circulation) ? <>
+        {batch ? <>
+          <h3 className="section-title form-group-title">该张单价（{v.currency}）</h3>
+          <div className="row-group"><MoneyRow label="买入金额" id="f-price" name="price" min="0" integer={v.currency === 'JPY'}
+            value={v.price} zeroOnEmpty={false} onValue={price => set({price})}/></div>
+          <p className="row-note">整单优惠、运费与额外费用将在批量采购页统一分摊。</p>
+        </> : !id && (modules.acquisition || modules.circulation) ? <>
           <h3 className="section-title form-group-title">购买信息</h3>
           <div className="row-group">
             {modules.acquisition ? <MoneySection ctx={ctx} preview={preview} shipItem={shipItem}/> : null}
@@ -176,10 +190,10 @@ export function RecordForm({id, seed, reserve, draft}: {id?: string; seed?: Rele
       <div className="drawer-footer">
         <NeedChips id="record-needs" items={needs} onPick={goTo}/>
         <FormMessage error={error}/>
-        <button type="button" onClick={() => app.backDrawer()}>取消</button>
-        <button type="submit" className={'primary record-save' + (needs.length ? ' is-waiting' : '')} aria-busy={saving}
-          aria-describedby={needs.length ? 'record-needs' : undefined} disabled={saving || !edited}>
-          {saving ? photos.uploading ? '上传照片中…' : '正在保存…' : id ? '保存修改' : '保存并入库'}</button>
+        <button type="button" onClick={() => batch ? batch.cancel() : app.backDrawer()}>取消</button>
+        <button type="submit" className={'primary record-save' + (needs.length ? ' is-waiting' : '')} aria-busy={saving || collectBusy}
+          aria-describedby={needs.length ? 'record-needs' : undefined} disabled={saving || collectBusy || (!edited && !batch)}>
+          {saving || collectBusy ? photos.uploading ? '上传照片中…' : '正在保存…' : id ? '保存修改' : batch ? '加入本批' : '保存并入库'}</button>
       </div>
     </form>
   );

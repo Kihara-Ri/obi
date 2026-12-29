@@ -18,7 +18,8 @@ import SwiftUI
             case ReserveRequest.discardPath:
                 return (try? JSONDecoder().decode(DraftReference.self, from: operation.body))?.id == id
             case "/api/records":
-                return (try? JSONDecoder().decode(DraftReference.self, from: operation.body))?.purchaseDraft == id
+                let body = try? JSONDecoder().decode(DraftReference.self, from: operation.body)
+                return body?.purchaseDraft == id || body?.items?.contains(where: { $0.purchaseDraft == id }) == true
             default: return false
             }
         }
@@ -27,6 +28,7 @@ import SwiftUI
     private struct DraftReference: Decodable {
         let id: String?
         let purchaseDraft: String?
+        let items: [DraftReference]?
     }
 
     static func label(_ operation: PendingOperation) -> String {

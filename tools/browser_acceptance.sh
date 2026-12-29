@@ -111,6 +111,12 @@ step "条码人工确认与本地复用验收"
 start_server barcode --barcode-fixture
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/barcode-confirmation-acceptance.mjs || fail "条码人工确认与本地复用验收"
 stop_server
+step "批量采购分摊及一次入账验收"
+instance="${RUN}/batch-instance"
+copy_instance "$instance"
+start_server batch --barcode-fixture
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/batch-purchase-acceptance.mjs || fail "批量采购分摊及一次入账验收"
+stop_server
 step "发行版核对与地区纠错验收"
 instance="${RUN}/release-instance"
 copy_instance "$instance"
