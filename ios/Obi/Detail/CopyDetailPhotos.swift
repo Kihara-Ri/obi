@@ -1,6 +1,7 @@
 // 实物照片从原缩略图打开全屏。长按存单张，右侧按钮一次存全部，不经过中间面板，对照 web/src/forms/DetailDrawer.tsx 和 PhotoDownload。
 import ObiCore
 import ObiSync
+import ObiShelf
 import SwiftUI
 
 struct CopyDetailPhotos: View {
@@ -19,11 +20,13 @@ struct CopyDetailPhotos: View {
     }
 
     var body: some View {
-        let count = max(0, record.photoCount ?? 0)
-        if let id = record.id, count > 0 {
+        let source = StockLots.photoSource(for: record, among: model.tables.copies)
+        let count = max(0, source.photoCount ?? 0)
+        if let id = source.id, count > 0 {
             let originals = (0..<count).map {
-                ArtworkReference.photo(recordID: id, index: $0, revision: record.photoRevision ?? 0)
+                ArtworkReference.photo(recordID: id, index: $0, revision: source.photoRevision ?? 0)
             }
+            VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
                 ScrollView(.horizontal) {
                     LazyHStack {
@@ -51,6 +54,11 @@ struct CopyDetailPhotos: View {
                 .buttonStyle(.plain)
                 .contextMenu {
                     Button("分享全部实物照片", systemImage: "square.and.arrow.up") { saver.share(originals, model: model) }
+                }
+            }
+                if source.id != record.id {
+                    Text("同款参考实拍（来自另一张副本）")
+                        .obiType(.caption).foregroundStyle(ObiInk.muted).entryTransition()
                 }
             }
             .ledgerAnimation(value: originals)

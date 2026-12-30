@@ -1,3 +1,4 @@
+import {lotGroups} from '../core/stock-lots';
 // 库存多选后「加入已有包裹」：选一个在途包裹，把所选海外库存专辑并入（运费与打包费总额不变，重新平摊）。
 import {useAmountTransition} from '../hooks/useAmountTransition';
 import {useState} from 'react';
@@ -33,7 +34,7 @@ function JoinShipmentForm({ids}: {ids: string[]}) {
     <form id="ship-join-form" onSubmit={submit}>
       <div className="drawer-body">
         <p className="help">这 {rs.length} 张专辑并入所选在途包裹，状态变为「海外在途」。</p>
-        {rs.map(r => <AlbumLine key={r.id} r={r} showCost={false}/>)}
+        {lotGroups(rs,'shipment').map(g => <AlbumLine key={g.id} r={g.representative} showCost={false} quantity={g.records.length}/>)}
         <div className="field form-section">
           <span className="field-label"><label>选择包裹</label></span>
           {parcels.length === 0 ? <p className="small-note">当前没有在途包裹。</p> : null}

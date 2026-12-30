@@ -1,5 +1,7 @@
 // 包裹里一摞封面和展开后的专辑列表，对照 web/src/components/ShipmentStack/ShipmentStack.tsx。
 import ObiFlow
+import ObiCore
+import ObiShelf
 import SwiftUI
 
 /// 展开状态只放在这里，点一下不会重算整张包裹卡片。
@@ -10,17 +12,19 @@ struct ShipmentStack: View {
     let lastSynced: Date?
     let focus: CopyLink?
     let pulse: Bool
+    let allRecords: [Record]
     @State private var stack: ShipmentStackState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(copies: [ShipmentCopy], iconOnly: Bool, covers: CoverLoader?, lastSynced: Date?, expanded: Bool,
-         focus: CopyLink? = nil, pulse: Bool = false) {
+         focus: CopyLink? = nil, pulse: Bool = false, allRecords: [Record] = []) {
         self.copies = copies
         self.iconOnly = iconOnly
         self.covers = covers
         self.lastSynced = lastSynced
         self.focus = focus
         self.pulse = pulse
+        self.allRecords = allRecords
         _stack = State(initialValue: ShipmentStackState(expanded: expanded))
     }
 
@@ -44,7 +48,7 @@ struct ShipmentStack: View {
             .accessibilityValue(stack.expanded ? "已展开" : "已收起")
             // 保持同一个内容树，让反向操作直接从当前高度收放。
             ShipmentAlbums(copies: copies, iconOnly: iconOnly, covers: covers, lastSynced: lastSynced,
-                           focus: focus, pulse: pulse)
+                           focus: focus, pulse: pulse, allRecords: allRecords)
                 .geometryGroup()
                 .frame(height: stack.expanded ? nil : 0, alignment: .top)
                 .clipped().opacity(stack.expanded ? 1 : 0)
@@ -94,23 +98,41 @@ private struct ShipmentAlbums: View {
     let lastSynced: Date?
     let focus: CopyLink?
     let pulse: Bool
+    let allRecords: [Record]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(copies, id: \.record.id) { copy in
-                if let id = copy.record.id {
-                    album(copy, focused: CopyLink(id) == focus).id(CopyLink(id))
-                } else {
-                    album(copy, focused: false)
-                }
+            ForEach(StockLots.groups(copies.map(\.record), scope: .shipment)) { group in
+                let record = group.records.first { $0.id.map(CopyLink.init) == focus } ?? group.representative
+                let focused = record.id.map(CopyLink.init) == focus && focus != nil
+                album(record, group: group, focused: focused).id(CopyLink(record.id ?? group.id))
             }
         }
         .fixedSize(horizontal: false, vertical: true)
         .ledgerAnimation(value: copies)
     }
 
-    @ViewBuilder private func album(_ copy: ShipmentCopy, focused: Bool) -> some View {
-        let row = OrderAlbum(record: copy.record, covers: covers, lastSynced: lastSynced, iconOnly: iconOnly) { EmptyView() }
+    @ViewBuilder private func album(_ record: Record, group: StockLotGroup, focused: Bool) -> some View {
+        let photo = StockLots.photoSource(for: record, among: allRecords)
+        let row = VStack(alignment: .leading, spacing: 4) {
+            OrderAlbum(record: record, covers: covers, lastSynced: lastSynced, iconOnly: iconOnly,
+                       quantity: group.records.count, sharedPhotoCount: photo.photoCount) { EmptyView() }
+            if group.records.count > 1 {
+                // 封面只显示一次；每张打印编号仍可单独点击进入实际副本。
+                DisclosureGroup("查看 \(group.records.count) 张编号") {
+                    ForEach(group.records, id: \.id) { member in
+                        if let id = member.id {
+                            NavigationLink(value: CopyLink(id)) {
+                                Text(member.label ?? member.title ?? "专辑").obiType(.control)
+                                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 5)
+                            }
+                        }
+                    }
+                }
+                .obiType(.caption).foregroundStyle(ObiInk.muted)
+                .padding(.leading, 74)
+            }
+        }
         if focused {
             VStack(alignment: .leading, spacing: 4) {
                 Text("当前唱片").obiType(.caption, .semibold).foregroundStyle(ObiInk.link)
@@ -121,5 +143,4 @@ private struct ShipmentAlbums: View {
             .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(ObiInk.link, lineWidth: pulse ? 2 : 1).allowsHitTesting(false) }
         } else { row }
     }
-
 }

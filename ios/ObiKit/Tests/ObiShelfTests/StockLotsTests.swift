@@ -12,7 +12,7 @@ import Testing
     let folded=StockLots.group([a,b,listed],selecting:false,reserved:{_ in false})
     #expect(folded.visible.count==2)
     #expect(folded.counts["a"]==2)
-    #expect(StockLots.group([a,b],selecting:true,reserved:{_ in false}).visible.count==2)
+    #expect(StockLots.group([a,b],selecting:true,reserved:{_ in false}).visible.count==1)
     #expect(StockLots.group([a,b],selecting:false,reserved:{$0=="b"}).visible.count==2)
 }
 
@@ -32,4 +32,25 @@ import Testing
     #expect(StockLots.group([b,c],selecting:false,reserved:{_ in false}).visible.count==2)
     #expect(StockLots.group([a,b,c],selecting:false,reserved:{_ in false}).visible.count==3)
     #expect(StockLots.group([a,different],selecting:false,reserved:{_ in false}).visible.count==2)
+}
+
+@Test func sameLotShipmentLabelsDoNotSplitAndPhotosFollowAcrossShipments() throws {
+    func copy(_ id:String, _ status:String, _ label:String, _ photos:Int, _ catalog:String="SAMPLE", _ obi:String="无侧标", _ lot:String="lot") throws -> Record {
+        Record(try JSONValue(data: Data("""
+        {"id":"\(id)","stockLot":"\(lot)","status":"\(status)","label":"\(label)","shipmentId":"\(label)","title":"A","artist":"B","price":"100","currency":"JPY","obi":"\(obi)","photoCount":\(photos),"photoRevision":2,"releaseInfo":{"catalogNumber":"\(catalog)"}}
+        """.utf8)))
+    }
+    let a=try copy("a","transit","1",2), b=try copy("b","transit","2",0), c=try copy("c","overseas","3",0)
+    let own=try copy("d","sold","4",1), other=try copy("e","transit","5",0,"OTHER")
+    let group=StockLots.groups([a,b],scope:.shipment)
+    #expect(group.count==1)
+    #expect(group.first?.ids==["a","b"])
+    let all=[a,b,c,own,other]
+    #expect(StockLots.photoSource(for:b,among:all).id=="a")
+    #expect(StockLots.photoSource(for:c,among:all).id=="a")
+    #expect(StockLots.photoSource(for:own,among:all).id=="d")
+    #expect(StockLots.photoSource(for:other,among:all).id=="e")
+    let conflict=try copy("f","sold","6",3,"SAMPLE","带侧标")
+    let unknown=try copy("g","overseas","7",0,"SAMPLE","")
+    #expect(StockLots.photoSource(for:unknown,among:all+[conflict,unknown]).id=="g")
 }

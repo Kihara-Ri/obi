@@ -48,7 +48,7 @@ struct ShipmentCardView: View {
                 }
                 if !copies.isEmpty {
                     ShipmentStack(copies: copies, iconOnly: shipment.status != "arrived", covers: covers,
-                                  lastSynced: ledger.lastSynced, expanded: detail, focus: focus, pulse: pulse)
+                                  lastSynced: ledger.lastSynced, expanded: detail, focus: focus, pulse: pulse, allRecords: ledger.tables.copies)
                 }
             }
             .obiType(.control)

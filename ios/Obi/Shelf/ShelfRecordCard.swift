@@ -1,6 +1,7 @@
 // 卡片视图的一张副本，与列表行一样只接收自己的数据。对照 web/src/components/Cards.tsx。
 import ObiCore
 import ObiFlow
+import ObiShelf
 import SwiftUI
 
 struct ShelfRecordCard: View {
@@ -8,12 +9,13 @@ struct ShelfRecordCard: View {
     let action: ListingDetails.Action?
     let shelf: ShelfRowContext
     var quantity = 1
+    var memberIDs: [String] = []
 
     var body: some View {
         let flow = shelf.flow
         let selecting = flow.selection.isSelecting
         let choosing = selecting && record.selectable
-        let selected = choosing && record.id.map(flow.selection.ids.contains) == true
+        let selected = choosing && (memberIDs.isEmpty ? record.id.map(flow.selection.ids.contains) == true : memberIDs.contains(where: flow.selection.ids.contains))
         let sale = StockSale.eligible(record, trading: shelf.modules.trading)
         if let id = record.id {
             VStack(spacing: 0) {
@@ -37,11 +39,16 @@ struct ShelfRecordCard: View {
             .accessibilityHidden(choosing)
             .overlay {
                 if choosing {
+                    if memberIDs.count > 1 {
+                        ShelfLotQuantityMenu(title: record.title ?? "专辑", members: memberIDs, selection: flow.selection, card: true,
+                                             change: { flow.selection.setQuantity($0, in: memberIDs) })
+                    } else {
                     Button { flow.selection.toggle(record) } label: { mark(selected) }
                         .buttonStyle(.plain)
                         .accessibilityLabel(record.title?.whenFilled ?? "未命名专辑")
                         .accessibilityAddTraits(selected ? .isSelected : [])
                         .entryTransition()
+                    }
                 }
             }
             .ledgerAnimation(value: selecting).ledgerAnimation(value: selected)
@@ -52,7 +59,8 @@ struct ShelfRecordCard: View {
     private var content: some View {
         ShelfCard(record: record, covers: shelf.covers, lastSynced: shelf.model.lastSynced,
                   acquisition: shelf.modules.acquisition, trading: shelf.modules.trading,
-                  circulation: shelf.modules.circulation, quantity: quantity)
+                  circulation: shelf.modules.circulation, quantity: quantity,
+                  sharedPhotoCount: StockLots.photoSource(for: record, among: shelf.model.tables.copies).photoCount)
     }
 
     private func mark(_ selected: Bool) -> some View {

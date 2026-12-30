@@ -1,3 +1,5 @@
+import {lotGroups,stockLotPhotoSource} from '../core/stock-lots';
+import {CamIco} from '../components/icons';
 // 海外在途：包裹卡片（在途 / 已签收可回滚）。
 import {useEffect, useRef, useState} from 'react';
 import {dayText, daysSince} from '../core/format';
@@ -95,14 +97,25 @@ export function ShipmentCard({s, arrived, onArtist, onDetail, expanded, focusCop
       </div>
       <ShipmentStack records={recs} defaultOpen={expanded}>
         <div className="shipment-items">
-          {recs.map(r => (
-            <div key={r.id} ref={available && r.id === focusCopyId ? target : undefined}
-              className={available && r.id === focusCopyId ? `shipment-focused-copy${located ? ' is-located' : ''}` : 'shipment-copy'}
-              data-shipment-focus={available && r.id === focusCopyId ? 'true' : undefined}>
-              {available && r.id === focusCopyId ? <span className="shipment-focus-label">当前唱片</span> : null}
-              <AlbumSummary r={r} onDetail={() => onDetail ? onDetail(r.id) : openDetail(app, r.id)} onArtist={onArtist} packagingIconOnly={!arrived}/>
-            </div>
-          ))}
+          {lotGroups(recs,'shipment').map(g => {
+            const r=g.records.find(r=>available&&r.id===focusCopyId)??g.representative;
+            const focused=available&&g.records.some(r=>r.id===focusCopyId);
+            const photo=stockLotPhotoSource(r,app.state.records);
+            const detail=(id:string)=>onDetail?onDetail(id):openDetail(app,id);
+            return <div key={g.id} ref={focused?target:undefined}
+              className={focused?`shipment-focused-copy${located?' is-located':''}`:'shipment-copy'}
+              data-shipment-focus={focused?'true':undefined}>
+              {focused?<span className="shipment-focus-label">当前唱片</span>:null}
+              <AlbumSummary r={r} onDetail={()=>detail(r.id)} onArtist={onArtist} packagingIconOnly={!arrived}
+                coverOverlay={<>
+                  {g.records.length>1?<span className="stock-quantity" aria-label={`库存 ×${g.records.length}`}>×{g.records.length}</span>:null}
+                  {photo.photoCount?<span className="photo-flag">{CamIco}{photo.photoCount}</span>:null}
+                </>}/>
+              {g.records.length>1?<details className="shipment-lot-labels"><summary>查看 {g.records.length} 张编号</summary>
+                {g.records.map(member=><button key={member.id} className="quiet" onClick={()=>detail(member.id)}>{member.label??member.title}</button>)}
+              </details>:null}
+            </div>;
+          })}
         </div>
       </ShipmentStack>
     </article>

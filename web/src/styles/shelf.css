@@ -256,3 +256,6 @@
 .shelf-lookup-row:hover{border-style:solid;color:var(--text)}
 /* 列表/卡片切换的线性图标，与文字同行居中（2026-11-19） */
 .view-seg button{display:inline-flex;align-items:center;justify-content:center;gap:6px}.view-seg .view-ico{flex:none}
+.shipment-lot-labels{margin-left:72px;font-size:12px;color:var(--muted);margin-top:6px}
+.shipment-lot-labels button{display:block;min-height:32px}
+.shipment-copy .stock-quantity,.shipment-focused-copy .stock-quantity{left:3px;top:3px;right:auto;bottom:auto;font-size:10px;line-height:13px;padding:2px 5px}

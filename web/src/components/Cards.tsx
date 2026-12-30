@@ -18,8 +18,9 @@ import {SwipeRow} from './ui/SwipeRow';
 import type {SwipeAction} from './ui/SwipeRow';
 import './Cards.css';
 
-export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actions, swipeActions, selecting, swipeHint, onSwipeHint, quantity}: {
-  r: AlbumRecord; page: string; checked: boolean; quantity?:number;
+export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actions, swipeActions, selecting, swipeHint, onSwipeHint, quantity, photoCount, lotSelection}: {
+  r: AlbumRecord; page: string; checked: boolean; quantity?:number; photoCount?:number;
+  lotSelection?:{count:number;total:number;change:(n:number)=>void};
   /** 手机列表行左滑露出的操作（有它时手机上行内操作按钮收起） */
   swipeActions?: SwipeAction[];
   /** 选择模式中：停用左滑 */
@@ -37,7 +38,11 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
   const holder = modules.trading && page !== 'trash' ? findHolder(r.id) : undefined;
   const listed = modules.trading && r.listed && page !== 'trash';
   const tags = labelTags(r);   // 与手机列表同一套：地区写成「X版」，包装用中文名
-  const quantityBadge = quantity && quantity>1 ? <span className="stock-quantity" role="img" aria-label={`库存 ×${quantity}`} title={`库存 ×${quantity}，进入选择模式可逐张操作`}>×{quantity}</span> : null;
+  const quantityBadge = quantity && quantity>1 ? <span className="stock-quantity" role="img" aria-label={`库存 ×${quantity}`} title={`库存 ×${quantity}，进入选择模式选择数量`}>×{quantity}</span> : null;
+  const count = photoCount ?? r.photoCount;
+  const picker=lotSelection?<select aria-label={`选择 ${r.title} 的数量`} value={lotSelection.count} onChange={e=>lotSelection.change(Number(e.target.value))}>
+    {Array.from({length:lotSelection.total+1},(_,n)=><option key={n} value={n}>{n===lotSelection.total?`全部 ${n} 张`:`${n} 张`}</option>)}
+  </select>:null;
   const badges = <>
     {listed ? <span className="badge listed">已上架</span> : null}
     {holder ? <ReserveTag hold={holder}/> : null}
@@ -48,7 +53,7 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
   if (shelfView === 'list') return <SwipeRow as="article" className={'card album-list-card' + (swipe.length ? ' has-swipe' : '')}
       data-id={r.id} actions={swipe} disabled={selecting} hint={swipeHint} onHintShown={onSwipeHint}>
     {/* 手机：行首圆形选择钮（不压在封面上）；桌面仍用封面右上角的 card-check */}
-    {onSelect ? <label className="select-lead">
+    {picker ? <div className="select-lead lot-picker">{picker}</div> : onSelect ? <label className="select-lead">
       <input type="checkbox" checked={checked} aria-label={`选择 ${r.title}`}
         onChange={e => onSelect(r.id, e.target.checked)}/>
       <span className="select-mark" aria-hidden="true"/>
@@ -56,11 +61,11 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
     <AlbumSummary r={r} onDetail={() => onDetail(r.id)} onArtist={onArtist}
       coverOverlay={<>
         {quantityBadge}
-        {onSelect ? <label className="card-check">
+        {picker ? <div className="card-check lot-picker">{picker}</div> : onSelect ? <label className="card-check">
           <input type="checkbox" checked={checked} aria-label={`选择 ${r.title}`}
             onChange={e => onSelect(r.id, e.target.checked)}/>
         </label> : null}
-        {r.photoCount ? <span className="photo-flag" title={`有 ${r.photoCount} 张实物照片`}>{CamIco}{r.photoCount}</span> : null}
+        {count ? <span className="photo-flag" title={`有 ${count} 张实物照片`}>{CamIco}{count}</span> : null}
         {/* 手机：已上架收成封面右上角的绿勾（桌面仍是行内「已上架」徽标） */}
         {listed ? <span className="listed-mark" role="img" aria-label="已上架" title="已上架"/> : null}
       </>}
@@ -78,14 +83,14 @@ export function AlbumCard({r, page, checked, onSelect, onDetail, onArtist, actio
           {modules.circulation && page === 'overseas' ? <span className="badge overseas">海外</span> : null}
           {badges}
         </div>
-        {onSelect ? (
+        {picker ? <div className="card-check lot-picker">{picker}</div> : onSelect ? (
           <label className="card-check">
             <input type="checkbox" checked={checked} aria-label={`选择 ${r.title}`}
                    onChange={e => onSelect(r.id, e.target.checked)}/>
           </label>
         ) : null}
-        {r.photoCount ? (
-          <span className="photo-flag" title={`有 ${r.photoCount} 张实物照片`}>{CamIco}{r.photoCount}</span>
+        {count ? (
+          <span className="photo-flag" title={`有 ${count} 张实物照片`}>{CamIco}{count}</span>
         ) : null}
         <Cover r={r}/>
       </div>

@@ -1,3 +1,4 @@
+import {stockLotPhotoSource} from '../core/stock-lots';
 // 专辑详情（摘要层）：身份 → 状态行 → 关键信息（≤6 项）→ 照片 → 备注摘要 → 「发行资料」「流转记录」「管理」入口；底栏只放主要操作。
 // 更详细的内容在二级页：发行资料页（forms/detail/ReleasePage）与管理页（forms/detail/ManagePage），决定见 D-015。
 // 备注在这里只截两行，全文在管理页；调回海外 / 移除等流转操作也在管理页。
@@ -120,15 +121,16 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
         modules.acquisition && {label: '买入', value: price},
         modules.acquisition && !!r.location && {label: '渠道', value: r.location},
       ]}/>
-      {r.photoCount ? <div className="detail-photos">
-        <div className="photo-strip">
-          {/* 带版本号：与保存按钮预取共用同一份下载（StripPhoto），打开大图直接用已下好的图 */}
-          {Array.from({length: r.photoCount}, (_, i) => `/api/photo/${r.id}/${i}?photoRevision=${r.photoRevision ?? 0}`).map((src, i) => (
-            <StripPhoto key={src} src={src} alt={`实物照片 ${i + 1}`}/>
-          ))}
-        </div>
-        <PhotoDownload id={r.id} count={r.photoCount} revision={r.photoRevision ?? 0} artist={r.artist} title={r.title}/>
-      </div> : null}
+      {(() => {
+        const photo=stockLotPhotoSource(r,app.state.records);
+        return photo.photoCount ? <><div className="detail-photos">
+          <div className="photo-strip">
+            {Array.from({length:photo.photoCount},(_,i)=>`/api/photo/${photo.id}/${i}?photoRevision=${photo.photoRevision??0}`).map((src,i)=>
+              <StripPhoto key={src} src={src} alt={`实物照片 ${i+1}`}/>)}
+          </div>
+          <PhotoDownload id={photo.id} count={photo.photoCount} revision={photo.photoRevision??0} artist={r.artist} title={r.title}/>
+        </div>{photo.id!==r.id?<p className="small-note">同款参考实拍（来自另一张副本）</p>:null}</> : null;
+      })()}
       {r.note || r.noteAlbum ? <button type="button" className="detail-notes" aria-label="查看备注全文"
         onClick={() => openManagePage(app, id)}>
         {r.note ? <span><b>副本</b>{r.note}</span> : null}

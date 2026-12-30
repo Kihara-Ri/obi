@@ -125,3 +125,25 @@ import Testing
     let pending = ShipmentPresentation(Shipment(try JSONValue(data: Data(#"{"id":"p","date":"2099-01-01","ratePending":true}"#.utf8))))
     #expect(pending.joinAllocation(adding: 1) == "折算后按张数均摊到成本。")
 }
+
+@MainActor @Test func groupedPackageMembersKeepPhysicalIDsAndCosts() throws {
+    let model=ShipmentEditModel(shipment: Shipment(try JSONValue(data: Data("""
+    {"id":"s","method":"EMS","currency":"CNY","date":"2026-09-26","status":"transit","cost":"100",
+     "items":[{"recordId":"a"},{"recordId":"b"},{"recordId":"c"}]}
+    """.utf8))))
+    model.setKeptQuantity(1,members:["a","b","c"])
+    #expect(model.removed==["a","b"])
+    #expect(model.count==1)
+    let copies=try (1...5).map { i in Record(try JSONValue(data:Data("""
+    {"id":"copy-\(i)","status":"overseas"}
+    """.utf8))) }
+    model.setAddedQuantity(4,records:copies)
+    #expect(model.count==5)
+    model.setAddedQuantity(2,records:copies)
+    #expect(model.added==["copy-1","copy-2"])
+    #expect(model.count==3)
+    let data=try JSONValue(data:model.save().body)
+    #expect(data["add"]?.arrayValues?.compactMap(\.stringValue)==["copy-1","copy-2"])
+    #expect(data["remove"]?.arrayValues?.compactMap(\.stringValue)==["a","b"])
+    #expect(data["cost"]==nil)
+}

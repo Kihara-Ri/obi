@@ -103,6 +103,32 @@ public final class ShipmentEditModel {
         else { removed.append(id) }
     }
 
+    /// 保留同款成员数，移除确定的实际副本 ID。
+    public func setKeptQuantity(_ quantity: Int, members: [String]) {
+        guard canEditMembers else { return }
+        let eligible = members.filter(contains)
+        removed = resized(removed, members: eligible, quantity: eligible.count - quantity)
+    }
+
+    /// 从海外候选中选指定数量，仍将各自 ID 传给运输事务。
+    public func setAddedQuantity(_ quantity: Int, records: [Record]) {
+        guard canEditMembers else { return }
+        let eligible = records.filter { $0.status == .overseas }.compactMap(\.id).filter { !contains($0) }
+        added = resized(added, members: eligible, quantity: quantity)
+    }
+
+    private func resized(_ values: [String], members: [String], quantity: Int) -> [String] {
+        let group = Set(members)
+        let n = max(0, min(quantity, group.count))
+        let kept = Set(values.filter(group.contains).prefix(n))
+        var selected = kept
+        var output = values.filter { !group.contains($0) || kept.contains($0) }
+        for id in members where selected.count < n {
+            if selected.insert(id).inserted { output.append(id) }
+        }
+        return output
+    }
+
     /// 重算所需报价变化时刷新，过期响应会被丢弃。
     public func refreshRate(using service: ShipmentRateService, online: Bool) async {
         await preview.reload(date: rateDate, online: online, service: service)

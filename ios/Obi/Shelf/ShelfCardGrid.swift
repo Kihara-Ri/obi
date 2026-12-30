@@ -14,6 +14,7 @@ struct ShelfCard: View {
     /// 回收站里的艺人名不能点，不画下划线。
     var linksArtist = true
     var quantity = 1
+    var sharedPhotoCount: Int? = nil
     @Environment(\.reserveHolds) private var holds
 
     var body: some View {
@@ -35,7 +36,7 @@ struct ShelfCard: View {
                                     if let hold { ReserveTag(hold: hold, style: .cover).entryTransition() }
                                 }.padding(8)
                             }
-                            .overlay(alignment: .bottomLeading) { ShelfPhotoFlag(count: record.photoCount, compact: false) }
+                            .overlay(alignment: .bottomLeading) { ShelfPhotoFlag(count: sharedPhotoCount ?? record.photoCount, compact: false) }
                             .overlay(alignment: .bottomTrailing) { ShelfQuantityFlag(quantity: quantity, compact: false) }
                     }
                 }
@@ -136,6 +137,7 @@ struct ShelfAlbumRow: View {
     let lastSynced: Date?
     let acquisition: Bool
     var quantity = 1
+    var sharedPhotoCount: Int? = nil
     @Environment(\.showsShelfListingStatus) private var trading
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.reserveHolds) private var holds
@@ -150,7 +152,7 @@ struct ShelfAlbumRow: View {
                 .modifier(ShelfCoverFrame(id: record.id, cover: record.cover, display: .list))
                 .modifier(ShelfCoverSource(id: record.id))
                 .accessibilityHidden(true)
-                .overlay(alignment: .bottomLeading) { ShelfPhotoFlag(count: record.photoCount, compact: true) }
+                .overlay(alignment: .bottomLeading) { ShelfPhotoFlag(count: sharedPhotoCount ?? record.photoCount, compact: true) }
                 .overlay(alignment: .topLeading) { ShelfQuantityFlag(quantity: quantity, compact: true) }
                 .overlay(alignment: .topTrailing) {
                     if trading && record.listed == true {

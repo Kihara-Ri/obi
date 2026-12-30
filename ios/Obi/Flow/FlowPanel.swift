@@ -2,6 +2,7 @@
 // 外层配 obiEditPanel，关闭后由调用者显示账本反馈。
 import ObiCore
 import ObiFlow
+import ObiShelf
 import ObiSync
 import SwiftUI
 
@@ -41,7 +42,14 @@ struct FlowAlbums: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            ForEach(records, id: \.id) { SaleAlbumLine(record: $0, showsCost: false).entryTransition() }
+            ForEach(StockLots.groups(records, scope: .shipment)) { group in
+                HStack(spacing: 10) {
+                    SaleAlbumLine(record: group.representative, showsCost: false)
+                    if group.records.count > 1 {
+                        Text("×\(group.records.count)").obiType(.caption, .semibold).monospacedDigit()
+                    }
+                }.entryTransition()
+            }
         }
         .ledgerAnimation(value: records)
     }

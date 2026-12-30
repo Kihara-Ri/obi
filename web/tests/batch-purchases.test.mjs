@@ -43,7 +43,7 @@ test('only explicitly grouped, equivalent and free copies collapse; quantity dro
  const b={...a,id:'b'}, c={...a,id:'c',price:'200'};
  assert.deepEqual(stockLots([a,b,c],false,()=>false).visible.map(r=>r.id),['a','c']);
  assert.equal(stockLots([a,b,c],false,()=>false).counts.get('a'),2);
- assert.equal(stockLots([a,b,c],true,()=>false).visible.length,3);
+ assert.equal(stockLots([a,b,c],true,()=>false).visible.length,2);
  assert.equal(stockLots([a,b,c],false,id=>id==='b').visible.length,3);
  assert.equal(stockLots([a,{...b,listed:true}],false,()=>false).visible.length,2);
 });
@@ -60,4 +60,18 @@ test('adding photos, increasing revision and filling an unknown obi keeps a sing
  assert.equal(stockLots([a,b,{...a,id:'c',obi:'带侧标'}],false,()=>false).visible.length,3);
  assert.equal(stockLots([a,{...b,status:'domestic'}],false,()=>false).visible.length,2);
  assert.equal(stockLots([a,{...b,stockLot:undefined}],false,()=>false).visible.length,2);
+});
+
+test('same lot groups transport labels and shares only missing photos across statuses',()=>{
+ const {lotGroups,stockLotPhotoSource,selectLotQuantity}=require(join(output,'core/stock-lots.js'));
+ const a={id:'a',stockLot:'lot',status:'transit',label:'001',shipmentId:'sh1',title:'A',artist:'B',price:'100',currency:'JPY',photoCount:2,photoRevision:2,obi:'无侧标',releaseInfo:{catalogNumber:'A'}};
+ const b={...a,id:'b',label:'002',photoCount:0,shipmentId:'sh2'}, c={...b,id:'c',status:'overseas'}, d={...b,id:'d',photoCount:1};
+ assert.deepEqual(lotGroups([a,b],'shipment').map(g=>g.records.map(r=>r.id)),[['a','b']]);
+ assert.equal(stockLotPhotoSource(b,[a,b,c,d]).id,'a');
+ assert.equal(stockLotPhotoSource(c,[a,b,c,d]).id,'a');
+ assert.equal(stockLotPhotoSource(d,[a,b,c,d]).id,'d');
+ const different={...b,id:'e',releaseInfo:{catalogNumber:'OTHER'}};
+ assert.equal(stockLotPhotoSource(different,[a,different]).id,'e');
+ assert.deepEqual([...selectLotQuantity(new Set(['outside','b']),['a','b','c'],2)],['outside','b','a']);
+ assert.deepEqual([...selectLotQuantity(new Set(['outside','b','a']),['a','b','c'],1)],['outside','b']);
 });

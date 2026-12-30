@@ -1,3 +1,4 @@
+import {lotGroups} from '../core/stock-lots';
 // 打包运输表单（海外库存多选）；编辑包裹见 ShipmentEditForm。
 // 运输方式=日本邮政个人国际邮件全方案；费用行组见 shipShared.ShipMoneyRows（默认日元、记住上次币种），
 // 日元按发货日汇率折算人民币后均摊（服务端折算，见 storage.to_cny）。
@@ -52,7 +53,7 @@ function ShipForm({ids}: {ids: string[]}) {
       <div className="drawer-body">
         {feedback.feedback}
         <p className="help">这 {rs.length} 张专辑打包为一趟运输，状态变为「海外在途」{days !== null ? `，按往期平均约 ${days} 天签收` : ''}。</p>
-        {rs.map(r => <AlbumLine key={r.id} r={r} showCost={false}/>)}
+        {lotGroups(rs,'shipment').map(g => <AlbumLine key={g.id} r={g.representative} showCost={false} quantity={g.records.length}/>)}
         <ShipMoneyRows prefix="ship" v={v} set={set}/>
         <ShipCostLine pending={future} show={hasYen} text={costLineText('JPY', v.cost, rate, estimate, rateInfo.quote)}/>
         <TextareaField label="备注" name="ship-note" className="form-section" value={v.note} onChange={val => set({note: val})}/>

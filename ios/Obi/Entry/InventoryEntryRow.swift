@@ -10,6 +10,7 @@ struct InventoryEntryRow: View {
     let lastSynced: Date?
     let showPending: () -> Void
     var quantity = 1
+    var sharedPhotoCount: Int? = nil
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -25,7 +26,7 @@ struct InventoryEntryRow: View {
             case .record(let record):
                 ShelfLink(copy: record.id, artist: record.record.artist, cover: record.record.cover) {
                     ShelfAlbumRow(record: record.record, covers: covers, lastSynced: lastSynced,
-                                  acquisition: acquisition, quantity: quantity)
+                                  acquisition: acquisition, quantity: quantity, sharedPhotoCount: sharedPhotoCount)
                 }
                 .navigationLinkIndicatorVisibility(.hidden)
                 .entryTransition()

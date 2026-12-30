@@ -92,3 +92,7 @@
     animation:row-fade linear both;animation-timeline:scroll(self x);
   }
 }
+
+/* 同款选择菜单保持单行，数量变化不改变选中行高度。 */
+.lot-picker select{font-size:12px;max-width:72px;min-height:30px;padding:3px;border-radius:6px;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+@media(max-width:720px){.shelf-list .select-lead.lot-picker{width:65px;justify-content:flex-start}.shelf-page:not(.is-selecting) .select-lead.lot-picker{width:0}}

@@ -1,3 +1,4 @@
+import {lotGroups,selectLotQuantity} from '../core/stock-lots';
 // 编辑在途包裹：改运输方式 / 运费 / 打包费 / 日期 / 备注，并可移出或添加专辑（总运费与打包费不变、按新张数重新平摊）。
 import {useEffect, useRef, useState} from 'react';
 import {api} from '../core/api';
@@ -92,29 +93,37 @@ function ShipmentEditForm({id}: {id: string}) {
         <TextareaField label="备注" name="edit-note" className="form-section" value={v.note} onChange={val => set({note: val})}/>
         <section className="form-section ship-items">
           <div className="field-label"><label>包内专辑 · {count} 张</label></div>
-          {inPack.map(r => (
-            <div key={r.id} className={'ship-item' + (removed.includes(r.id) ? ' removed' : '')}>
-              <AlbumLine r={r} showCost={false}/>
-              {transit && <button type="button" className="ghost" aria-label={removed.includes(r.id) ? `保留 ${r.title}` : `移出 ${r.title}`}
-                                  onClick={() => toggle(removed, setRemoved, r.id)}>{removed.includes(r.id) ? '保留' : '移出'}</button>}
-            </div>
-          ))}
-          {added.map(rid => app.rec(rid)).filter((r): r is NonNullable<typeof r> => !!r).map(r => (
-            <div key={r.id} className="ship-item added">
-              <AlbumLine r={r} showCost={false}/>
-              <button type="button" className="ghost" aria-label={`取消添加 ${r.title}`}
-                      onClick={() => toggle(added, setAdded, r.id)}>取消</button>
-            </div>
-          ))}
+          {lotGroups(inPack,'shipment').map(g=>{
+            const r=g.representative, ids=g.records.map(x=>x.id), kept=ids.filter(id=>!removed.includes(id)).length;
+            return <div key={g.id} className={'ship-item'+(kept===0?' removed':'')}>
+              <AlbumLine r={r} showCost={false} quantity={ids.length}/>
+              {transit&&(ids.length>1?<QuantitySelect label="保留" count={kept} total={ids.length}
+                change={n=>setRemoved([...selectLotQuantity(new Set(removed),ids,ids.length-n)])}/>:<button type="button" className="ghost" aria-label={removed.includes(r.id)?`保留 ${r.title}`:`移出 ${r.title}`}
+                onClick={()=>toggle(removed,setRemoved,r.id)}>{removed.includes(r.id)?'保留':'移出'}</button>)}
+            </div>;
+          })}
+          {lotGroups(added.map(id=>app.rec(id)).filter((r):r is NonNullable<typeof r>=>!!r),'shipment').map(g=>{
+            const r=g.representative,ids=g.records.map(x=>x.id);
+            return <div key={g.id} className="ship-item added">
+              <AlbumLine r={r} showCost={false} quantity={ids.length}/>
+              {ids.length>1?<QuantitySelect label="加入" count={ids.length} total={ids.length}
+                change={n=>setAdded([...selectLotQuantity(new Set(added),ids,n)])}/>:<button type="button" className="ghost" aria-label={`取消添加 ${r.title}`} onClick={()=>toggle(added,setAdded,r.id)}>取消</button>}
+            </div>;
+          })}
           {transit && <button type="button" className="ghost ship-add" aria-expanded={picking}
                               onClick={() => setPicking(p => !p)}>{picking ? '收起' : '＋ 添加专辑'}</button>}
           {transit && picking && (candidates.length === 0 ? <p className="small-note">海外库存里没有可加入的专辑。</p>
-            : candidates.map(r => (
-              <label key={r.id} className="ship-item pick">
-                <input type="checkbox" checked={added.includes(r.id)} onChange={() => toggle(added, setAdded, r.id)}/>
+            : lotGroups(candidates,'inventory',id=>!!app.holder(id)).map(g=>{
+              const r=g.representative,ids=g.records.map(x=>x.id);
+              return ids.length>1?<div key={g.id} className="ship-item pick">
+                <AlbumLine r={r} showCost={false} quantity={ids.length}/>
+                <QuantitySelect label="加入" count={ids.filter(id=>added.includes(id)).length} total={ids.length}
+                  change={n=>setAdded([...selectLotQuantity(new Set(added),ids,n)])}/>
+              </div>:<label key={r.id} className="ship-item pick">
+                <input type="checkbox" checked={added.includes(r.id)} onChange={()=>toggle(added,setAdded,r.id)}/>
                 <AlbumLine r={r} showCost={false}/>
-              </label>
-            )))}
+              </label>;
+            }))}
           {!transit && <p className="small-note">已签收的包裹不能增减专辑；需要时先回滚签收。</p>}
         </section>
         <p className="small-note">
@@ -130,4 +139,11 @@ function ShipmentEditForm({id}: {id: string}) {
       </div>
     </form>
   );
+}
+
+
+function QuantitySelect({label,count,total,change}:{label:string;count:number;total:number;change:(n:number)=>void}){
+  return <label>{label} <select aria-label={label+'数量'} value={count} onChange={e=>change(Number(e.target.value))}>
+    {Array.from({length:total+1},(_,n)=><option key={n} value={n}>{n===total?`全部 ${n} 张`:`${n} 张`}</option>)}
+  </select></label>;
 }

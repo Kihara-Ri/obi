@@ -9,7 +9,7 @@ import {stockLots} from '../core/stock-lots';
 import {openArtistDrawer} from '../forms/ArtistDrawer';
 
 export function ShelfResults({records: rs, sort, renderCard, medium, clearMedium}: {
-  records: AlbumRecord[]; sort: SortMode; renderCard: (record: AlbumRecord, quantity?:number) => ReactNode;
+  records: AlbumRecord[]; sort: SortMode; renderCard: (record: AlbumRecord, quantity?:number, members?:string[]) => ReactNode;
   /** 介质筛选生效时的名称（CD / 黑胶）；空结果按筛选说明，而不是说库存是空的 */
   medium?: string; clearMedium?: () => void;
 }) {
@@ -18,8 +18,8 @@ export function ShelfResults({records: rs, sort, renderCard, medium, clearMedium
   const isTrash = page === 'trash';
   const searching = query.trim() !== '';
   const displayGrid=(records:AlbumRecord[],groupCopies?:boolean|'adjacent')=>{
-    const {visible,counts}=stockLots(records,app.mobileSelecting||app.selected.size>0,id=>!!app.holder(id));
-    return <CardGrid records={visible} renderCard={r=>renderCard(r,counts.get(r.id))} groupCopies={groupCopies}/>;
+    const {visible,counts,members}=stockLots(records,app.mobileSelecting||app.selected.size>0,id=>!!app.holder(id));
+    return <CardGrid records={visible} renderCard={r=>renderCard(r,counts.get(r.id),members.get(r.id))} groupCopies={groupCopies}/>;
   };
   const timeline = !searching && sort === 'new' && modules.acquisition;
   if (!rs.length && medium && !query) {

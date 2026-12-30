@@ -7,7 +7,6 @@ public struct InventorySelection: Equatable, Sendable {
     public private(set) var ids: [String] = []
     /// 移动端是否显式开启选择模式。
     public private(set) var isSelecting = false
-
     /// 创建空选择。
     public init() {}
 
@@ -39,6 +38,19 @@ public struct InventorySelection: Equatable, Sendable {
         guard let id = Self.selectableIDs(in: [record]).first else { return }
         if let index = ids.firstIndex(of: id) { ids.remove(at: index) }
         else { ids.append(id) }
+    }
+
+    /// 同款数量按现有成员顺序增减，保留已选成员及组外选择；交易请求仍逐张传 ID。
+    public mutating func setQuantity(_ quantity: Int, in members: [String]) {
+        let group = Set(members)
+        let n = max(0, min(quantity, group.count))
+        let keep = Array(ids.filter(group.contains).prefix(n))
+        let kept = Set(keep)
+        ids.removeAll { group.contains($0) && !kept.contains($0) }
+        var selected = Set(ids)
+        for member in members where ids.filter(group.contains).count < n {
+            if selected.insert(member).inserted { ids.append(member) }
+        }
     }
 
     /// 只增删当前结果，保留筛选外的勾选和原顺序。
@@ -114,7 +126,6 @@ public struct InventoryBulkAction: Equatable, Sendable {
     ) -> [Self] {
         available(selection: selection, results: results, shelf: shelf, context: InventoryContext(snapshot))
     }
-
     public static func available(
         selection: InventorySelection, results: [Record], shelf: InventoryShelf, context: InventoryContext
     ) -> [Self] {
@@ -170,9 +181,7 @@ public struct InventoryBulkAction: Equatable, Sendable {
         actions.append(.init(kind: .moveToTrash, label: "移入回收站", ids: selected))
         return actions
     }
-
     private struct Owner: Equatable { let id, name: String }
-
     /// 已找到、尚未交付的副本归哪位客户。
     private static func reservedOwners(in settings: JSONValue) -> [String: Owner] {
         guard let doc = settings["reservations-v1"], doc["revision"]?.intValue != nil,

@@ -53,13 +53,13 @@ struct InventoryResultRows: View {
         let ordered=entries.filter { $0.record == nil } + grouped.visible.compactMap { $0.id.flatMap { byID[$0] } }
         let items = ordered.map { entry in
             let id = entry.record?.id
-            return ShelfRowItem(entry: entry, action: id.flatMap { page.available[$0] }, hint: id != nil && id == first, quantity:id.flatMap{grouped.counts[$0]} ?? 1)
+            return ShelfRowItem(entry: entry, action: id.flatMap { page.available[$0] }, hint: id != nil && id == first, quantity:id.flatMap{grouped.counts[$0]} ?? 1, memberIDs:id.flatMap{grouped.members[$0]} ?? [])
         }
         // 只捕获共用对象。闭包若带上 self，系统会逐行比较整本账。
         return ForEach(items) { [shelf] item in ShelfRecordRow(item: item, shelf: shelf).entryTransition() }
     }
 
-    private func lots(_ records:[Record]) -> (visible:[Record],counts:[String:Int]) {
+    private func lots(_ records:[Record]) -> (visible:[Record],counts:[String:Int],members:[String:[String]]) {
         StockLots.group(records,selecting:shelf.flow.selection.isSelecting,reserved:{page.holds[$0] != nil})
     }
     private func sectionTitle(_ section: ShelfSection) -> some View {
@@ -74,7 +74,7 @@ struct InventoryResultRows: View {
             if section.id != .flat { sectionTitle(section) }
             Section {
                 ShelfCardGrid(records: grouped.visible, grouped: section.id != .flat) { [shelf, available = page.available] record in
-                    ShelfRecordCard(record: record, action: record.id.flatMap { available[$0] }, shelf: shelf, quantity:record.id.flatMap{grouped.counts[$0]} ?? 1)
+                    ShelfRecordCard(record: record, action: record.id.flatMap { available[$0] }, shelf: shelf, quantity:record.id.flatMap{grouped.counts[$0]} ?? 1, memberIDs:record.id.flatMap{grouped.members[$0]} ?? [])
                 }
             }
         }

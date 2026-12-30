@@ -109,3 +109,18 @@ import Testing
         }
     }
 }
+
+@Test func groupedSelectionChoosesQuantityAndPreservesOtherMembers() {
+    var selection=InventorySelection()
+    selection.begin()
+    selection.setQuantity(1,in:["outside"])
+    selection.setQuantity(8,in:(1...10).map { "lot-\($0)" })
+    #expect(selection.ids.count==9)
+    #expect(selection.ids.first=="outside")
+    selection.setQuantity(2,in:(1...10).map { "lot-\($0)" })
+    #expect(selection.ids==["outside","lot-1","lot-2"])
+    selection.setQuantity(20,in:(1...10).map { "lot-\($0)" })
+    #expect(Set(selection.ids).count==11)
+    selection.setQuantity(0,in:(1...10).map { "lot-\($0)" })
+    #expect(selection.ids==["outside"])
+}

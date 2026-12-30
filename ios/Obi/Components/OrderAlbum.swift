@@ -8,6 +8,8 @@ struct OrderAlbum<MoneyColumn: View>: View {
     let lastSynced: Date?
     let iconOnly: Bool
     var flightPage: LedgerPage? = nil
+    var quantity = 1
+    var sharedPhotoCount: Int? = nil
     @ViewBuilder let money: () -> MoneyColumn
     @Environment(\.dynamicTypeSize) private var size
     @State private var place = UUID().uuidString
@@ -19,7 +21,8 @@ struct OrderAlbum<MoneyColumn: View>: View {
             link {
                 ArtworkView(source: record.cover.map(ArtworkReference.cover), label: "封面",
                             loader: covers, lastSynced: lastSynced, side: 64)
-                    .overlay(alignment: .bottomLeading) { ShelfPhotoFlag(count: record.photoCount, compact: true) }
+                    .overlay(alignment: .bottomLeading) { ShelfPhotoFlag(count: sharedPhotoCount ?? record.photoCount, compact: true) }
+                    .overlay(alignment: .topLeading) { ShelfQuantityFlag(quantity: quantity, compact: true) }
                     .orderPosition(record: record.id, page: flightPage)
                     .modifier(ShelfCoverSource(id: record.id, place: place))
                     .accessibilityLabel("查看" + (record.title?.whenFilled ?? "专辑"))

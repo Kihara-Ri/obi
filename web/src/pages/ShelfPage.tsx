@@ -1,3 +1,4 @@
+import {selectLotQuantity, stockLotPhotoSource} from '../core/stock-lots';
 // 库存页（海外 / 国内 / 回收站共用）：搜索、排序、时间线/艺人分组、批量操作条。
 import {useEffect, useRef, useState} from 'react';
 import {useApp} from '../state/AppContext';
@@ -36,7 +37,6 @@ import {releasePending} from '../core/lookup';
 import {recordMedium} from '../core/medium';
 import {prefs} from '../core/prefs';
 import {openExportList} from '../forms/ExportListForm';
-
 const RECENTLY_ADDED = {value: 'added', label: '最近录入'};
 const SORTS = [
   {value: 'new', label: '最近买入'},
@@ -50,10 +50,8 @@ const LISTING_SORTS = [
   {value: 'listed', label: '最近上架'},
   {value: 'listed-old', label: '最早上架'},
 ];
-
 // 介质筛选（D-055）：库里有黑胶才出现；「其他」介质只在全部里
 const MEDIUM_FILTERS = [{value: 'all', label: '全部介质'}, {value: 'cd', label: 'CD'}, {value: 'vinyl', label: '黑胶'}];
-
 export function ShelfPage() {
   const app = useApp();
   const {state, modules, page, query, selected, shelfFilter} = app;
@@ -75,7 +73,6 @@ export function ShelfPage() {
   const noPending = !all.some(releasePending);
   // 未核对筛选下最后一张也核对完了：退回全部，免得留下空列表
   useEffect(() => { if (shelfFilter === 'pending' && noPending) app.setShelfFilter('all'); }, [shelfFilter, noPending]);
-
   const eligible = new Set(shelf.filter(r => r.status !== 'transit').map(r => r.id));
   const curSelected = new Set([...selected].filter(id => eligible.has(id)));
   const allOn = selectable.length > 0 && selectable.every(r => curSelected.has(r.id));
@@ -129,9 +126,11 @@ export function ShelfPage() {
   const swipeHint = useSwipeHint(), selecting = app.mobileSelecting || curSelected.size > 0;
   const firstSwipe = app.shelfView === 'list' && !selecting ? rs.find(r => swipeActions(r).length)?.id : undefined;
 
-  const renderCard = (r: AlbumRecord, quantity?: number) => (
-    <AlbumCard key={r.id} r={r} quantity={quantity} page={page} checked={curSelected.has(r.id)}
+  const renderCard = (r: AlbumRecord, quantity?: number, members?:string[]) => (
+    <AlbumCard key={r.id} r={r} quantity={quantity} photoCount={stockLotPhotoSource(r,state.records).photoCount} page={page} checked={curSelected.has(r.id)}
                onSelect={r.status === 'transit' ? undefined : (id, on) => toggleSelect([id], on)}
+               lotSelection={members ? {count:members.filter(id=>curSelected.has(id)).length,total:members.length,
+                 change:n=>app.setSelected(selectLotQuantity(curSelected,members,n))} : undefined}
                onDetail={id => openDetail(app, id)}
                onArtist={page === 'trash' ? undefined : name => openArtistDrawer(app, name)}
                actions={cardActions(r)} swipeActions={swipeActions(r)}
