@@ -50,11 +50,10 @@ try {
 
   // 委托：点条目，封面飞进「预定的专辑」
   await page.goto(base + '/#reserve');
-  await page.getByRole('tab', {name: /^委托/u}).or(page.getByRole('button', {name: /^委托/u})).first().tap();
   await settle(page, ['.reserve-card']);
-  // 进度数字算已找到的（含已交付）；旧版整次定金单独写出来，不并进逐张定金
-  assert.equal(await page.locator('.reserve-order[data-id="o1"] .reserve-count').innerText(), '1/2');
-  assert.match(await page.locator('.reserve-order[data-id="o1"] .reserve-order-title').innerText(), /定金 ¥30(\.00)?，整次定金（旧）¥15/u);
+  // 进度数字算已找到的（含已交付）；定金合计含旧版整次定金，并单独注明那一笔
+  assert.equal(await page.locator('.reserve-order[data-id="o1"] .reserve-counts .waiting b').innerText(), '1');
+  assert.match(await page.locator('.reserve-order[data-id="o1"] .reserve-money').innerText(), /定金 ¥45(\.00)? · 含整次定金 ¥15/u);
   await expectFlight(page, () => page.locator('.reserve-item[data-id="i1"] .reserve-item-main').tap(), '#panel .reserve-head-cover', 'cover-fly-reserve.png');
   const drawer = page.getByRole('dialog', {name: '预定的专辑'});
   await drawer.getByRole('button', {name: '复制检索词：Sample Band Wanted Album CD'}).tap();

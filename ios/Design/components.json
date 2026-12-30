@@ -54,6 +54,7 @@
  ["forms/detail/FlowSection.tsx","Flow/RecordFlowSection.swift","海外与国内分段、说明和移除"],
  ["forms/detail/Rows.tsx","Components/ObiDetailPage.swift","标签与值的行列表。大字号改竖排"],
  ["forms/BatchPurchaseForm.tsx","Entry/BatchPurchaseView.swift","批量采购，共用订单字段、逐张核对、整数尾差及一次写入"],
+ ["forms/BatchPurchaseForm.tsx","Entry/BatchOrderSection.swift","批量采购的整单购买信息，渠道与金额输入同单张录入"],
  ["forms/PurchaseForm.tsx","Entry/EntryPurchaseSection.swift","买入金额、运费、优惠、日期、额外费用和渠道。与添加专辑共用"],
  ["forms/RecordCorrectionForm.tsx","Detail/CopyEditSheet.swift","更正、买入和编辑专辑共用的面板内容、必填提示与底栏"],
  ["forms/SaleForm.tsx","Trade/SaleSheet.swift","记录售出、合单与交付。专辑行、金额卡、渠道块、到手预览和更多信息"],

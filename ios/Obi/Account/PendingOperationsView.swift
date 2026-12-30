@@ -27,7 +27,7 @@ struct PendingOperationsView: View {
                     case .missingRecordID:
                         Label("已入库，服务器未返回副本编号。请在委托条目中选择已入库副本。", systemImage: "exclamationmark.circle")
                     case .awaitingReservationMatch:
-                        Label("已入库，可在库存或找专辑确认关联。", systemImage: "questionmark.circle")
+                        Label("已入库，可在库存、想要或委托里确认关联。", systemImage: "questionmark.circle")
                     case .waiting:
                         Label(model.sendingID == operation.id ? "正在上传" : model.isLocalSample ? "已存本机" : "等待发送", systemImage: model.isLocalSample ? "iphone" : "clock")
                             .foregroundStyle(ObiInk.muted)

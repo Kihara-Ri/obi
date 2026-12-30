@@ -41,7 +41,7 @@ const GalleryPage = lazyPage(() => import('./pages/GalleryPage').then(m => m.Gal
 /** 与下方 content 的分发一一对应：决定某个页面要等哪个 chunk */
 const PAGE_CHUNKS: Record<string, {load(): Promise<unknown>; readonly loaded: boolean}> = {gallery: GalleryPage,
   overseas: ShelfPage, domestic: ShelfPage, trash: ShelfPage, transit: TransitPage, shipping: ShippingPage,
-  trades: TradesPage, reserve: ReservationsPage, stats: StatsPage, lookup: LookupPage, more: MorePage};
+  trades: TradesPage, reserve: ReservationsPage, wanted: ReservationsPage, stats: StatsPage, lookup: LookupPage, more: MorePage};
 const pageModule = (page: string, needsSetup: boolean) => needsSetup ? SetupPage : PAGE_CHUNKS[page] ?? SettingsPage;
 
 export default function App() {
@@ -161,7 +161,8 @@ export default function App() {
     : page === 'transit' ? <TransitPage/>
       : page === 'shipping' ? <ShippingPage/>
         : page === 'trades' ? <TradesPage/>
-        : page === 'reserve' ? <ReservationsPage/>
+        : page === 'reserve' ? <ReservationsPage key="reserve"/>
+        : page === 'wanted' ? <ReservationsPage key="wanted" mine/>
           : page === 'stats' ? <StatsPage/>
             : page === 'lookup' ? <LookupPage/>
             : page === 'more' ? <MorePage installEvt={installEvt} onInstalled={() => setInstallEvt(null)}/>

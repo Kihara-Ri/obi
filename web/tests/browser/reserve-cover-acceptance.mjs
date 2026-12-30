@@ -75,7 +75,7 @@ try {
   await page.route(other + '/front-*', route => route.fulfill({
     contentType: 'image/jpeg', body: route.request().url().endsWith('500') ? 'bad' : bytes,
   }));
-  await page.goto(base + '/#reserve');
+  await page.goto(base + '/#wanted');
   const mine = page.locator('.reserve-mine button[aria-expanded]').first();
   await mine.locator('.is-ready').waitFor();
   await settle(page, ['.reserve-mine']);
@@ -93,7 +93,7 @@ try {
   });
   assert.ok(Math.abs(before - after) < 1 && before > 52 && before < 350, JSON.stringify({before, after}));
   assert.equal(await mine.getAttribute('aria-expanded'), 'false');
-  await page.getByRole('tab', {name: /^委托/u}).or(page.getByRole('button', {name: /^委托/u})).first().tap();
+  await page.goto(base + '/#reserve');
   const row = page.locator('.reserve-item[data-id="i1"]');
   const open = row.locator('.reserve-cover button');
   await open.locator('img.is-ready').waitFor();

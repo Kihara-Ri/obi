@@ -8,10 +8,11 @@
 import type {ReactNode} from 'react';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
-import type {Sale} from '../types';
+import type {AlbumRecord, Sale} from '../types';
 import {SALE_NAMES} from '../types';
 import {dayText, shipFeeText, sum, yuan} from '../core/format';
 import {AlbumSummary} from '../components/AlbumSummary';
+import {ShipmentStack} from '../components/ShipmentStack/ShipmentStack';
 import {ShopMark} from '../components/ShopField';
 import {MoreIco, RefundIco, UndoIco} from '../components/icons';
 import {useAmountTransition} from '../hooks/useAmountTransition';
@@ -40,6 +41,11 @@ function openSaleMore(app: AppCtx, s: Sale) {
       {row(RefundIco, '退款 / 退货', '买家退款，或专辑退回到国内库存', () => openConfirm(app, 'refund', {id: s.id, sale: s}))}
       {row(UndoIco, '撤销售出', '记错了或没成交，专辑回到原状态', () => openConfirm(app, 'cancel', {id: s.id}), 'danger')}
     </div>)});
+}
+
+// 售出中的合单是一个待寄的包裹：和海外在途一样先收成一摞，金额合计和按钮留在外面。抽屉里打开时直接展开。
+function SaleItems({records, open, children}: {records: AlbumRecord[]; open: boolean; children: ReactNode}) {
+  return records.length > 1 ? <ShipmentStack records={records} defaultOpen={open}>{children}</ShipmentStack> : <>{children}</>;
 }
 
 // 完整销售单；多张合单仍按独立副本展示。
@@ -80,6 +86,7 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
         <span className="spacer"/>
         {count ? <span className="when count">{count}</span> : null}
       </div>
+      <SaleItems records={shipping && s.items.length > 1 ? s.items.flatMap(i => app.rec(i.recordId) ?? []) : []} open={!!onDetail}>
       <div className="sale-items">
         {s.items.map(i => {
           const r = app.rec(i.recordId);
@@ -100,6 +107,7 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
           );
         })}
       </div>
+      </SaleItems>
       <div className="sale-foot">
         {/* 费用明细一行：到手价与利润已在右侧，这里只交代怎么算出来 */}
         <p className="sale-fees">

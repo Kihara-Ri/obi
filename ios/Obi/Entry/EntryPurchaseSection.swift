@@ -39,7 +39,7 @@ struct EntryPurchaseSection: View {
                     Text("整单优惠、运费与额外费用在批量采购页分摊。").obiType(.caption).foregroundStyle(ObiInk.muted)
                 } else {
                     moneyRows
-                    EntryShopField(model: model, locations: records.compactMap { $0["location"]?.stringValue },
+                    EntryShopField(value: draft.location, onChange: model.setLocation, locations: records.compactMap { $0["location"]?.stringValue },
                                focus: focus, announced: announced)
                 }
             }

@@ -1,4 +1,4 @@
-// 「找专辑」的分段、队列入口和弹层，对照 web/src/pages/{ReservationsPage,WantedList}.tsx。
+// 「想要」和「委托」两个页面共用的队列入口和弹层，对照 web/src/pages/{ReservationsPage,WantedList}.tsx。
 import ObiCore
 import ObiReserve
 import ObiSync
@@ -6,12 +6,12 @@ import ObiTrade
 import SwiftUI
 
 struct ReserveRootView: View {
+    let tab: ReserveTab
     let model: LedgerModel
     let covers: CoverLoader?
     var reauthorize: (() async -> Void)? = nil
     let back: () -> Void
 
-    @AppStorage("album-reserve-tab") private var tab = ReserveTab.mine
     @State private var exportPerson: ReservePerson?
     @State private var route: ReserveSheetRoute?
     @State private var deletion: ReserveTarget?
@@ -56,12 +56,10 @@ struct ReserveRootView: View {
                 }.obiCardRows()
             }
             .listStyle(.plain)
-            .contentMargins(.top, 8, for: .scrollContent).navigationTitle("找专辑")
+            .contentMargins(.top, 8, for: .scrollContent).navigationTitle(tab.title)
             .safeAreaInset(edge: .top, spacing: 0) {
                 ZStack {
-                    HeaderSwitch(value: $tab, choices: [.mine, .orders]) { choice in
-                        choice.label(count: choice == .mine ? doc.wanted.count : doc.wantedCount + doc.foundCount)
-                    }
+                    Text(tab.title).obiType(.page, .semibold).headerLabel()
                     HStack {
                         Button(action: back) {
                             HStack(spacing: 4) { Image(systemName: "chevron.left"); Text("更多") }.obiType(.row, .medium).headerLabel().frame(height: 44)
@@ -76,7 +74,6 @@ struct ReserveRootView: View {
             }
             .refreshable { await model.refresh() }
             .ledgerAnimation(value: doc)
-            .ledgerAnimation(value: tab)
             .ledgerAnimation(value: feedback)
             .ledgerAnimation(value: model.pending)
             .sensoryFeedback(trigger: feedback) { _, new in new?.error == nil ? .success : .error }

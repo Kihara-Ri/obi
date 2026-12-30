@@ -3,7 +3,8 @@ import ObiEntry
 import SwiftUI
 
 struct EntryShopField: View {
-    let model: RecordEntryModel
+    let value: String
+    let onChange: (String) -> Void
     let locations: [String]
     let focus: FocusState<EntryAnchor?>.Binding
     let announced: AccessibilityFocusState<EntryAnchor?>.Binding
@@ -17,8 +18,6 @@ struct EntryShopField: View {
     /// 分店面板里排第一的店，点选分店时不重排。
     @State private var lead = ""
     @Environment(\.accessibilityReduceMotion) private var reduced
-
-    private var value: String { model.draft.location }
 
     var body: some View {
         let groups = groups(with: typing == nil ? value : "")
@@ -121,7 +120,7 @@ struct EntryShopField: View {
             .onChange(of: text) { _, raw in
                 guard typing != nil else { return }
                 let name = group.map { branchName($0, branch: raw) } ?? raw.trimmingCharacters(in: .whitespacesAndNewlines)
-                model.setLocation(name.isEmpty ? before : name)
+                onChange(name.isEmpty ? before : name)
             }
             .entryBox()
             // 输入框挂上之后才能接焦点。
@@ -134,7 +133,7 @@ extension EntryShopField {
 
     private func pick(_ name: String) {
         ObiHaptics.selection(from: value, to: name)
-        animate { typing = nil; model.setLocation(name) }
+        animate { typing = nil; onChange(name) }
         text = ""
         if focus.wrappedValue == .location { focus.wrappedValue = nil }
     }
@@ -156,7 +155,7 @@ extension EntryShopField {
 
     private func start(_ kind: Typing) {
         guard typing != kind else { return }
-        if typing == nil { before = value } else { model.setLocation(before) }
+        if typing == nil { before = value } else { onChange(before) }
         text = ""
         animate { typing = kind; if kind == .shop { open = nil } }
     }
@@ -174,7 +173,7 @@ extension EntryShopField {
         }
         animate {
             typing = nil
-            model.setLocation(name.isEmpty ? before : name)
+            onChange(name.isEmpty ? before : name)
             guard !name.isEmpty else { return }
             lead = name
             if kind == .shop { open = groups(with: name).first { $0.shops.count > 1 && holds($0) }?.id }

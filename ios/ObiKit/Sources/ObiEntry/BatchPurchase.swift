@@ -13,6 +13,12 @@ public struct BatchPurchase: Equatable, Sendable {
     public var fees = "0"
     public init() {}
 
+    /// 保存成功后记住渠道和币种，下一次录入（单张或批量）直接带出。
+    public func remember(in defaults: UserDefaults = .standard) {
+        defaults.set(location.trimmingCharacters(in: .whitespacesAndNewlines), forKey: EntryPreferences.location)
+        defaults.set(currency.rawValue, forKey: EntryPreferences.currency)
+    }
+
     public enum Invalid: LocalizedError {
         case amount, count, information, duplicate, currency, negative
         public var errorDescription: String? {

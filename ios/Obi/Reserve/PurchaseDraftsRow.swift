@@ -53,7 +53,7 @@ struct PurchaseDraftsRow: View {
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             }, failed: { error = $0 })
         }
-        .alert("找专辑", isPresented: Binding(
+        .alert("想要与委托", isPresented: Binding(
             get: { error != nil }, set: { if !$0 { error = nil } }
         )) { Button("好", role: .cancel) {} } message: { Text(error ?? "") }
         .sensoryFeedback(.error, trigger: error) { _, new in new != nil }

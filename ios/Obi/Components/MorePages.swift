@@ -5,7 +5,7 @@ import ObiSync
 import SwiftUI
 
 enum MoreDestination: String {
-    case lookup = "查询", statistics = "账本", history = "交易记录", reserve = "找专辑", settings = "设置与备份"
+    case lookup = "查询", statistics = "账本", history = "交易记录", wanted = "想要", reserve = "委托", settings = "设置与备份"
 }
 
 enum MoreSwipe {
@@ -78,7 +78,7 @@ struct MorePages: View {
             if !active && dragging && destination != nil { animate(true) }
         }
         .onChange(of: modules) { _, flags in
-            if !flags.trading && (current == .reserve || current == .history)
+            if !flags.trading && (current == .wanted || current == .reserve || current == .history)
                 || !flags.trading && !flags.acquisition && current == .statistics { destination = nil }
         }
     }
@@ -123,7 +123,7 @@ struct MorePages: View {
             .scrollContentBackground(.hidden).background(ObiInk.page)
             .ledgerPageMotion()
             .safeAreaInset(edge: .top, spacing: 0) {
-                if current != .reserve {
+                if current != .reserve && current != .wanted {
                     ZStack {
                         Text(current.rawValue).obiType(.page, .semibold).headerLabel()
                         HStack {
@@ -159,7 +159,9 @@ struct MorePages: View {
         case .history:
             TradePage(context: context, openStock: { select(.stock) }, history: true, openShipping: { select(.trade) })
         case .lookup: LookupRootView(model: model, covers: covers)
-        case .reserve: ReserveRootView(model: model, covers: covers, reauthorize: reauthorize, back: { destination = nil })
+        case .wanted, .reserve:
+            ReserveRootView(tab: page == .wanted ? .mine : .orders, model: model, covers: covers,
+                            reauthorize: reauthorize, back: { destination = nil })
         case .statistics: StatisticsView(model: model)
         case .settings: SettingsView(model: model, signOut: signOut)
         }

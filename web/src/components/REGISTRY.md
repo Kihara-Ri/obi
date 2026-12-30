@@ -23,7 +23,7 @@
 | `LikeHeart` | 专辑「我喜欢」爱心：空心 / 实心，点一下立即保存，只有图标 | `id` | 空心 vs 实心形状 + `aria-pressed` | 色变 + 轻微按压缩放 |
 | `useCoverFly` | 抽屉里的大封面从页面上的来源封面飞入、整个抽屉关闭时飞回（`core/cover-fly`）；来源是库存卡片、售出中 / 交易记录 / 海外在途的专辑行（`.album-summary[data-id]`）或标了 `data-fly` 的元素（委托 / 想要条目 `item:条目 id`、查询页的库里已有） | `DetailDrawer`、`ReserveItemHead` | 飞行 480 ms 打开 / 340 ms 关闭；减少动态效果下不飞 |
 | `CopyButton` | 一键复制：专辑详情的专辑名、唱片编号、条码旁的图标按钮，复制后图标变对勾并弹提示 | `text` `label` | 复制图标 → 对勾，`aria-label` | 图标变色 |
-| `ShipmentStack` | 包裹内专辑：默认收起为叠放封面（≤5 张 + `+N`），点击展开为列表；批次抽屉里 `defaultOpen` 直接展开 | `records` `children`（展开后的列表） `defaultOpen?` | 叠放 vs 列表 + 箭头朝向，`aria-expanded` | 封面收成小缩略、箭头翻转 |
+| `ShipmentStack` | 包裹内专辑（运输批次，以及售出中多张发给客户的包裹）：默认收起为叠放封面（≤5 张 + `+N`），点击展开为列表；批次抽屉里 `defaultOpen` 直接展开 | `records` `children`（展开后的列表） `defaultOpen?` | 叠放 vs 列表 + 箭头朝向，`aria-expanded` | 封面收成小缩略、箭头翻转 |
 | `ShipmentCosts` | 包裹头部金额区：运费 / 打包 / 每张分摊并排成格，小标签 + 粗体主金额，日元附「≈¥」折合，窄时折合换行；每张取服务器逐张分摊，有尾差时取多数档并标「每张约」 | `s`（Shipment）；导出 `perCopyShare` | 每格 `role=group` 带完整读屏文字 | 新格与变化的金额淡入 |
 | `Disclosure` | 折叠说明：把解释性文字收起来，主界面只留控件和数字 | `summary?`（默认「说明」） `children` | 原生 details，键盘/读屏开箱可用 | 前置箭头旋转 |
 | `Splash` | 启动加载画面 + 进入主界面的转场：唱片转动 → 沿中线裂成上下两半 → 主界面从中心圆形扩散露出；极快就绪不显示，显示后至少停留 500ms | `ready` | role=status、aria-label「加载中」；`prefers-reduced-motion` 只淡出 | 唱片转动与退场形变 |
@@ -64,9 +64,9 @@
 | `ReleaseDatePicker` `EditionPicker` `DiscStepper`（`ReleasePickers/`） | 发行资料里有固定格式的项用选择代替手打：日期 = 年 / 月 / 日三个下拉（月、日可「不详」，存 YYYY[-MM[-DD]]）；版本说明 = 常用标签多选（认 Discogs 英文写法）+ 一行补充，统一用「、」连接；碟数 = − n + 步进（1–20）。格式读写在 `core/release-fields` | `value` `onChange`；`ReleaseMetadataFields`、`forms/record/CopyCard` 用 |
 | `CopyEditionFields` | 「这一张」里的侧标项：带侧标 / 无侧标 + 侧标描述；所有地区可选，`japan` 时提示「日本发行必选」，否则提示其他地区如有侧标可选 | `obi` `japan` `onChange`；默认值由 `core/record-requirements` 的 `copyObi` 算，不写副作用 |
 | `PurchaseForm` | 管理页「编辑买入信息」：金额 / 币种 / 买入运费 / 优惠 / 日期 / 额外费用 / 渠道（实付算法在 `core/purchase`） | 复用 `MoneySection`、`ShopField`；管钱的编辑都放这里 |
-| `ReservationForms` | 客户表单、已有条目的编辑表单（封面 + 专辑名、艺人、版本要求、定金、备注）、交付时的定金说明 `DeliveryNote`，以及共用的提交钩子 `useReserveSubmit`（数据与匹配在 `core/reservations`） | 找专辑页 `ReservationsPage`（`WantedList` / `ReservationCard`）用；委托表单在 `ReservationOrderForm`；添加专辑的「为 X 找」与匹配提示在 `forms/record/ReserveLink` |
+| `ReservationForms` | 客户表单、已有条目的编辑表单（封面 + 专辑名、艺人、版本要求、定金、备注）、交付时的定金说明 `DeliveryNote`，以及共用的提交钩子 `useReserveSubmit`（数据与匹配在 `core/reservations`） | 「想要」「委托」两页 `ReservationsPage`（`WantedList` / `ReservationCard`）用；委托表单在 `ReservationOrderForm`；添加专辑的「为 X 找」与匹配提示在 `forms/record/ReserveLink` |
 | `ReservationOrderForm` | 委托表单：新委托（客户称呼 + 约定日期、备注 + `AlbumsField` 选专辑并逐张填定金）、编辑委托（逐张定金 `OrderDeposits`，旧版整次定金有金额时才显示），以及给已有委托添加专辑 `openAddAlbumsForm` | 预定页页头「新委托」、客户卡片「＋ 新委托」、委托标题行、「＋ 添加专辑」 |
-| `WantedList` | 找专辑页「想要」一侧：自己想找的专辑逐条（封面、「找到了」），已入手的收进「已入手 N 张」（`Collapse`）；添加、编辑复用 `openAddAlbumsForm` / `openItemForm`（`mineOwner` 包成一位客户一次委托） | `ReservationsPage` 的「想要」 |
+| `WantedList` | 「想要」页（`#wanted`，与 `#reserve` 委托页分开入口）：自己想找的专辑逐条（封面、「找到了」），已入手的收进「已入手 N 张」（`Collapse`）；添加、编辑复用 `openAddAlbumsForm` / `openItemForm`（`mineOwner` 包成一位客户一次委托） | `ReservationsPage` 的 `mine` |
 | `ReserveTag` | 库存里委托专辑的标签：「已预定 · 客户」＋「定金已结 / 未结」（`reservedBy` 的 `Hold`），`kind` 为 badge（卡片、列表行）或 pill（专辑详情） | `Cards`（`AlbumCard`）、`DetailDrawer` |
 | `ReserveGroups` | `ArtistGroups`：按艺人自动整理（`core/reservations` 的 `byArtist`），列表不止一张时每位艺人组前标头、没写艺人的归「未写艺人」（`Collapse` 展开 / 收起），`row(item, grouped)` 渲染各行 | `ReservationCard`、`WantedList`、`ReserveAlbums`、`ReserveDeposit` |
 | `ReserveDeposit` | 逐张定金：行内 `DepositInput`（`AmountInput`，留空＝未定）、`DepositBadges`（张数 / ¥合计 / N 未定徽标）、编辑委托的 `OrderDeposits`（交付过且没有逐张定金的不给框、不算未定） | `ReserveAlbums`、`ReservationOrderForm` |

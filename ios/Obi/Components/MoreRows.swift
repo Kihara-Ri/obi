@@ -3,7 +3,7 @@ import SwiftUI
 
 struct MoreRows: View {
     let trading, ledger: Bool
-    let inventory, sales, waiting: String
+    let inventory, sales, wanted, waiting: String
     let local: Bool
     @Binding var appearance: Int
     let open: (MoreDestination) -> Void
@@ -24,7 +24,9 @@ struct MoreRows: View {
                     VStack(spacing: 0) {
                         link(.history, "交易记录", .web(.swap), sales)
                         divider
-                        link(.reserve, "找专辑", "bookmark", waiting)
+                        link(.wanted, "想要", "heart", wanted)
+                        divider
+                        link(.reserve, "委托", "bookmark", waiting)
                     }.background(ObiInk.panel, in: RoundedRectangle(cornerRadius: 14)).entryTransition()
                 }
                 title("管理")

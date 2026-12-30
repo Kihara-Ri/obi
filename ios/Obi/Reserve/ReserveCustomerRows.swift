@@ -64,10 +64,9 @@ struct ReserveOrderHeader: View {
     let add: () -> Void
 
     var body: some View {
-        let got = order.found + order.delivered
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Button(action: edit) { title(got) }.buttonStyle(.plain).accessibilityHint("编辑这次委托")
+                Button(action: edit) { title }.buttonStyle(.plain).accessibilityHint("编辑这次委托")
                 if order.isOpen {
                     Button(action: add) {
                         HStack(spacing: 4) { ObiIcon(.web(.plus), 14); Text("添加") }
@@ -79,12 +78,32 @@ struct ReserveOrderHeader: View {
                 }
             }
             ReserveProgress(delivered: order.delivered, found: order.found, total: order.items.count)
+            HStack(spacing: 16) {
+                legend("已交付", order.delivered, fill: ObiInk.green)
+                legend("已找到", order.found, fill: ObiInk.green.opacity(0.4))
+                legend("待找", order.items.count - order.delivered - order.found, fill: nil)
+            }
+            let money = ReservePresentation.orderMoney(order)
+            if !money.isEmpty {
+                Text(money).obiType(.caption).monospacedDigit().foregroundStyle(ObiInk.muted).entryTransition()
+            }
         }
         .contentTransition(.opacity)
         .ledgerAnimation(value: order)
     }
 
-    private func title(_ got: Int) -> some View {
+    /// 进度条三段的图例就是张数本身；圆点实心 / 半实 / 空心，与条上三段对应。
+    private func legend(_ label: String, _ count: Int, fill: Color?) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(fill ?? .clear).strokeBorder(fill == nil ? ObiInk.muted : .clear, lineWidth: 1)
+                .frame(width: 8, height: 8)
+            Text("\(label) \(Text("\(count)").foregroundStyle(ObiInk.text).fontWeight(.semibold))")
+                .monospacedDigit().contentTransition(.numericText())
+        }
+        .obiType(.caption).foregroundStyle(ObiInk.muted).accessibilityElement(children: .combine)
+    }
+
+    private var title: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text("委托 " + LedgerDate.day(order.createdAt))
@@ -95,9 +114,6 @@ struct ReserveOrderHeader: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text("\(Text("\(got)").foregroundStyle(ObiInk.text).fontWeight(.semibold))/\(order.items.count)")
-                .obiType(.body).monospacedDigit().foregroundStyle(ObiInk.muted).contentTransition(.numericText())
-                .accessibilityLabel("已找到 \(got) 张，共 \(order.items.count) 张")
             ReserveRowChevron()
         }
         .contentShape(Rectangle())

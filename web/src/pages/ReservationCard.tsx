@@ -66,18 +66,16 @@ function OrderBlock({person, order}: {person: ReservePerson; order: ReserveOrder
   const found = order.items.filter(i => i.status === 'found').length;
   const dep = orderDeposit(order);
   const pct = (n: number) => total ? `${(n / total) * 100}%` : '0%';
-  const got = delivered + found;   // 进度数字 = 已找到（含已交付）的张数
+  const waiting = total - delivered - found;
   const fmt = (n: number) => yuan(Number(n.toFixed(2)));
-  // 一张都没填定金时不提「未定」；填了一些才提示还有几张没定。旧版整次定金单独写出来，不悄悄并进逐张定金里
-  const each = dep.total - dep.legacy;
-  const money = dep.total ? [each ? `定金 ${fmt(each)}` : '', dep.legacy ? `整次定金（旧）${fmt(dep.legacy)}` : '',
-    dep.used ? `已抵扣 ${fmt(dep.used)}` : '', dep.unset ? `${dep.unset} 张未定` : ''].filter(Boolean).join('，') : '';
-  const meta = [order.due ? `约定 ${dayText(order.due)}` : '', money, order.note].filter(Boolean).join(' · ');
+  // 定金先说还剩多少：交付时抵掉的部分不用客户再算。一张都没填定金时整行不显示。
+  const money = dep.total ? [dep.used ? `定金剩 ${fmt(dep.total - dep.used)} / 共 ${fmt(dep.total)}` : `定金 ${fmt(dep.total)}`,
+    dep.legacy ? `含整次定金 ${fmt(dep.legacy)}` : '', dep.unset ? `${dep.unset} 张未定定金` : ''].filter(Boolean).join(' · ') : '';
+  const meta = [order.due ? `约定 ${dayText(order.due)}` : '', order.note].filter(Boolean).join(' · ');
   return <section className="reserve-order" data-id={order.id}>
     <div className="reserve-order-top">
     <button type="button" className="reserve-order-head" onClick={() => openOrderForm(app, person, order)} aria-label="编辑这次委托">
       <span className="reserve-order-title"><strong>委托 {dayText(order.createdAt)}</strong>{meta ? <span>{meta}</span> : null}</span>
-      <span className="reserve-count" aria-label={`已找到 ${got} 张，共 ${total} 张`}><b>{got}</b>/{total}</span>
     </button>
     {orderOpen(order) ? <button type="button" className="reserve-add" aria-label="添加专辑"
       onClick={() => openAddAlbumsForm(app, person, order)}>＋ 添加</button> : null}
@@ -85,6 +83,12 @@ function OrderBlock({person, order}: {person: ReservePerson; order: ReserveOrder
     <div className="reserve-bar" role="img" aria-label={`已交付 ${delivered} 张，已找到 ${found} 张，共 ${total} 张`}>
       <i className="done" style={{width: pct(delivered)}}/><i className="found" style={{width: pct(found)}}/>
     </div>
+    <p className="reserve-counts" aria-hidden="true">
+      <span className="done">已交付 <b>{delivered}</b></span>
+      <span className="found">已找到 <b>{found}</b></span>
+      <span className="waiting">待找 <b>{waiting}</b></span>
+    </p>
+    {money ? <p className="reserve-money">{money}</p> : null}
     <ul className="reserve-items">
       <ArtistGroups items={order.items} row={(item, grouped) => <ItemRow key={item.id} person={person} order={order} item={item} grouped={grouped}/>}/>
     </ul>

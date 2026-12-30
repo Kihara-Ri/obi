@@ -1,8 +1,6 @@
 /* 找专辑页（ReservationsPage 的「想要｜委托」、WantedList、ReservationCard）、委托表单的专辑行与预定表单的说明文字。颜色只用 token。 */
 .reserve-page{max-width:720px}
 .reserve-list{display:flex;flex-direction:column;gap:14px}
-.reserve-tabs{margin:0 0 14px}
-@media (max-width:840px),(max-height:500px) and (pointer:coarse){.reserve-tabs{display:none}}
 .reserve-mine .reserve-items{margin-top:0}
 .reserve-mine .reserve-hint{margin-top:0}
 .reserve-card{background:var(--surface);border-radius:var(--radius);padding:14px 14px 12px}
@@ -10,8 +8,6 @@
 .reserve-name{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;padding:0;border:0;background:none;text-align:left;min-height:0}
 .reserve-name strong{font-size:16px}
 .reserve-name span{font-size:12px;color:var(--muted)}
-.reserve-count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
-.reserve-count b{color:var(--text);font-size:16px}
 /* 进度条：已交付（绿）+ 已找到（淡绿），宽度变化沿 --dur-slow 过渡 */
 .reserve-bar{display:flex;height:6px;margin:10px 0 4px;border-radius:99px;background:var(--surface-3);overflow:hidden}
 .reserve-bar i{display:block;height:100%;background:var(--green);transition:width var(--dur-slow) var(--ease-soft)}

@@ -36,7 +36,6 @@ try {
   });
   await page.reload();
   await page.waitForTimeout(8000); globalThis.__dump();
-  await page.getByRole('tab', {name: /^委托/u}).or(page.getByRole('button', {name: /^委托/u})).first().tap();
   await settle(page, ['.reserve-card']);
   const row = page.locator('.reserve-item', {hasText: pick.title}).first();
   // 进页面后的第一次打勾：勾选圈立即变实心（不等服务端），整列不能从切换标签时半路的位置斜着飞回来

@@ -57,14 +57,18 @@ public enum ReservePresentation {
     }
 
     public static func orderDetail(_ order: ReserveOrder) -> String {
+        [order.due.isEmpty ? "" : "约定 " + LedgerDate.day(order.due), order.note]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// 定金先说还剩多少。一张都没填定金时为空。与网页 ReservationCard 同一句。
+    public static func orderMoney(_ order: ReserveOrder) -> String {
         let deposits = ReserveDeposits(order)
-        let amounts = deposits.hasAmount ? [
-            deposits.perCopy > 0 ? "定金 " + yuan(deposits.perCopy) : "",
-            deposits.legacy > 0 ? "整次定金（旧）" + yuan(deposits.legacy) : "",
-            deposits.used > 0 ? "已抵扣 " + yuan(deposits.used) : "",
-            deposits.unset > 0 ? "\(deposits.unset) 张未定" : "",
-        ].filter { !$0.isEmpty }.joined(separator: "，") : ""
-        return [order.due.isEmpty ? "" : "约定 " + LedgerDate.day(order.due), amounts, order.note]
+        guard deposits.hasAmount else { return "" }
+        let total = deposits.perCopy + deposits.legacy
+        return [deposits.used > 0 ? "定金剩 " + yuan(total - deposits.used) + " / 共 " + yuan(total) : "定金 " + yuan(total),
+                deposits.legacy > 0 ? "含整次定金 " + yuan(deposits.legacy) : "",
+                deposits.unset > 0 ? "\(deposits.unset) 张未定定金" : ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 

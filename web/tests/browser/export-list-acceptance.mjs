@@ -114,7 +114,6 @@ try {
 
   // 委托清单：合计只算两张已找到的，扣掉这两张的定金 20
   await page.goto(base + '/#reserve');
-  await page.getByRole('tab', {name: /^委托/u}).or(page.getByRole('button', {name: /^委托/u})).first().tap();
   await page.getByRole('button', {name: '导出 小林 的委托清单'}).tap();
   const orderDrawer = page.getByRole('dialog', {name: '导出 小林 的委托'});
   await settle(page, ['.export-form']);

@@ -59,13 +59,12 @@ struct MoreSummary: View {
 
     var body: some View {
         let doc = ReserveLedger(model.snapshot)
-        let waiting = [doc.wanted.isEmpty ? nil : "想要 \(doc.wanted.count)",
-                       doc.activeCount == 0 ? nil : "委托 \(doc.activeCount) 人"].compactMap { $0 }
         let sales = model.tables.sales.map(Sale.init).count(where: \.isSettled)
         let count = model.tables.copies.count { $0.collected }
         MoreRows(trading: modules.trading, ledger: modules.acquisition || modules.trading,
                  inventory: "\(count) 张", sales: sales > 0 ? "\(sales) 笔" : "",
-                 waiting: waiting.joined(separator: " · "), local: model.isLocalSample || model.isLocal,
+                 wanted: doc.wanted.isEmpty ? "" : "\(doc.wanted.count) 张",
+                 waiting: doc.activeCount == 0 ? "" : "\(doc.activeCount) 人", local: model.isLocalSample || model.isLocal,
                  appearance: $appearance, open: open)
             .obiTitle("更多")
     }

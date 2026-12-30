@@ -20,9 +20,7 @@ struct SaleCard: View {
         let actions = TradePresentation.visibleActions(card, hasPendingWrite: queueEntry != nil)
         VStack(alignment: .leading, spacing: 10) {
             heading
-            ForEach(card.details.indices, id: \.self) { index in
-                detailRow(card.details[index])
-            }
+            albums
             if let queueEntry {
                 TradeQueueRow(entry: queueEntry, showSummary: false, openPending: context.openPending)
                     .entryTransition()
@@ -80,10 +78,31 @@ struct SaleCard: View {
         .obiType(.caption).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
     }
 
-    @ViewBuilder private func detailRow(_ detail: SaleDetail) -> some View {
+    /// 售出中的合单是一个待寄的包裹，和海外在途一样先收成一摞。
+    @ViewBuilder private var albums: some View {
+        let records = card.details.compactMap(\.record)
+        if card.sale.status == "shipping" && records.count > 1 {
+            ShipmentStack(records: records, page: .trade, covers: context.covers,
+                          lastSynced: context.ledger.lastSynced) {
+                VStack(alignment: .leading, spacing: 10) { detailRows(flies: false) }
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            detailRows(flies: true)
+        }
+    }
+
+    private func detailRows(flies: Bool) -> some View {
+        ForEach(card.details.indices, id: \.self) { index in
+            detailRow(card.details[index], flies: flies)
+        }
+    }
+
+    @ViewBuilder private func detailRow(_ detail: SaleDetail, flies: Bool) -> some View {
         if let record = detail.record {
             OrderAlbum(record: record, covers: context.covers, lastSynced: context.ledger.lastSynced,
-                       iconOnly: card.waitDays != nil, flightPage: card.waitDays == nil ? .more : .trade) {
+                       iconOnly: card.waitDays != nil,
+                       flightPage: flies ? (card.waitDays == nil ? .more : .trade) : nil) {
                 if queueEntry == nil {
                     Text(TradePresentation.amount(detail.item.net?.decimal))
                         .obiType(.body, .bold).foregroundStyle(ObiInk.text)

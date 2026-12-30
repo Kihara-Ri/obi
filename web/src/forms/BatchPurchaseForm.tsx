@@ -61,6 +61,7 @@ export function BatchPurchaseForm() {
     try {
       const result=await api<{ids:string[]}>('records',request.body,{operationId:request.key});
       if(result.ids?.length!==count) throw new Error('回执数量不一致，请核对账本');
+      prefs.set('location',common.location.trim());prefs.set('currency',common.currency);
       app.closeDrawer(true); app.toast('已批量入库 '+result.ids.length+' 张'); await app.refresh();
     } catch(e) {
       setError((e as Error).message);
@@ -75,7 +76,8 @@ export function BatchPurchaseForm() {
     rowKeys.current.set(next,lot);setRows(r=>[...r,next]);setEntry(null);app.setDrawerDirty(true);
   },cancel:()=>{if(confirm('放弃当前这张的未保存编辑？'))setEntry(null);}}}/>;
   const amount=(key:'postage'|'coupon'|'fees',label:string)=> <MoneyRow label={label} id={'batch-'+key} name={key}
-      min="0" step={key==='fees' || common.currency==='CNY' ? "0.01" : "1"} integer={key!=='fees'&&common.currency==='JPY'} value={common[key]} onValue={v=>patch({[key]:v})}/>;
+      min="0" step={key==='fees' || common.currency==='CNY' ? "0.01" : "1"} integer={key!=='fees'&&common.currency==='JPY'} value={common[key]} onValue={v=>patch({[key]:v})}
+      exchange={key==='fees'?'CNY':common.currency} day={common.date} inputMode={key!=='fees'&&common.currency==='JPY'?'numeric':'decimal'}/>;
   return <form noValidate onSubmit={e=>{e.preventDefault();void save();}}>
     <div className="drawer-body" inert={saving||uncertain}>
       <h3 className="section-title form-group-title">整单购买信息</h3>
@@ -83,16 +85,16 @@ export function BatchPurchaseForm() {
         <div className="row"><label>币种</label><div className="row-value"><Seg disabled={rows.length>0} ariaLabel="币种"
           options={[{value:'JPY',label:'日元'},{value:'CNY',label:'人民币'}]} value={common.currency} onValue={v=>patch({currency:v as Currency,postage:'0',coupon:'0'})}/></div></div>
         <div className="row"><label htmlFor="batch-date">买入日期</label><div className="row-value"><input id="batch-date" type="date" value={common.date} onChange={e=>patch({date:e.target.value})}/></div></div>
-        <ShopField value={common.location} records={app.state.records} defaultShop="" onChange={location=>patch({location})}/>
+        <ShopField value={common.location} records={app.state.records} defaultShop={prefs.get('location','')} onChange={location=>patch({location})}/>
         <div className="row"><label htmlFor="batch-order">订单号（选填）</label><div className="row-value"><input id="batch-order" value={common.order} onChange={e=>patch({order:e.target.value})}/></div></div>
         {app.modules.circulation&&<div className="row"><label>入库位置</label><div className="row-value"><Seg ariaLabel="入库位置" value={common.status} options={[{value:'overseas',label:'海外库存'},{value:'domestic',label:'国内库存'}]} onValue={v=>patch({status:v as Status})}/></div></div>}
-        {amount('coupon','整单优惠（原币）')}{amount('postage','整单运费（原币）')}{amount('fees','整单额外费用（人民币）')}
+        {amount('coupon','整单优惠')}{amount('postage','整单运费')}{amount('fees','整单额外费用')}
       </div>
       <p className="row-note">按实体唱片张数等额分摊，尾差按加入顺序分配。</p>
       <h3 className="section-title form-group-title">已核对 · {count} 张</h3>
       <div className="row-group">{rows.map((r,i)=><div className="row" key={rowKeys.current.get(r)}><div><b>{String(r.title)}</b><p className="row-note">{String(r.artist)}</p>
         <div className="row-value"><span>数量 {batchQuantity(r)} 张</span>{!r.purchaseDraft&&<><button type="button" className="quiet" aria-label="减少数量" disabled={batchQuantity(r)<=1} onClick={()=>adjust(r,-1)}>−</button><button type="button" className="quiet" aria-label="增加数量" disabled={count>=500} onClick={()=>adjust(r,1)}>＋</button></>}</div>
-        <MoneyRow label="单价" id={'batch-price-'+i} name={'price-'+i} min="0" integer={common.currency==='JPY'} zeroOnEmpty={false} value={String(r.price)} onValue={v=>updatePrice(r,v)}/>
+        <MoneyRow label="单价" id={'batch-price-'+i} name={'price-'+i} min="0" integer={common.currency==='JPY'} inputMode={common.currency==='JPY'?'numeric':'decimal'} zeroOnEmpty={false} placeholder="必填，0 也可" exchange={common.currency} day={common.date} value={String(r.price)} onValue={v=>updatePrice(r,v)}/>
         {prepared&&<p className="row-note">本组实付 {moneyMinor(prepared.items.slice(batchCount(rows.slice(0,i)),batchCount(rows.slice(0,i+1))).reduce((s,x)=>s+minor(x.price,common.currency)+minor(x.buyPostage,common.currency)-minor(x.coupon,common.currency),0),common.currency)}</p>}</div><button type="button" className="quiet" aria-label={'移除 '+String(r.title)} onClick={()=>setRows(a=>a.filter((_,j)=>j!==i))}>移除</button></div>)}
         <button type="button" className="quiet" onClick={()=>start()}>＋ 添加一张专辑</button></div>
       <Collapse open={eligible.length>0}><h3 className="section-title form-group-title">从待确认买入加入</h3><div className="row-group">
