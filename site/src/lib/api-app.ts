@@ -9,7 +9,7 @@ export const app: Group[] = [
     id: 'app-collection', title: '收藏',
     routes: [
       { m: 'GET', p: '/api/state', does: '整本账：副本、专辑、销售、包裹与派生成本。', ret: '账本 · service（login、version、backup）；ETag 未变 304' },
-      { m: 'GET', p: '/api/sync/changes', does: '按持久游标同步副本、销售和包裹。', body: 'since（原样回传上次的 cursor）', ret: 'cursor · epoch · version · put · drop · order? · reset · 账本附属信息；ETag 未变 304' },
+      { m: 'GET', p: '/api/sync/changes', does: '按持久游标同步副本、销售和包裹。', q: 'since（原样回传上次的 cursor）', ret: 'cursor · epoch · version · put · drop · order? · reset · 账本附属信息；ETag 未变 304' },
       { m: 'POST', p: '/api/records', does: '新增或更新副本；带 id 为更新。条码或版本改了会先联网核对。',
         body: '单个副本，或 items*（1–500）· batchFees · allocation（price 按金额分摊）', ret: 'ids' },
       { m: 'POST', p: '/api/records/metadata', does: '只改发行、包装与照片资料，不动金额。', body: '同上', ret: 'ids' },
@@ -77,10 +77,10 @@ export const app: Group[] = [
       { m: 'POST', p: bulk, does: '标记上架、下架。', body: 'ids* · action*（list + listing · unlist）', ret: 'count' },
       { m: 'POST', p: '/api/listing/details', does: '标记上架或编辑上架平台与链接。', body: 'mode*（list · edit）· entries*（id · revision · channel · url）', ret: 'count' },
       { m: 'POST', p: '/api/sales', does: '登记销售单，进入售出中。',
-        body: 'ids* · gross* · date* · fees · postage · currency（CNY · JPY）· channel（默认闲鱼）· orderId · address · note', ret: 'id' },
-      { m: 'POST', p: '/api/sale-action', does: '确认收货、撤销、退款、撤回退款、记寄回运费。',
-        body: 'id* · action*（receive · cancel · refund · undo_refund · return_postage）· date · refund · returned · unshipped · returnPostage' },
-      { m: 'POST', p: '/api/sale-update', does: '补录或修正费用，不改成交价与到账。', body: 'id* · fees · postage' },
+        body: 'ids* · gross 或逐张 prices（副本 ID → 金额）· date* · fees · postage · packing · deposit · due · buyer · awaitingShip · shipWith · currency（CNY · JPY）· channel（默认闲鱼）· orderId · address · note', ret: 'id' },
+      { m: 'POST', p: '/api/sale-action', does: '修改定金与发货状态、收尾款、合并发货、确认收货、撤销或退款。',
+        body: 'id（ship 改传销售单 ids）· action*（terms · pay_balance · ship · receive · cancel · refund · undo_refund · return_postage）· date · buyer · deposit · due · awaitingShip · shippedDate · postage · refund · returned · unshipped · returnPostage' },
+      { m: 'POST', p: '/api/sale-update', does: '修正共享费用或逐张成交价。闲鱼同步订单不能改价。', body: 'id* · fees · postage · packing · prices' },
     ],
   },
   {

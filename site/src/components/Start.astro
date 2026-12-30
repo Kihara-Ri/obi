@@ -1,21 +1,22 @@
 ---
-// 开始使用：左边是一张 CD 背面的曲目表（back insert）——三种传统装法是三首曲目，左侧是印着名字的侧脊，底下是条码和小字。
-// 右边单独一张「交给 Agent 装」：它不是第四种装法，而是让 Agent 替你从这几种里挑一种装好，和曲目并列而不互斥（宽屏左右并排，手机排在曲目表下面）。
+// 开始使用：左边是一张 CD 背面的曲目表（back insert）——各条安装路径对应一首曲目，左侧是印着名字的侧脊，底下是条码和小字。
+// 右边单独一张「交给 Agent 装」：让 Agent 替你从这几种里挑一种装好，和曲目并列而不互斥（宽屏左右并排，手机排在曲目表下面）。
 // 每首曲目用原生 <details name="start"> 展开：同时只开一首，无 JS 也能用，默认打开 01 Docker。
 // scripts/tracks.ts 接管开合，加高度过渡（展开和收回都有），并接手互斥。
 // 曲目「时长」写命令行数或交付物；命令与 README「快速开始」保持一致，改一处要同步另一处。
 // 复制按钮由 scripts/copy.ts（外链 ES module）接管，按钮只用图标：两张叠放的纸是复制，复制后换成盖章样式的对勾（形状变，不只靠颜色），读屏读 aria-label；没有 JS 时命令仍可手动选中复制。
 const repo = 'https://github.com/Kihara-Ri/obi';
 const prompt = `请帮我在这台机器上安装 Obi（${repo}）。
-先读仓库里的 README.md 和 部署说明.md：有 Docker 就按「方案一」用 docker compose 启动，没有就用 python3 app.py。
+先读仓库里的 README.md 和 部署说明.md：有 Docker 就按「方案一」用 docker compose 启动，没有就下载最新正式版 album-ledger.tar.gz，校验 SHA-256 后解压运行 python3 app.py。
 装好后确认 http://127.0.0.1:8765 能打开，告诉我数据存在哪个目录、怎么停止和更新。`;
 const docker = `git clone ${repo}\ncd obi\ncp .env.example .env\ndocker compose up -d --build`;
-const python = `git clone ${repo}\ncd obi\npython3 app.py`;
+const python = `python3 app.py`;
 const lines = (s: string) => `${s.split('\n').length} 行`;
 const tracks = [
   { name: 'Docker', tag: '推荐', len: lines(docker), cmd: docker, note: '打开 127.0.0.1:8765，数据在 ./data' },
-  { name: 'Python', len: lines(python), cmd: python, note: '零依赖，Python 3.10+' },
-  { name: '手机本地使用', len: 'APK', links: [{ t: '下载安卓 APK', href: `${repo}/releases/latest` }, { t: '本机模式说明', href: `${repo}/blob/main/部署说明.md#方案三没有服务器本机模式主要给手机` }], note: '数据只存在手机里，不用服务器，可断网使用' },
+  { name: 'Python 3.10+', len: '正式包', links: [{ t: '下载 album-ledger.tar.gz', href: `${repo}/releases/latest/download/album-ledger.tar.gz` }], note: `解压到空目录，在目录里运行 ${python}，打开 127.0.0.1:8765。` },
+  { name: '安卓与浏览器', len: '本机模式', links: [{ t: '下载安卓 APK', href: `${repo}/releases/latest` }, { t: '本机模式说明', href: `${repo}/blob/main/部署说明.md#方案三没有服务器本机模式主要给手机` }], note: '安卓直接安装 APK。浏览器需先部署静态站点，账本保存在本机。' },
+  { name: 'iPhone 原生应用', len: 'iOS 26', links: [{ t: '用 Xcode 编译', href: `${repo}/tree/main/ios` }], note: '用 Xcode 26 或更高版本打开 Obi.xcodeproj。可先在本机记账，连接服务器后同步。条码查询需要服务器。' },
 ];
 // 装饰条码：由目录号逐字符决定线宽，构建时生成，每次一致。
 const catalog = 'OBI-0001';
@@ -33,7 +34,7 @@ for (const ch of `*${catalog}*`) {
 <section id="start" class="section band">
   <div class="wrap">
     <h2 class="section-title">开始使用</h2>
-    <p class="section-sub">挑一首放进去。公网部署、登录与异地备份见<a class="link" href={`${repo}/blob/main/部署说明.md`}>部署说明</a>。</p>
+    <p class="section-sub">Docker 从主分支构建，Python 和安卓下载正式版。公网部署、登录与异地备份见<a class="link" href={`${repo}/blob/main/部署说明.md`}>部署说明</a>。</p>
 
     <div class="layout">
     <div class="back">
@@ -89,7 +90,7 @@ for (const ch of `*${catalog}*`) {
           <svg class="i-done" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
         </button>
       </div>
-      <p class="note">装好后它会告诉你数据在哪、怎么停止和更新。</p>
+      <p class="note">装好服务器版后，还可以通过 <a class="link" href={`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}api/`}>MCP 接口</a> 授权 Agent 查库存、核对版本或准备上架资料。</p>
     </aside>
     </div>
   </div>
