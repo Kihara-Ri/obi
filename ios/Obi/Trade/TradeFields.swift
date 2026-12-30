@@ -83,6 +83,9 @@ struct TradeTextField: View {
     var prompt = ""
     let value: String
     var multiline = false
+    var focusOnOpen = false
+    @FocusState private var focused: Bool
+    @State private var appeared = false
     let edit: (String) -> Void
 
     @State private var input: String?
@@ -94,6 +97,11 @@ struct TradeTextField: View {
                 .multilineTextAlignment(.trailing)
                 .accessibilityLabel(title)
                 .autocorrectionDisabled()
+                .focused($focused)
+                .onAppear {
+                    if focusOnOpen && !appeared { focused = true }
+                    appeared = true
+                }
         } label: { Text(title).accessibilityHidden(true) }
         .ledgerAnimation(value: input)
         .ledgerAnimation(value: title)

@@ -29,7 +29,7 @@ try {
     await form.getByText(/^条码查不到，试试唱片编号/).waitFor();
     await enter(catalogNumber);
     const card=form.getByRole('button',{name:new RegExp(catalogNumber)});
-    await card.click();
+    await card.waitFor(); // 只有一个版本时卡片已经展开
     await form.getByRole('button',{name:`确认条码 ${barcode} 并选用`}).click();
     const artist=form.locator('#record-credits').getByRole('textbox',{name:'艺人',exact:true});
     await form.getByText('条码（用户确认）',{exact:true}).waitFor();

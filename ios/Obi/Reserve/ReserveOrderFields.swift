@@ -12,6 +12,7 @@ struct ReserveManualRow: Identifiable, Equatable, ReserveArtistEntry {
 
 struct ReserveManualAlbums: View {
     @Binding var rows: [ReserveManualRow]
+    @Binding var newTitle: UUID?
     let withDeposit: Bool
 
     var body: some View {
@@ -20,7 +21,11 @@ struct ReserveManualAlbums: View {
             let id = row.id
             let number = numbers[id] ?? 1
             Section {
-                ReserveInputRow(title: "专辑名", value: $row.input.title, prompt: "填写")
+                ReserveInputRow(title: "专辑名", value: $row.input.title, prompt: "填写", requestFocus: {
+                    guard newTitle == id else { return false }
+                    newTitle = nil
+                    return true
+                })
                 ReserveInputRow(title: "艺人", value: $row.input.artist, prompt: "填写")
                 ReserveInputRow(title: "版本要求", value: $row.input.requirement, prompt: "选填，如初回限定")
                 if withDeposit { ReserveDepositRow(value: $row.input.deposit) }

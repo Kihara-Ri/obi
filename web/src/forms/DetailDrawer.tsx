@@ -2,6 +2,7 @@ import {stockLotPhotoSource} from '../core/stock-lots';
 // 专辑详情（摘要层）：身份 → 状态行 → 关键信息（≤6 项）→ 照片 → 备注摘要 → 「发行资料」「流转记录」「管理」入口；底栏只放主要操作。
 // 更详细的内容在二级页：发行资料页（forms/detail/ReleasePage）与管理页（forms/detail/ManagePage），决定见 D-015。
 // 备注在这里只截两行，全文在管理页；调回海外 / 移除等流转操作也在管理页。
+import {openPurchaseForm} from './PurchaseForm';
 import {useRef} from 'react';
 import {useCoverFly} from '../components/useCoverFly';
 import {Chevron} from '../components/ui/Chevron';
@@ -79,7 +80,9 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
   const holder = modules.trading && r.status !== 'trash' ? reservedBy(reservationsOf(app.state.settings)).get(r.id) : undefined;
   const showStatus = special || (modules.trading && !!r.listed) || !!holder;
   const hasRelease = !!(pkg || info.barcode || info.catalogNumber || info.releaseDate || info.label || info.tracklist?.length);
-  const price = r.price === '' ? '待补' : <>
+  const missing = r.status === 'trash' ? '待补' :
+    <button type="button" className="quiet" aria-label="补填买入金额" onClick={() => openPurchaseForm(app, r.id, true)}>待补 ›</button>;
+  const price = r.price === '' ? missing : <>
     {/* 实付（金额 + 买入运费 − 优惠）；明细在管理页 */}
     {r.currency === 'JPY' ? fmtJPY(String(paidOf(r.price, r.buyPostage, r.coupon))) + ' 円' : fmt(String(paidOf(r.price, r.buyPostage, r.coupon))) + ' 元'}
     {approx ? <> <span className="rmb">{rmb(approx)}</span></> : null}

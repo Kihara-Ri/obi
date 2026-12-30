@@ -16,6 +16,7 @@ struct EntryCoverPanel<Fix: View>: View {
     @State private var library = false
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var ways = false
+    @FocusState private var urlFocused: Bool
     @State private var urlOpen = false
     @State private var url = ""
     @State private var expanded = false
@@ -81,14 +82,14 @@ struct EntryCoverPanel<Fix: View>: View {
         HStack(spacing: 8) {
             Button("自动查找") { animate { ways = false }; start(.search) }
             Button("上传图片") { animate { ways = false }; library = true }
-            Button("从网址") { animate { ways = false; urlOpen = true } }
+            Button("从网址") { animate { ways = false; urlOpen = true; urlFocused = true } }
         }
         .buttonStyle(DrawerButton()).disabled(busy)
     }
 
     private var urlRow: some View {
         VStack(spacing: 8) {
-            TextField("粘贴封面图片地址", text: $url)
+            TextField("粘贴封面图片地址", text: $url).focused($urlFocused)
                 .accessibilityLabel("封面图片地址").accessibilityHint("专辑页右键封面，复制图片地址")
                 .keyboardType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never)
                 .submitLabel(.done).onSubmit(useURL).entryBox()

@@ -1,5 +1,6 @@
 // 手动登记或更正上架资料。平台点选（历史上架 / 售出渠道 + 自定义），批量共用；
 // 标记上架只选平台，商品链接留到「编辑上架信息」或由 Agent 回报时再补，按副本填写。
+import {revealInput} from './revealInput';
 import {useEffect, useRef, useState} from 'react';
 import type {FormEvent} from 'react';
 import {AlbumLine} from '../components/AlbumLine';
@@ -99,11 +100,11 @@ function ChannelPicker({value, onValue}: {value: string; onValue: (v: string) =>
         <span className="shop-mark-inline" aria-hidden="true"><ShopMark name={c}/></span>{c}</button>)}
       {/* 自定义平台芯片常驻在槽里，宽度过渡展开 / 收起，旁边的 ＋ 顺势移动（AGENTS.md 红线 6） */}
       <span className={`chip-slot${shown ? ' is-open' : ''}`} inert={!shown}>
-        <span className="chip-slot-inner"><button type="button" className="chip on" aria-pressed="true" onClick={() => setTyping(true)}>
+        <span className="chip-slot-inner"><button type="button" className="chip on" aria-pressed="true" onClick={e => revealInput(e.currentTarget.form!, '#f-listing-channel', () => setTyping(true))}>
           <span className="shop-mark-inline" aria-hidden="true"><ShopMark name={last.current}/></span>{last.current}</button></span>
       </span>
       <button type="button" className={`chip quiet${typing ? ' on' : ''}`} aria-label="自定义平台" aria-pressed={typing}
-              onClick={() => setTyping(t => !t)}>＋</button>
+              onClick={e => revealInput(e.currentTarget.form!, '#f-listing-channel', () => setTyping(t => !t))}>＋</button>
     </div>
     <Collapse open={typing}>
       <Field label="其他平台" name="listing-channel" value={custom} maxLength={100} placeholder="输入平台名称"

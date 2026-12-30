@@ -1,7 +1,6 @@
 // 发行版检索、候选和编辑扩展，对照 web/src/forms/record/ReleaseLookupSection.tsx。
 import ObiEntry
 import SwiftUI
-
 struct RecordLookupSection: View {
     let model: RecordEntryModel
     let catalog: CatalogService
@@ -15,6 +14,7 @@ struct RecordLookupSection: View {
     @State private var deliveredQuery = ""
     @State private var editor = EntryLookupEditor()
     @State private var scanner = false
+    @State private var waitingForScan = false
     @State private var scanResult: String?
     @State private var returnToInput = false
     @State private var photoLookup = EntryPhotoLookup()
@@ -27,7 +27,6 @@ struct RecordLookupSection: View {
         return !checking && !draft.title.isEmpty
             && (!draft.artist.isEmpty || draft.releaseInfo["ndlBibId"]?.stringValue?.whenFilled != nil)
     }
-
     var body: some View {
         Section(formTitle: "专辑资料", bare: true) {
             head
@@ -78,13 +77,13 @@ struct RecordLookupSection: View {
         .sheet(isPresented: $scanner, onDismiss: afterScan) {
             BarcodeScanSheet(onScan: { scanResult = $0 }, onManualEntry: { returnToInput = true })
         }
+        .onChange(of: focus.wrappedValue) { if focus.wrappedValue != nil { waitingForScan = false } }
         .onChange(of: model.flow.state) { _, state in
             if case .missed(.barcode, _) = state, model.mode == .catalog, query == deliveredQuery, !editor.isComposing {
                 replaceQuery(with: "")
             }
         }
     }
-
     private var head: some View {
         HStack(spacing: 12) {
             Text("发行版").obiType(.control, .semibold).foregroundStyle(ObiInk.muted)
@@ -100,7 +99,6 @@ struct RecordLookupSection: View {
         }
         .frame(minHeight: 36)
     }
-
     private var progress: some View {
         VStack(alignment: .leading) {
             HStack {
@@ -117,7 +115,6 @@ struct RecordLookupSection: View {
         }
         .padding(12).obiPanel(fill: ObiInk.track)
     }
-
     private var status: String {
         if checking { return model.message.whenFilled ?? "校验中…" }
         switch model.phase {
@@ -127,7 +124,6 @@ struct RecordLookupSection: View {
         default: return model.statusText
         }
     }
-
     private var statusLine: some View {
         let linked = !checking && (model.phase == .bound || reference)
         let mark: EntryStatusLine.Mark = switch model.phase {
@@ -182,7 +178,6 @@ struct RecordLookupSection: View {
         photoLookup.edited()
         scanner = true
     }
-
     private func scan(_ code: String) { replaceQuery(with: code); Task { await model.scanBarcode(code) } }
     private func submit() {
         guard !editor.isComposing else { return }
@@ -193,7 +188,13 @@ struct RecordLookupSection: View {
     }
     private func afterScan() {
         defer { scanResult = nil; returnToInput = false }
-        if let scanResult { scan(scanResult) }
-        else if returnToInput { focus.wrappedValue = .lookup }
+        if let scanResult {
+            replaceQuery(with: scanResult)
+            waitingForScan = true
+            Task {
+                if case .none(_)? = await model.scanBarcode(scanResult), waitingForScan,
+                   focus.wrappedValue == nil, model.mode == .catalog, !editor.isComposing { focus.wrappedValue = .lookup }
+            }
+        } else if returnToInput { focus.wrappedValue = .lookup }
     }
 }

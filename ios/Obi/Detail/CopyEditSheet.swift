@@ -105,6 +105,10 @@ struct CopyEditView: View {
             title = saved.title
             catalogNumber = saved.number
         })
+        .onChange(of: recovery.ready) {
+            if recovery.ready, recovery.saved == nil, recovery.error == nil, route.kind == .purchase,
+               route.rejected == nil, focus == nil, needs == [.price] { focus = .price }
+        }
         .navigationTitle(route.kind.rawValue)
         .navigationBarTitleDisplayMode(.inline)
         .sheetGuard((dirty || saving) && !leaving, ask: saving ? nil : { confirmDiscard = true })

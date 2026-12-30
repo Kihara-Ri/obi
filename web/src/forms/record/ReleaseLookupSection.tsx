@@ -1,5 +1,6 @@
 // 发行版检索区块：一个输入框（条码 / 唱片编号）+ 检索进度卡 + 状态卡（第一行图形 + 一句话，第二行操作按钮）+ 候选 / 已确认摘要。
 // 状态全部来自 core/release-flow 的 flowPhase：必须先查；查不到给下一步；连续两次没结果才出现「手动录入」。
+import {focusInPlace} from '../../components/ui/KeyboardFocus/useInPlaceFields';
 import {useId, useRef, useState, type ReactNode} from 'react';
 import {Chevron} from '../../components/ui/Chevron';
 import {Collapse} from '../../components/ui/Collapse';
@@ -51,9 +52,15 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
     if (kind === 'barcode') L.changeBarcode(raw); else L.changeCatalogNumber(raw);
   };
   const run = async (kind: 'barcode' | 'catalog', value: string) => {
-    const outcome = await L.search(kind, value);
-    // 条码第一次没查到：输入框已换成编号模式，直接聚焦让用户输入编号
-    if (kind === 'barcode' && outcome?.kind === 'none') field.current?.focus({preventScroll: true});
+    const intent = new AbortController();
+    const moved = () => intent.abort();
+    for (const event of ['pointerdown', 'keydown', 'focusin']) {
+      document.addEventListener(event, moved, {capture: true, signal: intent.signal});
+    }
+    try {
+      const outcome = await L.search(kind, value);
+      if (!intent.signal.aborted && kind === 'barcode' && outcome?.kind === 'none') focusInPlace(field.current);
+    } finally { intent.abort(); }
   };
   // 回车 / 查询：编号模式里输入了完整条码，按条码查
   // 空框（如条码刚查不到、框已换成编号）不查，只把焦点放回输入框，不让「请输入完整的唱片编号」盖掉提示

@@ -20,7 +20,7 @@ struct EntryCandidates: View {
     }
 
     private func card(_ candidate: ReleaseCandidate) -> some View {
-        EntryCandidateDisclosure(candidate: candidate, tag: candidate.folded.map { "已合并 \($0 + 1) 条" }) {
+        EntryCandidateDisclosure(candidate: candidate, tag: candidate.folded.map { "已合并 \($0 + 1) 条" }, open: model.candidates.count == 1) {
             EntryCandidateDetails(candidate: candidate, catalog: catalog, medium: model.lookupMedium)
             if let code = model.confirmationBarcode(for: candidate) {
                 Button("确认条码 \(code) 并选用") { Task { await model.choose(candidate, confirmBarcode: true) } }
@@ -52,9 +52,9 @@ struct EntryCandidates: View {
 private struct EntryCandidateDisclosure<Content: View>: View {
     let candidate: ReleaseCandidate
     let tag: String?
+    @State var open = false
     @ViewBuilder let content: () -> Content
 
-    @State private var open = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var thumbSide = 48.0
 

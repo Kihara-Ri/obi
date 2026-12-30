@@ -7,6 +7,7 @@ struct ReserveInputRow: View {
     var prompt = ""
     var axis: Axis = .horizontal
     var unit: String?
+    var requestFocus: (() -> Bool)?
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -21,6 +22,7 @@ struct ReserveInputRow: View {
                     .contentShape(Rectangle())
                     .focused($focused)
                     .accessibilityLabel(title)
+                    .onAppear { if requestFocus?() == true { focused = true } }
             }
         } label: {
             Text(title).accessibilityHidden(true)

@@ -15,7 +15,7 @@ import {BORROWED_NOTE, borrowedCover, ownCoverBase, type BorrowedCover, type Cov
 import './ReleaseCandidateCard.css';
 import {releaseDateText} from '../../core/release-fields';
 
-export interface CardCtx {info: ReleaseInfo; load: () => Promise<ReleaseInfo>; busy: boolean}
+export interface CardCtx {info: ReleaseInfo; load: (signal?: AbortSignal) => Promise<ReleaseInfo>; busy: boolean}
 
 /** fold：默认只显示一行关键信息（编号、地区、日期、条码），点开才出完整资料和操作（查询页用，省纵向空间）。 */
 // 本次运行里已成功加载过的封面（地址 → 保活的 Image）：折叠 / 展开会卸载再挂载卡片，
@@ -33,9 +33,9 @@ interface Art {small: string; big: string; kind: 'own' | 'platform' | BorrowedCo
 const caaArt = (base: string, kind: Art['kind']): Art => ({small: base + 'front-250', big: base + 'front-500', kind});
 const urlArt = (url: string, kind: Art['kind']): Art => ({small: url.replace(/\/\d+x\d+bb\./, '/300x300bb.'), big: url.replace(/\/\d+x\d+bb\./, '/600x600bb.'), kind});
 
-export function ReleaseCandidateCard({c, fold, tag, fallbackArt, children}: {c: ReleaseCandidate; fold?: boolean; tag?: string; fallbackArt?: string; children?: (ctx: CardCtx) => ReactNode}) {
+export function ReleaseCandidateCard({c, fold, initiallyOpen, tag, fallbackArt, children}: {c: ReleaseCandidate; fold?: boolean; initiallyOpen?: boolean; tag?: string; fallbackArt?: string; children?: (ctx: CardCtx) => ReactNode}) {
   const expand = useArtExpand();
-  const [folded, setFolded] = useState(!!fold);  // 折叠卡片：头部一行始终在原位 + 可展开的主体
+  const [folded, setFolded] = useState(!!fold && !initiallyOpen);  // 折叠卡片：头部一行始终在原位 + 可展开的主体
   const [full, setFull] = useState<ReleaseInfo | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -119,17 +119,17 @@ export function ReleaseCandidateCard({c, fold, tag, fallbackArt, children}: {c: 
     onClick={fold ? expand.toggle : undefined} onLoad={() => setLoaded(true)} onError={next}/> : null;
 
   /** 取详情；失败时回退到精确匹配的基本资料，并说明曲目暂不可用。 */
-  const load = async (): Promise<ReleaseInfo> => {
+  const load = async (signal?: AbortSignal): Promise<ReleaseInfo> => {
     if (full) return full;
     if (c.releaseInfo.barcodeConfirmedByUser === '1') return c.releaseInfo;
     setBusy(true); setError('');
     try {
-      const detail = (await api<{releaseInfo: ReleaseInfo}>('release-details?id=' + encodeURIComponent(c.id))).releaseInfo;
+      const detail = (await api<{releaseInfo: ReleaseInfo}>('release-details?id=' + encodeURIComponent(c.id), undefined, {signal})).releaseInfo;
       const merged = mergeCatalogDetails(c.releaseInfo, detail);
       setFull(merged);
       return merged;
     } catch (err) {
-      setError((err instanceof Error ? err.message : String(err)) + '（曲目暂不可用，已显示基本资料）');
+      if (!signal?.aborted) setError((err instanceof Error ? err.message : String(err)) + '（曲目暂不可用，已显示基本资料）');
       return c.releaseInfo;
     } finally { setBusy(false); }
   };

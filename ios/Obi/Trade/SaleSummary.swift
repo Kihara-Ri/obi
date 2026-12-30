@@ -24,7 +24,7 @@ struct SaleChannelRows: View {
         } label: { Text("渠道") }
             .ledgerAnimation(value: form.channels)
         if form.showsCustomChannel {
-            TradeTextField(title: "自定义", prompt: "输入渠道名称", value: form.draft.channel, edit: form.setCustomChannel)
+            TradeTextField(title: "自定义", prompt: "输入渠道名称", value: form.draft.channel, focusOnOpen: true, edit: form.setCustomChannel)
                 .entryTransition()
         }
     }

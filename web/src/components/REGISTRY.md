@@ -150,6 +150,7 @@
 
 | 组件 | 用途 | 非颜色的状态区分 |
 | --- | --- | --- |
+| `PurchaseDayPicker` | 添加专辑与编辑买入信息共用，点选任意日即收起，翻月不提交 | 系统单选日历浮层 |
 | `AddRecordView` / `RecordLookupSection` / `EntryLookupField` / `EntryCandidates` | 新增专辑、条码或编号检索、手动录入与候选选择 | 原生分段、状态图形、候选展开箭头 |
 | `EntryCopySection` / `EntryCopyField` / `EntryPackaging` / `EntryVinylFields` / `EntryEditionPicker` | 实物确认、包装与黑胶选项、版本说明 | 缺项自动展开，已选值和对勾 |
 | `EntryPurchaseSection` / `EntryAmountRow` / `EntryRemarks` / `EntryCoverPanel` / `EntryPhotoSection` | 采购、备注、封面与实物照片 | 表单标签、进度和失败提示；复用原生 `ArtworkView`、`PhotoStrip` |

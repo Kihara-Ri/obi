@@ -53,7 +53,7 @@ struct BulkListingView: View {
                 } label: { Text("平台") }
                     .ledgerAnimation(value: choicesShown)
                 if customizing {
-                    TradeTextField(title: "其他平台", prompt: "输入平台名称", value: channel) { channel = $0 }.entryTransition()
+                    TradeTextField(title: "其他平台", prompt: "输入平台名称", value: channel, focusOnOpen: true) { channel = $0 }.entryTransition()
                 }
                 if editing != nil {
                     TradeTextField(title: "商品链接", prompt: "选填", value: url) { url = $0 }

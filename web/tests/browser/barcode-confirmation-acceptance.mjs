@@ -55,12 +55,13 @@ try {
   await form.getByText(/^条码查不到，试试唱片编号/).waitFor();
   await enter(catalogNumber);
   const card = form.getByRole('button', {name: new RegExp(catalogNumber)});
-  await verifyHeightTransition('.release-candidates .rcc-collapse', true, () => card.click());
+  await card.waitFor();
+  assert.equal(await card.getAttribute('aria-expanded'), 'true');
   const confirm = form.getByRole('button', {name: `确认条码 ${barcode} 并选用`});
   await confirm.waitFor();
   await verifyHeightTransition('.release-candidates .rcc-collapse', false, () => card.click());
   assert.equal(await card.getAttribute('aria-expanded'), 'false');
-  await card.click();
+  await verifyHeightTransition('.release-candidates .rcc-collapse', true, () => card.click());
   const credits = form.locator('#record-credits');
   assert.equal(await credits.evaluate(el => el.getBoundingClientRect().height), 0);
   await verifyHeightTransition('#record-credits', true, () => confirm.click());
@@ -95,7 +96,7 @@ try {
   assert.equal(result.candidates[0].releaseInfo.barcodeConfirmedByUser, '1');
   assert.deepEqual(result.candidates[0].releaseInfo.tracklist, ['1-1 Speak to Me']);
   await form.getByText('本地已确认 1 个版本，请选择', {exact: true}).waitFor();
-  await form.getByRole('button', {name: new RegExp(catalogNumber)}).click();
+  // 只有一个版本时卡片已经展开。
   await form.getByRole('button', {name: '曲目与版本资料'}).click();
   await form.getByText('Speak to Me', {exact: true}).waitFor();
   assert.deepEqual(errors, []);

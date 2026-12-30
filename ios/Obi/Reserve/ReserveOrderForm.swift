@@ -27,6 +27,7 @@ struct ReserveOrderForm: View {
     let mode: ReserveOrderMode
     @State private var orderInput: ReserveOrderInput
     @State private var customerName = ""
+    @State private var newTitle: UUID?
     @State private var albums: [ReserveManualRow] = []
     @State private var selection = ReserveCatalogSelection()
 
@@ -107,10 +108,14 @@ struct ReserveOrderForm: View {
                 .obiFormMargin(bottom: 6)
         }
         ReserveCatalogSearch(model: model, selection: $selection)
-        ReserveManualAlbums(rows: $albums, withDeposit: withDeposit)
+        ReserveManualAlbums(rows: $albums, newTitle: $newTitle, withDeposit: withDeposit)
         Section {} header: {
             VStack(alignment: .leading, spacing: 14) {
-                ReserveManualButton { albums.append(.init()) }
+                ReserveManualButton {
+                    let row = ReserveManualRow()
+                    newTitle = row.id
+                    albums.append(row)
+                }
                 if let reminder {
                     TagLines(gap: 6, centered: true) {
                         Label("入库对上时提醒", icon: .web(.bell), size: 14).obiType(.caption).foregroundStyle(ObiInk.muted)

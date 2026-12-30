@@ -19,7 +19,7 @@ export function CandidateList({choices, busy, onGroup, choice}: {
 }) {
   const group = indistinctGroup(choices);
   const inGroup = new Set(group.map(c => c.id));
-  const card = (c: MergedCandidate) => <ReleaseCandidateCard key={c.id} c={c} fold tag={mergedTag(c)}>{() => choice(c)}</ReleaseCandidateCard>;
+  const card = (c: MergedCandidate) => <ReleaseCandidateCard key={c.id} c={c} fold initiallyOpen={choices.length === 1} tag={mergedTag(c)}>{() => choice(c)}</ReleaseCandidateCard>;
   return <ul className="release-candidates" aria-label="选择发行版本">
     {choices.map(c => !inGroup.has(c.id) ? card(c)
       : c.id === group[0].id ? <RegionGroup key={'group:' + c.id} group={group} busy={busy} onGroup={onGroup} card={card}/> : null)}

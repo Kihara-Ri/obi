@@ -77,10 +77,7 @@ struct EntryPurchaseSection: View {
                 .contentTransition(.opacity).entryTransition()
         }
         LabeledContent {
-            DatePicker("买入日期", selection: Binding(
-                get: { EntryPurchaseDay.parse(draft.date) ?? .now },
-                set: { model.setDate(EntryPurchaseDay.style.format($0)) }
-            ), displayedComponents: .date).labelsHidden().obiCompactPicker()
+            PurchaseDayPicker(day: draft.date, commit: model.setDate)
         } label: { Text("买入日期").accessibilityHidden(true) }
         .focusable()
         .focused(focus, equals: .date)

@@ -22,7 +22,7 @@ struct ExpandedNoticeLayout {
     }
 }
 
-@MainActor private final class ExpandedNoticeWindow: UIWindow {
+@MainActor final class ExpandedNoticeWindow: UIWindow {
     var touchArea = CGRect.zero
     override var canBecomeKey: Bool { false }
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
@@ -30,7 +30,7 @@ struct ExpandedNoticeLayout {
     }
 }
 
-@MainActor private final class ExpandedNoticeHost<Content: View>: UIHostingController<Content> {
+@MainActor final class ExpandedNoticeHost<Content: View>: UIHostingController<Content> {
     override var prefersStatusBarHidden: Bool { true }
     override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { .fade }
 }

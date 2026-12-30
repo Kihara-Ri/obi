@@ -8,6 +8,7 @@ import SwiftUI
 struct CopySummaryRows: View {
     let metadata: CopyMetadata
     let model: LedgerModel
+    let editPurchase: () -> Void
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
@@ -34,7 +35,19 @@ struct CopySummaryRows: View {
                 } else {
                     let fields = CopyDetailPresentation.purchaseFields(record, shipments: model.tables.shipments)
                     let price = fields.first?.1
-                    row("买入", price, term: ShelfPayment(record).converted, date: record.price == nil ? nil : record.date?.whenFilled.map { LedgerDate.day($0) })
+                    if record.price == nil, record.status != .trash, record.revision != nil {
+                        Button(action: editPurchase) {
+                            HStack {
+                                Text("买入").obiType(.caption).foregroundStyle(ObiInk.muted)
+                                Spacer()
+                                Text("待补")
+                                Image(systemName: "chevron.right").obiType(.caption)
+                            }.frame(minHeight: 44).contentShape(Rectangle())
+                        }.buttonStyle(.plain).foregroundStyle(ObiInk.link).accessibilityLabel("补填买入金额")
+                    } else {
+                        row("买入", price, term: ShelfPayment(record).converted,
+                            date: record.price == nil ? nil : record.date?.whenFilled.map { LedgerDate.day($0) })
+                    }
                     row("渠道", record.location)
                 }
             }

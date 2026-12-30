@@ -16,6 +16,7 @@ export function LookupCard({c, owned, tag, fallbackArt, medium, confirming, onAd
   const app = useFeedback();
   const [needsMedium, setNeedsMedium] = useState(false);
   const [chosen, setChosen] = useState<Medium | ''>('');
+  const [reading, setReading] = useState<AbortController>();
   const selection = useRef(0);
   useLayoutEffect(() => () => { selection.current += 1; }, [c.id, confirming]);
   const reference = identityFromCandidate(c).catalogKind === 'digital';
@@ -25,9 +26,13 @@ export function LookupCard({c, owned, tag, fallbackArt, medium, confirming, onAd
       app.toast(await copyText(ask ? askText(text, info) : text) ? (ask ? '已复制，连同提问' : '资料已复制') : '复制失败，请手动选择文字', 'warn');
     };
     const add = async () => {
+      if (reading) { reading.abort(); return; }
       const current = selection.current;
-      const info = withLookupMedium(await load(), chosen || medium);
-      if (current !== selection.current) return;
+      const request = new AbortController();
+      setReading(request);
+      const info = withLookupMedium(await load(request.signal), chosen || medium);
+      setReading(undefined);
+      if (request.signal.aborted || current !== selection.current) return;
       if (confirming && !reportedMedium(info)) { setNeedsMedium(true); return; }
       onAdd(info);
     };
@@ -38,8 +43,8 @@ export function LookupCard({c, owned, tag, fallbackArt, medium, confirming, onAd
       </div>
       {confirming && needsMedium ? <Seg ariaLabel="实物介质" options={MEDIUM_OPTIONS} value={chosen}
         onValue={value => { if (isMedium(value)) setChosen(value); }}/> : null}
-      <button type="button" className="primary rcc-add" onClick={() => void add()} disabled={busy || (confirming && needsMedium && !chosen)}>
-        {busy ? '读取中…' : reference ? '使用作品资料' : confirming ? '确认为这张的版本' : '以此入库'}
+      <button type="button" className="primary rcc-add" onClick={() => void add()} disabled={!reading && (busy || (confirming && needsMedium && !chosen))}>
+        {reading ? '取消读取' : busy ? '读取中…' : reference ? '使用作品资料' : confirming ? '确认为这张的版本' : '以此入库'}
       </button>
     </>;
   }}</ReleaseCandidateCard>;

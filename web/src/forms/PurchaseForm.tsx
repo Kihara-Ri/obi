@@ -2,6 +2,7 @@
 // 分工：「管理」只管钱，「编辑专辑」只管元数据——买入金额从编辑表单搬到这里。
 // 只提交这五个字段；其余资料以服务端当前记录为准（revision 乐观锁），照片等不受影响。
 // 金额 / 日期 / 渠道必填（口径见 core/record-requirements）：底栏「还差 N 项」，补齐才能保存。
+import {revealInput} from './revealInput';
 import {useEffect, useRef, useState} from 'react';
 import {api} from '../core/api';
 import {prefs} from '../core/prefs';
@@ -19,9 +20,13 @@ import {MoneySection} from './record/MoneySection';
 import {useCostPreview} from './record/useCostPreview';
 import {moneyChanged} from './record/buildPayload';
 
-export function openPurchaseForm(app: AppCtx, id: string) {
-  app.openDrawer({title: '编辑买入信息', asForm: true, content: <PurchaseForm id={id}/>,
-    back: {label: '返回管理', run: () => { app.backDrawer(); }}});
+export function openPurchaseForm(app: AppCtx, id: string, fromDetail = false) {
+  const open = () => app.openDrawer({title: '编辑买入信息', asForm: true, content: <PurchaseForm id={id}/>,
+    back: {label: fromDetail ? '返回专辑详情' : '返回管理', run: () => { app.backDrawer(); }}});
+  const record = fromDetail && app.rec(id);
+  const needs = record ? purchaseNeeds(initialValues(record, null)) : [];
+  if (needs.length === 1 && needs[0].key === 'price') revealInput(document, '#purchase-form #f-price', open);
+  else open();
 }
 
 export function PurchaseForm({id}: {id: string}) {

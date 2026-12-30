@@ -26,3 +26,8 @@ for(const file of readdirSync(sources,{recursive:true})){
     throw Error('Use an asset color from generate.mjs instead of a UIColor closure: '+file)
   }
 }
+// 买入日期浮层由系统负责双向过渡，日期文字与胶囊宽度跟随共享动效。
+const purchaseDay=read('../Obi/Entry/PurchaseDayPicker.swift')
+for(const term of ['.popover(isPresented:', '.presentationCompactAdaptation(.popover)', '.ledgerAnimation(value: day)']){
+  if(!purchaseDay.includes(term))throw Error('Review purchase calendar transitions: '+term)
+}

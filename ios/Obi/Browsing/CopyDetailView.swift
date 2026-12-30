@@ -66,7 +66,9 @@ struct CopyDetailView: View {
             if modules.trading, record.status != .trash, let id = record.id, let hold = ReserveLedger(model.snapshot).holds[id] {
                 ReserveTag(hold: hold, style: .pill).entryTransition()
             }
-            CopySummaryRows(metadata: metadata, model: model)
+            CopySummaryRows(metadata: metadata, model: model) {
+                edit = CopyEditRoute(kind: .purchase, record: record)
+            }
             CopyDetailPhotos(record: record, model: model, covers: covers)
             if record.note?.whenFilled != nil || record.noteAlbum?.whenFilled != nil {
                 Button { managing = true } label: {

@@ -1,5 +1,6 @@
 // 版本卡底部一条：封面状态 + 「换封面」（展开三种方式：自动查找 / 上传图片 / 从网址）+ 调用方的工具按钮（「更正资料」）。
 // 方式、网址输入、候选列表的出现 / 收起都走 Collapse。候选缩略图点选抓取。
+import {revealInput} from '../revealInput';
 import {useRef, useState, type ReactNode} from 'react';
 import {isPlainEnter} from '../../core/ime';
 import {Chevron, Collapse} from '../../components/ui';
@@ -30,7 +31,8 @@ export function CoverPanel({cover, busy, tools}: {cover: CoverSearch; busy: bool
       <Collapse open={ways}><div className="cover-ways">
         <button type="button" disabled={busy} onClick={way(() => cover.findCover())}>自动查找</button>
         <button type="button" disabled={busy} onClick={way(() => file.current?.click())}>上传图片</button>
-        <button type="button" disabled={busy} onClick={way(() => setUrlOpen(true))}>从网址</button>
+        <button type="button" disabled={busy} onClick={e =>
+          revealInput(e.currentTarget.form!, '.cover-url input', way(() => setUrlOpen(true)))}>从网址</button>
       </div></Collapse>
       <input ref={file} type="file" accept="image/*,.heic,.heif" hidden
         onChange={e => {const f = e.target.files?.[0]; e.target.value = ''; if (f) void cover.uploadCover(f);}}/>

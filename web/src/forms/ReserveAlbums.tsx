@@ -1,6 +1,8 @@
 // 委托里「要找的专辑」：已选列表 + 专辑搜索 + 「搜不到？手动填写」。新委托和给委托添加专辑共用。
-// 已选、手动行的增删都包在 Grow 里：挂载后下一帧展开，移除时先收起再卸载（Collapse 的高度过渡）。
+// 已选行用 Grow，手动行在同一次点击中展开并聚焦，移除时先收起再卸载（Collapse 的高度过渡）。
 // 已选的按艺人自动整理（ArtistGroups）。给客户的委托（withDeposit）每张带一个「定金」输入，留空 = 还没定；自己想要的没有定金。
+import {flushSync} from 'react-dom';
+import {revealInput} from './revealInput';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 import type {PickedAlbum} from '../core/reservations';
 import {Collapse} from '../components/ui/Collapse/Collapse';
@@ -22,6 +24,7 @@ export const draftItems = (d: AlbumsDraft) => [...d.picked,
 
 export function AlbumsField({value, onChange, withDeposit = false}: {value: AlbumsDraft; onChange: (d: AlbumsDraft) => void; withDeposit?: boolean}) {
   const latest = useRef(value); latest.current = value;
+  const [opening, setOpening] = useState<number>();
   const nextKey = useRef(1);
   const [leaving, setLeaving] = useState<Set<string>>(new Set());
   const update = (patch: Partial<AlbumsDraft>) => onChange({...latest.current, ...patch});
@@ -49,7 +52,7 @@ export function AlbumsField({value, onChange, withDeposit = false}: {value: Albu
       </ReserveArtRow>
     </Grow>}/></ul> : null}
     <ReserveAlbumSearch picked={value.picked} onToggle={toggle}/>
-    {value.manual.map((r, i) => <Grow key={r.key} leaving={leaving.has(`m${r.key}`)}>
+    {value.manual.map((r, i) => <Collapse key={r.key} open={opening !== r.key && !leaving.has(`m${r.key}`)}>
       <div className="reserve-row-head"><span>{PenIco}手动填写 {value.manual.length > 1 ? i + 1 : ''}</span>
         <button type="button" className="reserve-remove" aria-label="移除这条手动填写" onClick={() => drop(`m${r.key}`,
           () => update({manual: latest.current.manual.filter(m => m.key !== r.key)}))}>{CloseIco}</button></div>
@@ -61,9 +64,17 @@ export function AlbumsField({value, onChange, withDeposit = false}: {value: Albu
         {withDeposit ? <Field exchange={deposit => setRow(r.key, {deposit})} label="定金（选填）" name={`reserve-m${r.key}-deposit`} inputMode="decimal" placeholder="未定"
                value={r.deposit} onChange={e => setRow(r.key, {deposit: e.target.value})}/> : null}
       </div>
-    </Grow>)}
+    </Collapse>)}
     <button type="button" className="reserve-manual" aria-label="搜不到？手动填写"
-      onClick={() => update({manual: [...value.manual, {key: nextKey.current++, title: '', artist: '', requirement: '', deposit: ''}]})}>
+      onClick={e => {
+        const key = nextKey.current++;
+        flushSync(() => {
+          setOpening(key);
+          update({manual: [...value.manual, {key, title: '', artist: '', requirement: '', deposit: ''}]});
+        });
+        void e.currentTarget.offsetHeight; // 先建立折叠起点，再展开
+        revealInput(e.currentTarget.form!, `#f-reserve-m${key}-title`, () => setOpening(undefined));
+      }}>
       {PenIco}手动填写</button>
   </div>;
 }

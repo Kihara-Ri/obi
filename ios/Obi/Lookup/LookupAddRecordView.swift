@@ -12,7 +12,6 @@ struct LookupAddRecordView: View {
     let onSaved: () -> Void
 
     @State private var prepared: RecordEntryModel?
-    @State private var confirmDiscard = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.ledgerReauthorization) private var reauthorize
 
@@ -27,15 +26,10 @@ struct LookupAddRecordView: View {
                     .navigationTitle("添加专辑").navigationBarTitleDisplayMode(.inline)
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         DrawerBar {
-                            Button("取消") { confirmDiscard = true }
-                                .confirmationDialog("放弃这次录入？", isPresented: $confirmDiscard, titleVisibility: .visible) {
-                                    Button("放弃录入", role: .destructive) { dismiss() }
-                                    Button("继续录入", role: .cancel) {}
-                                }
+                            Button("取消") { dismiss() }
                         }
                     }
                     .obiEditPanel()
-                .interactiveDismissDisabled()
                 .entryTransition()
             }
         }

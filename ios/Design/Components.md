@@ -58,6 +58,7 @@
 [forms/detail/PurchaseSection.tsx](../../web/src/forms/detail/PurchaseSection.tsx) | [Detail/CopyPurchaseDetails.swift](../Obi/Detail/CopyPurchaseDetails.swift) | 买入卡片。折合成本大字，日期、渠道、汇率一行
 [forms/detail/FlowSection.tsx](../../web/src/forms/detail/FlowSection.tsx) | [Flow/RecordFlowSection.swift](../Obi/Flow/RecordFlowSection.swift) | 海外与国内分段、说明和移除
 [forms/detail/Rows.tsx](../../web/src/forms/detail/Rows.tsx) | [Components/ObiDetailPage.swift](../Obi/Components/ObiDetailPage.swift) | 标签与值的行列表。大字号改竖排
+[forms/record/MoneySection.tsx](../../web/src/forms/record/MoneySection.tsx) | [Entry/PurchaseDayPicker.swift](../Obi/Entry/PurchaseDayPicker.swift) | 买入日期。iOS 点选即收起，重复点原日期也收起，翻月不提交
 [forms/PurchaseForm.tsx](../../web/src/forms/PurchaseForm.tsx) | [Entry/EntryPurchaseSection.swift](../Obi/Entry/EntryPurchaseSection.swift) | 买入金额、运费、优惠、日期、额外费用和渠道。与添加专辑共用
 [forms/RecordCorrectionForm.tsx](../../web/src/forms/RecordCorrectionForm.tsx) | [Detail/CopyEditSheet.swift](../Obi/Detail/CopyEditSheet.swift) | 更正、买入和编辑专辑共用的面板内容、必填提示与底栏
 [forms/SaleForm.tsx](../../web/src/forms/SaleForm.tsx) | [Trade/SaleSheet.swift](../Obi/Trade/SaleSheet.swift) | 记录售出、合单与交付。专辑行、金额卡、渠道块、到手预览和更多信息

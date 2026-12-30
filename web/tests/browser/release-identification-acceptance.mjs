@@ -99,7 +99,7 @@ try {
   await lookupInput.fill(codes.reference);
   failOld();
   await lookupButton.click();
-  await form.locator('.release-candidates').getByRole('button', {name: /Illinois/}).first().click();
+  await form.locator('.release-candidates').getByRole('button', {name: /Illinois/}).first().waitFor();
   await choose('使用作品资料');
   await form.locator('#record-medium').getByRole('button', {name: 'CD', exact: true}).click();
   await form.getByText(/作品已找到 · 实体版本待核对/).waitFor();
@@ -144,7 +144,7 @@ try {
   await page.getByRole('button', {name: '返回专辑详情', exact: true}).click();
   await edit();
   await lookup(codes.outside);
-  await form.locator('.release-candidates').getByRole('button', {name: /EMI-0004/}).first().click();
+  await form.locator('.release-candidates').getByRole('button', {name: /EMI-0004/}).first().waitFor();
   await choose('选用此版本');
   await form.getByText('已确认 ·', {exact: false}).first().waitFor();
   const physical = await save();

@@ -24,3 +24,14 @@ import Testing
     #expect(Notice(phase: .syncing, waiting: 0, review: 0, merging: 3)?.title == "正在并入本机账本 · 剩 3 项")
     #expect(Notice(phase: .offline, waiting: 0, review: 0, merging: 3)?.title == "离线 · 本机账本还有 3 项")
 }
+
+@MainActor @Test func onlyWorkInProgressGoesToTheIsland() {
+    typealias Notice = SyncNotice.Content
+    #expect(Notice(phase: .syncing, waiting: 2, review: 0)?.progress == "2 项")
+    #expect(Notice(phase: .syncing, waiting: 0, review: 0)?.progress == "同步中")
+    #expect(Notice(phase: .syncing, waiting: 0, review: 0, merging: 3)?.progress == "剩 3")
+    #expect(Notice(phase: .offline, waiting: 1, review: 0)?.progress == nil)
+    #expect(Notice(phase: .offline, waiting: 0, review: 0, merging: 3)?.progress == nil)
+    #expect(Notice(phase: .needsLogin, waiting: 1, review: 0)?.progress == nil)
+    #expect(Notice(phase: .syncing, waiting: 0, review: 1)?.progress == nil)
+}

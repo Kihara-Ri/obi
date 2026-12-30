@@ -1,3 +1,4 @@
+import {revealInput} from './revealInput';
 import {quoteText} from '../core/rates';
 // 记录售出 / 合单售出表单：分组列表行（手机友好，label 左、值右）+ 实时预览到手
 // 与预估利润。合单时每张各填成交价（SalePrices），平台扣费、寄出运费、打包费整单共享、
@@ -143,7 +144,7 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
                         onClick={() => { set({channel: c, currency: JP_CHANNELS.has(c) ? 'JPY' : 'CNY'}); setCustomChannel(false); }}>{c}</button>
               ))}
               <button type="button" className={`chip${customChannel ? ' on' : ''}`} aria-label="自定义渠道"
-                      onClick={() => setCustomChannel(x => !x)}>＋</button>
+                      onClick={e => revealInput(e.currentTarget.form!, '#f-channel', () => setCustomChannel(x => !x))}>＋</button>
             </div>
           </div>
           <Collapse className="row-collapse" open={customChannel}>
