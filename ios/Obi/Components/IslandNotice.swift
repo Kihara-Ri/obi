@@ -1,5 +1,5 @@
 // 顶部通知（对照 web/src/components/ui/Toast/Toast.tsx 与 core/notice.ts，2026-12-26 用户：撤销浮条简陋、灵动岛没用上）。
-// 灵动岛机型（竖屏、安全区顶部 ≥ 51pt）：状态栏下方、页头中央的紧凑黑色胶囊，不遮挡时钟、侧边按钮和正文。
+// 原生实时活动不可用时：状态栏下方宽黑色胶囊，暂时覆盖页头，不推动正文。
 // 动作、对象与撤销在同一行高内排列，出现时从岛的大小弹开，消失时缩回并淡出。
 // 其他机型和横屏是顶部毛玻璃胶囊，与网页 Toast 同一样子，从顶端落下。
 // 操作按钮底部一道细线随剩余时间退去；向上轻扫或点通知本身收起。减少动态效果时只淡入淡出。
@@ -58,7 +58,7 @@ struct IslandNotice: View {
     private var islandBody: some View {
         let parts = NoticeText.split(text)
         return HStack(spacing: 6) {
-            dot(side: 20)
+            dot(side: 26)
             VStack(alignment: .leading, spacing: 1) {
                 if !parts.lead.isEmpty {
                     Text(parts.lead).obiType(.control, .semibold).lineLimit(1)
@@ -72,9 +72,9 @@ struct IslandNotice: View {
             }
             .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let action { button(action, height: 32, compact: true) }
+            if let action { button(action, height: 36) }
         }
-        .padding(.leading, 9).padding(.trailing, action == nil ? 12 : 5)
+        .padding(.leading, 16).padding(.trailing, 12)
         .frame(height: IslandMetric.rowHeight)
         .foregroundStyle(Color.white)
         .background(Color.black, in: Capsule())

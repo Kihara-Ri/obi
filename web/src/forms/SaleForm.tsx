@@ -108,7 +108,7 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
     run(app, async () => {
       if (!delivery) prefs.set('saleChannel', v.channel);
       await api('sales', {...v, ...(priv ? {fees: '0'} : {}), ids, ...(delivery ? {reservation: delivery.personId} : {}), ...newSaleProgress(progress, together.map(m => m.id), !!delivery, v.currency === 'CNY', v.date)});   // prices 逐件成交价，服务端合计为成交总价
-    });
+    }, multi ? `已记录合单售出 ${ids.length} 张` : `已记录售出 · ${rs[0]?.title ?? "专辑"}`);
   };
 
   // 日元金额不设步进限制：成交价/扣费/运费常是非整十数（如 108 円＝成交价 10%）

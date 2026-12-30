@@ -24,6 +24,7 @@ public final class LedgerModel {
     /// 正在发送的那一项已传出的比例。
     public internal(set) var sentFraction = 0.0
     public internal(set) var pending: [PendingOperation]
+    public internal(set) var lastWriteNotice: LedgerWriteNotice? // 最新本机持久化的业务操作，独立于同步队列生命周期。
     /// 上次成功拉取增量的时间。
     public internal(set) var lastSynced: Date?
     /// 所属账户；预览模型为 nil。
@@ -65,7 +66,6 @@ public final class LedgerModel {
     private(set) var isSigningOut = false
     @ObservationIgnored var requiresFullPull = false
     @ObservationIgnored var validator: PullValidator?
-
     /// 离线验收副本有独立的磁盘队列，不创建服务器连接。
     public var isLocalSample: Bool { disk != nil && connection == nil && !isSigningOut }
 
@@ -83,7 +83,6 @@ public final class LedgerModel {
         needsMerge = local.needsMerge
         connection?.authorization.ledger = self
     }
-
     /// 按顺序发送队列中处于 `.waiting` 的项，然后拉取增量。可重复调用，同一时间只跑一轮。
     public func refresh() async {
         if refreshTask == nil { startRefresh() }
@@ -179,6 +178,7 @@ public final class LedgerModel {
         connection = nil
         snapshot = LedgerSnapshot()
         pending = []
+        lastWriteNotice = nil
         newRecordHandoffs = []
         lastSynced = nil
         needsMerge = false

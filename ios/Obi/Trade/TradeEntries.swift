@@ -21,21 +21,16 @@ extension EnvironmentValues {
 struct SaleEntryButton: View {
     let id: String
     let context: TradeContext
-    @AppStorage("saleChannel") private var lastChannel = "闲鱼"
-    @State private var selection: StockSale?
+    var onOpen: (StockSale) -> Void
 
     var body: some View {
         let ledger = context.ledger
         let sale = StockSale(ids: [id], model: ledger)
         let title = StockSale.title(reserved: ReserveLedger(ledger.snapshot).holds[id] != nil)
-        Button(title) { selection = sale }
+        Button(title) { if let sale { onOpen(sale) } }
             .contentTransition(.opacity)
             .disabled(sale == nil)
             .ledgerAnimation(value: sale == nil)
             .ledgerAnimation(value: title)
-            .sheet(item: $selection) { sale in
-                SaleSheet(records: sale.records, ledger: ledger, lastChannel: lastChannel,
-                          fromBulkBar: false, delivery: sale.delivery)
-            }
     }
 }

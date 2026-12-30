@@ -8,6 +8,7 @@ public extension LedgerModel {
 
     func undo(_ id: UUID) async throws {
         guard disk != nil, !isSigningOut else { throw APIError.requiresLogin }
+        let title = pending.first { $0.id == id }?.summary ?? "操作"
         try await updateQueue { items in
             guard let index = items.firstIndex(where: { $0.id == id }), items[index].state == .waiting,
                   let deadline = items[index].undoUntil, deadline > Date() else {
@@ -16,6 +17,7 @@ public extension LedgerModel {
             items.remove(at: index)
         }
         releaseRecordMatch(id)
+        lastWriteNotice = LedgerWriteNotice(summary: "已撤销 · " + title, path: "")
     }
 
     func loadDraft<T: Decodable & Sendable>(_ type: T.Type, key: String) async throws -> T? {

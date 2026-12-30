@@ -26,7 +26,7 @@ import Testing
 }
 
 
-/// 在真正的手机窗口渲染合成详情页，确认通知不会挡住系统状态栏、导航或封面。
+/// 在真正的手机窗口渲染合成详情页，确认降级胶囊不会挡住系统状态栏或封面，并暂时覆盖页头。
 @MainActor private final class NoticeFrames {
     var frames: [CGRect] = []
     var back = CGRect.zero
@@ -102,9 +102,9 @@ import Testing
         #expect(safeTop > 0)
         #expect(frame.minY >= safeTop, "Notification at \(frame.minY) overlaps system safe area \(safeTop)")
         if safeTop >= IslandMetric.inset {
-            #expect(abs(frame.height - 44) < 1)
-            #expect(frame.width <= 224.1)
-            #expect(frame.minX >= probe.back.maxX && frame.maxX <= probe.more.minX)
+            #expect(abs(frame.height - 60) < 1)
+            #expect(frame.width >= window.bounds.width - 23)
+            #expect(abs(frame.minX - 11) < 1)
             #expect(frame.maxY <= probe.art.minY)
             for measured in probe.frames {
                 #expect(measured.minY >= safeTop && measured.maxY <= probe.art.minY)
@@ -115,9 +115,9 @@ import Testing
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
         if let png = image.pngData() {
-            try png.write(to: URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("notice-compact-\(idx).png"))
+            try png.write(to: URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("notice-wide-fallback-\(idx).png"))
         }
     }
-    #expect(IslandMetric.availableWidth(320) == 176)
-    #expect(IslandMetric.availableWidth(390) == 224)
+    #expect(IslandMetric.availableWidth(320) == 298)
+    #expect(IslandMetric.availableWidth(390) == 368)
 }

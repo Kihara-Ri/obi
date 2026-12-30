@@ -30,6 +30,10 @@ struct CopyDetailFooter: View {
     @Binding var route: CopyEditRoute?
     @Environment(\.tradeContext) private var context
     @State private var actions = ListingActions()
+    @State private var sale: StockSale?
+    @State private var saleQueued = false
+    @AppStorage("saleChannel") private var lastChannel = "闲鱼"
+    var onSaleCompleted: () -> Void = {}
 
     var body: some View {
         @Bindable var actions = actions
@@ -44,13 +48,20 @@ struct CopyDetailFooter: View {
                         ListingActionButton(action: action, record: record, ledger: ledger, actions: actions)
                             .entryTransition()
                     }
-                    SaleEntryButton(id: id, context: context)
+                    SaleEntryButton(id: id, context: context) { saleQueued = false; sale = $0 }
                         .buttonStyle(DrawerButton(primary: true))
                         .entryTransition()
                 }
             }
         }
         .sheet(item: $actions.form) { $0.content(ledger: ledger) }
+        // 表单归详情底栏持有，不能随库存状态更新导致的按钮消失而丢掉 onDismiss。
+        .sheet(item: $sale, onDismiss: {
+            if saleQueued { saleQueued = false; onSaleCompleted() }
+        }) { selection in
+            SaleSheet(records: selection.records, ledger: ledger, lastChannel: lastChannel,
+                      fromBulkBar: false, delivery: selection.delivery) { saleQueued = true }
+        }
         .flowFeedback(actions.submission)
         .onChange(of: trading) { _, enabled in if !enabled { actions.form = nil } }
         .ledgerAnimation(value: trading)

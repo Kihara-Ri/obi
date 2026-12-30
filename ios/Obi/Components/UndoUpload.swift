@@ -1,6 +1,4 @@
-// 撤销仅在请求仍由本机保留时出现，库存和详情共用这一条。样子见 IslandNotice（2026-12-26 改成灵动岛形 / 网页 Toast 同款）：
-// 灵动岛机型在状态栏下方的页头中央展开紧凑黑色胶囊，保留两侧按钮及正文；其他机型是顶部毛玻璃胶囊。「撤销」底部的细线随剩余时间退去。
-// 点通知或向上轻扫先收起这一条（撤销窗口照常到期）。放在 LedgerTabs 的顶部浮层，不占布局，常驻挂载好让收起也有动画。
+// 所有业务写入完成后展示统一通知；仅在真实撤销期内显示撤销按钮。
 import ObiSync
 import SwiftUI
 
@@ -8,37 +6,95 @@ struct UndoUpload: View {
     let ledger: LedgerModel
     @State private var error: String?
     @State private var working = false
-    @State private var dismissed: Set<UUID> = []
-    /// 只在下一个撤销窗口到期时醒一次，不再每秒刷新。
+    @State private var dismissedID: UUID?
+    @State private var expandedNotice = ExpandedUndoNotice()
+    @State private var fallbackID: UUID?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var now = Date.now
     @Environment(\.accessibilityReduceMotion) private var reduced
 
+    private var latest: LedgerWriteNotice? {
+        if let receipt = ledger.lastWriteNotice { return receipt }
+        // 重新启动时，仅恢复尚未过期的可撤销操作。
+        return ledger.pending.last(where: { ($0.undoUntil ?? .distantPast) > now && $0.state == .waiting })
+            .map { LedgerWriteNotice(id: $0.id, summary: $0.summary, path: $0.path, undoUntil: $0.undoUntil) }
+    }
+
+    private var visible: LedgerWriteNotice? {
+        guard let latest, latest.id != dismissedID, latest.expiresAt > now else { return nil }
+        return latest
+    }
+
+    private func pending(_ notice: LedgerWriteNotice) -> PendingOperation? {
+        ledger.pending.first { $0.id == notice.id }
+    }
+
+    private func status(_ notice: LedgerWriteNotice) -> OperationNoticeStatus {
+        if case .needsAttention? = pending(notice)?.state { return .attention }
+        return canUndo(notice) ? .saved : .recorded
+    }
+
+    private func canUndo(_ notice: LedgerWriteNotice) -> Bool {
+        guard let entry = pending(notice), entry.state == .waiting,
+              let deadline = entry.undoUntil, deadline > now else { return false }
+        return true
+    }
+
     var body: some View {
-        NoticeOverlay { island in
-            let item = ledger.pending.last {
-                ($0.undoUntil ?? .distantPast) > now && $0.state == .waiting && !dismissed.contains($0.id)
-            }
-            VStack(spacing: 0) {
-                if let item {
-                    IslandNotice(kind: .ok, text: item.summary,
-                                 action: .init(label: "撤销", busy: working) { undo(item.id) },
-                                 until: item.undoUntil, island: island) { _ = dismissed.insert(item.id) }
-                        .id(item.id)
-                        .transition(.notice(island: island, reduced: reduced))
-                }
-            }
-            .animation(reduced ? .easeOut(duration: 0.2) : .notice, value: item?.id)
-        }
-        .task(id: ledger.pending.compactMap(\.undoUntil).max()) {
+        NoticeOverlay { island in noticeContent(island: island) }
+        .onDisappear { expandedNotice.hide(immediate: true) }
+        .task(id: latest?.id) {
             now = .now
-            while let next = ledger.pending.compactMap(\.undoUntil).filter({ $0 > now }).min() {
-                do { try await Task.sleep(for: .seconds(next.timeIntervalSinceNow + 0.05)) } catch { return }
-                now = .now
-            }
+            guard let expires = latest?.expiresAt, expires > now else { return }
+            do { try await Task.sleep(for: .seconds(expires.timeIntervalSinceNow + 0.05)) } catch { return }
+            now = .now
         }
         .alert("无法撤销", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("好") { error = nil }
         } message: { Text(error ?? "") }
+    }
+
+    private func noticeContent(island: Bool) -> some View {
+        let item = visible
+        let state: OperationNoticeStatus? = item.map { status($0) }
+        let key = "\(island):\(item?.id.uuidString ?? ""):\(state?.rawValue ?? ""):\(scenePhase)"
+        return VStack(spacing: 0) {
+            if let item, !island || fallbackID == item.id {
+                fallback(item, island: island)
+            }
+        }
+        .animation(reduced ? .easeOut(duration: 0.2) : .notice, value: item?.id)
+        .animation(reduced ? .easeOut(duration: 0.2) : .notice, value: fallbackID)
+        .task(id: key) { await show(item, island: island) }
+    }
+
+    private func fallback(_ item: LedgerWriteNotice, island: Bool) -> some View {
+        let action: IslandNotice.Action? = canUndo(item) ? .init(label: "撤销", busy: working, run: { undo(item.id) }) : nil
+        return IslandNotice(kind: status(item).kind, text: item.summary, action: action,
+                            until: canUndo(item) ? item.undoUntil : nil, island: island,
+                            dismiss: { dismiss(item.id) })
+            .id(item.id)
+            .transition(.notice(island: island, reduced: reduced))
+    }
+
+    private func show(_ item: LedgerWriteNotice?, island: Bool) async {
+        guard scenePhase == .active, island, let item, item.expiresAt > .now else {
+            expandedNotice.hide(immediate: scenePhase != .active)
+            fallbackID = nil
+            return
+        }
+        try? await Task.sleep(for: item.presentationDelay)
+        guard !Task.isCancelled, item.expiresAt > .now else { return }
+        let action: (@MainActor () -> Void)?
+        if canUndo(item) { action = { undo(item.id) } } else { action = nil }
+        let shown = expandedNotice.show(id: item.id, text: item.summary, until: item.undoUntil, reduced: reduced,
+                                        status: status(item), undo: action, dismiss: { dismiss(item.id) })
+        fallbackID = shown ? nil : item.id
+    }
+
+    private func dismiss(_ id: UUID) {
+        dismissedID = id
+        expandedNotice.hide()
     }
 
     private func undo(_ id: UUID) {
@@ -47,7 +103,7 @@ struct UndoUpload: View {
         Task {
             defer { working = false }
             do { try await ledger.undo(id); ObiHaptics.tick() }
-            catch { self.error = error.localizedDescription }
+            catch { expandedNotice.hide(immediate: true); self.error = error.localizedDescription }
         }
     }
 }
@@ -57,15 +113,13 @@ enum IslandMetric {
     static let gap: CGFloat = 4
     static let width: CGFloat = 126
     static let height: CGFloat = 37
-    static let radius: CGFloat = 22
+    static let radius: CGFloat = 30
     /// 灵动岛机型的安全区顶部是 59 / 62，刘海机型 44–50。
     static let inset: CGFloat = 51
-    static let maxWidth: CGFloat = 224
-    static let rowHeight: CGFloat = 44
-    /// 为两侧页面导航按钮预留各 72pt；窄屏也不可跨出侧边。
-    static let sideGutter: CGFloat = 72
+    static let sideGutter: CGFloat = 11
+    static let rowHeight: CGFloat = 60
     static func availableWidth(_ width: CGFloat) -> CGFloat {
-        min(maxWidth, max(0, width - 2 * sideGutter))
+        max(0, width - 2 * sideGutter)
     }
 }
 

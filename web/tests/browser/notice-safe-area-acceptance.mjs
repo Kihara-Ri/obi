@@ -47,24 +47,20 @@ try {
     await page.addScriptTag({content: js});
     const toast = page.locator('#toast.island');
     await toast.waitFor();
-    // 全程不占状态栏、不侵入两侧按钮与下方封面，即使动画未稳定。
+    // 全程不占状态栏、不侵入下方封面，展开暂时覆盖页头。
     const left = await page.locator('#back').boundingBox(), right = await page.locator('#more').boundingBox(), art = await page.locator('#art').boundingBox();
     for (let i=0;i<5;i++) {
       const box = await toast.boundingBox();
-      assert.ok(box.y>=top && box.y+box.height<=art.y && box.x>=left.x+left.width && box.x+box.width<=right.x, `通知遮挡交互内容：${JSON.stringify(box)}`);
+      assert.ok(box.y>=top && box.y+box.height<=art.y, `通知遮挡交互内容：${JSON.stringify(box)}`);
       await page.waitForTimeout(100);
     }
     const box = await toast.boundingBox();
     assert.equal(Math.round(box.y), top + 4);
-    assert.equal(Math.round(box.height),44);
-    assert.ok(box.width<=224 && box.x>=72);
+    assert.equal(Math.round(box.height),60);
+    assert.equal(Math.round(box.width),width - 22); assert.equal(Math.round(box.x),11);
     assert.equal(await toast.getAttribute('aria-label'),text);
     if (motion==='reduce') assert.ok(['toast-fade','none'].includes(await toast.evaluate(el=>getComputedStyle(el).animationName)));
-    // 侧边按钮实际点击仍生效，通知不具有全屏命中区。
-    await page.locator('#back').tap(); await page.locator('#more').tap();
-    assert.equal(await page.locator('body').getAttribute('data-back'),'1');
-    assert.equal(await page.locator('body').getAttribute('data-more'),'1');
-    await page.screenshot({path:join(shots,`notice-compact-${index}-${width}-${theme}.png`)});
+    await page.screenshot({path:join(shots,`notice-wide-${index}-${width}-${theme}.png`)});
     if (undo) {
       const action=toast.getByRole('button',{name:'撤销'});
       assert.equal(Math.round((await action.boundingBox()).height),44);
@@ -73,6 +69,12 @@ try {
       assert.equal(await page.locator('body').getAttribute('data-undone'),'true');
     } else await toast.tap();
     await toast.waitFor({state:'detached'});
+    assert.deepEqual(await page.locator('#back').boundingBox(), left);
+    assert.deepEqual(await page.locator('#more').boundingBox(), right);
+    assert.deepEqual(await page.locator('#art').boundingBox(), art);
+    await page.locator('#back').tap(); await page.locator('#more').tap();
+    assert.equal(await page.locator('body').getAttribute('data-back'),'1');
+    assert.equal(await page.locator('body').getAttribute('data-more'),'1');
     await context.close();
   }
   console.log('深浅主题、窄屏、长文、动画/减少动态效果、侧边按钮、封面、撤销和关闭均通过');

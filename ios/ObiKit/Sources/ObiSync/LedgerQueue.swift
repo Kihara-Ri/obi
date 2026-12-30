@@ -22,6 +22,7 @@ public extension LedgerModel {
             phase = failurePhase(for: error)
             throw error
         }
+        if !isSigningOut { lastWriteNotice = LedgerWriteNotice(id: entry.id, summary: entry.summary, path: entry.path, undoUntil: entry.undoUntil) }
         scheduleRefresh()
     }
 
@@ -44,6 +45,7 @@ public extension LedgerModel {
             items.remove(at: index)
             items.append(replacement)
         }
+        if !isSigningOut { lastWriteNotice = LedgerWriteNotice(id: replacement.id, summary: replacement.summary, path: replacement.path) }
         scheduleRefresh()
     }
 
@@ -68,12 +70,14 @@ public extension LedgerModel {
             items[index] = link.operation(for: recordID, after: items[index])
         }
         releaseRecordMatch(id)
+        lastWriteNotice = LedgerWriteNotice(summary: summary, path: "/api/reservations")
         scheduleRefresh()
     }
 
     /// 把一项 `.needsAttention` 改回 `.waiting` 并立即尝试发送（标识与正文不变）。
     func retry(_ id: PendingOperation.ID) async {
-        guard disk != nil, !isSigningOut else { return }
+        guard disk != nil, !isSigningOut, let original = pending.first(where: { $0.id == id }),
+              case .needsAttention = original.state else { return }
         do {
             try await updateQueue { items in
                 if let index = items.firstIndex(where: { $0.id == id }),
@@ -82,6 +86,7 @@ public extension LedgerModel {
                     if items[index].rebase == .done { items[index].rebase = .needed }
                 }
             }
+            if !isSigningOut { lastWriteNotice = LedgerWriteNotice(id: id, summary: "重试 · " + original.summary, path: "") }
             scheduleRefresh()
             await refreshTask?.value
         } catch {
@@ -91,11 +96,12 @@ public extension LedgerModel {
 
     /// 从队列移除一项（用户确认放弃）。
     func discard(_ id: PendingOperation.ID) async {
-        guard disk != nil, !isSigningOut else { return }
+        guard disk != nil, !isSigningOut, let original = pending.first(where: { $0.id == id }) else { return }
         do {
             guard sendingID != id else { throw SyncFailure(message: "正在发送，请稍后核对结果") }
             try await updateQueue { $0.removeAll { $0.id == id } }
             releaseRecordMatch(id)
+            if !isSigningOut { lastWriteNotice = LedgerWriteNotice(summary: "已放弃 · " + original.summary, path: "") }
         } catch {
             phase = failurePhase(for: error)
         }

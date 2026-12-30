@@ -38,6 +38,27 @@ public struct PendingOperation: Codable, Identifiable, Equatable, Sendable {
     }
 }
 
+/// 一次本机写入的短时反馈。不是同步成功回执；队列很快清空也不丢失提示。
+/// 不写盘、不在重新登录/重启时重放。仍可撤销的请求才有撤销截止时间。
+public struct LedgerWriteNotice: Equatable, Identifiable, Sendable {
+    public let id: UUID
+    public let summary: String
+    public let path: String
+    public let expiresAt: Date
+    public let undoUntil: Date?
+
+    public init(id: UUID = UUID(), summary: String, path: String, savedAt: Date = .now, undoUntil: Date? = nil) {
+        self.id = id
+        self.summary = summary
+        self.path = path
+        self.undoUntil = undoUntil
+        expiresAt = undoUntil ?? savedAt.addingTimeInterval(5)
+    }
+
+    /// 表单已离场后再显示出售反馈；其他记录及时显示。
+    public var presentationDelay: Duration { path == "/api/sales" || path == "/api/sales/bundle" ? .milliseconds(650) : .milliseconds(120) }
+}
+
 /// 版本号改写的进度。改写后先落盘再发送，断线重发时正文不变。
 enum PendingRebase: Codable, Equatable, Sendable {
     case needed, done

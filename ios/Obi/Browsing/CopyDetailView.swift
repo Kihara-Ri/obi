@@ -14,6 +14,7 @@ struct CopyDetailView: View {
     var stepShelfCopy: ((Int) -> Void)? = nil
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.dismiss) private var dismiss
     @State private var edit: CopyEditRoute?
     @State private var managing = false
 
@@ -34,7 +35,7 @@ struct CopyDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let current, current.revision != nil, current.status != .trash {
-                CopyDetailFooter(record: current, ledger: model, route: $edit).entryTransition()
+                CopyDetailFooter(record: current, ledger: model, route: $edit, onSaleCompleted: { dismiss() }).entryTransition()
             }
         }
         .toolbar(.hidden, for: .tabBar)
