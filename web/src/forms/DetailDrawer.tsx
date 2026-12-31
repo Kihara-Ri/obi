@@ -18,6 +18,7 @@ import {useArtExpand} from '../components/ReleaseCandidateCard/useArtExpand';
 import {openRecordForm} from './RecordForm';
 import {openSaleForm} from './SaleForm';
 import {openListingForm} from './ListingForm';
+import {ListingCopyEntry} from './detail/ListingCopyPage';
 import {PhotoDownload} from '../components/PhotoDownload';
 import {LikeHeart} from '../components/LikeHeart';
 import {CopyButton} from '../components/CopyButton';
@@ -150,6 +151,7 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
             onClick={() => { if (!releasePending(r) || reference) {openReleasePage(app, id); return;} queueConfirm(id); app.closeDrawerAndGo('#lookup'); }}/> : null}
         {/* 从哪买、哪批运回、什么时候卖出发出，右侧是现在停在哪一步 */}
         <HistoryEntry r={r}/>
+        <ListingCopyEntry r={r}/>
         <NavRow icon={SlidersIco} title="管理" onClick={() => openManagePage(app, id)}/>
       </nav>
     </div>

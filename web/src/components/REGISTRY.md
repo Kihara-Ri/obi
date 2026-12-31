@@ -67,6 +67,7 @@
 | `ReservationForms` | 客户表单、已有条目的编辑表单（封面 + 专辑名、艺人、版本要求、价格与利润 `ReserveProfitRows`、备注）、交付时的定金说明 `DeliveryNote`，以及共用的提交钩子 `useReserveSubmit`（数据与匹配在 `core/reservations`） | 「想要」「委托」两页 `ReservationsPage`（`WantedList` / `ReservationCard`）用；委托表单在 `ReservationOrderForm`；添加专辑的「为 X 找」与匹配提示在 `forms/record/ReserveLink` |
 | `ReservationOrderForm` | 委托表单：新委托（客户称呼 + 约定日期、备注 + `AlbumsField` 选专辑并逐张填定金）、编辑委托（逐张定金 `OrderDeposits`，旧版整次定金有金额时才显示），以及给已有委托添加专辑 `openAddAlbumsForm` | 预定页页头「新委托」、客户卡片「＋ 新委托」、委托标题行、「＋ 添加专辑」 |
 | `ReserveSwitcher` | 委托页的客户切换：`ReserveChips`（全部 + 每位客户，带未交付张数，手机吸在页头下）与「全部」里的 `ReserveSummaryCard`（进度、封面、金额）；两位以上客户才出现 | `ReservationsPage` |
+| `ListingCopyEntry` `openListingCopyPage`（`forms/detail/ListingCopyPage`） | 专辑详情的「上架文案」入口行与二级页，只看和复制 | `DetailDrawer` |
 | `ReserveMoney` | 三格金额：应收 / 定金已收 / 毛利 · 利润率，加尾款与未算张数的一行（计算在 `core/reserve-profit`） | `ReservationsPage` 总览卡、`ReserveSummaryCard`、`ReservationCard` |
 | `ReserveProfitRows` | 条目表单里的价格 / 定金 / 尾款与买入成本 / 预估运费、包装费 / 毛利润两组行 | `ReservationForms`（`ItemForm`） |
 | `WantedList` | 「想要」页（`#wanted`，与 `#reserve` 委托页分开入口）：自己想找的专辑逐条（封面、「找到了」），已入手的收进「已入手 N 张」（`Collapse`）；添加、编辑复用 `openAddAlbumsForm` / `openItemForm`（`mineOwner` 包成一位客户一次委托） | `ReservationsPage` 的 `mine` |

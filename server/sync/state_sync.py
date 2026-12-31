@@ -13,6 +13,7 @@ import json
 import threading
 from collections import OrderedDict
 
+from server.listing.listing_context import sales_copy
 from server.version import version
 
 TABLES = ('records', 'sales', 'shipments', 'audit')
@@ -80,6 +81,14 @@ def send_state(h, state):
     _respond(h, *_prepare(state))
 
 
+def _readable(state):
+    """上架文案只下发标题、正文和是否待复核，内部指纹留在账本里。"""
+    for record in state['records']:
+        if 'salesCopy' in record:
+            record['salesCopy'] = sales_copy(record).get('salesCopy')
+    return state
+
+
 def cached_state(svc):
     """两种状态接口共用派生数据及行摘要；先取指纹，并发写入后下次会按新指纹重算。"""
     store = svc.store
@@ -90,7 +99,7 @@ def cached_state(svc):
            json.dumps(service, ensure_ascii=False, sort_keys=True))
     prepared = svc.state_cache.get(key)
     if prepared is None:
-        prepared = _prepare({**store.state(), 'service': service})
+        prepared = _prepare({**_readable(store.state()), 'service': service})
         svc.state_cache.put(key, prepared)
     return prepared
 

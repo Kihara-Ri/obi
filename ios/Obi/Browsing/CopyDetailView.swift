@@ -101,6 +101,13 @@ struct CopyDetailView: View {
                     }.entryTransition()
                     Divider()
                 }
+                if modules.trading, let text = ListingText(record) {
+                    NavigationLink {
+                        CopyListingTextPage(record: model.tables.record(bytes: id.id).map(Record.init))
+                    } label: { link("上架文案", icon: .web(.moduleTag), value: text.needsReview ? "待复核" : "") }
+                        .entryTransition()
+                    Divider()
+                }
                 Button { managing = true } label: { link("管理", icon: .web(.sliders)) }
             }
         }

@@ -127,6 +127,8 @@ export interface AlbumRecord {
   listingOrder?: number;    // /api/state 中按有据可查的上架时间从早到晚编号
   askPrice?: string;        // 对外售价：导出清单时手动定的价，覆盖自动算的价（2026-12-08）；没有 = 自动算
   xianyuItemId?: string;     // 从保存的闲鱼商品链接提取
+  /** Agent 保存的公开上架文案；needsReview = 保存后资料或照片变过 */
+  salesCopy?: {title: string; body: string; needsReview?: boolean} | null;
   listingChannel?: string;
   listingUrl?: string;
   sourceId?: string;

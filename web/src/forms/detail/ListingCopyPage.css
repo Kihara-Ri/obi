@@ -1,0 +1,4 @@
+.listing-copy-head{display:flex;align-items:flex-start;gap:12px}
+.listing-copy-head h3{flex:1;min-width:0;margin:0;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.listing-copy-body{margin:12px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;user-select:text;-webkit-user-select:text}
+.listing-copy-review{margin:0 0 12px;color:var(--muted);font-size:13px}
