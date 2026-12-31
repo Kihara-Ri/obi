@@ -24,7 +24,7 @@ enum ShelfPresentation {
     static func reviewAction(active: Bool) -> String { active ? "显示全部" : "只看这些" }
 
     static func costTitle(circulation: Bool, count: Int) -> String {
-        circulation ? "总成本" : "总成本 · \(self.count(count))"
+        circulation ? "总成本" : "总成本　\(self.count(count))"
     }
 
     static func hasActiveFilters(medium: ShelfMedium, filter: ShelfFilter) -> Bool {

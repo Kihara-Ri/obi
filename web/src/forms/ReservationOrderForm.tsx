@@ -16,7 +16,7 @@ import {BellIco} from '../components/icons';
 
 /** person 为空：页头「新委托」，先填称呼；order 有值：编辑这次委托 */
 export function openOrderForm(app: AppCtx, person?: ReservePerson, order?: ReserveOrder) {
-  app.openDrawer({title: order ? '编辑委托' : person ? `${person.name} · 新委托` : '新委托', asForm: true,
+  app.openDrawer({title: order ? '编辑委托' : person ? `${person.name}　新委托` : '新委托', asForm: true,
     content: <OrderForm person={person} order={order}/>});
 }
 

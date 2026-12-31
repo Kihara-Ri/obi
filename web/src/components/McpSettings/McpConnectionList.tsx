@@ -56,7 +56,7 @@ export function McpConnectionList({list, busy, catalog, actions, revokeMany}: {
     </div>
     <Collapse open={!gone(idle)} className="mcp-idle">
       <button type="button" className="quiet mcp-idle-head" aria-expanded={open} aria-controls={id}
-        onClick={() => { setOpen(!open); setConfirm(false); }}>闲置 · {idle.length}<Chevron open={open}/></button>
+        onClick={() => { setOpen(!open); setConfirm(false); }}>闲置　{idle.length}<Chevron open={open}/></button>
       <Collapse open={open} id={id}>
         <p className="mcp-hint">已有更新的授权，或 30 天没用过。</p>
         <div className="mcp-conns">

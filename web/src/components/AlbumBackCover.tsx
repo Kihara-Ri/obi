@@ -19,7 +19,7 @@ export function AlbumBackCover({record, liked, collectedAt}: {
   const facts = albumBackFacts(record);
   const vinyl = recordMedium(record.releaseInfo) === 'vinyl';
   const sides = vinyl ? trackSides(facts.tracks) : null;
-  const spine = [record.artist, record.title].filter(Boolean).join(' · ');
+  const spine = [record.artist, record.title].filter(Boolean).join('　');
   const date = collectedAt ? collectedAt.replace(/-/g, '.') : '';
   const many = facts.tracks.length > 12;
   return <span className={'album-back' + (facts.pending ? ' is-pending' : '') + (vinyl ? ' is-vinyl' : '')}>

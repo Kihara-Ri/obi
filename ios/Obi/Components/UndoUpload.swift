@@ -4,6 +4,7 @@ import SwiftUI
 
 struct UndoUpload: View {
     let ledger: LedgerModel
+    var covers: CoverLoader?
     @State private var error: String?
     @State private var working = false
     @State private var dismissedID: UUID?
@@ -17,7 +18,7 @@ struct UndoUpload: View {
         if let receipt = ledger.lastWriteNotice { return receipt }
         // 重新启动时，仅恢复尚未过期的可撤销操作。
         return ledger.pending.last(where: { ($0.undoUntil ?? .distantPast) > now && $0.state == .waiting })
-            .map { LedgerWriteNotice(id: $0.id, summary: $0.summary, path: $0.path, undoUntil: $0.undoUntil) }
+            .map { LedgerWriteNotice(id: $0.id, summary: $0.summary, path: $0.path, undoUntil: $0.undoUntil, body: $0.body) }
     }
 
     private var visible: LedgerWriteNotice? {
@@ -88,7 +89,8 @@ struct UndoUpload: View {
         let action: (@MainActor () -> Void)?
         if canUndo(item) { action = { undo(item.id) } } else { action = nil }
         let shown = expandedNotice.show(id: item.id, text: item.summary, until: item.undoUntil, reduced: reduced,
-                                        status: status(item), undo: action, dismiss: { dismiss(item.id) })
+                                        status: status(item),
+                                        art: NoticeArt.find(item.refs, in: ledger.snapshot), loader: covers, undo: action, dismiss: { dismiss(item.id) })
         fallbackID = shown ? nil : item.id
     }
 

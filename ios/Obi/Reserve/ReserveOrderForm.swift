@@ -11,7 +11,7 @@ enum ReserveOrderMode {
         switch self {
         case .addMine: "添加想要的专辑"
         case .add(let person, _): "\(person.name) 要的专辑"
-        case .new(let person): person.map { "\($0.name) · 新委托" } ?? "新委托"
+        case .new(let person): person.map { "\($0.name)　新委托" } ?? "新委托"
         case .edit: "编辑委托"
         }
     }

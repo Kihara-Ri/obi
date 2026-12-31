@@ -42,7 +42,7 @@ private struct ReserveCatalogResultRow: View {
                 Button { ObiHaptics.tick(); expanded.toggle() } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(album.title).obiType(.body, .semibold)
-                        Text([album.artist, album.year, album.kindLabel].filter { !$0.isEmpty }.joined(separator: " · "))
+                        Text([album.artist, album.year, album.kindLabel].filter { !$0.isEmpty }.joined(separator: "　"))
                             .obiType(.caption).foregroundStyle(ObiInk.muted)
                     }
                     .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)

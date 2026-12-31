@@ -41,7 +41,7 @@ def album_question(h, svc, args):
         if key in seen:
             continue
         seen.add(key)
-        detail = album['artist'] + (f" · {album['year']}" if album.get('year') else '')
+        detail = album['artist'] + (f"　{album['year']}" if album.get('year') else '')
         rows.append(dict(label=album['title'], detail=detail, candidate=ref))
     rows.append(dict(label='都不是，继续找', action='keep_searching'))
     return dict(view='choices', question='你找的是哪张专辑？', options=rows, multiple=False,

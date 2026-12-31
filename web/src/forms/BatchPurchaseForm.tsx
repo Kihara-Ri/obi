@@ -91,14 +91,14 @@ export function BatchPurchaseForm() {
         {amount('coupon','整单优惠')}{amount('postage','整单运费')}{amount('fees','整单额外费用')}
       </div>
       <p className="row-note">按实体唱片张数等额分摊，尾差按加入顺序分配。</p>
-      <h3 className="section-title form-group-title">已核对 · {count} 张</h3>
+      <h3 className="section-title form-group-title">已核对　{count} 张</h3>
       <div className="row-group">{rows.map((r,i)=><div className="row" key={rowKeys.current.get(r)}><div><b>{String(r.title)}</b><p className="row-note">{String(r.artist)}</p>
         <div className="row-value"><span>数量 {batchQuantity(r)} 张</span>{!r.purchaseDraft&&<><button type="button" className="quiet" aria-label="减少数量" disabled={batchQuantity(r)<=1} onClick={()=>adjust(r,-1)}>−</button><button type="button" className="quiet" aria-label="增加数量" disabled={count>=500} onClick={()=>adjust(r,1)}>＋</button></>}</div>
         <MoneyRow label="单价" id={'batch-price-'+i} name={'price-'+i} min="0" integer={common.currency==='JPY'} inputMode={common.currency==='JPY'?'numeric':'decimal'} zeroOnEmpty={false} placeholder="必填，0 也可" exchange={common.currency} day={common.date} value={String(r.price)} onValue={v=>updatePrice(r,v)}/>
         {prepared&&<p className="row-note">本组实付 {moneyMinor(prepared.items.slice(batchCount(rows.slice(0,i)),batchCount(rows.slice(0,i+1))).reduce((s,x)=>s+minor(x.price,common.currency)+minor(x.buyPostage,common.currency)-minor(x.coupon,common.currency),0),common.currency)}</p>}</div><button type="button" className="quiet" aria-label={'移除 '+String(r.title)} onClick={()=>setRows(a=>a.filter((_,j)=>j!==i))}>移除</button></div>)}
         <button type="button" className="quiet" onClick={()=>start()}>＋ 添加一张专辑</button></div>
       <Collapse open={eligible.length>0}><h3 className="section-title form-group-title">从待确认买入加入</h3><div className="row-group">
-        {eligible.filter((d,i)=>!eligible.slice(0,i).some(e=>same(d,e))).map(d=><div className="row" key={d.id}><div><b>{d.title}</b><p className="row-note">{d.artist} · {draftPrice(d)}</p></div><div><button type="button" className="quiet" onClick={()=>start(d)}>核对并加入</button>
+        {eligible.filter((d,i)=>!eligible.slice(0,i).some(e=>same(d,e))).map(d=><div className="row" key={d.id}><div><b>{d.title}</b><p className="row-note">{d.artist}　{draftPrice(d)}</p></div><div><button type="button" className="quiet" onClick={()=>start(d)}>核对并加入</button>
         {eligible.filter(e=>e.id!==d.id&&same(d,e)).length>0&&<button type="button" className="quiet" onClick={()=>{if(confirm('确认这些实物版本、品相、单价完全一致？'))start(d,eligible.filter(e=>e.id!==d.id&&same(d,e)));}}>核对同款 ×{eligible.filter(e=>same(d,e)).length}</button>}</div></div>)}</div></Collapse>
       {totals!==null&& <div className="preview"><b>实付合计 {moneyMinor(totals,common.currency)} {common.currency}</b><p>额外费用另计人民币，确认全部唱片及金额后入库。</p></div>}
     </div>

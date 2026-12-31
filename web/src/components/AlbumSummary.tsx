@@ -21,7 +21,7 @@ export function AlbumSummary({r, onDetail, onArtist, money, actions, coverOverla
 }) {
   const {region, details, packaging} = metaTokens(r);
   const pending = releasePending(r);
-  const version = [region, ...details, packaging?.name].filter(Boolean).join(' · ');
+  const version = [region, ...details, packaging?.name].filter(Boolean).join('　');
   return <div className="album-row">
     <div className={`album-summary${actions ? ' has-actions' : ''}`} data-id={r.id}>
       <div className="album-cover">

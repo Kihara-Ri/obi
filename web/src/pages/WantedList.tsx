@@ -29,7 +29,7 @@ export function WantedList() {
     <button type="button" className="reserve-item-main" onClick={() => openItemForm(app, person, order, item)}>
       <span className="reserve-item-text">
         <strong>{item.title || item.artist}</strong>
-        <small>{[item.title && !grouped ? item.artist : '', item.year, item.requirement, item.note, viaLabel(item)].filter(Boolean).join(' · ')}</small>
+        <small>{[item.title && !grouped ? item.artist : '', item.year, item.requirement, item.note, viaLabel(item)].filter(Boolean).join('　')}</small>
       </span>
     </button>
     {item.status === 'wanted' || (item.status === 'found' && !item.recordId)

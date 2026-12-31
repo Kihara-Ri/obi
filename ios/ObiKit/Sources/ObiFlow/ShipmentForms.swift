@@ -142,13 +142,13 @@ public final class ShipmentEditModel {
             return "已记日元，待发货日汇率公布后自动折算"
         }
         if reprices && keepsYen(draft) {
-            return bookedOrEstimated.map { "折合成本 " + shipmentYuan($0) + (quote.map { " · " + $0.text } ?? "") }
+            return bookedOrEstimated.map { "折合成本 " + shipmentYuan($0) + (quote.map { "　" + $0.text } ?? "") }
         }
         if reprices { return draft.rateLine(preview, online: online) }
         guard let stored = shipment.cost else { return nil }
         let amount = shipmentYuan(stored.decimal + (shipment.packing?.decimal ?? 0) + (shipment.json["duty"]?.moneyValue?.decimal ?? 0))
         guard let quote else { return "已记录折合成本 " + amount }
-        return "折合成本 " + amount + " · " + quote.text
+        return "折合成本 " + amount + "　" + quote.text
     }
 
     /// 重算后的合计。日元原价和日期没动时沿用已入账的折算。

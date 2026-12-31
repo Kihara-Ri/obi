@@ -36,7 +36,7 @@ export function diagnoseImmersive(call: NativeCall, report: NativeReport | null 
   const steps: DiagStep[] = [];
   const push = (label: string, ok: boolean, detail?: string) => { steps.push({label, ok, detail}); return ok; };
   const info = [`网页 ${webVersion}`, report?.shell ? `安装包 ${report.shell}` : '',
-    report?.device ? `${report.device} / Android ${report.android ?? '?'}${report.rom ? ` / ${report.rom}` : ''}` : ''].filter(Boolean).join(' · ');
+    report?.device ? `${report.device} / Android ${report.android ?? '?'}${report.rom ? ` / ${report.rom}` : ''}` : ''].filter(Boolean).join('　');
   const done = () => ({ok: steps.every(s => s.ok), steps, info});
   if (!push('安装包支持沉浸', call !== 'no-method', call === 'no-method' ? OLD_SHELL : undefined)) return done();
   if (!push('调用原生隐藏系统栏', call === 'called', call === 'called' ? undefined : call)) return done();

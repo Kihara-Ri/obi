@@ -27,9 +27,9 @@ enum ReserveEntryContext {
     var heading: String {
         switch self {
         case .wanted(let target):
-            (target.isMine ? "你想要的" : "为 \(target.name) 找") + " · " + target.item.label
+            (target.isMine ? "你想要的" : "为 \(target.name) 找") + "　" + target.item.label
         case .draft(let draft):
-            ["待确认买入", draft.title, draft.quote].compactMap { $0 }.joined(separator: " · ")
+            ["待确认买入", draft.title, draft.quote].compactMap { $0 }.joined(separator: "　")
         }
     }
 

@@ -13,7 +13,7 @@ struct CustomerList {
 
     init(_ person: ReservePerson, records: [Record]) {
         self.person = person
-        name = person.name + " · 委托清单"
+        name = person.name + "　委托清单"
         let byID = Dictionary(records.compactMap { r in r.id.map { ($0, r) } }, uniquingKeysWith: { a, _ in a })
         var ready = [Record](), coming = [Record](), bought = [Record](), wanted = [Record]()
         for item in person.openOrders.flatMap(\.items) where item.status != .delivered {
@@ -137,7 +137,7 @@ struct IndividualPrices: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.title ?? "").obiType(.album, .semibold).foregroundStyle(ObiInk.text).lineLimit(1)
-                    Text("成本 \(money(row.cost?.decimal))" + (own ? "" : " · 自动 \(money(auto.price))"))
+                    Text("成本 \(money(row.cost?.decimal))" + (own ? "" : "　自动 \(money(auto.price))"))
                         .foregroundStyle(ObiInk.muted).contentTransition(.opacity)
                     if own {
                         Button("恢复自动 \(money(auto.price))") { field.wrappedValue = "" }

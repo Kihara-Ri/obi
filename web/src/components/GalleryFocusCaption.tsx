@@ -12,14 +12,14 @@ import './GalleryFocusCaption.css';
 export function GalleryFocusCaption({record, flipped, onVerify}: {
   record: AlbumRecord; flipped: boolean; onVerify(): void;
 }) {
-  const sub = [record.artist, albumYear(record)].filter(Boolean).join(' · ');
+  const sub = [record.artist, albumYear(record)].filter(Boolean).join('　');
   const {pending, physical} = albumBackFacts(record);
   const code = albumCatalog(record);
   const vinyl = recordMedium(record.releaseInfo) === 'vinyl';
   const cells: [string, ReactNode][] = [
     ['地区', displayCopyRegion(record.releaseInfo, record.pressing) || '—'],
     ...(vinyl ? [['规格', vinylSpecShort(record.vinyl, record.releaseInfo) || '—'] as [string, ReactNode]] : []),
-    ['包装', physical.split(' · ')[1] || '—'],
+    ['包装', physical.split('　')[1] || '—'],
     ['编号', pending
       ? <button type="button" className="gallery-focus-verify" title="去查询页核对这张的发行版"
           onClick={event => {event.stopPropagation(); onVerify();}}>未核对 ›</button>

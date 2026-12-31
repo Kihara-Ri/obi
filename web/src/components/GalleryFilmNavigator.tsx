@@ -35,7 +35,7 @@ export function GalleryFilmNavigator({records, current, start, end, onStep, onJu
     <div ref={strip} className="gallery-film-thumbs" role="group" aria-label="跳到某一张">
       {records.map((record, index) => <button key={record.id} type="button"
         className={`gallery-film-thumb${index === current ? ' is-current' : ''}`} aria-current={index === current ? 'true' : undefined}
-        tabIndex={index === current ? 0 : -1} aria-label={`跳到第 ${index + 1} 张：${record.title} · ${record.artist}`} title={record.title}
+        tabIndex={index === current ? 0 : -1} aria-label={`跳到第 ${index + 1} 张：${record.title}　${record.artist}`} title={record.title}
         onClick={() => onJump(index)}>
         {record.cover ? <img src={record.cover} alt="" loading="lazy" decoding="async" draggable={false}/> : null}
       </button>)}

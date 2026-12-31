@@ -162,13 +162,13 @@ export function GalleryWall({records, mode, currentId, density, spacing = 'norma
     data-current={!copy && r.id === records[index]?.id} aria-hidden={copy ? true : undefined}
     ref={copy ? node => node?.querySelectorAll('button').forEach(button => {button.tabIndex = -1;}) : undefined}>
     <button type="button" className="gallery-cover-button gallery-case-button" tabIndex={!copy && r.id === records[index]?.id ? 0 : -1}
-            data-gallery-record-id={r.id} aria-label={`查看封面：${r.title} · ${r.artist}`} onClick={event => onFocus(r.id, event.currentTarget)} title={r.title}>
+            data-gallery-record-id={r.id} aria-label={`查看封面：${r.title}　${r.artist}`} onClick={event => onFocus(r.id, event.currentTarget)} title={r.title}>
       <GalleryCase record={r}/>
     </button>
     {showTitles || mode === 'waterfall' ? <div className="gallery-tile-caption">
       <button type="button" className="gallery-title" onClick={event => onFocus(r.id, event.currentTarget)}>{r.title}</button>
       <ArtistButton artist={r.artist} onOpen={name => onArtist(name, r.id)}/>
-      {labelTags(r).length ? <span className="gallery-tile-tags">{labelTags(r).join(' · ')}</span> : null}
+      {labelTags(r).length ? <span className="gallery-tile-tags">{labelTags(r).join('　')}</span> : null}
     </div> : null}
   </div>;
   return <div ref={root} className={`gallery-stage gallery-stage--${mode} gallery-density--${density}${viewport ? ' has-roam-viewport' : ''}${horizontal ? ' is-axis-x' : ''}`}

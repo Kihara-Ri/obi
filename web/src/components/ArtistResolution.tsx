@@ -66,7 +66,7 @@ export function ArtistResolution({artist, resolution, footerTarget, busy, onPick
                          checked={candidateId === c.mbid} onChange={() => setCandidateId(c.mbid)}/>
                   <span className="candidate-main">
                     <b>{c.name}</b>
-                    <small>{[artistTypeText(c.type), c.area, c.disambiguation].filter(Boolean).join(' · ') || '暂无地区与类型资料'}</small>
+                    <small>{[artistTypeText(c.type), c.area, c.disambiguation].filter(Boolean).join('　') || '暂无地区与类型资料'}</small>
                     <small className="candidate-evidence">{c.hasEvidence === true ? '本地专辑有对应作品' : c.hasEvidence === false ? '未找到本地专辑对应' : '专辑尚未核对'}</small>
                   </span>
                 </label>

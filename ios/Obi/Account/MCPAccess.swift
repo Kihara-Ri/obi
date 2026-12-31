@@ -53,7 +53,7 @@ struct MCPAccess: Decodable, Equatable {
     func level(_ scopes: [String]) -> String {
         if scopes.contains("app:ledger") { return "完整使用账本" }
         if let exact = presets.first(where: { Set($0.scopes) == Set(scopes) }) { return exact.label }
-        if let gap = gap(scopes) { return "\(gap.level.label) · 少 \(gap.missing.count) 项" }
+        if let gap = gap(scopes) { return "\(gap.level.label)　少 \(gap.missing.count) 项" }
         return scopes.isEmpty ? "仅连接" : "自定义权限"
     }
     /// 只比某一等级少几项。多出任何一项都不算，标签不会说小实际权限。规则同网页 scopes.ts 的 levelGap。

@@ -50,7 +50,7 @@ const money = (v: number) => `¥${Number(v.toFixed(2)).toLocaleString('zh-CN')}`
 const order = (a: {artist: string; title: string}, b: {artist: string; title: string}) =>
   bareName(a.artist).localeCompare(bareName(b.artist), 'zh-CN') || bareName(a.title).localeCompare(bareName(b.title), 'zh-CN');
 /** 给别人看的版本标签：去掉「包装待核对」这类只对自己有意义的状态 */
-const metaOf = (r: AlbumRecord, pkg?: string) => labelTags(r).filter(t => !t.includes('待核对') && t !== pkg).join(' · ');
+const metaOf = (r: AlbumRecord, pkg?: string) => labelTags(r).filter(t => !t.includes('待核对') && t !== pkg).join('　');
 
 function rowOf(r: AlbumRecord, opt: ListOptions, note = ''): ListRow {
   const p = pricing(r, opt), pkg = metaTokens(r).packaging;
@@ -87,7 +87,7 @@ export function stockList(records: AlbumRecord[], doc: Reservations, opt: ListOp
       .map(r => opt.photos ? {...rowOf(r, opt), photos: photosOf(r)} : rowOf(r, opt))}))
     .filter(s => s.rows.length);
   const count = sections.reduce((n, s) => n + s.rows.length, 0);
-  return {title: '唱片一览', subtitle: `${opt.date} · 共 ${count} 张`, sections, totals: [], showPrice: opt.showPrice, showCost: opt.showCost,
+  return {title: '唱片一览', subtitle: `${opt.date}　共 ${count} 张`, sections, totals: [], showPrice: opt.showPrice, showCost: opt.showCost,
     pending: '询价', footer: opt.footer?.trim() ?? ''};
 }
 
@@ -121,7 +121,7 @@ export function orderList(person: ReservePerson, rec: (id: string) => AlbumRecor
   ] : [];
   if (unpriced && opt.showPrice) totals.push({label: `另有 ${unpriced} 张价格待定`, value: ''});
   const count = open.length;
-  return {title: `${person.name} · 委托清单`, subtitle: `${opt.date} · 共 ${count} 张`, sections, totals, showPrice: opt.showPrice, showCost: opt.showCost,
+  return {title: `${person.name}　委托清单`, subtitle: `${opt.date}　共 ${count} 张`, sections, totals, showPrice: opt.showPrice, showCost: opt.showCost,
     pending: '待定', footer: opt.footer?.trim() ?? ''};
 }
 

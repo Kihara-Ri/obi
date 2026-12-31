@@ -65,7 +65,7 @@ struct SaleCard: View {
                 TagLines(gap: 5) {
                     if let channel = card.sale.channel?.whenFilled { OrderChannel(name: channel) }
                     ForEach(card.info.indices, id: \.self) { index in
-                        Text((index > 0 ? "· " : "") + card.info[index]).fixedSize(horizontal: false, vertical: true)
+                        Text((index > 0 ? "　" : "") + card.info[index]).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }

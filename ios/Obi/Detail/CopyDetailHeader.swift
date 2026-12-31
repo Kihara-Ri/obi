@@ -35,7 +35,7 @@ struct CopyDetailHeader: View {
         let date = metadata.isDigitalReference ? nil : metadata.info?.releaseDate
         let year = String((date?.whenFilled ?? record.json["releaseYear"]?.stringValue ?? "").prefix(4))
         return [displayCopyRegion(metadata.info?.json, legacy: record.pressing).whenFilled, year.count == 4 && year.allSatisfy(\.isNumber) ? year : nil,
-                metadata.info?.unofficial == "1" ? "非官方" : nil].compactMap { $0 }.joined(separator: " · ")
+                metadata.info?.unofficial == "1" ? "非官方" : nil].compactMap { $0 }.joined(separator: "　")
     }
 }
 

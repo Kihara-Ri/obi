@@ -106,7 +106,7 @@ struct LedgerMoneyCharts: View {
          sell && m.returned > 0 ? "退货 \(m.returned)" : nil,
          buy && m.buyUnknown > 0 ? "\(m.buyUnknown) 张成本待补" : nil,
          profit && m.unknownCost > 0 ? "\(m.unknownCost) 张未计利润" : nil].compactMap { $0 }
-            .map(Self.unbroken).joined(separator: " · ")
+            .map(Self.unbroken).joined(separator: "　")
     }
 
     /// 每项内部不断开，列窄时只在两项之间换行。

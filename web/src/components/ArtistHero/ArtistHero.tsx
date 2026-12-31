@@ -32,7 +32,7 @@ export function ArtistHero({artist, profile, identities, modules, collection, so
   const summary = profile ? [
     artistTypeText(profile.type), profile.area,
     ...lifeSpanText(profile.type, profile.lifeSpan).map(([label, value]) => `${label} ${value}`),
-  ].filter(Boolean).join(' · ') : '';
+  ].filter(Boolean).join('　') : '';
   const aliases = profile?.aliases ?? [];
   const genres = profile?.genres ?? [];
   const {counts} = collection;
@@ -41,7 +41,7 @@ export function ArtistHero({artist, profile, identities, modules, collection, so
   const meta = [
     profile?.name && profile.name !== artist ? `收藏里署名为「${artist}」` : null,
     identities ? methodText(identities.method) : null,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join('　');
 
   return (
     <section className="artist-hero" aria-label="艺人概况">
@@ -59,7 +59,7 @@ export function ArtistHero({artist, profile, identities, modules, collection, so
       {meta || profile?.sourceUrl ? (
         <p className="artist-hero-meta">
           {meta}
-          {profile?.sourceUrl ? <>{meta ? ' · ' : ''}<a href={profile.sourceUrl} target="_blank" rel="noopener noreferrer">MusicBrainz ↗</a></> : null}
+          {profile?.sourceUrl ? <>{meta ? '　' : ''}<a href={profile.sourceUrl} target="_blank" rel="noopener noreferrer">MusicBrainz ↗</a></> : null}
         </p>
       ) : null}
       <dl className="artist-stats" aria-label="我的收藏">

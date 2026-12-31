@@ -19,7 +19,7 @@ struct EntryCopySection: View {
                 let size = vinylSize(spec, model.draft.releaseInfo)
                 let speed = VINYL_SPEEDS.first { $0.value == spec?["speed"]?.stringValue }?.label ?? ""
                 let value = [size.isEmpty ? "" : size + "″", speed, spec?["mediaGrade"]?.stringValue ?? ""]
-                    .filter { !$0.isEmpty }.joined(separator: " · ")
+                    .filter { !$0.isEmpty }.joined(separator: "　")
                 EntryCopyField(title: "黑胶规格与品相", hint: "尺寸、转速、彩胶、品相", value: value, required: false) {
                     EntryVinylFields(model: model, focus: focus)
                 }

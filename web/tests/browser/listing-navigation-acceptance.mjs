@@ -101,7 +101,7 @@ async function verifyMobile(context, filename, colorScheme) {
   await button.waitFor();
   assert.equal(await manage.getByRole('heading', {name: '上架', exact: true}).count(), 1);
   const rows = manage.locator('.detail-section').filter({has: page.getByRole('heading', {name: '上架', exact: true})});
-  await rows.getByText('闲鱼 · 已上架', {exact: true}).waitFor();
+  await rows.getByText('闲鱼　已上架', {exact: true}).waitFor();
   const platformIcon = rows.locator('.shop-mark-inline[aria-hidden="true"] img');
   await platformIcon.waitFor();
   assert.ok(await platformIcon.evaluate(async icon => {

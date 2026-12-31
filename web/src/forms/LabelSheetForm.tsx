@@ -46,7 +46,7 @@ function LabelSheetForm({id}: {id: string}) {
 
   return <form className="label-sheet-form" onSubmit={e => { e.preventDefault(); void run(); }}>
     <div className="drawer-body">
-      <p className="label-sheet-note">A4 不干胶 3 × 8 格（70 × 37 毫米）· {items.length} 张{pages > 1 ? `，${pages} 页` : ''}。打印时选「实际大小」，不要缩放。</p>
+      <p className="label-sheet-note">A4 不干胶 3 × 8 格（70 × 37 毫米）　{items.length} 张{pages > 1 ? `，${pages} 页` : ''}。打印时选「实际大小」，不要缩放。</p>
       <ol className="label-sheet-list" aria-label="标签">
         {items.map(it => <li key={it.code}><b>{it.code}</b><span>{it.artist} — {it.title}</span></li>)}
       </ol>

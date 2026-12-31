@@ -15,7 +15,7 @@ enum NoticeText {
     }
 
     static func split(_ text: String) -> (lead: String, detail: String) {
-        if let range = text.range(of: " · "), range.lowerBound > text.startIndex {
+        if let range = text.range(of: "　"), range.lowerBound > text.startIndex {
             let lead = String(text[..<range.lowerBound])
             if width(lead) <= leadFits { return (lead, String(text[range.upperBound...])) }
         }

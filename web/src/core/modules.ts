@@ -99,14 +99,14 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
     {id: 'f-shop', label: '购买渠道', show: m => m.acquisition},
     {id: 'f-where', label: '入库位置：海外 / 国内', show: m => m.circulation},
   ]},
-  {id: 'detail', title: '专辑详情 · 管理', hint: '点开一张专辑后', items: [
+  {id: 'detail', title: '专辑详情　管理', hint: '点开一张专辑后', items: [
     {id: 'd-buy', icon: 'yen', label: '买入信息与成本', show: m => m.acquisition},
     {id: 'd-list', icon: 'tag', label: '上架与售卖草稿', show: m => m.trading},
     {id: 'd-ship', icon: 'truck', label: '运输与运费分摊', show: m => m.circulation},
     {id: 'd-sales', icon: 'chart', label: '交易历史与利润', show: m => m.trading},
   ]},
   {id: 'bulk', title: '库存页操作', hint: '勾选专辑后的批量按钮', items: [
-    {id: 'b-sell', label: '合单售出 · 标记上架', show: m => m.trading},
+    {id: 'b-sell', label: '合单售出　标记上架', show: m => m.trading},
     {id: 'b-ship', label: '打包运输', show: m => m.circulation},
     {id: 'b-back', label: '调回海外', show: m => m.circulation},
   ]},

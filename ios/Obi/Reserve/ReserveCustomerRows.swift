@@ -1,37 +1,7 @@
-// 委托汇总数字、客户入口和委托入口，对照 web/src/pages/{ReservationCard,ReservationsPage}.tsx。
+// 委托的客户入口和委托入口，对照 web/src/pages/{ReservationCard,ReservationsPage}.tsx。
 import ObiCore
 import ObiReserve
 import SwiftUI
-
-struct ReserveCustomerSummary: View {
-    let active: Int
-    let wanted: Int
-    let found: Int
-
-    var body: some View {
-        HStack(alignment: .top) {
-            statistic(active, label: "进行中客户")
-            statistic(wanted, label: "待找")
-            statistic(found, label: "已找到")
-        }
-        .accessibilityElement(children: .contain)
-        .ledgerAnimation(value: [active, wanted, found])
-    }
-
-    private func statistic(_ count: Int, label: String) -> some View {
-        VStack(spacing: 4) {
-            Text(count, format: .number).obiType(.page, .semibold).monospacedDigit()
-                .foregroundStyle(ObiInk.text).contentTransition(.numericText())
-            Text(label).obiType(.caption).foregroundStyle(ObiInk.muted)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(count.formatted())
-    }
-}
 
 struct ReserveCustomerHeader: View {
     let person: ReservePerson
@@ -41,7 +11,7 @@ struct ReserveCustomerHeader: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(person.name).obiType(.page, .semibold).foregroundStyle(ObiInk.text)
                 Text((person.openOrders.isEmpty ? "没有进行中的委托" : "进行中 \(person.openOrders.count) 次委托")
-                     + (person.items.isEmpty ? "" : " · 累计 \(person.items.count) 张"))
+                     + (person.items.isEmpty ? "" : "　累计 \(person.items.count) 张"))
                     .obiType(.caption).monospacedDigit().foregroundStyle(ObiInk.muted)
                 if !person.note.isEmpty {
                     Text(person.note).obiType(.caption).foregroundStyle(ObiInk.faint).entryTransition()

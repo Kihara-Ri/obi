@@ -46,7 +46,7 @@ struct StoreResults: View {
             }
             if modules.trading && !check.leads.isEmpty {
                 Divider()
-                Text("同名需求 · 待核对").obiType(.control, .semibold)
+                Text("同名需求　待核对").obiType(.control, .semibold)
                 ForEach(check.leads.indices, id: \.self) { index in
                     Text(check.leads[index].matchMessage).obiType(.control)
                 }

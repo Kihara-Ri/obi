@@ -111,7 +111,7 @@ export function ArtistProfile(props: ArtistProfileProps) {
           {ready && unlinked.length ? (
             <section className="profile-unlinked">
               <button type="button" className="quiet" aria-expanded={unlinkedOpen} onClick={() => setUnlinkedOpen(v => !v)}>
-                未关联的本地副本 · {unlinked.length} 张 <Chevron open={unlinkedOpen}/>
+                未关联的本地副本　{unlinked.length} 张 <Chevron open={unlinkedOpen}/>
               </button>
               <Collapse open={unlinkedOpen}>
                 <CopyList items={unlinked} keyOf={r => r.id} render={r => (

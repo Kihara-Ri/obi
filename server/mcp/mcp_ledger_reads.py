@@ -45,7 +45,7 @@ def customers(_h, svc, args):
             continue
         orders = []
         for order in person['orders']:
-            items = [pick(i, 'id artist title status recordId deposit saleId requirement note') for i in order['items']]
+            items = [pick(i, 'id artist title status recordId price deposit postage packing saleId requirement note') for i in order['items']]
             orders.append(dict(pick(order, 'id createdAt due note deposit depositSaleId'), items=items))
         rows.append(dict(id=person['id'], name=person['name'], note=person.get('note', ''), orders=orders))
     return dict(page(rows, args), revision=doc['revision'])

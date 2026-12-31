@@ -38,6 +38,7 @@ struct ReserveInputRow: View {
 
 struct ReserveDepositRow: View {
     var title = "定金"
+    var prompt = "未定"
     @Binding var value: String
     @State private var input: String?
 
@@ -45,7 +46,7 @@ struct ReserveDepositRow: View {
         ReserveInputRow(title: title, value: Binding(get: { input ?? value }, set: { raw in
             input = raw
             value = raw.replacingOccurrences(of: Locale.current.decimalSeparator ?? ".", with: ".")
-        }), prompt: "未定", unit: "元")
+        }), prompt: prompt, unit: "元")
     }
 }
 

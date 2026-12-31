@@ -12,8 +12,8 @@ export function AlbumLine({r, showCost = true, quantity=1}: {r: AlbumRecord; sho
       <div>
         <strong>{r.title}{quantity>1 ? ` ×${quantity}` : ''}</strong>
         <div className="a">
-          {r.artist}{tags.length ? ` · ${tags.join(' · ')}` : ''}
-          {showCost ? ` · ${costLabel(r)}` : ''}
+          {r.artist}{tags.length ? `　${tags.join('　')}` : ''}
+          {showCost ? `　${costLabel(r)}` : ''}
         </div>
       </div>
     </div>

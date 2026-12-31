@@ -28,7 +28,7 @@ struct TransitView: View {
                 } else {
                     cards(inTransit)
                     HStack(spacing: 8) {
-                        Text("最近签收 · 可回滚").obiType(.caption, .semibold).foregroundStyle(ObiInk.muted)
+                        Text("最近签收　可回滚").obiType(.caption, .semibold).foregroundStyle(ObiInk.muted)
                         ObiInk.line.frame(height: 1)
                     }.frame(minHeight: 19).padding(.top, 8).entryTransition()
                     if arrived.isEmpty {

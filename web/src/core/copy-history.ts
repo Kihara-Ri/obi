@@ -2,7 +2,7 @@
 // 单据上看不出的步骤（手动调库、移除、撤销过的退款和签收）由服务端随副本附上 moves（domain_copy_moves.py）。
 // iOS 同口径见 ObiTrade/CopyHistory.swift，两端用 contracts/copy-history.json 核对。
 import type {AlbumRecord, Sale, SaleItem, Shipment} from '../types';
-import {costLabel, fmtJPY, shipFeeText, yuan} from './format';
+import {costLabel, fmtJPY, shipFeeText, yuan, shipMethod} from './format';
 import {paidOf} from './purchase';
 import {stageOf} from './sale-progress';
 
@@ -56,7 +56,7 @@ function shipmentSteps(s: Shipment, id: string): HistoryStep[] {
   const at = s.items.findIndex(i => i.recordId === id), item = s.items[at];
   const link = {shipmentId: s.id, ...(s.status === 'cancelled' ? {undone: true as const} : {})};
   const fee = item.fee === null ? '' : `分摊 ${shipFeeText(s.currency, item.feeOriginal, item.fee)}`;
-  const sent = step('send', '海外发出', '海外发出', s.date, [s.batch ? `批次 ${s.batch} 第 ${at + 1} 张` : '', s.method, fee], link);
+  const sent = step('send', '海外发出', '海外发出', s.date, [s.batch ? `批次 ${s.batch} 第 ${at + 1} 张` : '', shipMethod(s.method), fee], link);
   if (s.status === 'cancelled') return [sent];
   if (!s.arrivedDate) return [sent, step('wait', '等国内签收', '', '', [], {next: true, shipmentId: s.id})];
   const days = Math.round((Date.parse(s.arrivedDate) - Date.parse(s.date)) / 86400000);

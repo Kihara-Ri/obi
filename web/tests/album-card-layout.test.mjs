@@ -33,8 +33,8 @@ test('verified copies print tracks, barcode, imprint and total', () => {
   const facts = albumBackFacts(verified);
   assert.equal(facts.pending, false);
   assert.deepEqual(facts.tracks.map(t => [t.no, t.duration]), [['01', '5:57'], ['02', '5:10']]);
-  assert.equal(facts.imprint, 'TOCP-0000 · Label');
-  assert.equal(facts.summary, '℗ 1971 · 2 首 · 11:07');
+  assert.equal(facts.imprint, 'TOCP-0000　Label');
+  assert.equal(facts.summary, '℗ 1971　2 首　11:07');
   const html = renderToStaticMarkup(createElement(AlbumBackCover, {record: verified, liked: true, collectedAt: '2026-11-03'}));
   assert.match(html, /One of These Days/);
   assert.match(html, /4988006000000/);
@@ -45,7 +45,7 @@ test('verified copies print tracks, barcode, imprint and total', () => {
 
 test('missing durations drop the total instead of guessing', () => {
   const r = {...verified, releaseInfo: {...verified.releaseInfo, media: [], tracklist: ['First', 'Second']}};
-  assert.equal(albumBackFacts(r).summary, '℗ 1971 · 2 首');
+  assert.equal(albumBackFacts(r).summary, '℗ 1971　2 首');
 });
 
 test('year falls back to release date and rejects junk', () => {
@@ -86,5 +86,5 @@ test('caption: CD has three cells, vinyl adds a 规格 cell, no 侧标; only pen
   assert.doesNotMatch(done, /<button/);
   const lp = renderToStaticMarkup(createElement(GalleryFocusCaption, {record: vinyl, flipped: false, onVerify() {}}));
   assert.deepEqual([...lp.matchAll(/<dt>(.*?)<\/dt>/g)].map(m => m[1]), ['地区', '规格', '包装', '编号']);
-  assert.match(lp, /<dt>规格<\/dt><dd>12″ · 33⅓<\/dd>/);
+  assert.match(lp, /<dt>规格<\/dt><dd>12″　33⅓<\/dd>/);
 });

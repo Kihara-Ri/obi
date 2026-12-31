@@ -13,7 +13,7 @@ struct EntryStatusLine: View {
             else if mark != .choosing { badge }
             if let source {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 4) { Text(status + " ·"); link(source) }.fixedSize()
+                    HStack(spacing: 4) { Text(status + "　"); link(source) }.fixedSize()
                     VStack(alignment: .leading) { Text(status); link(source) }
                 }
             } else {

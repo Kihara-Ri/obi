@@ -1,6 +1,6 @@
-// 预定的客户表单（称呼、备注）与已有专辑条目的表单（专辑名、艺人、版本要求、定金、备注），以及交付表单里的定金说明。
+// 预定的客户表单（称呼、备注）与已有专辑条目的表单（专辑名、艺人、版本要求、价格与利润、备注），以及交付表单里的定金说明。
 // 委托（约定日期、定金）与选要找的专辑（专辑搜索 / 手动）在 ReservationOrderForm.tsx。
-// 条目表单：头部一张专辑只出现一次（ReserveItemHead），下面是行式分组（label 左、值右）；条目没有价格；已找到的条目在这里可以取消关联（回到待找），已交付的只能看。
+// 条目表单：头部一张专辑只出现一次（ReserveItemHead），下面是行式分组（label 左、值右），价格与利润在 ReserveProfitRows；已找到的条目在这里可以取消关联（回到待找），已交付的只能看。
 // 点圆圈先记为找到、还没入库的，头部下面一张「扫码入库」卡片：库里有同名的先列出来选，否则打开添加专辑扫条码，保存后关联上。
 // 保存走 /api/reservations，带当前版本号，两台设备同时改时提示刷新（同展示组）。
 import {useState} from 'react';
@@ -8,7 +8,8 @@ import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import {ME, itemLabel, itemsOf, reservationsOf, reserveAct, type Delivery, type ReserveItem, type ReserveOrder, type ReservePerson} from '../core/reservations';
 import {yuan} from '../core/format';
-import {MoneyRow, Field, TextareaField} from './fields';
+import {Field, TextareaField} from './fields';
+import {ReserveProfitRows} from './ReserveProfitRows';
 import {FormMessage, useFormFeedback} from './form-feedback';
 import {useFormSubmit} from './shared';
 import {ReserveItemHead} from './ReserveItemHead';
@@ -72,14 +73,16 @@ function ItemForm({person, order, item}: {person: ReservePerson; order: ReserveO
   const {app, error, saving, act} = useReserveSubmit();
   const feedback = useFormFeedback();
   const mine = person.id === ME;
-  const [v, setV] = useState({title: item.title, artist: item.artist, requirement: item.requirement, note: item.note, deposit: item.deposit ?? ''});
+  const [v, setV] = useState({title: item.title, artist: item.artist, requirement: item.requirement, note: item.note,
+    deposit: item.deposit ?? '', price: item.price ?? '', postage: item.postage ?? '', packing: item.packing ?? ''});
   const set = (patch: Partial<typeof v>) => { setV(prev => ({...prev, ...patch})); app.setDrawerDirty(true); };
   const rec = item.recordId ? app.rec(item.recordId) : undefined;
   const locked = item.status === 'delivered';
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const {deposit, ...rest} = v;
-    void act('save_item', {personId: person.id, orderId: order.id, item: {id: item.id, ...rest, ...(mine ? {} : {deposit})}}, '已保存');
+    const {deposit, price, postage, packing, ...rest} = v;
+    void act('save_item', {personId: person.id, orderId: order.id,
+      item: {id: item.id, ...rest, ...(mine ? {} : {deposit, price, postage, packing})}}, '已保存');
   };
   const textRow = (key: 'title' | 'artist' | 'requirement', label: string, placeholder: string) => <div className="row">
     <label htmlFor={`ri-${key}`}>{label}</label>
@@ -97,15 +100,13 @@ function ItemForm({person, order, item}: {person: ReservePerson; order: ReserveO
         <button type="button" className="primary" onClick={() => openFound(app, {personId: person.id, itemId: item.id, name: mine ? '我' : person.name,
           label: itemLabel(item), title: item.title, artist: item.artist}, item)}>{BarcodeIco}扫码入库</button>
       </div> : null}
+      {mine ? null : <ReserveProfitRows item={item} rec={rec} value={v} onValue={set}/>}
       <div className="row-group reserve-item-rows">
         {!item.recordId && item.status !== 'delivered' ? <>
           {textRow('title', '专辑名', '')}
           {textRow('artist', '艺人', '')}
         </> : null}
         {textRow('requirement', '版本要求', '选填，如初回限定')}
-        {!mine ? <MoneyRow label={locked ? '定金 · 已抵扣' : '定金'} exchange="CNY" disabled={locked}
-          id="ri-deposit" name="reserve-item-deposit" min="0" step="0.01" inputMode="decimal" placeholder="未定"
-          zeroOnEmpty={false} value={v.deposit} onValue={deposit => set({deposit})}/> : null}
         <div className="row reserve-note-row">
           <label htmlFor="ri-note">备注</label>
           <div className="row-value">

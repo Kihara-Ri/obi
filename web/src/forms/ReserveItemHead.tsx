@@ -28,7 +28,7 @@ export function ReserveItemHead({item, rec, mine, showCost}: {
   return <><ReserveArtRow kind="editor" item={item} rec={rec} coverRef={cover}>
     <span className="reserve-head-text">
       <span className="reserve-head-line"><strong>{title}</strong>{title ? <CopyButton text={title} label="复制专辑名"/> : null}</span>
-      {artist || year ? <span className="reserve-head-line"><small>{artist}{artist && year ? ' · ' : ''}{year}</small>
+      {artist || year ? <span className="reserve-head-line"><small>{artist}{artist && year ? '　' : ''}{year}</small>
         {artist ? <CopyButton text={artist} label="复制艺人"/> : null}</span> : null}
       <span className="reserve-badges">
         <b className={`reserve-badge reserve-state is-${item.status}`}>{item.status === 'wanted' ? SearchIco : CheckIco}{state}</b>

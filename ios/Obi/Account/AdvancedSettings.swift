@@ -12,14 +12,14 @@ struct AdvancedSettings: View {
 
     var body: some View {
         group("资料来源") {
-            AdvancedDisclosure(row: AdvancedRow("MusicBrainz", .web(.musicbrainz), "条码匹配 · 曲目 · 封面", ObiInk.violet, lookup)) {
+            AdvancedDisclosure(row: AdvancedRow("MusicBrainz", .web(.musicbrainz), "条码匹配　曲目　封面", ObiInk.violet, lookup)) {
                 Text("输入实物条形码，从 MusicBrainz 搜索 CD 发行版本。确认版本后自动填写专辑名、艺人、发行日期、厂牌和曲目，并记住该版本。")
                 Text("展示封面优先用 iTunes 的干净数字封面，没有准确匹配时用已确认发行版的 Cover Art Archive 正面图。")
             }
             Divider()
             OnlineSetting(model: model, engine: false)
             Divider()
-            AdvancedRow("iTunes · Deezer", "music.note", "按条码补数字发行", ObiInk.blue, lookup)
+            AdvancedRow("iTunes　Deezer", "music.note", "按条码补数字发行", ObiInk.blue, lookup)
             Divider()
             AdvancedRow("国会图书馆 NDL", "books.vertical", "按唱片编号查日本 CD", ObiInk.muted, lookup)
         }
@@ -38,11 +38,11 @@ struct AdvancedSettings: View {
                 let rate = model.snapshot.rateService
                 let latest = rate?["latest"]?.stringValue.map { LedgerDate.day($0) } ?? "—"
                 AdvancedRow("汇率缓存", "yensign.circle", "日元成本按购买当天汇率折算",
-                            value: rate?["days"]?.intValue.map { "\($0) 天 · \(latest)" } ?? "不可用")
+                            value: rate?["days"]?.intValue.map { "\($0) 天　\(latest)" } ?? "不可用")
             }
             Divider()
             Link(destination: Self.issues(version)) {
-                AdvancedRow("反馈问题", "bubble.left", "在 GitHub 提交 · 只预填版本与运行环境", external: true)
+                AdvancedRow("反馈问题", "bubble.left", "在 GitHub 提交　只预填版本与运行环境", external: true)
             }
             Divider()
             Link(destination: Self.issues(nil)) { AdvancedRow("已有问题", "exclamationmark.bubble", external: true) }
@@ -53,7 +53,7 @@ struct AdvancedSettings: View {
         let base = URL(string: "https://github.com/Kihara-Ri/obi/issues")!
         guard let version else { return base }
         var link = URLComponents(url: base.appendingPathComponent("new"), resolvingAgainstBaseURL: false)
-        link?.queryItems = [URLQueryItem(name: "body", value: "发生了什么？\n\n复现步骤\n\n预期结果\n\nObi \(version) · iOS \(UIDevice.current.systemVersion)")]
+        link?.queryItems = [URLQueryItem(name: "body", value: "发生了什么？\n\n复现步骤\n\n预期结果\n\nObi \(version)　iOS \(UIDevice.current.systemVersion)")]
         return link?.url ?? base
     }
 

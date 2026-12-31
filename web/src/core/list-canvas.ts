@@ -157,12 +157,12 @@ export async function renderListPdf(doc: ListDoc, loadIcons: IconLoader, onStatu
   /** 版本标签一行：版次 · [包装图标]包装名 · 定金；包装图标与应用列表里同一套 */
   function drawMeta(r: ListRow, x: number, base: number, max: number) {
     font(11); ctx.fillStyle = ink.faint; ctx.textBaseline = 'alphabetic';
-    if (!r.pkg) { const t = [r.meta, r.note].filter(Boolean).join(' · '); if (t) ctx.fillText(fit(t, max), x, base); return; }
-    const lead = r.meta ? `${r.meta} · ` : '';
+    if (!r.pkg) { const t = [r.meta, r.note].filter(Boolean).join('　'); if (t) ctx.fillText(fit(t, max), x, base); return; }
+    const lead = r.meta ? `${r.meta}　` : '';
     ctx.fillText(lead, x, base);
     let at = x + ctx.measureText(lead).width;
     icon(`p:${r.pkg.kind}`, at, base - 4, 14); at += 17;
-    ctx.fillText(fit(r.pkg.name + (r.note ? ` · ${r.note}` : ''), x + max - at), at, base);
+    ctx.fillText(fit(r.pkg.name + (r.note ? `　${r.note}` : ''), x + max - at), at, base);
   }
   function drawTotals(y: number) {
     let ty = y + 14;

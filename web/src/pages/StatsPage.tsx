@@ -14,7 +14,7 @@ import './StatsPage.css';
 /** 小字说明：各段以「 · 」连接，每段整体换行 */
 function Note({parts}: {parts: (string | number | false | null)[]}) {
   const shown = parts.filter((p): p is string => typeof p === 'string' && !!p);
-  return shown.length ? <p className="ledger-note">{shown.map((p, i) => <span key={i}>{i ? '\u00a0· ' : ''}{p}</span>)}</p> : null;
+  return shown.length ? <p className="ledger-note">{shown.map((p, i) => <span key={i}>{i ? '　' : ''}{p}</span>)}</p> : null;
 }
 
 interface Bucket {key: string; label: string; b: StockBucket; sub: (string | false)[]}
@@ -59,7 +59,7 @@ export function StatsPage() {
         </section> : null}
         <section className="ledger-card ledger-stock" aria-label={acq ? '钱压在哪' : '库存'}>
           <div className="ledger-stock-head">
-            <span className="ledger-label">{acq ? `钱压在哪 · ${total.count} 张` : '库存'}</span>
+            <span className="ledger-label">{acq ? `钱压在哪　${total.count} 张` : '库存'}</span>
             <b>{acq ? yuan(total.cost) : `${total.count} 张`}</b>
           </div>
           {buckets.length > 1 && whole > 0 ? <div className="ledger-bar" aria-hidden="true">
@@ -69,7 +69,7 @@ export function StatsPage() {
             {buckets.map(x => (
               <li key={x.key}>
                 {buckets.length > 1 ? <span className={'ledger-dot is-' + x.key}/> : null}
-                <span>{x.label} · {x.b.count} 张</span>
+                <span>{x.label}　{x.b.count} 张</span>
                 {acq ? <b>{yuan(x.b.cost)}</b> : null}
                 <Note parts={[...x.sub, trading && x.b.listed ? `已上架 ${x.b.listed} 张` : false,
                               acq && x.b.unknown ? `${x.b.unknown} 张成本待补` : false]}/>

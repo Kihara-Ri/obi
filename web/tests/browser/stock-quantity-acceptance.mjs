@@ -33,7 +33,7 @@ try {
   await form.getByRole('button',{name:'无侧标',exact:true}).click();
   await form.locator('.need-chips:not(.is-open)').waitFor({state:'attached'});
   await form.getByRole('button',{name:'加入本批',exact:true}).click();
-  await page.getByText('已核对 · 2 张',{exact:true}).waitFor();
+  await page.getByText('已核对　2 张',{exact:true}).waitFor();
   await page.getByText('实付合计 2900 JPY').waitFor();
   assert.equal(await page.getByText('数量 2 张',{exact:true}).count(),1);
   if(process.env.OBI_PREVIEW_SCREENSHOTS) await page.screenshot({path:process.env.OBI_PREVIEW_SCREENSHOTS+'/stock-quantity-review.png'});

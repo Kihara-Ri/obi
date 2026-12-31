@@ -65,13 +65,13 @@ export function GalleryTable({records, currentId, density, showTitles, roaming =
       aria-hidden={copy ? true : undefined}
       ref={copy ? node => node?.querySelectorAll('button').forEach(button => {button.tabIndex = -1;}) : undefined}>
       <button type="button" className="gallery-cover-button gallery-continuous-cover gallery-case-button" data-record-id={copy ? undefined : record.id} data-gallery-record-id={record.id}
-        aria-label={`查看封面：${record.title} · ${record.artist}`} title={record.title} onClick={event => onFocus(record.id, event.currentTarget)}>
+        aria-label={`查看封面：${record.title}　${record.artist}`} title={record.title} onClick={event => onFocus(record.id, event.currentTarget)}>
         <GalleryCase record={record} spatial/>
       </button>
       {showTitles ? <div className="gallery-tile-caption">
         <button type="button" className="gallery-title" title={record.title} onClick={event => onFocus(record.id, event.currentTarget)}>{record.title}</button>
         <ArtistButton artist={record.artist} onOpen={artist => onArtist(artist, record.id)}/>
-        {tags.length ? <span className="gallery-tile-tags">{tags.join(' · ')}</span> : null}
+        {tags.length ? <span className="gallery-tile-tags">{tags.join('　')}</span> : null}
       </div> : null}
     </div>;
   };

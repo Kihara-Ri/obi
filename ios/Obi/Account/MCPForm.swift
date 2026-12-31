@@ -25,7 +25,7 @@ struct MCPForm: View {
                 } label: {
                     Label {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(preset.label + (preset.id == "assist" ? " · 推荐" : ""))
+                            Text(preset.label + (preset.id == "assist" ? "　推荐" : ""))
                             Text(preset.summary).obiType(.caption).foregroundStyle(ObiInk.muted)
                         }
                     } icon: { Image(systemName: checked ? "checkmark.circle.fill" : "circle") }
@@ -42,7 +42,7 @@ struct MCPForm: View {
                     Toggle(isOn: Binding(get: { selected.contains(item.id) }, set: { on in
                         if on { selected.insert(item.id) } else { selected.remove(item.id) }
                     })) {
-                        Text(item.label + (item.write ? " · 可写" : ""))
+                        Text(item.label + (item.write ? "　可写" : ""))
                         Text(item.effect).obiType(.caption).foregroundStyle(ObiInk.muted)
                     }.tint(ObiInk.green).frame(minHeight: 44)
                 }

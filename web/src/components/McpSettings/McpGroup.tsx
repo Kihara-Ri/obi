@@ -17,7 +17,7 @@ export function McpGroup({conns, leaving, children}: {conns: Connection[]; leavi
     <button type="button" className="mcp-conn-head" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
       <McpMark conn={first}/>
       <span className="mcp-conn-text"><strong><bdi>{first.name}</bdi></strong>
-        <small>{conns.length} 个授权{seen ? ` · ${seen}` : ''}</small></span>
+        <small>{conns.length} 个授权{seen ? `　${seen}` : ''}</small></span>
       <Chevron dir="right" open={open}/>
     </button>
     <Collapse open={open} id={id}><div className="mcp-group-items">{children}</div></Collapse>

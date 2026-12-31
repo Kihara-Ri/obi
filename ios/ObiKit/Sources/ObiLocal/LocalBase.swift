@@ -117,6 +117,6 @@ enum LocalSummary {
                      "/api/shipments": "打包运输", "/api/shipment-update": "修改运输", "/api/shipment-action": "处理包裹",
                      "/api/reservations": "委托", "/api/album-favorites": "我喜欢", "/api/showcase/groups": "展示组",
                      "/api/purchase-drafts/discard": "丢弃买入草稿", "/api/modules": "功能模块"]
-        return "离线 · " + (names[path] ?? "操作") + (title.isEmpty ? "" : " · " + title)
+        return "离线　" + (names[path] ?? "操作") + (title.isEmpty ? "" : "　" + title)
     }
 }

@@ -52,13 +52,11 @@ extension LocalStore {
 
     private func newItem(_ raw: LocalRow, mine: Bool = false) throws -> LocalRow {
         var item = try ReservationRules.item(raw, id: newID())
-        if mine { item.remove("deposit") }
+        if mine {
+            for (key, _) in ReservationRules.moneyFields { item.remove(key) }
+        }
+        try ReservationRules.checkPrice(item)
         return item
-    }
-
-    private static func setDeposit(_ item: inout LocalRow, _ value: JSONValue?) throws {
-        guard item.status != "delivered" else { return }
-        item["deposit"] = try ReservationRules.deposit(value).map(JSONValue.string)
     }
 
     private func apply(_ action: String, _ body: LocalRow, to book: inout ReservationBook) throws -> String {
@@ -117,7 +115,10 @@ extension LocalStore {
                     var item = old
                     let clean = try ReservationRules.item(raw, id: raw.id)
                     for key in ["artist", "title", "requirement", "note"] { item[key] = clean[key] }
-                    if raw.has("deposit"), !mine { try Self.setDeposit(&item, raw["deposit"]) }
+                    if !mine {
+                        let sent = ReservationRules.moneyFields.map(\.0).filter { raw.has($0) }
+                        try ReservationRules.setMoney(&item, Dictionary(uniqueKeysWithValues: sent.map { ($0, raw[$0]) }))
+                    }
                     return item
                 }
                 return "修改预定条目"
@@ -188,7 +189,7 @@ extension LocalStore {
                 guard let index = items.firstIndex(where: { $0.id == change.key }) else {
                     throw LocalRuleError.invalid("预定条目不存在，请刷新后重试")
                 }
-                try Self.setDeposit(&items[index], change.value)
+                try ReservationRules.setMoney(&items[index], ["deposit": change.value])
             }
             order[rows: "items"] = items
         }

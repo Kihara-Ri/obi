@@ -9,7 +9,7 @@ export function levelFor(scopes: string[], levels: Bundle[]) {
 export function accessLabel(scopes: string[], levels: Bundle[]) {
   if (scopes.includes('app:ledger')) return '完整使用账本';
   const gap = levelGap(scopes, levels);
-  return levelFor(scopes, levels)?.label ?? (gap ? `${gap.level.label} · 少 ${gap.missing.length} 项`
+  return levelFor(scopes, levels)?.label ?? (gap ? `${gap.level.label}　少 ${gap.missing.length} 项`
     : scopes.length ? '自定义权限' : '仅连接');
 }
 const GAP_MAX = 3;

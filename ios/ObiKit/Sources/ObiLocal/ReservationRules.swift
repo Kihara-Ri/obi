@@ -14,10 +14,29 @@ enum ReservationRules {
         return raw.stripped
     }
 
-    static func deposit(_ value: JSONValue?) throws -> String? {
+    /// 条目上的金额字段，对照 domain_reservation_money.py。
+    static let moneyFields = [("price", "价格"), ("deposit", "定金"), ("postage", "寄出运费"), ("packing", "包装费")]
+
+    /// 只改 values 里出现的键（空 = 去掉）；已交付的不再改。
+    static func setMoney(_ item: inout LocalRow, _ values: [String: JSONValue?]) throws {
+        guard item.status != "delivered" else { return }
+        for (key, label) in moneyFields {
+            guard let value = values[key] else { continue }
+            item[key] = try deposit(value, label).map(JSONValue.string)
+        }
+        try checkPrice(item)
+    }
+
+    static func checkPrice(_ item: LocalRow) throws {
+        guard item.has("price"), let price = LocalMoney.parse(item["price"].pythonText) else { return }
+        let paid = LocalMoney.parse(item["deposit"].pythonText) ?? 0
+        try ensure(paid <= price, "定金不能超过价格")
+    }
+
+    static func deposit(_ value: JSONValue?, _ label: String = "定金") throws -> String? {
         if value.blank { return nil }
         guard let amount = LocalMoney.parse(value.pythonText), amount >= 0, amount <= 10_000_000 else {
-            throw LocalRuleError.invalid("定金不是有效金额")
+            throw LocalRuleError.invalid("\(label)不是有效金额")
         }
         // 服务器的 quantize 用银行家舍入。
         var input = amount, output = Decimal()
@@ -35,7 +54,9 @@ enum ReservationRules {
         item.merge(try album(raw))
         let via = try text(raw["via"], "来源", 80)
         if !via.isEmpty { item["via"] = .string(via) }
-        if let deposit = try deposit(raw["deposit"]) { item["deposit"] = .string(deposit) }
+        for (key, label) in moneyFields {
+            if let amount = try deposit(raw[key], label) { item[key] = .string(amount) }
+        }
         return item
     }
 

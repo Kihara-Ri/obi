@@ -33,7 +33,7 @@ struct LedgerHero: View {
                 }
                 metric("退货损失", loss == 0 ? "—" : signedAmount(loss), negative: loss < 0)
             }
-            Text(notes.compactMap { $0 }.joined(separator: " · ")).obiType(.metadata).lineSpacing(3).foregroundStyle(ObiInk.faint)
+            Text(notes.compactMap { $0 }.joined(separator: "　")).obiType(.metadata).lineSpacing(3).foregroundStyle(ObiInk.faint)
         }.obiType(.filter).foregroundStyle(ObiInk.muted).padding(16).obiPanel(14).contentTransition(.numericText())
     }
 
@@ -70,7 +70,7 @@ struct LedgerStock: View {
         let whole = buckets.reduce(CGFloat.zero) { $0 + $1.weight(money) }
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(money ? "钱压在哪 · \(records.count) 张" : "库存").foregroundStyle(ObiInk.muted)
+                Text(money ? "钱压在哪　\(records.count) 张" : "库存").foregroundStyle(ObiInk.muted)
                 Spacer()
                 Text(money ? formatAmount(buckets.reduce(0) { $0 + $1.cost }) : "\(records.count) 张").obiType(.amount, .bold)
             }
@@ -88,7 +88,7 @@ struct LedgerStock: View {
                 let listed = bucket.rows.count { $0.listed == true }
                 HStack {
                     if modules.circulation { RoundedRectangle(cornerRadius: 2).fill(bucket.tint).frame(width: 10, height: 10) }
-                    Text("\(bucket.id) · \(bucket.rows.count) 张")
+                    Text("\(bucket.id)　\(bucket.rows.count) 张")
                     Spacer()
                     if money { Text(formatAmount(bucket.cost)).obiType(.body, .bold) }
                 }
@@ -99,7 +99,7 @@ struct LedgerStock: View {
                                modules.trading && listed > 0 ? "已上架 \(listed) 张" : nil,
                                money && unknown > 0 ? "\(unknown) 张成本待补" : nil].compactMap { $0 }
                 if !details.isEmpty {
-                    Text(details.joined(separator: " · ")).obiType(.metadata).foregroundStyle(ObiInk.faint).padding(.leading, 18).entryTransition()
+                    Text(details.joined(separator: "　")).obiType(.metadata).foregroundStyle(ObiInk.faint).padding(.leading, 18).entryTransition()
                 }
             }
             if money { Text("按成本计，日元按买入当天汇率").obiType(.metadata).foregroundStyle(ObiInk.faint) }

@@ -41,7 +41,7 @@ test('库存里选中的按客户分开交付：定金只算选中的几张，�
   const person = (id, items) => ({id, name: id, note: '', createdAt: '', orders: [{id: 'o' + id, createdAt: '', due: '', deposit: '0.00', note: '', items}]});
   const doc = {revision: 1, mine: [it('mine')], people: [
     person('甲', [it('a', '20.00'), it('b', '30.50'), it('c', '9.00', 'delivered')]), person('乙', [it('d', '5.00')])]};
-  assert.deepEqual(deliveryFor(doc, ['b', 'a']), {personId: '甲', name: '甲', deposit: '50.50', prices: {a: '20.00', b: '30.50'}});
+  assert.deepEqual(deliveryFor(doc, ['b', 'a']), {personId: '甲', name: '甲', deposit: '50.50', prices: {a: '20.00', b: '30.50'}, due: {}});
   assert.equal(deliveryFor(doc, ['a']).deposit, '20.00');
   for (const ids of [['a', 'x'], ['a', 'd'], ['x'], ['mine'], ['c'], []]) assert.equal(deliveryFor(doc, ids), undefined);
   const {deliveries, rest} = splitByCustomer(doc, ['d', 'x', 'b', 'mine', 'a']);

@@ -18,7 +18,7 @@ struct MCPConnectionList: View {
         let active = list.filter(\.idleReason.isEmpty)
         let idle = list.filter { !$0.idleReason.isEmpty }
         VStack(alignment: .leading, spacing: 10) {
-            Text(list.isEmpty ? "还没有连接" : "已连接 · \(active.count)").bold()
+            Text(list.isEmpty ? "还没有连接" : "已连接　\(active.count)").bold()
             ForEach(MCPAccess.grouped(active)) { group in
                 VStack(alignment: .leading, spacing: 9) {
                     if group.members.count > 1 { header(group) }
@@ -38,7 +38,7 @@ struct MCPConnectionList: View {
 
     private func header(_ group: MCPAccess.Group) -> some View {
         let open = groups.contains(group.id)
-        let used = group.members.compactMap(\.lastUsed).max().map { " · " + MCPAccess.ago($0) } ?? ""
+        let used = group.members.compactMap(\.lastUsed).max().map { "　" + MCPAccess.ago($0) } ?? ""
         return Button { if open { groups.remove(group.id) } else { groups.insert(group.id) } } label: {
             HStack(spacing: 10) {
                 MCPMark(text: group.members[0].mark)
@@ -56,7 +56,7 @@ struct MCPConnectionList: View {
         let chosen = idle.filter { picked.contains($0.id) }
         Button { ObiHaptics.tick(); idleOpen.toggle() } label: {
             HStack {
-                Text("闲置 · \(idle.count)").bold()
+                Text("闲置　\(idle.count)").bold()
                 Image(systemName: "chevron.down").rotationEffect(.degrees(idleOpen ? 180 : 0))
                 Spacer()
             }.frame(minHeight: 44).contentShape(Rectangle())

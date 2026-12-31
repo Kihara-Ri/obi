@@ -20,7 +20,7 @@ struct ReserveSelectedAlbums: View {
                             Text(pick.album.title).obiType(.album, .semibold)
                             let subtitle = [grouped ? "" : pick.artist, pick.album.year].filter { !$0.isEmpty }
                             if !subtitle.isEmpty {
-                                Text(subtitle.joined(separator: " · ")).obiType(.caption).foregroundStyle(ObiInk.muted)
+                                Text(subtitle.joined(separator: "　")).obiType(.caption).foregroundStyle(ObiInk.muted)
                             }
                         }
                         Spacer(minLength: 0)

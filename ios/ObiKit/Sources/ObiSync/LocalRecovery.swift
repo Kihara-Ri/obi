@@ -17,7 +17,7 @@ public extension LedgerModel {
             items.remove(at: index)
         }
         releaseRecordMatch(id)
-        lastWriteNotice = LedgerWriteNotice(summary: "已撤销 · " + title, path: "")
+        lastWriteNotice = LedgerWriteNotice(summary: "已撤销　" + title, path: "")
     }
 
     func loadDraft<T: Decodable & Sendable>(_ type: T.Type, key: String) async throws -> T? {

@@ -43,7 +43,7 @@ test('库存清单：国内现货 / 在途 / 海外分段，已被委托占用�
   assert.deepEqual(list.sections[0].rows.map(r => [r.price, r.cost]), [[175, 125], [null, null]]);
   assert.deepEqual(pricedRecords(records, doc).map(r => r.id), ['d1', 'd2', 't1']);
   assert.deepEqual(pricedRecords(records, doc, person).map(r => r.id), ['d3', 'o1']);
-  assert.equal(list.subtitle, '2026-12-08 · 共 3 张');
+  assert.equal(list.subtitle, '2026-12-08　共 3 张');
   assert.deepEqual(list.totals, []);
 });
 

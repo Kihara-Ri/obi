@@ -64,7 +64,7 @@ import Testing
     let complete = Sale(.object(paid + [JSONMember("status", .string("complete")), facts,
                                        JSONMember("receivedDate", .string("2026-12-12"))]))
     #expect(TradePresentation.agentLabel(try #require(SaleAgentFacts(shipping))) == "闲鱼同步")
-    #expect(TradePresentation.agentLabel(try #require(SaleAgentFacts(complete))) == "闲鱼同步 · 已结算")
+    #expect(TradePresentation.agentLabel(try #require(SaleAgentFacts(complete))) == "闲鱼同步　已结算")
     #expect(!complete.canEditPrices)
     #expect(complete.allowedActions == [.refund, .editCosts])
 }
@@ -77,7 +77,7 @@ import Testing
     #expect(TradePresentation.rateLine(online: false, hasPrice: true, quoteRequested: true, quote: quote, gross: 45)
             == "联网后由服务器折算")
     #expect(TradePresentation.rateLine(online: true, hasPrice: true, quoteRequested: true, quote: quote, gross: 45)
-            == "折合 ¥45.00 · \(LedgerDate.day("2026-12-11"))报价 · 100 円 = ¥4.50")
+            == "折合 ¥45.00　\(LedgerDate.day("2026-12-11"))报价　100 円 = ¥4.50")
     #expect(TradePresentation.originalAmount(yen: Money("100"), cny: nil) == "100 円（—）")
 }
 
@@ -115,7 +115,7 @@ import Testing
     let json = #"{"id":"a","title":"唱片","artist":"艺人","pressing":"日版","obi":"带侧标","cost":"51.70"}"#
     let known = Record(try JSONValue(data: Data(json.utf8)))
     let line = TradePresentation.albumLine(known, showsCost: true)
-    #expect(line.hasPrefix("艺人 · 日本（待核对）·带侧标"))
+    #expect(line.hasPrefix("艺人　日本（待核对）　带侧标"))
     #expect(line.hasSuffix("成本 ¥51.70"))
     #expect(!TradePresentation.albumLine(known, showsCost: false).contains("成本"))
     let unknown = Record(try JSONValue(data: Data(#"{"id":"b","title":"唱片"}"#.utf8)))

@@ -64,8 +64,11 @@
 | `ReleaseDatePicker` `EditionPicker` `DiscStepper`（`ReleasePickers/`） | 发行资料里有固定格式的项用选择代替手打：日期 = 年 / 月 / 日三个下拉（月、日可「不详」，存 YYYY[-MM[-DD]]）；版本说明 = 常用标签多选（认 Discogs 英文写法）+ 一行补充，统一用「、」连接；碟数 = − n + 步进（1–20）。格式读写在 `core/release-fields` | `value` `onChange`；`ReleaseMetadataFields`、`forms/record/CopyCard` 用 |
 | `CopyEditionFields` | 「这一张」里的侧标项：带侧标 / 无侧标 + 侧标描述；所有地区可选，`japan` 时提示「日本发行必选」，否则提示其他地区如有侧标可选 | `obi` `japan` `onChange`；默认值由 `core/record-requirements` 的 `copyObi` 算，不写副作用 |
 | `PurchaseForm` | 管理页「编辑买入信息」：金额 / 币种 / 买入运费 / 优惠 / 日期 / 额外费用 / 渠道（实付算法在 `core/purchase`） | 复用 `MoneySection`、`ShopField`；管钱的编辑都放这里 |
-| `ReservationForms` | 客户表单、已有条目的编辑表单（封面 + 专辑名、艺人、版本要求、定金、备注）、交付时的定金说明 `DeliveryNote`，以及共用的提交钩子 `useReserveSubmit`（数据与匹配在 `core/reservations`） | 「想要」「委托」两页 `ReservationsPage`（`WantedList` / `ReservationCard`）用；委托表单在 `ReservationOrderForm`；添加专辑的「为 X 找」与匹配提示在 `forms/record/ReserveLink` |
+| `ReservationForms` | 客户表单、已有条目的编辑表单（封面 + 专辑名、艺人、版本要求、价格与利润 `ReserveProfitRows`、备注）、交付时的定金说明 `DeliveryNote`，以及共用的提交钩子 `useReserveSubmit`（数据与匹配在 `core/reservations`） | 「想要」「委托」两页 `ReservationsPage`（`WantedList` / `ReservationCard`）用；委托表单在 `ReservationOrderForm`；添加专辑的「为 X 找」与匹配提示在 `forms/record/ReserveLink` |
 | `ReservationOrderForm` | 委托表单：新委托（客户称呼 + 约定日期、备注 + `AlbumsField` 选专辑并逐张填定金）、编辑委托（逐张定金 `OrderDeposits`，旧版整次定金有金额时才显示），以及给已有委托添加专辑 `openAddAlbumsForm` | 预定页页头「新委托」、客户卡片「＋ 新委托」、委托标题行、「＋ 添加专辑」 |
+| `ReserveSwitcher` | 委托页的客户切换：`ReserveChips`（全部 + 每位客户，带未交付张数，手机吸在页头下）与「全部」里的 `ReserveSummaryCard`（进度、封面、金额）；两位以上客户才出现 | `ReservationsPage` |
+| `ReserveMoney` | 三格金额：应收 / 定金已收 / 毛利 · 利润率，加尾款与未算张数的一行（计算在 `core/reserve-profit`） | `ReservationsPage` 总览卡、`ReserveSummaryCard`、`ReservationCard` |
+| `ReserveProfitRows` | 条目表单里的价格 / 定金 / 尾款与买入成本 / 预估运费、包装费 / 毛利润两组行 | `ReservationForms`（`ItemForm`） |
 | `WantedList` | 「想要」页（`#wanted`，与 `#reserve` 委托页分开入口）：自己想找的专辑逐条（封面、「找到了」），已入手的收进「已入手 N 张」（`Collapse`）；添加、编辑复用 `openAddAlbumsForm` / `openItemForm`（`mineOwner` 包成一位客户一次委托） | `ReservationsPage` 的 `mine` |
 | `ReserveTag` | 库存里委托专辑的标签：「已预定 · 客户」＋「定金已结 / 未结」（`reservedBy` 的 `Hold`），`kind` 为 badge（卡片、列表行）或 pill（专辑详情） | `Cards`（`AlbumCard`）、`DetailDrawer` |
 | `ReserveGroups` | `ArtistGroups`：按艺人自动整理（`core/reservations` 的 `byArtist`），列表不止一张时每位艺人组前标头、没写艺人的归「未写艺人」（`Collapse` 展开 / 收起），`row(item, grouped)` 渲染各行 | `ReservationCard`、`WantedList`、`ReserveAlbums`、`ReserveDeposit` |

@@ -29,7 +29,7 @@ import Testing
             for (id, price) in prices(body) { model.setPrice(price, for: id) }
             request = try model.save()
             #expect(model.canEditPrices == (name == "bundle-prices"))
-            #expect(request.summary == "修改费用 · 专辑")
+            #expect(request.summary == "修改费用　专辑")
         case "/api/sale-action":
             let sale = Sale(try #require(entry["before"]))
             target = .sale(try #require(sale.id))
@@ -72,7 +72,7 @@ private func saleRequest(_ body: JSONValue, name: String, snapshot: LedgerSnapsh
         #expect(model.isBundle)
     }
     let result = try model.save()
-    #expect(result.summary == (ids.count > 1 ? "合单 \(ids.count) 张" : "卖出 · \(copies[0].title!)"))
+    #expect(result.summary == (ids.count > 1 ? "合单 \(ids.count) 张" : "卖出　\(copies[0].title!)"))
     return result
 }
 
@@ -94,7 +94,7 @@ private func confirmation(_ body: JSONValue, sale: Sale) throws -> TradeRequest 
     case .refund: model.mode == .returned ? "确认退货" : "确认退款"
     default: action.title
     }
-    #expect(result.summary == "\(summary) · 专辑")
+    #expect(result.summary == "\(summary)　专辑")
     return result
 }
 

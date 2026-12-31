@@ -16,6 +16,14 @@ struct ReserveCustomerList: View {
     let toggle: (ReserveTarget) -> Void
     let delete: (ReserveTarget) -> Void
     let showPending: () -> Void
+    /// 两位以上客户时顶部按客户切换：nil = 全部，只放总览和摘要。
+    let picked: String?
+    let pick: (String?) -> Void
+
+    private var showsProfit: Bool { LedgerModules(modules: model.tables.modules).acquisition }
+    private var shown: [ReservePerson] {
+        doc.people.count > 1 ? doc.customers.filter { $0.id == picked } : doc.customers
+    }
 
     var body: some View {
         if doc.people.isEmpty {
@@ -24,19 +32,18 @@ struct ReserveCustomerList: View {
                     .listRowBackground(Color.clear).entryTransition()
             }
         } else {
-            Section {
-                ReserveCustomerSummary(active: doc.activeCount, wanted: doc.wantedCount, found: doc.foundCount)
-                    .obiCardRow(.whole).entryTransition()
-            }
-            ForEach(doc.customers) { person in
+            if shown.isEmpty { overview }
+            ForEach(shown) { person in
                 Section {
-                    Button {
-                        open(.person(person))
-                    } label: {
+                    Button { open(.person(person)) } label: {
                         ReserveCustomerHeader(person: person).padding(.top, 5)
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("编辑客户").obiCardRow(.top).listRowSeparator(.hidden)
+                    if person.items.contains(where: { !$0.isLocked }) {
+                        ReserveMoneyStrip(totals: totals([person]), showsProfit: showsProfit)
+                            .listRowSeparator(.hidden).entryTransition()
+                    }
                     actions(person)
                     ForEach(person.openOrders) { order in orderRows(person, order) }
                     if !person.completedOrders.isEmpty {
@@ -47,6 +54,28 @@ struct ReserveCustomerList: View {
                     }
                     ObiCardEdge(.bottom)
                 }
+            }
+        }
+    }
+
+    private func totals(_ people: [ReservePerson]) -> ReserveTotals {
+        ReserveTotals(people) { id in records.first { $0.id == id } }
+    }
+
+    @ViewBuilder private var overview: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(doc.activeCount) 位进行中　待找 \(doc.wantedCount)　已找到 \(doc.foundCount)")
+                    .obiType(.caption).monospacedDigit().foregroundStyle(ObiInk.muted).padding(.bottom, 8)
+                ReserveMoneyStrip(totals: totals(doc.customers), showsProfit: showsProfit, overall: true)
+            }
+            .padding(.vertical, 4).obiCardRow(.whole).entryTransition()
+        }
+        ForEach(doc.customers) { person in
+            Section {
+                ReserveSummaryRow(person: person, records: records, covers: covers, lastSynced: model.lastSynced,
+                                  showsProfit: showsProfit) { pick(person.id) }
+                    .obiCardRow(.whole).entryTransition()
             }
         }
     }
@@ -80,8 +109,10 @@ struct ReserveCustomerList: View {
                 .listRowSeparator(.visible, edges: .top)
             ReserveGroupedRows(items: order.items) { item, grouped in
                 let target = ReserveTarget(personID: person.id, orderID: order.id, name: person.name, item: item)
+                let record = records.first { item.recordID != nil && $0.id == item.recordID }
                 ReserveItemRow(target: target, grouped: grouped,
-                               record: records.first { item.recordID != nil && $0.id == item.recordID },
+                               gain: showsProfit ? ReserveProfit(item, record: record, sales: model.tables.sales) : nil,
+                               record: record,
                                covers: covers, lastSynced: model.lastSynced, waiting: waiting,
                                open: { open(.item(target)) }, toggle: { toggle(target) }, delete: { delete(target) })
             }

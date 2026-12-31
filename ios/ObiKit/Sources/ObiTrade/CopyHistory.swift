@@ -139,7 +139,7 @@ public struct CopyHistory: Equatable, Sendable {
             return "分摊 " + (shipment.currency == .jpy ? item.feeOriginal.map { "\($0.formatted(as: .jpy))（≈\(cny)）" } ?? cny : cny)
         }
         let sent = CopyHistoryStep(.send, "海外发出", "海外发出", shipment.date,
-                                   [shipment.batch.nonEmpty.map { "批次 \($0) 第 \(index + 1) 张" }, shipment.method, fee],
+                                   [shipment.batch.nonEmpty.map { "批次 \($0) 第 \(index + 1) 张" }, shipment.method?.replacingOccurrences(of: " · ", with: "　"), fee],
                                    source: source, undone: cancelled)
         if cancelled { return [sent] }
         guard let arrived = shipment.arrivedDate.nonEmpty else {

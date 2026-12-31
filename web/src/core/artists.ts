@@ -154,7 +154,7 @@ export function artistTypeText(type: string | null): string | null {
 export function workTypeText(work: ArtistWork): string | null {
   const parts = [work.primaryType ? WORK_TYPE_NAMES[work.primaryType] ?? work.primaryType : null,
     ...work.secondaryTypes.map(s => WORK_TYPE_NAMES[s] ?? s)];
-  const text = parts.filter(Boolean).join(' · ');
+  const text = parts.filter(Boolean).join('　');
   return text || null;
 }
 

@@ -132,7 +132,7 @@ struct ShelfLotQuantityMenu: View {
                 Button {
                     change(n)
                 } label: {
-                    if n == count { Label("\(n) 张 · 已选择", systemImage: "checkmark") }
+                    if n == count { Label("\(n) 张　已选择", systemImage: "checkmark") }
                     else { Text(n == members.count ? "全部 \(n) 张" : "\(n) 张") }
                 }
             }

@@ -158,7 +158,7 @@ func singleSalePriceValidation(value: String, message: String) {
 @Test @MainActor func receivedSaleRefundsWithoutUnshippedChoice() throws {
     let sale = try TradeFixture().sale(after: "completed-fees")
     #expect(sale.isSettled && sale.allowedActions == [.refund, .editCosts])
-    #expect(SaleRefundMode.choices(for: sale).map { $0.title(for: sale) } == ["退货 · 专辑寄回", "仅退款 · 买家留着"])
+    #expect(SaleRefundMode.choices(for: sale).map { $0.title(for: sale) } == ["退货　专辑寄回", "仅退款　买家留着"])
     let model = SaleConfirmationModel(action: .refund, sale: sale, today: "2026-12-02")
     model.mode = .kept
     #expect(model.refund.isEmpty && !model.showsReturnPostage && model.confirmationTitle == "确认退款")

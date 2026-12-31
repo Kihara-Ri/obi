@@ -136,7 +136,7 @@ export function ReserveAlbumSearch({picked, onToggle}: {picked: PickedAlbum[]; o
           : <ul className="reserve-hits cover-zoom-group">{result.hits.map(h => {
             const pick = toPick(h);
             return <ReserveHit key={pickKey(pick)} pick={pick} on={chosen.has(pickKey(pick))} onToggle={onToggle}
-              meta={[h.artist, h.year, KIND[h.kind]].filter(Boolean).join(' · ')}/>;
+              meta={[h.artist, h.year, KIND[h.kind]].filter(Boolean).join('　')}/>;
           })}</ul>}
       </>}
     </TabPanel> : null}

@@ -22,14 +22,14 @@ export function BackupSection() {
       <div>
         <p className="data-hero-num"><b>{albums}</b> 张专辑</p>
         <p className="data-hero-sub">{local ? '没有自动快照，请定期下载备份另存' : backup?.last
-          ? `服务器快照 ${backup.count ?? 0} 份 · 最近 ${backup.last}` : `服务器快照 ${backup?.count ?? 0} 份`}</p>
+          ? `服务器快照 ${backup.count ?? 0} 份　最近 ${backup.last}` : `服务器快照 ${backup?.count ?? 0} 份`}</p>
       </div>
       <span className={`sg-pill ${pill.cls}`} role="status">{pill.text}</span>
     </div>
     {backup?.error ? <p className="error" role="alert">{backup.error}</p> : null}
     <DownloadButton path="backup" fileName="obi-backup.zip" className="primary data-hero-cta">下载完整备份</DownloadButton>
     <button type="button" className="data-hero-scope" aria-expanded={scope} onClick={() => setScope(!scope)}>
-      .zip，含全部照片，可能几百 MB · 备份里有什么<Chevron open={scope}/></button>
+      .zip，含全部照片，可能几百 MB　备份里有什么<Chevron open={scope}/></button>
     <Collapse open={scope}>
       <div className="data-scope">
         <div><h4>备份里有</h4><ul>

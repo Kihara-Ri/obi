@@ -183,6 +183,31 @@ class ReservationTests(unittest.TestCase):
         self.act('add_items', personId='me', orderId='me', items=[{'title': 'Moon', 'deposit': '9'}])
         self.assertNotIn('deposit', self.doc()['mine'][0])
 
+    def test_price_and_estimated_fees(self):
+        # 价格只给定金占一部分的专辑填；费用是预估；旧版客户端不带这些键时原样保留
+        self.act('new_order', customer={'name': '小林'}, order={}, items=[{'title': 'Ys', 'deposit': '20'}])
+        person = self.doc()['people'][0]
+        pid, oid, iid = person['id'], person['orders'][0]['id'], person['orders'][0]['items'][0]['id']
+        item = lambda: self.doc()['people'][0]['orders'][0]['items'][0]
+        save = lambda **kw: self.act('save_item', personId=pid, orderId=oid,
+                                     item={'id': iid, 'title': 'Ys', 'artist': '', **kw})
+        save(price='120', postage='12', packing='')
+        self.assertEqual((item()['price'], item()['deposit'], item()['postage'], 'packing' in item()),
+                         ('120.00', '20.00', '12.00', False))
+        save(deposit='30')   # 旧版客户端
+        self.assertEqual((item()['price'], item()['postage'], item()['deposit']), ('120.00', '12.00', '30.00'))
+        with self.assertRaisesRegex(ValidationError, '定金不能超过价格'): save(price='10')
+        with self.assertRaisesRegex(ValidationError, '定金不能超过价格'):
+            self.act('save_order', personId=pid, order={'id': oid, 'deposits': {iid: '121'}})
+        with self.assertRaisesRegex(ValidationError, '寄出运费'): save(postage='-1')
+        self.act('found', personId=pid, itemId=iid, recordId=self.a)
+        self.store.sell({'ids': [self.a], 'gross': '120', 'fees': '0', 'date': '2026-09-08',
+                         'channel': '私人', 'reservation': pid})
+        save(price='500', postage='')   # 交付后不再改
+        self.assertEqual((item()['price'], item()['postage']), ('120.00', '12.00'))
+        self.act('add_items', personId='me', orderId='me', items=[{'title': 'Moon', 'price': '9'}])
+        self.assertNotIn('price', self.doc()['mine'][0])
+
     def test_deliver_requires_found_item_and_rolls_back(self):
         pid, _ = self.order({'name': '小林'})
         with self.assertRaises(ValidationError):

@@ -188,7 +188,7 @@ struct ArtistQueueRows: View {
                     PendingOperationsView(model: page.ledger)
                 } label: {
                     HStack(spacing: 8) {
-                        ObiBanner("待处理 · " + message, tone: .warning)
+                        ObiBanner("待处理　" + message, tone: .warning)
                         Image(systemName: "chevron.right").obiType(.control, .medium).foregroundStyle(ObiInk.muted)
                             .accessibilityHidden(true)
                     }

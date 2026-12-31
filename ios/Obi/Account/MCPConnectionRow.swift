@@ -23,7 +23,7 @@ struct MCPConnectionRow: View {
             : item.grant?.resource?.hasSuffix("/api") == true ? "iOS 应用" : "网页授权"
         }
         let used = item.lastUsed.map { MCPAccess.ago($0) } ?? (item.idleReason.isEmpty ? nil : "未见使用")
-        return [source, used].compactMap(\.self).joined(separator: " · ")
+        return [source, used].compactMap(\.self).joined(separator: "　")
     }
 
     var body: some View {
@@ -73,7 +73,7 @@ struct MCPConnectionRow: View {
 
     @ViewBuilder private func section(_ title: String, _ scopes: [String]) -> some View {
         if !scopes.isEmpty {
-            fold(title, title, "\(scopes.count) 项", scopes.map(access.label).joined(separator: " · "))
+            fold(title, title, "\(scopes.count) 项", scopes.map(access.label).joined(separator: "　"))
         }
     }
 

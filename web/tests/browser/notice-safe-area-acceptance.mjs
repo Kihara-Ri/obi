@@ -20,8 +20,8 @@ mkdirSync(shots, {recursive: true});
 const browser = await chromium.launch();
 try {
   const cases = [
-    {width:390,height:844,top:59,theme:'dark',motion:'no-preference',undo:true,text:'编辑专辑 · Sample Album with a deliberately very long title'},
-    {width:402,height:874,top:62,theme:'light',motion:'reduce',undo:true,text:'新增 · Sample Album'},
+    {width:390,height:844,top:59,theme:'dark',motion:'no-preference',undo:true,text:'编辑专辑　Sample Album with a deliberately very long title'},
+    {width:402,height:874,top:62,theme:'light',motion:'reduce',undo:true,text:'新增　Sample Album'},
     {width:320,height:720,top:59,theme:'dark',motion:'reduce',undo:false,text:'副本资料已变化，请重新打开清单核对。'},
     {width:402,height:874,top:62,theme:'light',motion:'no-preference',undo:false,text:'已同步'},
   ];

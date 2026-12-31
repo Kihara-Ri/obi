@@ -50,7 +50,7 @@ export function PurchaseDrafts() {
           <div className="pd-text">
             <strong>{d.title}</strong><span>{d.artist}</span>
             <small>{[d.wantedFor ? `为${d.wantedFor}找的` : '', draftPrice(d), d.location,
-              d.condition, d.via].filter(Boolean).join(' · ')}</small>
+              d.condition, d.via].filter(Boolean).join('　')}</small>
             {d.note ? <small className="pd-note">{d.note}</small> : null}
           </div>
           <div className="pd-actions">

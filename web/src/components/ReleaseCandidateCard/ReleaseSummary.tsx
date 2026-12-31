@@ -36,7 +36,7 @@ export function ReleaseSummary({title, artist, info, source, url, art, origin, h
   // 同一资料库只列一次（合并进来的重复条目不再重复列名）
   const names = new Set([source]);
   const refs = (alsoIn ?? []).filter(ref => { const n = SOURCE_LABEL[ref.source as ReleaseSource] ?? ref.source; return !names.has(n) && !!names.add(n); });
-  const also = refs.length ? refs.map((ref, i) => <span key={ref.id}>{i ? ' · ' : ''}
+  const also = refs.length ? refs.map((ref, i) => <span key={ref.id}>{i ? '　' : ''}
     {link(SOURCE_LABEL[ref.source as ReleaseSource] ?? ref.source, ref.url)}</span>) : null;
   const medium = reportedMedium(info);
   const reference = isDigitalReference(info);
@@ -63,7 +63,7 @@ export function ReleaseSummary({title, artist, info, source, url, art, origin, h
           aria-label={`在 ${source} 查看`}>{source} ↗</a> : <small className="rcc-source">{source}</small> : null}
         {also ? <small className="rcc-source rcc-also">另见 {also}</small> : null}</div>
     </header>}
-    {headless && source ? <p className="rcc-also rcc-also-line">资料来源 {link(source, url)}{also ? <> · 另见 {also}</> : null}</p> : null}
+    {headless && source ? <p className="rcc-also rcc-also-line">资料来源 {link(source, url)}{also ? <>　另见 {also}</> : null}</p> : null}
     <dl className="rcc-facts">
       {facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}
     </dl>

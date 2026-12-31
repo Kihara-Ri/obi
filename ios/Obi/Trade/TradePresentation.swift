@@ -13,7 +13,7 @@ enum TradePresentation {
     static func albumLine(_ record: Record?, showsCost: Bool) -> String {
         var parts = [record?.artist?.whenFilled].compactMap { $0 } + (record.map { ShelfLabels($0).tags } ?? [])
         if showsCost { parts.append(record?.costLabel ?? "成本待补") }
-        return parts.joined(separator: " · ")
+        return parts.joined(separator: "　")
     }
 
     static func saleTitle(_ card: SaleCardModel) -> String {
@@ -36,7 +36,7 @@ enum TradePresentation {
         if !hasPrice { return "—" }
         if !quoteRequested { return gross.map { "折合 \(amount($0))" } ?? "—" }
         let label = quote?.label ?? "暂无可靠汇率"
-        if let gross, quote?.rate != nil { return "折合 \(amount(gross)) · \(label)" }
+        if let gross, quote?.rate != nil { return "折合 \(amount(gross))　\(label)" }
         return label
     }
 
@@ -45,7 +45,7 @@ enum TradePresentation {
     }
 
     static func agentLabel(_ facts: SaleAgentFacts) -> String {
-        facts.isAgentSettled ? "闲鱼同步 · 已结算" : "闲鱼同步"
+        facts.isAgentSettled ? "闲鱼同步　已结算" : "闲鱼同步"
     }
 
     static func visibleActions(_ card: SaleCardModel, hasPendingWrite: Bool) -> [SaleAction] {
@@ -111,7 +111,7 @@ enum TradePresentation {
         case .returnPostage: field = "寄回运费"
         default: return issue.message
         }
-        return "\(field) · \(issue.message)"
+        return "\(field)　\(issue.message)"
     }
 
     static func feeTitle(_ field: SaleFees.Field) -> String {

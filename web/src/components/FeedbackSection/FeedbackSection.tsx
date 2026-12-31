@@ -21,7 +21,7 @@ export function issueUrl(version: string): string {
 export function FeedbackSection() {
   const {state} = useLedger();
   return <>
-    <SettingsRow icon={SI.bubble} tone="gray" title="反馈问题" sub="在 GitHub 提交 · 只预填版本与运行环境" external
+    <SettingsRow icon={SI.bubble} tone="gray" title="反馈问题" sub="在 GitHub 提交　只预填版本与运行环境" external
       href={issueUrl(state.service?.version || 'dev')}/>
     <SettingsRow icon={SI.list} tone="gray" title="已有问题" external href={ISSUES_URL}/>
   </>;

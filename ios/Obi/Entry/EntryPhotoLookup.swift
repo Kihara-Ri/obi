@@ -45,7 +45,7 @@ final class EntryPhotoLookup {
     @ViewBuilder func row(onPick: @escaping (String) -> Void) -> some View {
         if let code {
             VStack(alignment: .leading) {
-                Text("照片条码 · \(code)").contentTransition(.opacity)
+                Text("照片条码　\(code)").contentTransition(.opacity)
                 if isSuggested {
                     Button("使用照片条码") {
                         onPick(code)

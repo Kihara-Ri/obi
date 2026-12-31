@@ -157,7 +157,7 @@ try {
   await page.getByRole('button', {name: '高级', exact: true}).click();
   const section = page.getByRole('region', {name: 'MCP 服务'});
   await section.locator(':scope > .sg-row').click(); // MCP 是「扩展」组里的一行，点开在原地展开
-  await section.getByText('已连接 · 1').waitFor();
+  await section.getByText('已连接　1').waitFor();
   const guide = section.getByRole('button', {name: '连接方式'});
   await heightTransition(page, '.mcp-guide', true, () => guide.click());
   assert.ok(await section.getByText('claude mcp add --transport http obi', {exact: false}).isVisible());

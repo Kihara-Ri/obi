@@ -53,7 +53,7 @@ export function albumBackFacts(r: AlbumRecord): AlbumBackFacts {
   const year = albumYear(r);
   const medium = recordMedium(info) === 'vinyl' ? '黑胶' : 'CD';
   const pkg = formatPackagingName(r.version, r.packaging);
-  const physical = [medium, pkg && pkg !== '待核对' ? packagingDisplay(pkg).name : ''].filter(Boolean).join(' · ');
+  const physical = [medium, pkg && pkg !== '待核对' ? packagingDisplay(pkg).name : ''].filter(Boolean).join('　');
   if (pending || !info) return {pending: true, year, tracks: [], physical, barcode: '', imprint: '', summary: ''};
 
   const discs = trackDiscs(info);
@@ -68,8 +68,8 @@ export function albumBackFacts(r: AlbumRecord): AlbumBackFacts {
   return {
     pending: false, year, tracks, physical,
     barcode: (info.barcode || '').trim(),
-    imprint: [info.catalogNumber, info.label].map(v => (v || '').trim()).filter(Boolean).join(' · '),
-    summary: [year ? `℗ ${year}` : '', tracks.length ? `${tracks.length} 首` : '', total].filter(Boolean).join(' · '),
+    imprint: [info.catalogNumber, info.label].map(v => (v || '').trim()).filter(Boolean).join('　'),
+    summary: [year ? `℗ ${year}` : '', tracks.length ? `${tracks.length} 首` : '', total].filter(Boolean).join('　'),
   };
 }
 

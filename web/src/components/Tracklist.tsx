@@ -29,7 +29,7 @@ export function Tracklist({releaseInfo, reference = false}: {releaseInfo: Releas
     ? previous.filter(value => value !== index) : [...previous, index]);
   return <section className="record-tracklist" aria-label="专辑曲目">
     <div className="record-tracklist-head">
-      <h4>{reference ? '数字参考曲目' : '曲目'} <span>· {count} 首{multiple && !reference ? ` · ${discs.length} 碟` : ''}</span></h4>
+      <h4>{reference ? '数字参考曲目' : '曲目'} <span>　{count} 首{multiple && !reference ? `　${discs.length} 碟` : ''}</span></h4>
       {multiple ? <button className="record-tracklist-all" type="button"
         onClick={() => setOpened(allOpen ? [] : discs.map((_, i) => i))}>
         {allOpen ? '全部收起' : '全部展开'}

@@ -31,12 +31,14 @@ public enum ReservePresentation {
     public static func rowDetail(_ item: ReserveItem, grouped: Bool) -> String {
         let via = item.via.map { "经 " + ($0.hasPrefix("MCP · ") ? String($0.dropFirst(6)) : $0) }
         return [grouped || item.title.isEmpty ? nil : item.artist, item.year,
-                item.requirement, item.note, via].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+                item.requirement, item.note, via].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "　")
     }
 
-    /// 定金单独给出，列表里比年份、备注醒目。
+    /// 价格和定金单独给出，列表里比年份、备注醒目。填过价格的写「价 · 定金」；留空按全款，只写定金。
     public static func rowDeposit(_ item: ReserveItem) -> String? {
-        item.deposit.map { "定金 " + $0.formatted(as: .cny) }
+        let amounts = [item.price.map { "价 " + ReserveMoneyText.short($0.decimal) },
+                       item.deposit.map { "定金 " + $0.formatted(as: .cny) }].compactMap { $0 }
+        return amounts.isEmpty ? nil : amounts.joined(separator: "　")
     }
 
     /// 行尾只读状态的短标签，完整说法见 status。
@@ -47,7 +49,7 @@ public enum ReservePresentation {
     public static func status(_ target: ReserveTarget, record: Record?) -> String {
         switch target.item.status {
         case .wanted: target.isMine ? "想要" : "待找"
-        case .found: target.foundLabel + (record?.status == .transit ? " · 在途" : "")
+        case .found: target.foundLabel + (record?.status == .transit ? "　在途" : "")
         case .delivered: "已交付"
         }
     }
@@ -58,7 +60,7 @@ public enum ReservePresentation {
 
     public static func orderDetail(_ order: ReserveOrder) -> String {
         [order.due.isEmpty ? "" : "约定 " + LedgerDate.day(order.due), order.note]
-            .filter { !$0.isEmpty }.joined(separator: " · ")
+            .filter { !$0.isEmpty }.joined(separator: "　")
     }
 
     /// 定金先说还剩多少。一张都没填定金时为空。与网页 ReservationCard 同一句。
@@ -69,7 +71,7 @@ public enum ReservePresentation {
         return [deposits.used > 0 ? "定金剩 " + yuan(total - deposits.used) + " / 共 " + yuan(total) : "定金 " + yuan(total),
                 deposits.legacy > 0 ? "含整次定金 " + yuan(deposits.legacy) : "",
                 deposits.unset > 0 ? "\(deposits.unset) 张未定定金" : ""]
-            .filter { !$0.isEmpty }.joined(separator: " · ")
+            .filter { !$0.isEmpty }.joined(separator: "　")
     }
 
     static func yuan(_ value: Decimal) -> String {
@@ -98,8 +100,10 @@ public struct ReserveDelivery: Equatable, Sendable {
     public let name: String
     public let recordIDs: [String]
     public let deposit: Decimal
-    /// 定好定金的几张，按定金成交不再问价。所在委托还有旧版整次定金的分不到单张，照常填。
+    /// 价格已定的几张（填了价格，或定金即全款），不再问价。没填价格且委托还有旧版整次定金的照常填。
     public let prices: [String: String]
+    /// 其中还要收尾款的几张。
+    public let due: [String: String]
 
     /// only 限定只交付其中几张（从库存勾选时），不给就是全部能交付的。
     public init?(_ person: ReservePerson, records: [Record], only: Set<String>? = nil) {
@@ -108,6 +112,7 @@ public struct ReserveDelivery: Equatable, Sendable {
         var ids: [String] = []
         var credit: Decimal = 0
         var prices: [String: String] = [:]
+        var due: [String: String] = [:]
         for order in person.orders {
             let items = order.items.filter { $0.status == .found && $0.recordID.map(stocked.contains) == true }
             guard !items.isEmpty else { continue }
@@ -115,9 +120,15 @@ public struct ReserveDelivery: Equatable, Sendable {
             credit += items.compactMap(\.deposit?.decimal).reduce(0, +)
             let whole = order.depositSaleID == nil ? order.legacyDeposit?.decimal ?? 0 : 0
             credit += whole
-            guard whole == 0 else { continue }
             for item in items {
-                if let id = item.recordID, let paid = item.deposit, paid.decimal > 0 { prices[id] = paid.original }
+                guard let id = item.recordID else { continue }
+                if let price = item.price {
+                    prices[id] = price.original
+                    let rest = price.decimal - (item.deposit?.decimal ?? 0)
+                    if rest > 0 { due[id] = NSDecimalNumber(decimal: rest).stringValue }
+                } else if whole == 0, let paid = item.deposit, paid.decimal > 0 {
+                    prices[id] = paid.original
+                }
             }
         }
         guard !ids.isEmpty else { return nil }
@@ -126,6 +137,7 @@ public struct ReserveDelivery: Equatable, Sendable {
         recordIDs = ids
         deposit = credit
         self.prices = prices
+        self.due = due
     }
 
     public func line(gross: Decimal?) -> String {

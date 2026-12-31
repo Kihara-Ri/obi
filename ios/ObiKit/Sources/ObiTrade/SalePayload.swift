@@ -15,7 +15,7 @@ func tradeRequest<T: Encodable>(_ path: String, _ body: T, _ summary: String) th
 public enum SalePayload {
     /// 用副本 ID 和专辑名生成单张卖出请求。
     public static func single(recordID: String, title: String, draft: SaleDraft) throws -> TradeRequest {
-        try make(ids: [recordID], draft: draft, summary: "卖出 · \(title)")
+        try make(ids: [recordID], draft: draft, summary: "卖出　\(title)")
     }
 
     /// 保留选择顺序，按副本 ID 提交每张的原币成交价。

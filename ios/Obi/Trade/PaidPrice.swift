@@ -6,6 +6,8 @@ struct PaidPrice<Input: View>: View {
     let title: String
     /// 按定金成交的金额，nil 时显示输入框。
     let amount: String?
+    /// 还要收的尾款，nil = 定金即全款。
+    var due: String? = nil
     let reopen: () -> Void
     @ViewBuilder let input: Input
     @FocusState private var focused: Bool
@@ -15,17 +17,18 @@ struct PaidPrice<Input: View>: View {
         ZStack(alignment: .trailing) {
             if let amount {
                 let text = TradePresentation.amount(Money(amount)?.decimal)
+                let hint = due.map { "尾款 " + TradePresentation.amount(Money($0)?.decimal) } ?? "定金已结"
                 Button {
                     withAnimation(reduced ? nil : LedgerMotion.layout) { reopen() }
                 } label: {
                     VStack(alignment: .trailing, spacing: 1) {
                         Text(text).obiType(.body, .bold).foregroundStyle(ObiInk.text).monospacedDigit()
-                        Text("定金已结").obiType(.caption).foregroundStyle(ObiInk.muted)
+                        Text(hint).obiType(.caption).foregroundStyle(ObiInk.muted)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(title)：\(text)，定金已结")
+                .accessibilityLabel("\(title)：\(text)，\(hint)")
                 .accessibilityHint("点按修改")
                 .transition(.opacity)
             } else {

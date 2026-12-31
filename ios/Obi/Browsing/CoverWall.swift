@@ -34,7 +34,7 @@ struct CoverWall: View {
         VStack(spacing: 8) {
             HStack {
                 Button { panel = .scope } label: {
-                    Text("\(options.scope.label(groups)) · \(entries.count)").lineLimit(1).frame(maxWidth: 120)
+                    Text("\(options.scope.label(groups))　\(entries.count)").lineLimit(1).frame(maxWidth: 120)
                 }.buttonStyle(ObiActionStyle(primary: false))
                 TextField("搜索专辑或艺人", text: $query).padding(.horizontal, 12).frame(height: 44).obiPanel()
             }

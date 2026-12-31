@@ -8,7 +8,7 @@ public struct ShipmentPresentation: Equatable, Sendable {
     public init(_ shipment: Shipment) { self.shipment = shipment }
 
     public var count: Int { shipment.items?.count ?? 0 }
-    public var method: String { shipment.method ?? "包裹" }
+    public var method: String { shipment.method?.replacingOccurrences(of: " · ", with: "　") ?? "包裹" }
     public var batch: String? { shipment.batch.flatMap { $0.isEmpty ? nil : "批次 \($0)" } }
     public var shipped: String? { shipment.date.map { "\(LedgerDate.day($0))发货" } }
     public var freight: String { amount(shipment.cost?.decimal, shipment.costOriginal?.decimal) }

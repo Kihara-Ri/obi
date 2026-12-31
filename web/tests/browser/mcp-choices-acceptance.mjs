@@ -22,7 +22,7 @@ try {
       window.messages.push({method,params});
       const result = method === 'tools/call'
         ? params.arguments.plan === 'expired' ? {isError:true, structuredContent:{message:'预览已过期'}}
-        : {structuredContent:{committed:true},_meta:{'obi/receipt':{line:'✓ Obi MCP · 保存文案 · 已提交'}}} : {};
+        : {structuredContent:{committed:true},_meta:{'obi/receipt':{line:'✓ Obi MCP　保存文案　已提交'}}} : {};
       window.post({id,result});
     });
     frame.srcdoc = html;
@@ -48,7 +48,7 @@ try {
     assert.ok(expand ? h[0]<h[1] && h[1]<h[2] : h[0]>h[1] && h[1]>h[2], h.join(' '));
     console.log('card heights', h);
   };
-  const line = '✓ Obi MCP · 读取库存 · 成功 · 共 32 项 · 18 ms';
+  const line = '✓ Obi MCP　读取库存　成功　共 32 项　18 ms';
   const receipt = () => page.evaluate(line => window.post({method:'ui/notifications/tool-result',
     params:{structuredContent:{total:32},_meta:{'obi/receipt':{line,id:'0123456789abcdef01234567'}}}}),line);
   await receipt();
@@ -56,7 +56,7 @@ try {
   assert.equal(await f.locator('.receipt').innerText(),line);
   assert.equal(await f.evaluate(() => document.documentElement.scrollWidth),390);
   const q = {choiceId:'abc',view:'choices',question:'你找的是哪张专辑？', options:[
-    {label:'海边的夏天',detail:'样本乐团 · 1998'}, {label:'海边的冬天',detail:'样本乐团 · 2001'},
+    {label:'海边的夏天',detail:'样本乐团　1998'}, {label:'海边的冬天',detail:'样本乐团　2001'},
     {label:'都不是，继续找',action:'keep_searching'}]};
   await send(q);
   await sample(true);

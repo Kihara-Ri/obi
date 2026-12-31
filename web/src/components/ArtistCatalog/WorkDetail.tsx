@@ -27,7 +27,7 @@ function CopyRow({record, modules, tag, children}: {record: CollectionRecord; mo
   return (
     <div className="copy-row">
       <span className="copy-info"><b>{record.title}</b>
-        <small>{[statusName(record.status, modules), ...labelTags(record)].join(' · ')}</small>
+        <small>{[statusName(record.status, modules), ...labelTags(record)].join('　')}</small>
         {tag ? <small className="copy-how">{tag}</small> : null}</span>
       <span className="copy-actions">{children}</span>
     </div>
@@ -80,7 +80,7 @@ export function WorkDetail({work: w, own, ...a}: WorkDetailActions & {work: Arti
       <Collapse open={others.length > 0}>
         <div className="work-sec linker">
           <button type="button" className="quiet" aria-expanded={a.linking} onClick={a.onToggleLinker}>
-            {a.linking ? '收起' : `关联其他副本 · ${linkable.length}`}
+            {a.linking ? '收起' : `关联其他副本　${linkable.length}`}
           </button>
           <Collapse open={a.linking}>
             <CopyList items={linkable} keyOf={r => r.id} render={r => (

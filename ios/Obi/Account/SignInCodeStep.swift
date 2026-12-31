@@ -9,7 +9,7 @@ struct SignInCodeStep: View {
     var body: some View {
         VStack(spacing: 0) {
             if !flow.locked, let origin = flow.origin { server(SignInFlow.label(origin)).padding(.bottom, 16) }
-            Text("Google Authenticator · 6 位动态码").obiType(.filter).foregroundStyle(ObiInk.muted)
+            Text("Google Authenticator　6 位动态码").obiType(.filter).foregroundStyle(ObiInk.muted)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 2).padding(.bottom, 6)
                 .accessibilityHidden(true)
             ZStack {

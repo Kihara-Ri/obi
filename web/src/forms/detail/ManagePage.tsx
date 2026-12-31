@@ -44,7 +44,7 @@ function ManageBody({id}: {id: string}) {
   const editListing = () => openListingForm(app, [id], {edit: true, back: '返回管理'});
   return <div className="detail-page">
     <div className="manage-id">
-      <p>{r.label ? <b title="编号">{r.label}</b> : null}<span>{[r.createdAt ? `${momentText(r.createdAt)} 录入` : '录入时间未记录', r.storage && `存放 ${r.storage}`].filter(Boolean).join(' · ')}</span></p>
+      <p>{r.label ? <b title="编号">{r.label}</b> : null}<span>{[r.createdAt ? `${momentText(r.createdAt)} 录入` : '录入时间未记录', r.storage && `存放 ${r.storage}`].filter(Boolean).join('　')}</span></p>
       <button type="button" className="detail-section-edit" onClick={() => openRecordCorrectionForm(app, r)}>{PenIco}<span>更正标题和版号</span></button>
     </div>
     {modules.acquisition ? <PurchaseSection r={r}/> : null}
@@ -56,7 +56,7 @@ function ManageBody({id}: {id: string}) {
         edit={r.listed && inStock ? {label: '编辑上架信息', run: editListing} : undefined}>
       {r.listed ? <div className="detail-line">
         <span>{r.listingChannel ? <span className="shop-mark-inline" aria-hidden="true"><ShopMark name={r.listingChannel}/></span> : null}
-          {r.listingChannel || '平台未记录'} · 已上架</span>
+          {r.listingChannel || '平台未记录'}　已上架</span>
         {!r.listingUrl ? <span className="hint">链接未记录</span> : mobileItemId ? (
           <button type="button" className="listing-entry" onContextMenu={e => e.preventDefault()}
             onClick={() => openXianyuItem(mobileItemId)}>打开商品页面 ↗</button>

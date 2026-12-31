@@ -1,6 +1,6 @@
 /** Version and Obi belong to the physical copy, not its MusicBrainz release. */
 export function copyEditionLabel(pressing?: string, obi?: string): string {
-  return [pressing?.trim(), obi?.trim()].filter(Boolean).join('·');
+  return [pressing?.trim(), obi?.trim()].filter(Boolean).join('　');
 }
 
 /** 侧标只在会带侧标的地区写明有无；别处本来就没有，只写确实带的。地区不明时照实写。 */

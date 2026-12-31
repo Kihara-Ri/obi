@@ -6,6 +6,7 @@ import SwiftUI
 
 struct SyncNotice: View {
     let model: LedgerModel
+    var covers: CoverLoader?
     let reauthorize: () async -> Void
     let openPending: () -> Void
     @State private var shown: Content?
@@ -35,7 +36,7 @@ struct SyncNotice: View {
 
         /// 没有要说的返回 nil。要用户动手的排在前面。
         init?(phase: SyncPhase, waiting: Int, review: Int, merging: Int = 0, local: Bool = false) {
-            let queued = waiting > 0 ? " · \(waiting) 项待发送" : ""
+            let queued = waiting > 0 ? "　\(waiting) 项待发送" : ""
             if phase == .needsLogin {
                 (title, symbol, action) = ("需要重新登录" + queued, "person.badge.key", .login)
             } else if review > 0 {
@@ -45,7 +46,7 @@ struct SyncNotice: View {
             } else if local {
                 return nil
             } else if merging > 0 {
-                (title, symbol) = ((phase == .offline ? "离线 · 本机账本还有 " : "正在并入本机账本 · 剩 ") + "\(merging) 项",
+                (title, symbol) = ((phase == .offline ? "离线　本机账本还有 " : "正在并入本机账本　剩 ") + "\(merging) 项",
                                    phase == .offline ? "wifi.slash" : "arrow.trianglehead.clockwise")
                 if phase != .offline { progress = "剩 \(merging)" }
             } else if phase == .offline {
@@ -93,7 +94,9 @@ struct SyncNotice: View {
             do { try await Task.sleep(for: .seconds(delay)) } catch { return }
         }
         if let progress = content.progress, next.active, next.portrait,
-           island.show(text: progress, label: content.title, reduced: reduced) {
+           island.show(text: progress, label: content.title, reduced: reduced,
+                       art: NoticeArt.find(model.pending.first.map { LedgerWriteNotice.refs(in: $0.body) } ?? [], in: model.snapshot),
+                       loader: covers) {
             shown = nil
             do { try await Task.sleep(for: .seconds(island.remaining)) } catch { return }
             island.hide()

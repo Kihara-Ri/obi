@@ -58,7 +58,7 @@ test('专业名称对应六种结构，LP 复刻及外套保持独立属性', ()
   assert.equal(replica.kind, 'card-sleeve');
   assert.equal(replica.miniLP, true);
   const gatefold = packaging.albumPackaging('紙ジャケット', {structure: 'gatefold', miniLP: true, slipcase: true});
-  assert.equal(gatefold.label, 'Gatefold Sleeve · Mini LP + Slipcase');
+  assert.equal(gatefold.label, 'Gatefold Sleeve　Mini LP + Slipcase');
 });
 
 test('模糊的紙ジャケット、纸盒和 Mini LP 不自动猜成单口袋', () => {

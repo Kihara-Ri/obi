@@ -35,7 +35,7 @@ public struct ShippingSummary: Equatable, Sendable {
     public var countLabel: String {
         [sentCount > 0 || orderCount == 0 ? "\(sentCount) 笔待确认收货" : nil,
          shipCount > 0 ? "\(shipCount) 笔待发货" : nil, balanceCount > 0 ? "\(balanceCount) 笔等尾款" : nil,
-         recordCount == orderCount ? nil : "共 \(recordCount) 张"].compactMap { $0 }.joined(separator: " · ")
+         recordCount == orderCount ? nil : "共 \(recordCount) 张"].compactMap { $0 }.joined(separator: "　")
     }
     /// 尾款日到了显示提醒。
     public var dueLabel: String? { dueCount > 0 ? "\(dueCount) 笔尾款到期" : nil }

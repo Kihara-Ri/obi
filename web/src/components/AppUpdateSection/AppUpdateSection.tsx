@@ -46,7 +46,7 @@ export function AppUpdateSection() {
   const busy = BUSY.has(status.state);
   const pill = status.state === 'ready' ? {text: '可更新', tone: 'warn' as const} : status.state === 'error' ? {text: '未更新', tone: 'off' as const} : undefined;
   return <SettingsRow icon={SI.update} tone="gray" title="应用更新" sub={describeUpdate(status)} pill={pill}>
-    <p role="status">当前版本 {status.version}{status.shell && status.shell !== tag(status.version) ? `（安装包 ${status.shell}）` : ''} · {describeUpdate(status)}</p>
+    <p role="status">当前版本 {status.version}{status.shell && status.shell !== tag(status.version) ? `（安装包 ${status.shell}）` : ''}　{describeUpdate(status)}</p>
     <p className="small-note">
       每 30 分钟检查一次，发现新版本自动下载；下载好后出现「安装」按钮，点了才安装，数据保留。
     </p>

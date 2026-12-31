@@ -31,7 +31,7 @@ export function FoundToggle({on, found, onToggle}: {on: boolean; found: string; 
 }
 
 export function StateMark({status, transit, found}: {status: ReserveItem['status']; transit?: boolean; found: string}) {
-  const text = status === 'delivered' ? '已交付' : transit ? `${found} · 在途` : found;
+  const text = status === 'delivered' ? '已交付' : transit ? `${found}　在途` : found;
   return <span key={`${status}${transit ? ':t' : ''}`} className={`reserve-state is-${status}${transit ? ' is-transit' : ''}`}
     role="img" aria-label={text} title={text}>
     {status === 'delivered' ? BoxIco : transit ? <NavIcon name="transit"/> : null}

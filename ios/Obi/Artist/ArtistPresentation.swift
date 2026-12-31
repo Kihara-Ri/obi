@@ -85,7 +85,7 @@ enum ArtistPresentation {
         }
         let begin = dates.flatMap { labels in profile.begin.map { "\(labels.0) \($0)" } }
         let end = dates.flatMap { labels in profile.end.map { "\(labels.1) \($0)" } }
-        return [artistType(profile.type), profile.area, begin, end].compactMap { $0 }.joined(separator: " · ")
+        return [artistType(profile.type), profile.area, begin, end].compactMap { $0 }.joined(separator: "　")
     }
 
     static func identityNote(local: String, profile: ArtistProfileResponse?) -> String {
@@ -98,13 +98,13 @@ enum ArtistPresentation {
             default: "已用本地专辑确认"
             }
         }
-        return [attribution, method].compactMap { $0 }.joined(separator: " · ")
+        return [attribution, method].compactMap { $0 }.joined(separator: "　")
     }
 
     static func source(_ source: ArtistSourceInfo?) -> String {
         let update = source?.fetchedAt.map { "更新于 " + $0.replacingOccurrences(of: "T", with: " ") }
         let cached = source?.cache == "stale" || source?.error != nil
-        return (update ?? "资料来源 MusicBrainz") + (cached ? " · 当前显示缓存资料" : "")
+        return (update ?? "资料来源 MusicBrainz") + (cached ? "　当前显示缓存资料" : "")
     }
 
     static func workMetadata(_ work: ArtistWork) -> String {
@@ -112,7 +112,7 @@ enum ArtistPresentation {
                      "Remix": "混音", "Soundtrack": "原声", "Demo": "小样", "Interview": "访谈",
                      "DJ-mix": "连续混音", "Mixtape": "混音带", "Field Recording": "田野录音"]
         let types = ([work.primaryType].compactMap { $0 } + work.secondaryTypes).map { names[$0] ?? $0 }
-        return ([work.firstReleaseDate.map(LedgerDate.release) ?? "日期未知"] + types).joined(separator: " · ")
+        return ([work.firstReleaseDate.map(LedgerDate.release) ?? "日期未知"] + types).joined(separator: "　")
     }
 
     static func status(_ status: RecordStatus?, circulation: Bool) -> String? {
@@ -130,7 +130,7 @@ enum ArtistPresentation {
 
     static func candidateFacts(_ candidate: ArtistCandidate) -> String {
         let facts = [artistType(candidate.type), candidate.area, candidate.abbreviation].compactMap { $0 }
-        return facts.isEmpty ? "暂无地区与类型资料" : facts.joined(separator: " · ")
+        return facts.isEmpty ? "暂无地区与类型资料" : facts.joined(separator: "　")
     }
 
     static func evidence(_ candidate: ArtistCandidate) -> String {
@@ -165,10 +165,10 @@ extension ArtistPresentation {
         let r = copy.record
         let info = r.releaseInfo?.json
         let region = displayCopyRegion(info, legacy: r.pressing)
-        let edition = [region.whenFilled, obiShown(region, r.obi).whenFilled].compactMap { $0 }.joined(separator: "·")
+        let edition = [region.whenFilled, obiShown(region, r.obi).whenFilled].compactMap { $0 }.joined(separator: "　")
         let vinyl = recordMedium(info) == .vinyl ? vinylTag(r.vinyl, info) : ""
         let package = formatPackagingName(r.version ?? "", r.packaging)
         let packaging = package == "待核对" ? "包装待核对" : packagingDisplay(package).name
-        return [status, edition, vinyl, packaging].filter { !$0.isEmpty }.joined(separator: " · ")
+        return [status, edition, vinyl, packaging].filter { !$0.isEmpty }.joined(separator: "　")
     }
 }

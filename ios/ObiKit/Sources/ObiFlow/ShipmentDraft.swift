@@ -11,7 +11,7 @@ public struct ShipmentMethod: Equatable, Sendable {
 
     init(_ value: String, _ label: String? = nil) {
         self.value = value
-        self.label = label ?? value
+        self.label = (label ?? value).replacingOccurrences(of: " · ", with: "　")
     }
 
     /// 日本邮政选项。旧批次使用的列表外名称追加显示。

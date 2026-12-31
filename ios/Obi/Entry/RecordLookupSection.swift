@@ -119,7 +119,7 @@ struct RecordLookupSection: View {
         switch model.phase {
         case .bound: return model.message.whenFilled ?? "已确认"
         case .entry:
-            return reference ? "作品已找到 · 实体版本待核对" : "手动录入 · \(model.entryKind?.label ?? "")"
+            return reference ? "作品已找到　实体版本待核对" : "手动录入　\(model.entryKind?.label ?? "")"
         default: return model.statusText
         }
     }

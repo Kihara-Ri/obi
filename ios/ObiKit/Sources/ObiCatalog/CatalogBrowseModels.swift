@@ -55,7 +55,7 @@ public struct CatalogArtist: Decodable, Identifiable, Equatable, Sendable {
         ]
         let parts = [type.map { names[$0] ?? $0 }, area, disambiguation]
             .compactMap { $0 }.filter { !$0.isEmpty }
-        return parts.isEmpty ? "艺人" : parts.joined(separator: " · ")
+        return parts.isEmpty ? "艺人" : parts.joined(separator: "　")
     }
 }
 

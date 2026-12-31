@@ -47,7 +47,7 @@ export function Activity({connection = ''}: {connection?: string}) {
         <div className="op-log-scroll" ref={scroll}>
           {data?.pending.map(row => <div key={row.id}>
             <button type="button" className="op-log-row" aria-expanded={expanded === row.id} onClick={() => toggle(row.id)}>
-              <span>{row.title}<small>{row.actor} · {stamp(row.expiresAt)} 前有效</small></span><b>待确认</b>
+              <span>{row.title}<small>{row.actor}　{stamp(row.expiresAt)} 前有效</small></span><b>待确认</b>
             </button>
             <Collapse open={expanded === row.id}>
               <div className="op-log-text">{row.summary}</div>
@@ -57,11 +57,11 @@ export function Activity({connection = ''}: {connection?: string}) {
           </div>)}
           {data?.items.map(row => <div key={row.id}>
             <button type="button" className="op-log-row" aria-expanded={expanded === row.id} onClick={() => toggle(row.id)}>
-              <span>{row.title}<small>{row.source} · <bdi>{row.actor}</bdi> · {stamp(row.at)}</small></span>
+              <span>{row.title}<small>{row.source}　<bdi>{row.actor}</bdi>　{stamp(row.at)}</small></span>
               <b>{row.outcome}</b>
             </button>
             <Collapse open={expanded === row.id} className="op-detail">
-              <div className="op-log-text">{row.operation} · {row.ms} ms<br/>{row.detail}</div>
+              <div className="op-log-text">{row.operation}　{row.ms} ms<br/>{row.detail}</div>
             </Collapse>
           </div>)}
           {data && !data.items.length && !data.pending.length && <p>暂无活动</p>}

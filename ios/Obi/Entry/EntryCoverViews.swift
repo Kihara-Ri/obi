@@ -125,6 +125,6 @@ struct EntryCoverGrid: View {
     private func origin(_ cover: CoverChoice) -> String {
         if cover.id.hasPrefix("CAAR-") { return "此版本" }
         if cover.subtitle.localizedCaseInsensitiveContains("iTunes") { return "iTunes" }
-        return cover.subtitle.components(separatedBy: " · ").last?.whenFilled ?? "同专辑"
+        return cover.subtitle.components(separatedBy: "　").last?.whenFilled ?? "同专辑"
     }
 }

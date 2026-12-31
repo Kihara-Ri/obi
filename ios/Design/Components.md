@@ -75,6 +75,9 @@
 [forms/SaleProgressForm.tsx](../../web/src/forms/SaleProgressForm.tsx) | [Trade/SaleProgressSheet.swift](../Obi/Trade/SaleProgressSheet.swift) | 定金与发货、发货两张面板。收到尾款在 SaleConfirmationSheet
 [forms/ReservationForms.tsx](../../web/src/forms/ReservationForms.tsx) | [Reserve/ReserveSheet.swift](../Obi/Reserve/ReserveSheet.swift) | 委托各面板的提交、删除与排队状态
 [forms/ReservationOrderForm.tsx](../../web/src/forms/ReservationOrderForm.tsx) | [Reserve/ReserveOrderDeposits.swift](../Obi/Reserve/ReserveOrderDeposits.swift) | 客户输入与逐张定金
+[pages/ReserveMoney.tsx](../../web/src/pages/ReserveMoney.tsx) | [Reserve/ReserveMoneyStrip.swift](../Obi/Reserve/ReserveMoneyStrip.swift) | 应收、定金已收、毛利三格
+[pages/ReserveSwitcher.tsx](../../web/src/pages/ReserveSwitcher.tsx) | [Reserve/ReserveMoneyStrip.swift](../Obi/Reserve/ReserveMoneyStrip.swift) | 全部与每位客户的横向胶囊、摘要卡
+[forms/ReserveProfitRows.tsx](../../web/src/forms/ReserveProfitRows.tsx) | [Reserve/ReserveProfitSections.swift](../Obi/Reserve/ReserveProfitSections.swift) | 价格、定金、尾款与成本、预估费用、毛利
 [forms/ReserveFound.tsx](../../web/src/forms/ReserveFound.tsx) | [Reserve/ReserveCopyPicker.swift](../Obi/Reserve/ReserveCopyPicker.swift) | 从库存或在途选实际副本，整行可点
 [forms/ShipForm.tsx](../../web/src/forms/ShipForm.tsx) | [Flow/ShipmentForms.swift](../Obi/Flow/ShipmentForms.swift) | 打包发货与加入在途包裹，费用分摊预览
 [forms/ShipmentEditForm.tsx](../../web/src/forms/ShipmentEditForm.tsx) | [Flow/ShipmentEditView.swift](../Obi/Flow/ShipmentEditView.swift) | 编辑包裹字段与增减副本

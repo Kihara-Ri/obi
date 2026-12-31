@@ -9,7 +9,7 @@ public struct ReserveHold: Equatable, Sendable {
     public let paid: Bool
 
     /// 标签文案。
-    public var title: String { "已预定 · \(name)" }
+    public var title: String { "已预定　\(name)" }
     /// 定金状态文案。
     public var depositTitle: String { paid ? "定金已结" : "定金未结" }
 }

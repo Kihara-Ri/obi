@@ -6,7 +6,8 @@ from decimal import Decimal
 
 from domain_common import ValidationError
 from domain_reservations import (LIMIT, ME, MINE_LIMIT, _delivered, _id, _list, _text, clean_item, clean_order,
-                                 clean_person, find_item, find_order, find_person, item_deposit, linked_ids, mine_owner, picked_album)
+                                 clean_person, find_item, find_order, find_person, linked_ids, mine_owner, picked_album)
+from domain_reservation_money import FIELDS as MONEY_FIELDS, check, set_money
 
 ITEM_ACTIONS = {'save_item', 'add_items', 'delete_item', 'found', 'unlink'}   # 也可用于自己想要的（personId = ME）
 FIELDS = {
@@ -25,16 +26,10 @@ def _dict(value): return value if isinstance(value, dict) else {}
 def _new_item(raw, new_id, mine):
     item = clean_item({**_dict(raw), 'id': new_id()}, fresh=True)
     item.update(picked_album(raw))
-    if mine: item.pop('deposit', None)   # 自己想要的没有定金
+    if mine:   # 自己想要的没有价格和定金
+        for key in MONEY_FIELDS: item.pop(key, None)
+    check(item)
     return item
-
-
-def _set_deposit(item, value):
-    """改一张的定金（空 = 还没定）；已交付的已经抵扣，不再改。"""
-    if item['status'] == 'delivered': return
-    deposit = item_deposit(value)
-    if deposit is None: item.pop('deposit', None)
-    else: item['deposit'] = deposit
 
 
 def _new_order(doc, data, new_id, created_at):
@@ -88,7 +83,7 @@ def apply(doc, data, *, new_id, created_at):
         items = {i['id']: i for i in order['items']}
         for iid, value in deposits.items():
             if iid not in items: raise ValidationError('预定条目不存在，请刷新后重试')
-            _set_deposit(items[iid], value)
+            set_money(items[iid], {'deposit': value})
         return '修改委托', None
     if action == 'delete_order':
         order = find_order(person, data['orderId'])
@@ -107,7 +102,7 @@ def apply(doc, data, *, new_id, created_at):
             _, old = find_item(person, raw['id'])
             fresh = clean_item(raw, fresh=True)
             old.update({k: fresh[k] for k in ('artist', 'title', 'requirement', 'note')})   # 专辑 id、封面不随编辑改
-            if 'deposit' in raw and not mine: _set_deposit(old, raw['deposit'])
+            if not mine: set_money(old, raw)
             return '修改预定条目', None
         order = find_order(person, data['orderId'])
         if len(order['items']) >= limit: raise ValidationError('专辑过多')

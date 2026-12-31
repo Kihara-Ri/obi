@@ -16,7 +16,7 @@ struct CoverChoice: Identifiable, Equatable {
         guard let token = raw["token"]?.stringValue?.whenFilled else { return nil }
         id = token
         title = raw["title"]?.stringValue ?? ""
-        subtitle = ["artist", "year", "provider"].compactMap { raw[$0]?.stringValue?.whenFilled }.joined(separator: " · ")
+        subtitle = ["artist", "year", "provider"].compactMap { raw[$0]?.stringValue?.whenFilled }.joined(separator: "　")
         thumbnail = raw["thumbnail"]?.stringValue.flatMap { URL(string: $0) }
     }
 
@@ -50,7 +50,7 @@ enum CoverChange {
             }
             let total = own.count + otherChoices.count
             let status = total == 0 ? "没找到封面，可以上传或贴网址" : "找到 \(total) 张，点一张使用"
-            return .matches(own + otherChoices, status + (warnings ? " · 部分来源不可用" : ""))
+            return .matches(own + otherChoices, status + (warnings ? "　部分来源不可用" : ""))
         } catch {
             guard !own.isEmpty, !(error is CancellationError) else { throw error }
             return .matches(own, "此版本的封面已列出；其他来源暂时查不到")

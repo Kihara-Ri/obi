@@ -56,13 +56,26 @@ public struct LedgerWriteNotice: Equatable, Identifiable, Sendable {
     public let path: String
     public let expiresAt: Date
     public let undoUntil: Date?
+    /// 请求正文里提到的副本、销售单编号和封面路径，界面按它们找封面；找不到就用图标。
+    public let refs: [String]
 
-    public init(id: UUID = UUID(), summary: String, path: String, savedAt: Date = .now, undoUntil: Date? = nil) {
+    public init(id: UUID = UUID(), summary: String, path: String, savedAt: Date = .now, undoUntil: Date? = nil,
+                body: Data = Data()) {
+        refs = Self.refs(in: body)
         self.id = id
         self.summary = summary
         self.path = path
         self.undoUntil = undoUntil
         expiresAt = undoUntil ?? savedAt.addingTimeInterval(5)
+    }
+
+    public static func refs(in body: Data) -> [String] {
+        guard let json = try? JSONValue(data: body) else { return [] }
+        let rows = [json] + (json["items"]?.arrayValues ?? [])
+        var out = rows.flatMap { row in ["id", "recordId", "saleId", "cover"].compactMap { row[$0]?.stringValue } }
+        for key in ["ids", "recordIds"] { out += json[key]?.arrayValues?.compactMap(\.stringValue) ?? [] }
+        var seen = Set<String>()
+        return out.filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
     /// 表单已离场后再显示出售反馈；其他记录及时显示。

@@ -50,7 +50,7 @@ import Testing
 
 @Test func shelfSummaryAndToolbarReflectActiveScope() {
     #expect(ShelfPresentation.costTitle(circulation: true, count: 3) == "总成本")
-    #expect(ShelfPresentation.costTitle(circulation: false, count: 3) == "总成本 · 3 张")
+    #expect(ShelfPresentation.costTitle(circulation: false, count: 3) == "总成本　3 张")
     #expect(!ShelfPresentation.hasActiveFilters(medium: .all, filter: .all))
     #expect(!ShelfPresentation.hasActiveFilters(medium: .all, filter: .listed))
     #expect(ShelfPresentation.hasActiveFilters(medium: .cd, filter: .all))

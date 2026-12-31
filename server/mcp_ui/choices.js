@@ -39,7 +39,7 @@ function renderChoices(d, {root, esc, paint, request, act, call, tell, clear}) {
       ${d.multiple ? 'aria-pressed="false"' : ''}><span class="main"><span class="name">${esc(o.label)}</span>
       ${o.detail ? `<span class="sub">${esc(o.detail)}</span>` : ''}</span>
       <span class="go" aria-hidden="true">${d.multiple ? '○' : '›'}</span></button>`).join('');
-    paint(`<p class="eyebrow">Obi · ${d.multiple ? '可多选' : '单选'}</p>${title(d.question)}
+    paint(`<p class="eyebrow">Obi ${d.multiple ? '可多选' : '单选'}</p>${title(d.question)}
       <div class="list options">${items}</div><div class="actions">
       ${d.multiple ? '<button class="btn primary" data-ok disabled>确定</button>' : ''}${cancel}</div>`);
     const ok = root.querySelector('[data-ok]');
@@ -85,7 +85,7 @@ function renderChoices(d, {root, esc, paint, request, act, call, tell, clear}) {
   function rows(data, prefix='') {
     return Object.entries(data).map(([k,v]) => {
       const key = Array.isArray(data) ? String(Number(k)+1) : Object.hasOwn(names,k) ? names[k] : k;
-      if (v && typeof v === 'object') return rows(v, prefix + key + ' · ');
+      if (v && typeof v === 'object') return rows(v, prefix + key + '　');
       let value = k === 'action' ? verbs[v] : v;
       if (!prefix.includes('依据') && (k === 'candidate' || k === 'coverCandidate')) value = '使用所选候选';
       if (typeof value === 'boolean') value = value ? '是' : '否';
@@ -99,7 +99,7 @@ function renderChoices(d, {root, esc, paint, request, act, call, tell, clear}) {
   const after = preview.after?.releaseInfo;
   const edition = after && d.input.changes?.candidate ? rows(Object.fromEntries(
     ['releaseDate','country','catalogNumber','label','edition','barcode'].filter(k => after[k]).map(k => [k,after[k]]))) : '';
-  paint(`<p class="eyebrow">Obi · 尚未写入</p>${title(operation)}
+  paint(`<p class="eyebrow">Obi 尚未写入</p>${title(operation)}
     <dl class="facts options">${details}${edition}${batch ? '' : rows(d.input)}</dl>
     ${d.approvalRequired ? '<p>请先在 Obi 设置 → 高级 → MCP 服务 → 全部活动 中允许本次提交。</p>' : ''}
     <div class="actions"><button class="btn primary" data-ok>${d.approvalRequired ? '已在 Obi 允许，提交' : '确认' + esc(operation)}</button>${cancel}</div>`);
@@ -113,7 +113,7 @@ function renderChoices(d, {root, esc, paint, request, act, call, tell, clear}) {
     const result = await call(d.operation, {plan:d.plan});
     if (!result.committed) throw new Error('未收到写入回执，请先回读核对。');
     if (result.verified === false) return done('已提交，核验异常，请回读核对', '⚠︎');
-    done(`${operation} · 已完成`);
+    done(`${operation}　已完成`);
     tell(`Obi 已完成「${operation}」，请回读核对，勿重复提交。`);
   }));
 }

@@ -1,4 +1,4 @@
-// 灵动岛两侧的同步状态：左边转圈、右边几个字，做法同保存提示（应用自己的窗口，D-077），不依赖实时活动。
+// 灵动岛两侧的同步状态：左边待发专辑的封面、右边带项数的圆环，做法同保存提示（应用自己的窗口，D-077），不依赖实时活动。
 // 只在应用前台、竖屏的灵动岛机型上出现，不接任何触控；最长 limit 秒，之后由页面里的横条接手，免得一直盖住时钟。
 import SwiftUI
 import UIKit
@@ -7,6 +7,16 @@ import UIKit
     var text = ""
     var label = ""
     var visible = false
+    var art: [ArtworkReference] = []
+    var loader: CoverLoader?
+    /// 并入本机账本时见过的最大剩余数，用来算进度；其他同步不知道总量，只转圈。
+    var total = 0
+
+    var count: Int? { Int(text.filter(\.isNumber)) }
+    var fraction: CGFloat? {
+        guard text.hasPrefix("剩"), let count, total > count else { return nil }
+        return 1 - CGFloat(count) / CGFloat(total)
+    }
 }
 
 @MainActor @Observable final class SyncIsland {
@@ -21,11 +31,14 @@ import UIKit
     var remaining: TimeInterval { max(0, Self.limit - Date.now.timeIntervalSince(since)) }
 
     /// 返回 false：这台设备没有岛、不在前台，或这一轮已经显示满时长。
-    func show(text: String, label: String, reduced: Bool, scene: UIWindowScene? = nil) -> Bool {
+    func show(text: String, label: String, reduced: Bool, art: [ArtworkReference] = [], loader: CoverLoader? = nil,
+              scene: UIWindowScene? = nil) -> Bool {
         if let state {
             guard remaining > 0 else { return false }
             state.text = text
             state.label = label
+            state.art = art
+            state.total = max(state.total, state.count ?? 0)
             return true
         }
         guard let scene = scene ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
@@ -36,6 +49,9 @@ import UIKit
         let state = SyncIslandState()
         state.text = text
         state.label = label
+        state.art = art
+        state.loader = loader
+        state.total = state.count ?? 0
         let window = ExpandedNoticeWindow(windowScene: scene)
         window.frame = scene.effectiveGeometry.coordinateSpace.bounds
         window.windowLevel = .statusBar + 1
@@ -78,16 +94,24 @@ private struct SyncIslandContent: View {
             Capsule().fill(.black)
                 .frame(width: open || reduced ? SyncIsland.size.width : 94, height: SyncIsland.size.height)
             HStack {
-                Image(systemName: "arrow.trianglehead.clockwise")
-                    .foregroundStyle(ObiInk.yellow)
-                    .rotationEffect(.degrees(turning ? 360 : 0))
+                NoticeCover(art: Array(state.art.prefix(1)), loader: state.loader, side: 24,
+                            fallback: "arrow.trianglehead.clockwise", tone: ObiInk.yellow)
                 Spacer()
-                Text(state.text).foregroundStyle(.white).monospacedDigit().lineLimit(1)
-                    .contentTransition(.numericText())
-                    .animation(.easeOut(duration: 0.2), value: state.text)
+                ZStack {
+                    Circle().stroke(ObiInk.yellow.opacity(0.25), lineWidth: 3)
+                    Circle().trim(from: 0, to: state.fraction ?? 0.3)
+                        .stroke(ObiInk.yellow, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(state.fraction == nil && turning ? 270 : -90))
+                        .animation(.easeOut(duration: 0.3), value: state.fraction)
+                    if let count = state.count {
+                        Text("\(min(count, 99))").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                            .monospacedDigit().contentTransition(.numericText())
+                            .animation(.easeOut(duration: 0.2), value: count)
+                    }
+                }
+                .frame(width: 22, height: 22)
             }
-            .font(.system(size: 13, weight: .semibold))
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 12)
             .frame(width: SyncIsland.size.width)
             .opacity(open ? 1 : 0)
         }

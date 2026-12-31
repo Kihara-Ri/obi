@@ -19,7 +19,7 @@ test('旧 1-1 / 2-1 字符串按实体 CD 分碟，不污染曲名', () => {
   assert.deepEqual(discs.map(d => [d.position, d.tracks.length]), [[1, 2], [2, 2]]);
   assert.equal(discs[0].tracks[1].title, 'Twenty-One');
   const html = render(info);
-  assert.match(html, /曲目 <span>· 4 首 · 2 碟/);
+  assert.match(html, /曲目 <span>　4 首　2 碟/);
   assert.match(html, /CD 1/);
   assert.match(html, /CD 2/);
   assert.match(html, /aria-expanded="true"/);
@@ -46,7 +46,7 @@ test('MusicBrainz media 优先于扁平字符串，保留介质名称、类型�
 
 test('单 CD 不显示折叠控件，多碟保持独立开关', () => {
   const solo = render({tracklist: ['1-1 Only Track', '1-2 Another Track']});
-  assert.match(solo, /曲目 <span>· 2 首/);
+  assert.match(solo, /曲目 <span>　2 首/);
   assert.doesNotMatch(solo, /CD 1|aria-expanded|全部展开|全部收起/);
   assert.match(solo, /record-track-single/);
   assert.equal((render({tracklist: ['1-1 A','2-1 B']}).match(/aria-expanded="true"/g) || []).length, 2);

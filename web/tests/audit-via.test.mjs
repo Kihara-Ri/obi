@@ -7,7 +7,7 @@ const {output, require} = compiledSources();
 const {auditVia} = require(join(output, 'core/audit-via.js'));
 
 test('auditVia reads the caller recorded by MCP writes', () => {
-  assert.equal(auditVia(JSON.stringify({id: 'a', via: 'MCP · 上架Agent'})), 'MCP · 上架Agent');
+  assert.equal(auditVia(JSON.stringify({id: 'a', via: 'MCP　上架Agent'})), 'MCP　上架Agent');
 });
 
 test('auditVia ignores web actions and malformed data', () => {

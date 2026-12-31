@@ -61,7 +61,7 @@ function MatchPrompt({personId, name, item, recordId}: {personId: string; name: 
     <div className="drawer-body">
       <p className="reserve-match-title">{mine ? '这张在你的想要清单里' : <><b>{name}</b>预定了这张</>}</p>
       {r ? <AlbumLine r={r} showCost={false}/> : null}
-      <p className="reserve-hint">{mine ? '想要' : '预定'}：{itemLabel(item)}{item.requirement ? ` · ${item.requirement}` : ''}</p>
+      <p className="reserve-hint">{mine ? '想要' : '预定'}：{itemLabel(item)}{item.requirement ? `　${item.requirement}` : ''}</p>
     </div>
     <div className="drawer-footer">
       <FormMessage error={error}/>

@@ -18,7 +18,7 @@ export function useDraftLookup(lookup: ReleaseLookup, draft?: PurchaseDraft) {
 export function DraftBanner({draft}: {draft?: PurchaseDraft}) {
   if (!draft) return null;
   return <div className="preview reserve-banner" role="note">
-    <div className="line"><b>待确认买入</b><span>{draft.title} · {draftPrice(draft)}</span></div>
+    <div className="line"><b>待确认买入</b><span>{draft.title}　{draftPrice(draft)}</span></div>
     <p>{draft.via ? `${draft.via} 记下的草稿。` : ''}核对发行版和金额后保存才入账，草稿随之清除。</p>
   </div>;
 }

@@ -14,12 +14,12 @@ import type {RateQuote, Currency} from '../types';
 export const JP_METHODS: {value: string; label: string}[] = [
   {value: 'EMS', label: 'EMS'},
   {value: '国际航空信函', label: '国际航空信函（エアパケット）'},
-  {value: '小型包装物 · 航空', label: '小型包装物 · 航空'},
-  {value: '小型包装物 · SAL', label: '小型包装物 · SAL（停运）'},
-  {value: '小型包装物 · 船运', label: '小型包装物 · 船运'},
-  {value: '国际小包 · 航空', label: '国际小包 · 航空'},
-  {value: '国际小包 · SAL', label: '国际小包 · SAL（停运）'},
-  {value: '国际小包 · 船运', label: '国际小包 · 船运'},
+  {value: '小型包装物 · 航空', label: '小型包装物　航空'},
+  {value: '小型包装物 · SAL', label: '小型包装物　SAL（停运）'},
+  {value: '小型包装物 · 船运', label: '小型包装物　船运'},
+  {value: '国际小包 · 航空', label: '国际小包　航空'},
+  {value: '国际小包 · SAL', label: '国际小包　SAL（停运）'},
+  {value: '国际小包 · 船运', label: '国际小包　船运'},
 ];
 
 // 历史运单可能是列表外的旧值（如「国际小包」「航空件」），编辑时追加为可选项保留显示
@@ -34,8 +34,8 @@ export const costLineText = (currency: Currency, cost: string, rate: number | nu
   if (currency !== 'JPY') return '';
   if (quote?.status === 'future') return '先记日元，发货日汇率公布后自动折算';
   let text = `折合成本 ${cost === '' ? '—' : cny === null ? '待定' : yuan(Number(cny.toFixed(2)))}`;
-  if (cost !== '' && cny === null) text += ' · ' + quoteText(quote ?? null);
-  if (rate !== null) text += ` · ${quote ? quoteText(quote) : `100 円 = ¥${Number(rate).toFixed(2)}`}`;
+  if (cost !== '' && cny === null) text += '　' + quoteText(quote ?? null);
+  if (rate !== null) text += `　${quote ? quoteText(quote) : `100 円 = ¥${Number(rate).toFixed(2)}`}`;
   return text;
 };
 

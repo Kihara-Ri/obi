@@ -25,7 +25,7 @@ function Step({s, now, onOpen}: {s: HistoryStep; now: boolean; onOpen: Open}) {
     <span className="history-main">
       <b>{s.title}{s.undone ? <em>已撤销</em> : null}</b>
       {/* 每项内部不断开，只在两项之间换行 */}
-      {s.details.length ? <small>{s.details.map((x, i) => <span key={i}>{i ? ' · ' : ''}<span className="nowrap">{x}</span></span>)}</small> : null}
+      {s.details.length ? <small>{s.details.map((x, i) => <span key={i}>{i ? '　' : ''}<span className="nowrap">{x}</span></span>)}</small> : null}
     </span>
     <span className="history-date">{s.date ? dayText(s.date) : s.next ? '' : '日期待补'}{link ? <Chevron dir="right"/> : null}</span>
   </>;

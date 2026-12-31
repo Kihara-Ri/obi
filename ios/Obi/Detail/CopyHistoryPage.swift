@@ -141,7 +141,7 @@ private struct CopyHistoryRow: View {
                     // 每项内部不断开，只在两项之间换行。
                     TagLines(gap: 4) {
                         ForEach(step.details.indices, id: \.self) { index in
-                            Text((index > 0 ? "· " : "") + step.details[index])
+                            Text((index > 0 ? "　" : "") + step.details[index])
                         }
                     }
                     .obiType(.caption).foregroundStyle(ObiInk.muted)

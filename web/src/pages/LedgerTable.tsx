@@ -24,7 +24,7 @@ function detail(m: LedgerMonth, buy: boolean, sell: boolean, profit: boolean): s
   if (sell && m.returned) parts.push(`退货 ${m.returned}`);
   if (buy && m.buyUnknown) parts.push(`${m.buyUnknown} 张成本待补`);
   if (profit && m.unknown) parts.push(`${m.unknown} 张未计利润`);
-  return parts.join(' · ');
+  return parts.join('　');
 }
 
 export function LedgerTable({months, total, buy, sell, profit, showYear}: Props) {

@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const source = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 
 test('网页共用金额行及 Seg 分段，换币不新开对话框', () => {
-  for (const file of ['SaleCostsForm', 'SaleForm', 'shipShared', 'record/MoneySection', 'ConfirmForm', 'ReservationForms']) {
+  for (const file of ['SaleCostsForm', 'SaleForm', 'shipShared', 'record/MoneySection', 'ConfirmForm', 'ReserveProfitRows']) {
     const code = source('../src/forms/' + file + '.tsx');
     assert.match(code, /<MoneyRow\b/u, file);
     assert.doesNotMatch(code, /className="seg-cur"|<dialog\b/u, file);

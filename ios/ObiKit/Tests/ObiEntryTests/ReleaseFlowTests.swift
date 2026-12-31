@@ -85,7 +85,7 @@ func makeCandidate(_ id: String, _ country: String, _ date: String, _ extra: [St
                                makeCandidate("e", "JP", "1994-04-20", ["catalogNumber":"SRCS 7300", "barcode":"4988009730025"])])
     let outcome = outcomeOf(merged, sources: textFields(["musicbrainz": "found", "discogs": "Discogs 暂时不可用"]))
     #expect(outcome == .found(count: 2, note: "Discogs", lead: "找到"))
-    #expect(flowStatus(play(.result(kind: .barcode, outcome: outcome)), offline: false) == "找到 2 个版本，请选择 · Discogs 没连上")
+    #expect(flowStatus(play(.result(kind: .barcode, outcome: outcome)), offline: false) == "找到 2 个版本，请选择　Discogs 没连上")
 }
 
 @Test func groupsKeepRegionAlternativesAndSharedDate() throws {

@@ -84,8 +84,8 @@ export function ShelfResults({records: rs, sort, renderCard, medium, clearMedium
                         title={`查看 ${a} 的资料与作品`}
                         onClick={() => openArtistDrawer(app, a)}><span>{a}</span></button>}
             <span className="artist-meta">
-              {list.length} 张{modules.acquisition && total ? ` · 总成本 ${total}` : ''}
-              {modules.acquisition && knownList.length < list.length ? ` · ${list.length - knownList.length} 张成本待补` : ''}
+              {list.length} 张{modules.acquisition && total ? `　总成本 ${total}` : ''}
+              {modules.acquisition && knownList.length < list.length ? `　${list.length - knownList.length} 张成本待补` : ''}
             </span>
           </header>
           {displayGrid(list)}

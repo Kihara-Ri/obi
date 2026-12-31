@@ -18,7 +18,7 @@ export async function checkIdle(page, base, section, heightTransition, out) {
   });
   const refresh = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await refresh();
-  await section.getByText('已连接 · 3').waitFor();
+  await section.getByText('已连接　3').waitFor();
   await heightTransition(page, '.mcp-group .collapse', true, () => section.getByRole('button', {name: /ChatGPT.*2 个授权/}).click());
   assert.equal(await section.locator('.mcp-group .mcp-conn-head:visible').count(), 3);
   const member = section.locator('.mcp-group .mcp-conn').first();
@@ -27,8 +27,8 @@ export async function checkIdle(page, base, section, heightTransition, out) {
   await page.waitForTimeout(400);
   await page.screenshot({path: out + '/mcp-group.png', fullPage: true});
   await member.locator('.mcp-conn-head').click();
-  await heightTransition(page, '.mcp-idle .collapse', true, () => section.getByRole('button', {name: '闲置 · 2'}).click());
-  assert.ok(await section.getByText('已有更新的授权 · 未见使用').isVisible());
+  await heightTransition(page, '.mcp-idle .collapse', true, () => section.getByRole('button', {name: '闲置　2'}).click());
+  assert.ok(await section.getByText('已有更新的授权　未见使用').isVisible());
   assert.ok(await section.getByRole('button', {name: '撤销所选'}).isDisabled());   // 默认不勾选
   await section.getByRole('checkbox', {name: '选择 ChatGPT'}).check();
   await section.getByRole('button', {name: '撤销所选 1 个'}).click();
@@ -43,5 +43,5 @@ export async function checkIdle(page, base, section, heightTransition, out) {
   await page.unroute('**/api/clients');
   await page.unroute('**/api/clients/revoke');
   await refresh();
-  await section.getByText('已连接 · 1').waitFor();
+  await section.getByText('已连接　1').waitFor();
 }

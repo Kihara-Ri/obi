@@ -13,7 +13,7 @@ struct MoreRows: View {
             VStack(alignment: .leading, spacing: 8) {
                 title("工具", first: true)
                 VStack(spacing: 0) {
-                    link(.lookup, "查询", "magnifyingglass", "条码 · 编号 · 专辑名")
+                    link(.lookup, "查询", "magnifyingglass", "条码　编号　专辑名")
                     if ledger {
                         divider
                         link(.statistics, "账本", "book.closed", inventory).entryTransition()

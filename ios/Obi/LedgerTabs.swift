@@ -36,7 +36,7 @@ struct LedgerTabs: View {
     @State private var stage = LedgerStage()
     var body: some View {
         tabs.modifier(OrderFlightLayer(model: model, covers: covers, page: selection, history: child == .history))
-            .overlay(alignment: .top) { UndoUpload(ledger: model) }
+            .overlay(alignment: .top) { UndoUpload(ledger: model, covers: covers) }
         .onChange(of: entered, initial: true) { stage.entered = entered }
         .preferredColorScheme(appearance == 1 ? .light : appearance == 2 ? .dark : nil)
             #if DEBUG && targetEnvironment(simulator)
@@ -105,7 +105,7 @@ struct LedgerTabs: View {
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
-                SyncNotice(model: model, reauthorize: reauthorize, openPending: openPending)
+                SyncNotice(model: model, covers: covers, reauthorize: reauthorize, openPending: openPending)
             }
             .background(ObiInk.page).ledgerDock {
                 LedgerDock(model: model, inventory: inventory, selection: selection, nested: child != nil,

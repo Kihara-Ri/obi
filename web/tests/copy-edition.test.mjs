@@ -27,8 +27,8 @@ test('历史副本的侧标仍可独立编辑', () => {
   assert.match(render('无侧标'), /class="on">无侧标/);
 });
 test('旧版次与侧标组合函数兼容已有记录', () => {
-  assert.equal(copyEditionLabel('日本', '带侧标'), '日本·带侧标');
-  assert.equal(copyEditionLabel('地区待核对', '无侧标'), '地区待核对·无侧标');
+  assert.equal(copyEditionLabel('日本', '带侧标'), '日本　带侧标');
+  assert.equal(copyEditionLabel('地区待核对', '无侧标'), '地区待核对　无侧标');
 });
 test('编辑表单的发行资料允许更正，侧标独立保存', () => {
   // 表单已按职责拆到 forms/record/，行为断言覆盖主文件与全部拆分模块。

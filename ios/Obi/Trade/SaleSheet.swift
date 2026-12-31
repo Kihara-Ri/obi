@@ -42,7 +42,7 @@ struct SaleSheet: View {
                     SalePriceRows(entries: form.records.map { .init(id: $0.id, record: $0) },
                                   prices: form.draft.prices, currency: form.draft.currency,
                                   showsCost: acquisition, reset: priceReset,
-                                  settled: form.settledPrice, reopen: form.reopenPrice,
+                                  settled: form.settledPrice, due: delivery?.due ?? [:], reopen: form.reopenPrice,
                                   edit: { form.setPrice($1, for: $0) })
                 }
                 Section {
@@ -96,7 +96,7 @@ struct SaleSheet: View {
                 }
             } else if let id = form.recordIDs.first {
                 LabeledContent("成交价") {
-                    PaidPrice(title: "成交价", amount: form.settledPrice(id), reopen: { form.reopenPrice(id) }) {
+                    PaidPrice(title: "成交价", amount: form.settledPrice(id), due: delivery?.due[id], reopen: { form.reopenPrice(id) }) {
                         TradeAmountInput(title: "成交价", currency: form.draft.currency, integer: false,
                                          reset: priceReset, value: form.draft.prices[id] ?? "",
                                          edit: { form.setPrice($0, for: id) },

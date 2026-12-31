@@ -129,7 +129,7 @@ import UniformTypeIdentifiers
     #expect(entry.photos.count == 8)
     #expect(entry.photos[1].state == .failed("图片解码失败"))
     let request = try entry.save()
-    #expect(request.path == "/api/records" && request.summary == "新增 · 示例")
+    #expect(request.path == "/api/records" && request.summary == "新增　示例")
     let body = try JSONValue(data: request.body)
     #expect(body["obi"] == .string("无侧标"))
     #expect(body["photos"]?.arrayValues?.count == 7)

@@ -37,7 +37,7 @@ struct RecordListingSection: View {
                 FitRow(gap: 12, lineGap: 6, stretch: true) {
                     HStack(spacing: 6) {
                         if let name = details.channel.whenFilled { OrderChannel(name: name).accessibilityHidden(true) }
-                        Text((details.channel.whenFilled ?? "平台未记录") + " · 已上架").contentTransition(.opacity)
+                        Text((details.channel.whenFilled ?? "平台未记录") + "　已上架").contentTransition(.opacity)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     productLink(details.product).frame(maxWidth: .infinity, alignment: .trailing)

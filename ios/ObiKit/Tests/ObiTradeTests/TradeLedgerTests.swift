@@ -31,7 +31,7 @@ import Testing
     let summary = TradeLedger.shippingSummary(snapshot, today: "2026-12-11")
     #expect(summary.orderCount == 4)
     #expect(summary.recordCount == 7)
-    #expect(summary.countLabel == "4 笔待确认收货 · 共 7 张")
+    #expect(summary.countLabel == "4 笔待确认收货　共 7 张")
     #expect(summary.overdueCount == 1)
     #expect(summary.overdueLabel == "1 笔已超过 7 天")
     #expect(summary.unknownCostLabel == "1 张成本待补")

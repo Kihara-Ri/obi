@@ -13,7 +13,7 @@ const cases = JSON.parse(readFileSync(file, 'utf8'));
 function lines({record, sales, shipments, modules}) {
   const groups = copyHistory(record, sales, shipments, modules), now = currentStep(groups);
   return {now: `${now.date} ${now.brief}`, groups: groups.map(g => ({title: g.title, note: g.note,
-    steps: g.steps.map(s => `${s === now ? '*' : ''}${s.undone ? '!' : ''}${s.next ? '>' : ''}${s.date} ${s.title}｜${s.details.join(' · ')}`)}))};
+    steps: g.steps.map(s => `${s === now ? '*' : ''}${s.undone ? '!' : ''}${s.next ? '>' : ''}${s.date} ${s.title}｜${s.details.join('　')}`)}))};
 }
 
 if (process.env.UPDATE_CONTRACT) writeFileSync(file, JSON.stringify(cases.map(c => ({...c, expected: lines(c)})), null, 1) + '\n');

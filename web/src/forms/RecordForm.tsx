@@ -41,7 +41,7 @@ import {draftFields, type PurchaseDraft} from '../core/purchase-drafts';
 
 /** seed：从「查询」页带入已核对的发行版；reserve：从预定页「找到了」打开，保存后记为已找到；draft：待确认买入。 */
 export function openRecordForm(app: AppCtx, id?: string, seed?: ReleaseCandidate, reserve?: ReserveTarget, draft?: PurchaseDraft) {
-  app.openDrawer({title: id ? '编辑专辑' : reserve ? '找到了 · 添加专辑' : draft ? '核对买入' : '添加专辑', asForm: true,
+  app.openDrawer({title: id ? '编辑专辑' : reserve ? '找到了　添加专辑' : draft ? '核对买入' : '添加专辑', asForm: true,
     content: <RecordForm id={id} seed={seed} reserve={reserve} draft={draft}/>});
 }
 
@@ -181,9 +181,9 @@ export function RecordForm({id, seed, reserve, draft, batch}: {id?: string; seed
         </> : null}
         <h3 className="section-title form-group-title">备注</h3>
         <div className="form-grid record-remarks">
-          <TextareaField label="备注 · 这张副本" name="note" value={v.note}
+          <TextareaField label="备注　这张副本" name="note" value={v.note}
             onChange={val => {set({note: val}); dirty();}}/>
-          <TextareaField label="备注 · 这张专辑（所有副本共享）" name="noteAlbum" value={v.noteAlbum}
+          <TextareaField label="备注　这张专辑（所有副本共享）" name="noteAlbum" value={v.noteAlbum}
             onChange={val => {set({noteAlbum: val}); dirty();}}/>
         </div>
       </div>

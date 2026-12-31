@@ -14,6 +14,11 @@ public struct ReserveItem: Equatable, Identifiable, Sendable {
     public let requirement: String
     public let note: String
     public let deposit: Money?
+    /// 只有定金占一部分时才填，留空按全款。
+    public let price: Money?
+    /// 寄出运费、包装费的预估。
+    public let postage: Money?
+    public let packing: Money?
     public let recordID: String?
     public let saleID: String?
     public let lastRecordID: String?
@@ -33,6 +38,9 @@ public struct ReserveItem: Equatable, Identifiable, Sendable {
         requirement = raw.text("requirement")
         note = raw.text("note")
         deposit = Money(json: raw["deposit"])
+        price = Money(json: raw["price"])
+        postage = Money(json: raw["postage"])
+        packing = Money(json: raw["packing"])
         recordID = raw["recordId"]?.stringValue
         saleID = raw["saleId"]?.stringValue
         lastRecordID = raw["lastRecordId"]?.stringValue
@@ -115,7 +123,7 @@ public struct ReserveTarget: Equatable, Identifiable, Sendable {
     public var matchTitle: String { isMine ? "这张你想要" : "这张有人预定" }
     public var matchMessage: String {
         let title = isMine ? "这张在你的想要清单里" : "\(name)预定了这张"
-        let requirement = item.requirement.isEmpty ? "" : " · \(item.requirement)"
+        let requirement = item.requirement.isEmpty ? "" : "　\(item.requirement)"
         return "\(title)\n\(isMine ? "想要" : "预定")：\(item.label)\(requirement)"
     }
 

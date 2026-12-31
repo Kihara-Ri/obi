@@ -24,14 +24,14 @@ export function McpIssueForm({busy, onSubmit, onCancel, initial, submit = '签�
       {bundles.map(b => <button key={b.id} type="button" className="mcp-bundle"
         aria-pressed={!custom && levelFor(scopes, bundles)?.id === b.id}
         onClick={() => { setCustom(false); setScopes(b.scopes); }}>
-        {b.label}{b.id === 'assist' && ' · 推荐'}<small>{b.summary}</small></button>)}
+        {b.label}{b.id === 'assist' && '　推荐'}<small>{b.summary}</small></button>)}
       <button type="button" className="mcp-bundle" aria-pressed={custom} aria-expanded={custom}
         onClick={() => setCustom(true)}>自定义权限</button>
     </div>
     <Collapse open={custom} className="mcp-custom">
       <div className="mcp-scopes" role="group" aria-label="权限">
         {permissions.map(p => <div key={p.id} className="mcp-scope">
-          <span>{p.label}<small>{p.write ? '可写 · ' : '只读 · '}{p.effect}</small></span>
+          <span>{p.label}<small>{p.write ? '可写　' : '只读　'}{p.effect}</small></span>
           <Switch on={scopes.includes(p.id)} onToggle={() => toggle(p.id)} label={p.label}/>
         </div>)}
       </div>

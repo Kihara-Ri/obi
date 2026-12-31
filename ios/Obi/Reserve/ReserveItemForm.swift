@@ -38,7 +38,8 @@ struct ReserveItemForm: View {
     var body: some View {
         ReserveSheet(title: target.isMine ? "想要的专辑" : "预定的专辑",
                      submitTitle: target.item.isLocked ? nil : "保存",
-                     canSubmit: !waiting && value.hasName && ReservePresentation.validDeposit(value.deposit),
+                     canSubmit: !waiting && value.hasName
+                        && [value.deposit, value.price, value.postage, value.packing].allSatisfy(ReservePresentation.validDeposit),
                      closeTitle: target.item.isLocked ? "关闭" : "取消",
                      edited: value != ReserveAlbumInput(target.item), height: 0.72,
                      submit: { try await submit(.saveItem(target, value)) }, extra: { perform in
@@ -53,24 +54,33 @@ struct ReserveItemForm: View {
                     .disabled(waiting)
             }
         }, fields: {
+            if !target.isMine {
+                ReserveProfitSections(item: target.item, record: record, sales: model.tables.sales,
+                                      showsProfit: LedgerModules(modules: model.tables.modules).acquisition, value: $value) { header }
+            }
             Section { fields.disabled(target.item.isLocked) } header: {
-                VStack(alignment: .leading, spacing: 12) {
-                    ReserveItemHead(target: target, record: record, covers: covers, lastSynced: model.lastSynced,
-                                    showsCost: LedgerModules(modules: model.tables.modules).acquisition)
-                    if target.item.recordID != nil && record == nil {
-                        ReserveHint("关联的专辑已不在库里").entryTransition()
-                    }
-                    if let title = ReservePresentation.pendingIntakeTitle(target) { intake(title).entryTransition() }
-                }
-                .obiFormMargin(bottom: 14)
+                if target.isMine { header }
             }
         })
         .ledgerAnimation(value: record)
+        .ledgerAnimation(value: value.price)
         .sheet(isPresented: $picker, onDismiss: completePicker) {
             ReserveCopyPicker(target: target, records: candidates, model: model, covers: covers,
                               revision: revision, linked: { afterPicker = .linked },
                               addRecord: { afterPicker = .addRecord; picker = false })
         }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ReserveItemHead(target: target, record: record, covers: covers, lastSynced: model.lastSynced,
+                            showsCost: LedgerModules(modules: model.tables.modules).acquisition)
+            if target.item.recordID != nil && record == nil {
+                ReserveHint("关联的专辑已不在库里").entryTransition()
+            }
+            if let title = ReservePresentation.pendingIntakeTitle(target) { intake(title).entryTransition() }
+        }
+        .obiFormMargin(bottom: 14)
     }
 
     private enum PickerOutcome { case linked, addRecord }
@@ -108,9 +118,6 @@ struct ReserveItemForm: View {
             ReserveInputRow(title: "艺人", value: $value.artist)
         }
         ReserveInputRow(title: "版本要求", value: $value.requirement, prompt: "选填，如初回限定")
-        if !target.isMine {
-            ReserveDepositRow(title: target.item.isLocked ? "定金 · 已抵扣" : "定金", value: $value.deposit)
-        }
         ReserveInputRow(title: "备注", value: $value.note, prompt: "选填", axis: .vertical)
     }
 

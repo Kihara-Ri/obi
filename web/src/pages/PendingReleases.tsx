@@ -15,7 +15,7 @@ export function PendingReleases({onPick}: {onPick: (r: AlbumRecord) => void}) {
     .sort((a, b) => (ORDER.indexOf(a.status) >>> 0) - (ORDER.indexOf(b.status) >>> 0));
   if (!rows.length) return null;
   return <section aria-label="未核对版本" className="lookup-local lookup-pending">
-    <h2>未核对版本 · {rows.length} 张</h2>
+    <h2>未核对版本　{rows.length} 张</h2>
     <ul>{rows.map(r => <li key={r.id}>
       <button type="button" onClick={() => onPick(r)}>
         <Thumb r={r}/>

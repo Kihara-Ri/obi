@@ -18,6 +18,6 @@ export function ExportPriceChain({example, showPrice, missing}: {example: PriceE
       {step('对外成本', example.shown, !showPrice)}
       {showPrice ? <>{op('利润', example.profit)}{step('售价', example.price, true)}</> : null}
     </ol>
-    <figcaption>以「{example.title}」为例 · 都进到整元，缺成本的写「{missing}」</figcaption>
+    <figcaption>以「{example.title}」为例　都进到整元，缺成本的写「{missing}」</figcaption>
   </figure>;
 }

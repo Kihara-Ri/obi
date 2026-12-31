@@ -26,7 +26,7 @@ import Testing
 
     await model.refreshRate(using: service, online: true)
     #expect(model.quote?.rate?.original == "4.70")
-    #expect(model.rateLine(online: true) == "折合成本 ¥53.82 · 100 円 = ¥4.70")
+    #expect(model.rateLine(online: true) == "折合成本 ¥53.82　100 円 = ¥4.70")
     await model.refreshRate(using: service, online: false)
     #expect(model.quote == nil)
     #expect(model.rateLine(online: false) == nil)

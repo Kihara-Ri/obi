@@ -83,15 +83,15 @@ struct TradeAmountLine: View {
         line.foregroundColor = ObiInk.text
         line += AttributedString(" " + netLabel)
         if let missing {
-            line += AttributedString(" · " + missing)
+            line += AttributedString("　" + missing)
         } else if let profit {
-            line += AttributedString(" · \(profitLabel) ")
+            line += AttributedString("　\(profitLabel) ")
             var value = AttributedString(TradePresentation.amount(profit))
             value.foregroundColor = profit < 0 ? ObiInk.red : ObiInk.green
             value.font = .system(size: hint, weight: .semibold)
             line += value
         }
-        if let suffix { line += AttributedString(" · " + suffix) }
+        if let suffix { line += AttributedString("　" + suffix) }
         return Text(line).obiType(.filter).monospacedDigit().contentTransition(.opacity)
             .ledgerAnimation(value: net).ledgerAnimation(value: profit)
     }

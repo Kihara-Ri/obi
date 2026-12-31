@@ -82,7 +82,7 @@ private func speedLabel(_ spec: JSONValue?) -> String {
 public func vinylSpecText(_ spec: JSONValue?, _ info: JSONValue?) -> String {
     let size = vinylSize(spec, info), speed = speedLabel(spec), color = spec?.text("color") ?? ""
     return [size.isEmpty ? "" : size + "″", speed.isEmpty ? "" : speed + " 转",
-            color.isEmpty ? "" : "彩胶（\(color)）"].filter { !$0.isEmpty }.joined(separator: " · ")
+            color.isEmpty ? "" : "彩胶（\(color)）"].filter { !$0.isEmpty }.joined(separator: "　")
 }
 
 /// 显示唱片和封套品相。

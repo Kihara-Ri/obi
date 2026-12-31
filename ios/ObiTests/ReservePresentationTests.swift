@@ -34,7 +34,7 @@ private func exampleReserve() throws -> ReserveLedger {
     let ledger = try exampleReserve()
     let matched = try #require(ReserveRules.match(in: ledger, title: "red", artist: "King Crimson"))
     #expect(matched.personID == "late")
-    #expect(matched.matchMessage == "甲预定了这张\n预定：ＲＥＤ！ — King Crimson · 初回限定")
+    #expect(matched.matchMessage == "甲预定了这张\n预定：ＲＥＤ！ — King Crimson　初回限定")
     #expect(ReserveRules.match(in: ledger, title: "Red", artist: "Other")?.isMine == true)
     #expect(ReserveRules.match(in: ledger, title: "Red II", artist: "King Crimson") == nil)
 }

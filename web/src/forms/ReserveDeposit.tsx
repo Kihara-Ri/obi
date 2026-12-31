@@ -45,8 +45,8 @@ export function OrderDeposits({items, values, onChange, legacy}: {
       const done = i.status === 'delivered';
       return <ReserveArtRow kind="deposit" key={i.id} item={i} rec={i.recordId ? app.rec(i.recordId) : undefined}>
         <span className="reserve-item-text"><strong>{i.title || i.artist}</strong>
-          {done ? <small className="reserve-done">{CheckIco}已交付 · 已抵扣</small>
-            : <small>{[i.title && !grouped ? i.artist : '', i.year].filter(Boolean).join(' · ')}</small>}</span>
+          {done ? <small className="reserve-done">{CheckIco}已交付　已抵扣</small>
+            : <small>{[i.title && !grouped ? i.artist : '', i.year].filter(Boolean).join('　')}</small>}</span>
         {done && !val(i) ? null : <DepositInput value={val(i)} onValue={v => onChange(i.id, v)} label={`《${i.title || i.artist}》`} locked={done}/>}
       </ReserveArtRow>;
     }}/></ul>

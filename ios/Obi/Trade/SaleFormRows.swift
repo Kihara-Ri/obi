@@ -69,6 +69,7 @@ struct SalePriceRows: View {
     var reset = 0
     /// 委托交付里还按定金成交的金额，返回 nil 就显示输入框。
     var settled: (String) -> String? = { _ in nil }
+    var due: [String: String] = [:]
     var reopen: (String) -> Void = { _ in }
     let edit: (String, String) -> Void
     @Environment(\.dynamicTypeSize) private var size
@@ -88,7 +89,7 @@ struct SalePriceRows: View {
                     SaleAlbumLine(record: entry.record, showsCost: showsCost)
                     if let id = entry.id {
                         let title = "\(TradePresentation.title(entry.record)) 成交价"
-                        PaidPrice(title: title, amount: settled(id), reopen: { reopen(id) }) {
+                        PaidPrice(title: title, amount: settled(id), due: due[id], reopen: { reopen(id) }) {
                             TradeAmountInput(title: title, currency: currency, integer: currency == .jpy, reset: reset,
                                              value: prices[id] ?? "", edit: { edit(id, $0) })
                                 .obiType(.body)

@@ -29,12 +29,12 @@ struct OnlineSetting: View {
     private var row: AdvancedRow {
         let pill = state == nil ? (online ? "—" : "离线") : (engine ? (active ? "已安装" : "未安装") : (active ? "开启" : "未开启"))
         if engine {
-            let sub = active ? "3D 数字实体 · " + (state?["version"]?.stringValue ?? "") : "3D 数字实体插件"
+            let sub = active ? "3D 数字实体　" + (state?["version"]?.stringValue ?? "") : "3D 数字实体插件"
             return AdvancedRow("Album Engine", "cube", sub, ObiInk.green, pill)
         }
-        let name = state?["username"]?.stringValue.map { " · " + $0 } ?? ""
+        let name = state?["username"]?.stringValue.map { "　" + $0 } ?? ""
         let hint = "令牌 …" + (state?["hint"]?.stringValue ?? "") + name
-        return AdvancedRow("Discogs", .web(.discogs), active ? hint : "填访问令牌后开启 · 条码与编号", ObiInk.link, pill)
+        return AdvancedRow("Discogs", .web(.discogs), active ? hint : "填访问令牌后开启　条码与编号", ObiInk.link, pill)
     }
 
     var body: some View {

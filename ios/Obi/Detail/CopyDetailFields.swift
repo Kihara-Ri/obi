@@ -41,7 +41,7 @@ struct CopyReleasePage: View {
     @ViewBuilder private var entity: some View {
         if LookupOwnership.needsVerification(metadata.record), let id = metadata.record.id {
             NavigationLink(value: LookupRoute.verify(recordID: id)) {
-                LabeledContent("实体版本") { Text("待核对 · 去查询").foregroundStyle(ObiInk.link) }
+                LabeledContent("实体版本") { Text("待核对　去查询").foregroundStyle(ObiInk.link) }
             }
             .buttonStyle(.plain).accessibilityLabel("实体版本待核对，去查询")
         } else if reference || info?.pendingRelease == "1" { LabeledContent("实体版本", value: "待核对") }

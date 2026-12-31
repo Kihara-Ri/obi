@@ -75,7 +75,7 @@ struct ArtistWorkDetails: View {
 
     private var otherCopies: some View {
         ObiFold(open: $linksOpen, gap: 8) {
-            Text("关联其他副本 · \(others.count)").obiType(.control, .medium).foregroundStyle(ObiInk.muted)
+            Text("关联其他副本　\(others.count)").obiType(.control, .medium).foregroundStyle(ObiInk.muted)
                 .contentTransition(.numericText()).frame(minHeight: 44)
         } content: {
             VStack(alignment: .leading, spacing: 8) {
@@ -98,7 +98,7 @@ struct ArtistUnlinked: View {
     var body: some View {
         if !copies.isEmpty {
             ObiFold(open: $expanded, gap: 8) {
-                Text("未关联的本地副本 · \(copies.count) 张").obiType(.control, .medium).foregroundStyle(ObiInk.text)
+                Text("未关联的本地副本　\(copies.count) 张").obiType(.control, .medium).foregroundStyle(ObiInk.text)
                     .contentTransition(.numericText()).frame(minHeight: 44)
             } content: {
                 VStack(alignment: .leading, spacing: 8) {

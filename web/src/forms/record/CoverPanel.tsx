@@ -28,7 +28,7 @@ export function CoverPanel({cover, busy, open, onClose}: {cover: CoverSearch; bu
       </Collapse>
       <Collapse open={found}><ul className="cover-grid" aria-label="封面候选">
         {cover.candidates.map(c => <li key={c.token}>
-          <button type="button" disabled={busy} title={[c.title, c.artist, c.year].filter(Boolean).join(' · ')}
+          <button type="button" disabled={busy} title={[c.title, c.artist, c.year].filter(Boolean).join('　')}
             onClick={() => { onClose(); void cover.chooseCover(c.token, cover.coverKey()); }}>
             <img src={c.thumbnail} alt={c.title} onError={() => cover.setCandidates(list => dropCandidate(list, c.token))}/>
             <span>{originOf(c)}</span>

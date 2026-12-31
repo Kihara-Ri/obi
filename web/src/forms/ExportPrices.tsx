@@ -24,7 +24,7 @@ export function ExportPrices({records, asks, onAsk, options}: {
         const p = pricing({cost: r.cost, askPrice: ''}, options), own = asks[r.id];
         return <li key={r.id} className={own ? 'is-custom' : undefined}>
           <span className="export-price-name"><strong>{r.title}</strong>
-            <small>成本 {yuan(p.own)}{own ? null : ` · 自动 ${yuan(p.auto)}`}</small>
+            <small>成本 {yuan(p.own)}{own ? null : `　自动 ${yuan(p.auto)}`}</small>
             {own ? <button type="button" className="export-price-reset" onClick={() => onAsk(r.id, '')}>恢复自动 {yuan(p.auto)}</button> : null}</span>
           <span className="export-price-input">
 

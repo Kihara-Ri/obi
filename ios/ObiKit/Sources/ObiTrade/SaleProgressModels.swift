@@ -44,7 +44,7 @@ public final class SaleTermsModel {
                         shippedDate: draft.awaitingShip || keepsShipping ? nil : draft.shippedDate, due: draft.due,
                         balancePaid: draft.balancePaid, deposit: isFixed ? nil : draft.deposit,
                         buyer: isFixed ? nil : draft.buyer)
-        return try tradeRequest("/api/sale-action", body, "定金与发货 · \(title)")
+        return try tradeRequest("/api/sale-action", body, "定金与发货　\(title)")
     }
 
     private struct Body: Encodable {
@@ -110,7 +110,7 @@ public final class SaleShipModel {
         let body = Body(ids: together.compactMap(\.id), action: SaleAction.ship.rawValue, date: date,
                         postage: takesPostage ? typed : nil)
         return try tradeRequest("/api/sale-action", body,
-                                together.count > 1 ? "一起发出 \(together.count) 笔" : "发货 · \(title)")
+                                together.count > 1 ? "一起发出 \(together.count) 笔" : "发货　\(title)")
     }
 
     private struct Body: Encodable {

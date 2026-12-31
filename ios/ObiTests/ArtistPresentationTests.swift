@@ -12,7 +12,7 @@ import Testing
     #expect(ArtistPresentation.confirmation(local: "库内艺人", candidate: candidate) ==
             "将库内 库内艺人 对应到资料库 Official Name（同名组合）")
     #expect(ArtistPresentation.bindingExplanation == "确认后，作品目录按这位艺人的身份读取；本地记录名称不变。")
-    #expect(ArtistPresentation.candidateFacts(candidate) == "组合 · 同名组合")
+    #expect(ArtistPresentation.candidateFacts(candidate) == "组合　同名组合")
     #expect(ArtistPresentation.evidence(candidate) == "本地专辑有对应作品")
     #expect(ArtistPresentation.searchTerm("  別名  ") == "別名")
     #expect(ArtistPresentation.searchTerm("  ") == nil)
@@ -23,11 +23,11 @@ import Testing
     let profile = try ArtistProfile(data: Data("""
     {"name":"Artist","type":"Group","area":"Japan","lifeSpan":{"begin":"1970-03","ended":false}}
     """.utf8))
-    #expect(ArtistPresentation.synopsis(profile) == "组合 · Japan · 成立 1970-03")
+    #expect(ArtistPresentation.synopsis(profile) == "组合　Japan　成立 1970-03")
     let source = try ArtistSourceInfo(data: Data("""
     {"fetchedAt":"2026-12-12T00:10:00","cache":"stale"}
     """.utf8))
-    #expect(ArtistPresentation.source(source) == "更新于 2026-12-12 00:10:00 · 当前显示缓存资料")
+    #expect(ArtistPresentation.source(source) == "更新于 2026-12-12 00:10:00　当前显示缓存资料")
     #expect(ArtistPresentation.status(.domestic, circulation: false) == "收藏中")
     #expect(ArtistPresentation.status(.overseas, circulation: true) == "海外库存")
     #expect(ArtistPresentation.checkQuestion(title: "Work", count: 1) == "这张是《Work》吗？")

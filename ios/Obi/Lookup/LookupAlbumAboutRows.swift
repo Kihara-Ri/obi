@@ -22,7 +22,7 @@ struct LookupAlbumAboutRows: View {
                     ObiWrap(gap: 6, leading: true) {
                         if let rating = about.rating {
                             let value = rating.value.formatted(.number.precision(.fractionLength(1)))
-                            chip("★ \(value) · \(rating.votes) 人")
+                            chip("★ \(value)　\(rating.votes) 人")
                                 .accessibilityLabel("MusicBrainz 评分 \(value)，\(rating.votes) 人")
                         }
                         ForEach(genres, id: \.self) { chip($0) }

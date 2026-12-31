@@ -31,7 +31,7 @@ export function ArtistWorkItem({work: w, own, open, gate, picking, onToggleWork,
   const shown = open && !picking;
   const [mounted, setMounted] = useState(shown);
   if (shown && !mounted) setMounted(true);
-  const meta = `${releaseDateText(w.firstReleaseDate) || '日期未知'}${workTypeText(w) ? ` · ${workTypeText(w)}` : ''}`;
+  const meta = `${releaseDateText(w.firstReleaseDate) || '日期未知'}${workTypeText(w) ? `　${workTypeText(w)}` : ''}`;
   return (
     <li className={`artist-work${shown ? ' expanded' : ''} is-${own.status}`}>
       <button type="button" className="work-row" aria-expanded={picking ? undefined : open}

@@ -8,6 +8,9 @@ public struct ReserveAlbumInput: Equatable, ReserveArtistEntry, Sendable {
     public var requirement = ""
     public var note = ""
     public var deposit = ""
+    public var price = ""
+    public var postage = ""
+    public var packing = ""
     public var albumID: String?
     public var source: String?
     public var year: String?
@@ -21,13 +24,20 @@ public struct ReserveAlbumInput: Equatable, ReserveArtistEntry, Sendable {
         requirement = item.requirement
         note = item.note
         deposit = item.deposit?.original ?? ""
+        price = item.price?.original ?? ""
+        postage = item.postage?.original ?? ""
+        packing = item.packing?.original ?? ""
     }
 
     public var hasName: Bool { !title.trimmed.isEmpty || !artist.trimmed.isEmpty }
 
-    func fields(mine: Bool) -> [String: JSONValue] {
+    /// editing：改已有条目时价格与费用连空值一起带上（空 = 去掉），新增的条目还没有这几项。
+    func fields(mine: Bool, editing: Bool = false) -> [String: JSONValue] {
         var fields = ["title": title, "artist": artist, "requirement": requirement, "note": note]
-        if !mine { fields["deposit"] = deposit }
+        if !mine {
+            fields["deposit"] = deposit
+            if editing { fields.merge(["price": price, "postage": postage, "packing": packing]) { $1 } }
+        }
         if let albumID, let source {
             fields["albumId"] = albumID
             fields["source"] = source
@@ -125,19 +135,19 @@ public enum ReserveAction: Equatable, Sendable {
             fields = ["personId": .string(person), "orderId": .string(id),
                       "items": Self.items(albums, mine: person == ReserveLedger.mineID)]
         case .saveItem(let target, let item):
-            action = "save_item"; summary = "编辑专辑 · \(target.item.label)"
-            var edit = item.fields(mine: target.isMine)
+            action = "save_item"; summary = "编辑专辑　\(target.item.label)"
+            var edit = item.fields(mine: target.isMine, editing: true)
             edit["id"] = .string(target.id)
             fields = ["personId": .string(target.personID), "orderId": .string(target.orderID),
                       "item": reserveObject(edit)]
         case .deleteItem(let target):
-            action = "delete_item"; summary = "删除 · \(target.item.label)"
+            action = "delete_item"; summary = "删除　\(target.item.label)"
             fields = Self.targetFields(target)
         case .found(let target, let recordID):
-            action = "found"; summary = "\(target.associationLabel) · \(target.item.label)"
+            action = "found"; summary = "\(target.associationLabel)　\(target.item.label)"
             fields = Self.targetFields(target).merging(["recordId": recordID.map(JSONValue.string) ?? .null]) { $1 }
         case .unlink(let target):
-            action = "unlink"; summary = "取消关联 · \(target.item.label)"
+            action = "unlink"; summary = "取消关联　\(target.item.label)"
             fields = Self.targetFields(target)
         }
         let body = fields.merging(["action": .string(action), "expectedRevision": .number(String(revision))]) { $1 }

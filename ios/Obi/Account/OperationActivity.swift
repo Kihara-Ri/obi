@@ -44,7 +44,7 @@ struct OperationActivity: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(page?.pending ?? []) { item in
-                            row(item.id, item.title, item.actor + " · " + time(item.expiresAt) + " 前有效", "待确认")
+                            row(item.id, item.title, item.actor + "　" + time(item.expiresAt) + " 前有效", "待确认")
                             if selected == item.id {
                                 Text(item.summary).obiType(.caption).privacySensitive()
                                 HStack {
@@ -55,9 +55,9 @@ struct OperationActivity: View {
                             }
                         }
                         ForEach(page?.items ?? []) { item in
-                            row(item.id, item.title, item.source + " · " + item.actor + " · " + time(item.at), item.outcome)
+                            row(item.id, item.title, item.source + "　" + item.actor + "　" + time(item.at), item.outcome)
                             if selected == item.id {
-                                Text("\(item.operation) · \(item.ms) ms\n\(item.detail)").obiType(.caption).textSelection(.enabled)
+                                Text("\(item.operation)　\(item.ms) ms\n\(item.detail)").obiType(.caption).textSelection(.enabled)
                             }
                         }
                         if let next = page?.next {

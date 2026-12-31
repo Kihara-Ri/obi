@@ -40,7 +40,7 @@ export function TransitPage() {
       {(shs.length || arrived.length) ? (
         <>
           {shs.map(s => <ShipmentCard key={s.id} s={s} arrived={false} onArtist={name => openArtistDrawer(app, name)}/>)}
-          <div className="section-sub">最近签收 · 可回滚</div>
+          <div className="section-sub">最近签收　可回滚</div>
           {arrived.length
             ? arrived.map(s => <ShipmentCard key={s.id} s={s} arrived onArtist={name => openArtistDrawer(app, name)}/>)
             : <p className="small-note">暂无已签收包裹。</p>}

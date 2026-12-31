@@ -55,7 +55,7 @@ struct BatchPurchaseView: View {
                      submit:save) {
             BatchOrderSection(common:$common, locked:!rows.isEmpty, circulation:modules.circulation,
                               locations:ledger.tables.records.compactMap { $0["location"]?.stringValue })
-            Section("已核对 · \(count) 张") {
+            Section("已核对　\(count) 张") {
                 ForEach(rows) { row in
                     HStack {
                         VStack(alignment:.leading,spacing:4) {
@@ -91,7 +91,7 @@ struct BatchPurchaseView: View {
                             HStack {
                                 VStack(alignment:.leading,spacing:4) {
                                     Text(draft.title).foregroundStyle(ObiInk.text)
-                                    Text(draft.artist+" · "+(draft.quote ?? "")).obiType(.caption).foregroundStyle(ObiInk.muted)
+                                    Text(draft.artist+"　"+(draft.quote ?? "")).obiType(.caption).foregroundStyle(ObiInk.muted)
                                 }
                                 Spacer()
                                 Text("核对并加入").obiType(.control)
@@ -165,7 +165,7 @@ struct BatchPurchaseView: View {
         Task {
             do {
                 let body=try common.body(rows.map(\.payload))
-                try await ledger.enqueue(path:"/api/records",body:body,summary:"批量采购 · \(count) 张")
+                try await ledger.enqueue(path:"/api/records",body:body,summary:"批量采购　\(count) 张")
                 common.remember()
                 onSaved(common.status);leaving=true
             } catch {self.error=error.localizedDescription}

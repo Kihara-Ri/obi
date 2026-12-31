@@ -8,13 +8,13 @@ const {output, require} = compiledSources();
 const {splitNotice, noticeWidth} = require(join(output, 'core/notice.js'));
 const {priceExample} = require(join(output, 'core/price-list.js'));
 
-test('「动作 · 对象」拆两段；没有分隔时短的当动作、长的当正文', () => {
-  assert.deepEqual(splitNotice('新增 · Atom Heart Mother'), {lead: '新增', detail: 'Atom Heart Mother'});
+test('「动作　对象」拆两段；没有分隔时短的当动作、长的当正文', () => {
+  assert.deepEqual(splitNotice('新增　Atom Heart Mother'), {lead: '新增', detail: 'Atom Heart Mother'});
   assert.deepEqual(splitNotice('已调回海外'), {lead: '已调回海外', detail: ''});
   assert.deepEqual(splitNotice('副本资料已变化，请重新打开清单核对。'), {lead: '', detail: '副本资料已变化，请重新打开清单核对。'});
   assert.deepEqual(splitNotice('Upload complete'), {lead: '', detail: 'Upload complete'});
   // 动作本身太长就不拆，整句放下行
-  assert.deepEqual(splitNotice('这是一个很长很长的动作 · X'), {lead: '', detail: '这是一个很长很长的动作 · X'});
+  assert.deepEqual(splitNotice('这是一个很长很长的动作　X'), {lead: '', detail: '这是一个很长很长的动作　X'});
   assert.equal(noticeWidth('ab新'), 2.1);
 });
 

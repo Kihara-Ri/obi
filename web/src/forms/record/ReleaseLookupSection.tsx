@@ -88,9 +88,9 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
   const linkTo = <a className="lookup-source" href={link} target="_blank" rel="noopener noreferrer" aria-label={`在 ${sourceName(info)} 查看`}>{sourceName(info)} ↗</a>;
   const entryLabel = ENTRY_KINDS.find(k => k.value === L.entry)?.label;
   const status = checking ? L.message || '校验中…'
-    : phase === 'bound' ? <>{L.message ? L.message + ' · ' : '已确认 · '}{linkTo}</>
-    : reference ? <>作品已找到 · 实体版本待核对 · {linkTo}</>
-    : phase === 'entry' ? `手动录入 · ${entryLabel}` : flowStatus(L.flow, L.offline);
+    : phase === 'bound' ? <>{L.message ? L.message + '　' : '已确认　'}{linkTo}</>
+    : reference ? <>作品已找到　实体版本待核对　{linkTo}</>
+    : phase === 'entry' ? `手动录入　${entryLabel}` : flowStatus(L.flow, L.offline);
   const offerManual = L.manualOffered && !L.entry && (phase === 'missed' || phase === 'unavailable' || phase === 'idle' || phase === 'invalid');
   const detailMissing = L.message === '曲目详情暂不可用';
   const actions = !checking && (detailMissing || phase === 'unavailable' || offerManual || (phase === 'entry' && !!canLeaveManual && !reference));
@@ -120,7 +120,7 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
         </ScanField>
         <button type="button" className="primary" aria-busy={searching} disabled={searching || checking} onClick={submit}>查询</button>
       </div>
-      <Collapse id="record-photo-code" open={!!photo.hit}><p className="lookup-photo-read"><span role="status">{photoHit ? `照片条码 · ${photoHit.code}` : ''}</span>
+      <Collapse id="record-photo-code" open={!!photo.hit}><p className="lookup-photo-read"><span role="status">{photoHit ? `照片条码　${photoHit.code}` : ''}</span>
         {photoHit?.suggested ? <button type="button" className="quiet" onClick={photo.accept}>使用照片条码</button> : null}</p></Collapse>
       <Collapse open={searching}>
         <LookupProgress sources={lookupSources(progress.kind, L.medium)} retry={progress.retry} onCancel={L.cancelSearch}/>

@@ -22,7 +22,7 @@ struct ReserveItemHead: View {
                               found: item.status == .found, photoCount: record?.photoCount) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).obiType(.row, .semibold).foregroundStyle(ObiInk.text)
-                    let detail = [artist, record == nil ? item.year ?? "" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                    let detail = [artist, record == nil ? item.year ?? "" : ""].filter { !$0.isEmpty }.joined(separator: "　")
                     if !detail.isEmpty { Text(detail).obiType(.control).foregroundStyle(ObiInk.muted).entryTransition() }
                     TagLines(gap: 5, centered: true) { badges }.padding(.top, 4)
                 }

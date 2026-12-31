@@ -179,7 +179,7 @@ export function GalleryFilm(props: GalleryStageProps) {
           className="gallery-film-item" data-motion-index={index} aria-hidden={copy ? true : undefined}>
           <button type="button" className="gallery-cover-button gallery-continuous-cover gallery-case-button"
             data-gallery-record-id={record.id} tabIndex={copy ? -1 : undefined}
-            aria-label={`查看封面：${record.title} · ${record.artist}`} title={record.title}
+            aria-label={`查看封面：${record.title}　${record.artist}`} title={record.title}
             onClick={event => {lastEcho.current = record.id; onFocus(record.id, event.currentTarget);}}>
             <GalleryCase record={record}/>
           </button>

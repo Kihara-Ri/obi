@@ -32,7 +32,7 @@ public struct ShipmentRateQuote: Equatable, Sendable {
     public var text: String {
         if status == "future" { return "未来汇率未知" }
         guard let rate else { return "暂无可靠汇率" }
-        let prefix = quoteDate.flatMap { $0 != requestedDate || provisional ? "\(LedgerDate.day($0))报价 · " : nil } ?? ""
+        let prefix = quoteDate.flatMap { $0 != requestedDate || provisional ? "\(LedgerDate.day($0))报价　" : nil } ?? ""
         return prefix + "100 円 = " + shipmentYuan(rate.decimal)
     }
 }
@@ -99,7 +99,7 @@ extension ShipmentDraft {
         let amount = cost.isEmpty ? "—" : converted.map(shipmentYuan) ?? "待定"
         let showQuote = quote?.rate != nil || !cost.isEmpty && converted == nil
         let source = quote?.text ?? (preview.loading ? "查询汇率…" : "暂无可靠汇率")
-        return "折合成本 " + amount + (showQuote ? " · " + source : "")
+        return "折合成本 " + amount + (showQuote ? "　" + source : "")
     }
 }
 

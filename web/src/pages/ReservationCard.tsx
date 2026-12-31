@@ -16,6 +16,8 @@ import '../forms/ReserveFound.css';
 import './ReservationCard.css';
 import {openSaleForm} from '../forms/SaleForm';
 import {openExportList} from '../forms/ExportListForm';
+import {itemPrice, itemProfit, percent, reserveTotals, yuanShort} from '../core/reserve-profit';
+import {ReserveMoney} from './ReserveMoney';
 
 export function ReservationCard({person}: {person: ReservePerson}) {
   const app = useApp();
@@ -23,10 +25,11 @@ export function ReservationCard({person}: {person: ReservePerson}) {
   const open = person.orders.filter(orderOpen);
   const done = person.orders.filter(o => !orderOpen(o));
   const total = itemsOf(person).length;
+  const totals = reserveTotals([person], app.rec);
   // 能交付：已找到、副本仍在库（在途的要等到货）
   const ready = itemsOf(person).filter(i => i.status === 'found' && ['overseas', 'domestic'].includes(app.rec(i.recordId!)?.status ?? ''))
     .map(i => i.recordId!);
-  const meta = [open.length ? `进行中 ${open.length} 次委托` : '没有进行中的委托', total ? `累计 ${total} 张` : ''].filter(Boolean).join(' · ');
+  const meta = [open.length ? `进行中 ${open.length} 次委托` : '没有进行中的委托', total ? `累计 ${total} 张` : ''].filter(Boolean).join('　');
   const shownReady = useRef(0);   // 收起途中仍显示原来的张数，不闪成「交付 0 张」
   if (ready.length) shownReady.current = ready.length;
   return <article className="reserve-card" data-id={person.id}>
@@ -36,6 +39,7 @@ export function ReservationCard({person}: {person: ReservePerson}) {
       </button>
     </header>
     {person.note ? <p className="reserve-note">{person.note}</p> : null}
+    <Collapse open={totals.open > 0}><ReserveMoney totals={totals} showProfit={app.modules.acquisition}/></Collapse>
     {/* 放在名字下面：专辑一多，压在卡片最后就要滑到底才找得到 */}
     <div className="reserve-actions">
       <ActionSlot open={ready.length > 0}><button type="button" className="primary"
@@ -70,8 +74,8 @@ function OrderBlock({person, order}: {person: ReservePerson; order: ReserveOrder
   const fmt = (n: number) => yuan(Number(n.toFixed(2)));
   // 定金先说还剩多少：交付时抵掉的部分不用客户再算。一张都没填定金时整行不显示。
   const money = dep.total ? [dep.used ? `定金剩 ${fmt(dep.total - dep.used)} / 共 ${fmt(dep.total)}` : `定金 ${fmt(dep.total)}`,
-    dep.legacy ? `含整次定金 ${fmt(dep.legacy)}` : '', dep.unset ? `${dep.unset} 张未定定金` : ''].filter(Boolean).join(' · ') : '';
-  const meta = [order.due ? `约定 ${dayText(order.due)}` : '', order.note].filter(Boolean).join(' · ');
+    dep.legacy ? `含整次定金 ${fmt(dep.legacy)}` : '', dep.unset ? `${dep.unset} 张未定定金` : ''].filter(Boolean).join('　') : '';
+  const meta = [order.due ? `约定 ${dayText(order.due)}` : '', order.note].filter(Boolean).join('　');
   return <section className="reserve-order" data-id={order.id}>
     <div className="reserve-order-top">
     <button type="button" className="reserve-order-head" onClick={() => openOrderForm(app, person, order)} aria-label="编辑这次委托">
@@ -100,12 +104,17 @@ function ItemRow({person, order, item, grouped}: {person: ReservePerson; order: 
   const rec = item.recordId ? app.rec(item.recordId) : undefined;
   const transit = item.status === 'found' && rec?.status === 'transit';
   const target = {personId: person.id, itemId: item.id, name: person.name, label: itemLabel(item), title: item.title, artist: item.artist};
-  const detail = [item.title && !grouped ? item.artist : '', item.year, item.requirement, item.note, viaLabel(item)].filter(Boolean).join(' · ');
+  const detail = [item.title && !grouped ? item.artist : '', item.year, item.requirement, item.note, viaLabel(item)].filter(Boolean).join('　');
+  // 填过价格的写「价 · 定金」；留空按全款，只写定金
+  const amounts = [item.price !== undefined ? `价 ${yuanShort(Number(item.price))}` : '',
+    item.deposit !== undefined ? `定金 ${yuan(Number(item.deposit))}` : ''].filter(Boolean).join('　');
+  const gain = app.modules.acquisition && itemPrice(item) !== null ? itemProfit(item, rec, app.state.sales) : null;
   return <ReserveArtRow kind="list" item={item} rec={rec}>
     <button type="button" className="reserve-item-main" onClick={() => openItemForm(app, person, order, item)}>
       <span className="reserve-item-text">
         <strong>{item.title || item.artist}</strong>
-        <small>{item.deposit !== undefined ? <b>定金 {yuan(Number(item.deposit))}</b> : null}{item.deposit !== undefined && detail ? ' · ' : ''}{detail}</small>
+        <small>{amounts ? <b>{amounts}</b> : null}{amounts && detail ? '　' : ''}{detail}</small>
+        {gain ? <small className={gain.profit < 0 ? 'negative' : 'positive'}>毛利 {yuanShort(gain.profit)}　{percent(gain.rate)}</small> : null}
         {item.status === 'found' && !item.recordId ? <small className="reserve-unlinked">待入库</small> : null}
       </span>
     </button>

@@ -111,7 +111,7 @@ final class LookupSession {
                 defer { submitting = false }
                 do {
                     try await ledger.enqueue(path: request.path, body: request.body,
-                                             summary: "\(request.summary) · \(title)")
+                                             summary: "\(request.summary)　\(title)")
                     setTarget(nil)
                     clearSearch()
                     announce("已排队", clearsInput: true)

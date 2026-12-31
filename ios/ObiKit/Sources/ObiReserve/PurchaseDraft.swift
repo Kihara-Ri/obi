@@ -54,7 +54,7 @@ public struct PurchaseDraft: Equatable, Identifiable, Sendable {
             .compactMap { $0 }.joined(separator: " + ")
         return [wantedFor.map { "为\($0)找的" }, amounts, location, date.map { "买入日期 " + LedgerDate.day($0) },
                 catalogNumber.map { "唱片编号 " + $0 }, barcode.map { "条码 " + $0 }, condition, via]
-            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "　")
     }
 
     private func formatted(_ amount: Money?) -> String? {

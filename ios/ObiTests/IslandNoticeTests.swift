@@ -6,11 +6,11 @@ import UIKit
 import Testing
 
 @Test func noticeSplitsActionAndObjectLikeWeb() {
-    #expect(NoticeText.split("新增 · Atom Heart Mother") == ("新增", "Atom Heart Mother"))
+    #expect(NoticeText.split("新增　Atom Heart Mother") == ("新增", "Atom Heart Mother"))
     #expect(NoticeText.split("已调回海外") == ("已调回海外", ""))
     #expect(NoticeText.split("副本资料已变化，请重新打开清单核对。") == ("", "副本资料已变化，请重新打开清单核对。"))
     #expect(NoticeText.split("Upload complete") == ("", "Upload complete"))
-    #expect(NoticeText.split("这是一个很长很长的动作 · X") == ("", "这是一个很长很长的动作 · X"))
+    #expect(NoticeText.split("这是一个很长很长的动作　X") == ("", "这是一个很长很长的动作　X"))
     #expect(abs(NoticeText.width("ab新") - 2.1) < 0.0001)
 }
 
@@ -82,8 +82,8 @@ import Testing
     let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
     let previous = scene.windows.first(where: \.isKeyWindow)
     for (idx, fixture) in [
-        ("编辑专辑 · Sample Album with a deliberately very long title", true, false, ColorScheme.dark),
-        ("新增 · Sample Album", true, true, ColorScheme.light),
+        ("编辑专辑　Sample Album with a deliberately very long title", true, false, ColorScheme.dark),
+        ("新增　Sample Album", true, true, ColorScheme.light),
         ("副本资料已变化，请重新打开清单核对。", false, false, ColorScheme.dark),
         ("已同步", false, true, ColorScheme.light),
     ].enumerated() {

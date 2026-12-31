@@ -20,7 +20,7 @@ export function ArtistSource({sourceState, manageable, identityInvalid, busy, on
       <h4 className="artist-source-title">来源与资料管理</h4>
       <p className="small-note">
         {fetchedAt ? `更新于 ${fetchedAt}` : '资料来源 MusicBrainz'}
-        {sourceState.cache === 'stale' || sourceState.error ? ' · 当前显示缓存资料' : ''}
+        {sourceState.cache === 'stale' || sourceState.error ? '　当前显示缓存资料' : ''}
       </p>
       {sourceState.error && !identityInvalid ? <p className="small-note" role="alert">{sourceState.error}</p> : null}
       {manageable ? (

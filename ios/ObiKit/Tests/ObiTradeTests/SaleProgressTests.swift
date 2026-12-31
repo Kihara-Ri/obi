@@ -21,7 +21,7 @@ private func copyNamed(_ key: String, _ fixture: TradeFixture, _ snapshot: Ledge
     let cards = TradeLedger.shipping(waiting, today: "2027-02-09")
     let held = try #require(cards.first { $0.sale.stage == .balance })
     let mate = try #require(cards.first { $0.sale.stage == .ship })
-    #expect(held.badge == "等尾款 · 2月10日")
+    #expect(held.badge == "等尾款　2月10日")
     #expect(held.sale.owed == 110)
     #expect(held.remainingAfterDeposit == 110)
     #expect(!held.isOverdue && held.overdueHint == nil)
@@ -35,7 +35,7 @@ private func copyNamed(_ key: String, _ fixture: TradeFixture, _ snapshot: Ledge
     let summary = TradeLedger.shippingSummary(waiting, today: "2027-02-10")
     #expect(summary.shipCount == 1 && summary.balanceCount == 1 && summary.dueCount == 1)
     #expect(summary.dueLabel == "1 笔尾款到期")
-    #expect(summary.countLabel.contains(" 笔待确认收货 · 1 笔待发货 · 1 笔等尾款"))
+    #expect(summary.countLabel.contains(" 笔待确认收货　1 笔待发货　1 笔等尾款"))
     #expect(summary.owed == 225)   // 110，加上委托交付还需收的 115
     #expect(summary.overdueCount == summary.sentCount)
 

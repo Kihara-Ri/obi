@@ -2,7 +2,7 @@ import {lotGroups,stockLotPhotoSource} from '../core/stock-lots';
 import {CamIco} from '../components/icons';
 // 海外在途：包裹卡片（在途 / 已签收可回滚）。
 import {useEffect, useRef, useState} from 'react';
-import {dayText, daysSince} from '../core/format';
+import {dayText, daysSince, shipMethod} from '../core/format';
 import type {Shipment} from '../types';
 import {useApp} from '../state/AppContext';
 import {AlbumSummary} from '../components/AlbumSummary';
@@ -65,7 +65,7 @@ export function ShipmentCard({s, arrived, onArtist, onDetail, expanded, focusCop
   return (
     <article className={`shipment-card${arrived ? ' arrived' : ''}`} data-id={s.id}>
       <div className="shipment-head">
-        <span className="method">{s.method}</span>
+        <span className="method">{shipMethod(s.method)}</span>
         {s.batch ? <span className="pill batch" title="运输批次">批次 {s.batch}</span> : null}
         {arrived
           ? <span className="pill domestic">已签收{s.arrivedDate ? ` ${dayText(s.arrivedDate)}` : ''}</span>

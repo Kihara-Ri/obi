@@ -66,7 +66,7 @@ struct LookupCandidateRow: View {
             HStack(spacing: 12) {
                 LookupThumbnailFallback(primary: own, fallback: fallback, side: 48).accessibilityHidden(true)
                 EntryReleaseSummary(title: summary.catalogNumber?.whenFilled ?? candidate.title, artist: "",
-                                    info: candidate.releaseInfo, sources: candidateSources(candidate).joined(separator: " · "),
+                                    info: candidate.releaseInfo, sources: candidateSources(candidate).joined(separator: "　"),
                                     tag: tag)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ObiFoldMark(open: open)
@@ -83,7 +83,7 @@ struct LookupCandidateRow: View {
     private var expanded: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text([displayReleaseTitle(candidate.title), candidate.artist].filter { !$0.isEmpty }.joined(separator: " · "))
+                Text([displayReleaseTitle(candidate.title), candidate.artist].filter { !$0.isEmpty }.joined(separator: "　"))
                     .obiType(.control).foregroundStyle(ObiInk.muted)
                 if let url = URL(string: candidate.url), url.scheme == "https", url.host != nil {
                     HStack(spacing: 4) {

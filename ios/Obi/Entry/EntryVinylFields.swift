@@ -29,7 +29,7 @@ struct EntryVinylFields: View {
             .entryBox()
         grade("唱片品相", key: "mediaGrade")
         grade("封套品相", key: "sleeveGrade")
-        Text("品相按 Goldmine 分级：M 全新未拆 · NM 近全新 · VG+ 轻微痕迹 · VG 明显痕迹 · G 磨损重")
+        Text("品相按 Goldmine 分级：M 全新未拆　NM 近全新　VG+ 轻微痕迹　VG 明显痕迹　G 磨损重")
             .obiType(.detail).foregroundStyle(ObiInk.muted)
     }
 

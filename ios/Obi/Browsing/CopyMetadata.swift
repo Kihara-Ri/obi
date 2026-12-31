@@ -66,7 +66,7 @@ struct CopyMetadata {
     }
 
     var sourceName: String? {
-        if info?.unofficial == "1" { return "非官方发行（私版）· 无资料库条目" }
+        if info?.unofficial == "1" { return "非官方发行（私版）　无资料库条目" }
         if info?.musicBrainzReleaseId?.whenFilled != nil { return "MusicBrainz" }
         if info?.discogsReleaseId?.whenFilled != nil { return "Discogs" }
         if info?.ndlBibId?.whenFilled != nil { return "国会图书馆" }

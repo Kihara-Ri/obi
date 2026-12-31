@@ -29,7 +29,7 @@ export function packagingName(kind: AlbumPackaging['kind'], spec: PackagingSpec 
   if ((kind === 'gatefold' || kind === 'digipak') && (spec.panels ?? 2) > 2)
     name = (spec.panels ?? 2) * 2 + '-panel ' + name;
   if (spec.miniLP && kind === 'card-sleeve') name = 'Mini LP Sleeve';
-  else if (spec.miniLP && name) name += ' · Mini LP';
+  else if (spec.miniLP && name) name += '　Mini LP';
   if (spec.slipcase && name) name += ' + Slipcase';
   return name;
 }

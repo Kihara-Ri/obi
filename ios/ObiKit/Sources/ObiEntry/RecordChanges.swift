@@ -108,7 +108,7 @@ public enum RecordChanges {
         guard !fields.isEmpty else { throw RecordChangeError.unchanged }
         let body = JSONValue.object(fields.map { JSONMember($0.key, $0.value) })
             .withText("id", id).with("revision", .number(String(revision)))
-        return try RecordChange(path, body, title + " · " + (record.title ?? "未命名专辑"))
+        return try RecordChange(path, body, title + "　" + (record.title ?? "未命名专辑"))
     }
 
     private static func correctionFields(_ record: Record, _ title: String, _ number: String) -> [String: JSONValue] {

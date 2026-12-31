@@ -22,7 +22,7 @@ struct EntryReleaseSummary: View {
             if !artist.isEmpty { Text(artist).foregroundStyle(ObiInk.muted) }
             if let tag { Text(tag).obiType(.caption, .semibold) }
             if !facts.isEmpty {
-                Text(facts.joined(separator: " · "))
+                Text(facts.joined(separator: "　"))
                     .obiType(.control).foregroundStyle(ObiInk.muted)
             }
             if let sources { Text(sources).obiType(.caption).foregroundStyle(ObiInk.muted) }

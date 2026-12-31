@@ -39,7 +39,7 @@ import Testing
 
 @Test func legacyLabelsAndExplicitPackagingNames() throws {
     let gatefold = try rawJSON(#"{"structure":"gatefold","miniLP":true,"slipcase":true}"#)
-    #expect(formatPackagingName("紙ジャケット", gatefold) == "Gatefold Sleeve · Mini LP + Slipcase")
+    #expect(formatPackagingName("紙ジャケット", gatefold) == "Gatefold Sleeve　Mini LP + Slipcase")
     #expect(formatPackagingName("Mini LP Sleeve", nil) == "Mini LP Sleeve")
     for name in ["紙ジャケット", "紙ジャケ", "纸盒", "纸质", "Mini LP", "初回限定", "2CD", ""] {
         #expect(resolvedPackaging(name, nil).text("structure").isEmpty)
@@ -94,7 +94,7 @@ import Testing
     #expect(vinylSize(nil, info) == "12")
     #expect(vinylSize(textFields(["size": "10"]), info) == "10")
     #expect(vinylSize(nil, try rawJSON(#"{"media":[{"position":1,"format":"7\"","title":""}]}"#)) == "7")
-    #expect(vinylSpecText(textFields(["speed": "33", "color": "红"]), info) == "12″ · 33⅓ 转 · 彩胶（红）")
+    #expect(vinylSpecText(textFields(["speed": "33", "color": "红"]), info) == "12″　33⅓ 转　彩胶（红）")
     #expect(gradeText(textFields(["mediaGrade": "NM", "sleeveGrade": "VG+"])) == "唱片 NM / 封套 VG+")
     #expect(gradeText(.emptyObject).isEmpty)
     #expect(vinylTag(nil, textFields(["format": "Vinyl"])) == "黑胶")

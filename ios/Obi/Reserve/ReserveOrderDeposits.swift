@@ -49,14 +49,14 @@ struct ReserveOrderDeposits: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(ReservePresentation.rowTitle(item)).obiType(.album, .semibold)
                         if item.isLocked {
-                            Label("已交付 · 已抵扣", systemImage: "checkmark").obiType(.caption).foregroundStyle(ObiInk.green)
+                            Label("已交付　已抵扣", systemImage: "checkmark").obiType(.caption).foregroundStyle(ObiInk.green)
                             if let deposit = item.deposit {
                                 Text("定金 \(deposit.formatted(as: .cny))").obiType(.caption).foregroundStyle(ObiInk.muted)
                             }
                         } else {
                             let detail = [item.title.isEmpty || grouped ? "" : item.artist, item.year ?? ""].filter { !$0.isEmpty }
                             if !detail.isEmpty {
-                                Text(detail.joined(separator: " · ")).obiType(.caption).foregroundStyle(ObiInk.muted)
+                                Text(detail.joined(separator: "　")).obiType(.caption).foregroundStyle(ObiInk.muted)
                             }
                             ReserveDepositRow(value: Binding(get: { values[item.id] ?? "" }, set: { values[item.id] = $0 }))
                         }

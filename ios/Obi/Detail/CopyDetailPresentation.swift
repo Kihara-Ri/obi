@@ -40,8 +40,8 @@ enum CopyDetailPresentation {
     static func tracksTitle(_ discs: [ReleaseDisc], reference: Bool) -> String {
         let count = discs.reduce(0) { $0 + $1.tracks.count }
         let title = reference ? "数字参考曲目" : "曲目"
-        let discCount = discs.count > 1 && !reference ? " · \(discs.count) 碟" : ""
-        return "\(title) · \(count) 首" + discCount
+        let discCount = discs.count > 1 && !reference ? "　\(discs.count) 碟" : ""
+        return "\(title)　\(count) 首" + discCount
     }
 
     static func internationalPostage(record: Record, shipments: [JSONValue]) -> String? {
@@ -56,12 +56,12 @@ enum CopyDetailPresentation {
     /// 编号后面的小字：什么时候录入、放在哪里。
     static func identityNote(_ record: Record) -> String {
         let created = record.createdAt?.whenFilled.map { LedgerDate.moment($0) + " 录入" } ?? "录入时间未记录"
-        return [created, record.storage?.whenFilled.map { "存放 " + $0 }].compactMap { $0 }.joined(separator: " · ")
+        return [created, record.storage?.whenFilled.map { "存放 " + $0 }].compactMap { $0 }.joined(separator: "　")
     }
 
     static func purchaseCost(_ record: Record) -> String { (record.cost ?? record.buyCost)?.formatted(as: .cny) ?? "待补" }
     static func purchaseCostCaption(_ record: Record) -> String {
-        record.cost == nil && record.buyCost != nil ? "买入成本 · 运费待折算" : "折合成本"
+        record.cost == nil && record.buyCost != nil ? "买入成本　运费待折算" : "折合成本"
     }
 
     private static func purchaseExtras(_ record: Record) -> (postage: Money?, coupon: Money?) {

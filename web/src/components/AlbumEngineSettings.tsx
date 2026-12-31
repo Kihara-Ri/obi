@@ -19,9 +19,9 @@ export function AlbumEngineSettings() {
   };
   const pill = !status ? undefined : status.installed ? {text: '已安装', tone: 'on' as const} : {text: '未安装', tone: 'off' as const};
   return <SettingsRow region="Album Engine 插件" icon={SI.cube} tone="green" title="Album Engine"
-    sub={status?.installed ? `3D 数字实体 · ${status.version}` : '3D 数字实体插件'} pill={pill}>
+    sub={status?.installed ? `3D 数字实体　${status.version}` : '3D 数字实体插件'} pill={pill}>
     <p role="status">{status ? status.installed ? '已安装 ' + status.version : '未安装' : '正在读取引擎状态…'}
-      {status?.availableVersion ? ' · 可安装版本 ' + status.availableVersion : ''}</p>
+      {status?.availableVersion ? '　可安装版本 ' + status.availableVersion : ''}</p>
     {status?.busy ? <p className="small-note">数字实体任务正在运行，结束后可卸载。</p> : null}
     {error || engine.error || status?.error ? <p className="error" role="alert">{error || engine.error || status?.error}</p> : null}
     <p>安装后可生成、编辑与查看 3D 实体。基础收藏、发行资料与 2D 封面始终可用。卸载保留已有实体、照片、模型素材与展示设置；重新安装后可继续查看。</p>

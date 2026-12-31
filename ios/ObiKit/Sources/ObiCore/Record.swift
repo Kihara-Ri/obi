@@ -68,7 +68,7 @@ public struct Record: Equatable, Sendable {
     /// 单张专辑上的成本文字。
     public var costLabel: String {
         if let cost { return "成本 " + cost.formatted(as: .cny) }
-        if let buyCost { return "成本 " + buyCost.formatted(as: .cny) + " · 运费待折算" }
+        if let buyCost { return "成本 " + buyCost.formatted(as: .cny) + "　运费待折算" }
         return "成本待补"
     }
     /// 封面引用。

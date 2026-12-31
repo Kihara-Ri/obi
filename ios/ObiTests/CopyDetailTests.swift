@@ -23,8 +23,8 @@ private func copyJSON(_ text: String) throws -> JSONValue { try JSONValue(data: 
     #expect(CopyDetailPresentation.initialDiscs(count: 2) == [0, 1])
     #expect(CopyDetailPresentation.initialDiscs(count: 3) == [0])
     let tracks = ReleaseInfo(try copyJSON(#"{"tracklist":["1-01 A","2-01 B"]}"#)).trackDiscs
-    #expect(CopyDetailPresentation.tracksTitle(tracks, reference: false) == "曲目 · 2 首 · 2 碟")
-    #expect(CopyDetailPresentation.tracksTitle(tracks, reference: true) == "数字参考曲目 · 2 首")
+    #expect(CopyDetailPresentation.tracksTitle(tracks, reference: false) == "曲目　2 首　2 碟")
+    #expect(CopyDetailPresentation.tracksTitle(tracks, reference: true) == "数字参考曲目　2 首")
 }
 
 @Test func internationalPostageUsesBothServerAmountsAndKeepsMissingCost() throws {
@@ -41,7 +41,7 @@ private func copyJSON(_ text: String) throws -> JSONValue { try JSONValue(data: 
 
 @Test func managePageRowsMatchWeb() throws {
     let record = Record(try copyJSON(#"{"id":"copy","createdAt":"2026-07-05T09:30:00","price":"400","currency":"JPY","rate":"5","buyPostage":"100","coupon":"50","label":"","storage":"A-1"}"#))
-    #expect(CopyDetailPresentation.identityNote(record) == "\(LedgerDate.day("2026-07-05")) 09:30 录入 · 存放 A-1")
+    #expect(CopyDetailPresentation.identityNote(record) == "\(LedgerDate.day("2026-07-05")) 09:30 录入　存放 A-1")
     #expect(CopyDetailPresentation.purchaseFields(record, shipments: []).compactMap(\.1) == ["450 円"])
     #expect(CopyDetailPresentation.purchaseDetails(record, shipments: [])["实付"] == "金额 400 円 + 运费 100 円 − 优惠 50 円")
     #expect(CopyDetailPresentation.purchaseFacts(record).map(\.text) == ["日期待补", "100 円 = ¥5.00"])

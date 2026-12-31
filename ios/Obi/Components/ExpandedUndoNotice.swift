@@ -18,7 +18,7 @@ struct ExpandedNoticeLayout {
     static let corner: CGFloat = 37
     static func frame(width: CGFloat, safeTop: CGFloat) -> CGRect {
         CGRect(x: gutter, y: top, width: max(0, width - gutter * 2),
-               height: max(94, safeTop + 39))
+               height: max(94, safeTop + 44))
     }
 }
 
@@ -47,7 +47,8 @@ struct ExpandedNoticeLayout {
     private var displayedStatus: OperationNoticeStatus?
 
     func show(id: UUID, text: String, until: Date?, reduced: Bool, scene: UIWindowScene? = nil,
-              status: OperationNoticeStatus = .saved, undo: (@MainActor () -> Void)?, dismiss: @escaping @MainActor () -> Void) -> Bool {
+              status: OperationNoticeStatus = .saved,
+              art: [ArtworkReference] = [], loader: CoverLoader? = nil, undo: (@MainActor () -> Void)?, dismiss: @escaping @MainActor () -> Void) -> Bool {
         if displayedID == id, displayedStatus == status, window != nil { return true }
         hide(immediate: true)
         guard let scene = scene ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
@@ -64,7 +65,7 @@ struct ExpandedNoticeLayout {
         let motion = ExpandedNoticeMotion()
         let host = ExpandedNoticeHost(rootView: ExpandedUndoContent(
             text: text, until: until, layout: frame, safeTop: safeTop, motion: motion,
-            reduced: reduced, status: status, undo: undo, dismiss: dismiss
+            reduced: reduced, status: status, art: art, loader: loader, undo: undo, dismiss: dismiss
         ))
         host.safeAreaRegions = []
         host.view.backgroundColor = .clear
@@ -91,76 +92,6 @@ struct ExpandedNoticeLayout {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(240))
             window.isHidden = true
-        }
-    }
-}
-
-private struct ExpandedUndoContent: View {
-    let text: String
-    let until: Date?
-    let layout: CGRect
-    let safeTop: CGFloat
-    let motion: ExpandedNoticeMotion
-    let reduced: Bool
-    let status: OperationNoticeStatus
-    let undo: (@MainActor () -> Void)?
-    let dismiss: @MainActor () -> Void
-    private var parts: (lead: String, detail: String) { NoticeText.split(text) }
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            Color.clear
-            ZStack(alignment: .top) {
-                RoundedRectangle(cornerRadius: motion.visible ? ExpandedNoticeLayout.corner : 19, style: .continuous)
-                    .fill(.black)
-                    .frame(width: motion.visible ? layout.width : min(126, layout.width),
-                           height: motion.visible ? layout.height : 37)
-                    .opacity(motion.visible || !reduced ? 1 : 0)
-                VStack(spacing: 0) {
-                    HStack {
-                        Button(action: dismiss) {
-                            Label(status.title, systemImage: status.icon)
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(status.color)
-                        }.buttonStyle(.plain).accessibilityLabel(status.title + "，关闭通知")
-                        Spacer(minLength: 130)
-                        Text("Obi").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.72))
-                    }
-                    .frame(height: max(38, safeTop - 12))
-                    HStack(spacing: 10) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(parts.lead.isEmpty ? "操作" + status.title : parts.lead)
-                                .font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                            if !parts.detail.isEmpty {
-                                Text(parts.detail).font(.system(size: 13)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
-                            }
-                        }.frame(maxWidth: .infinity, alignment: .leading)
-                        Button {
-                            guard !motion.busy else { return }
-                            if let undo { motion.busy = true; undo() } else { dismiss() }
-                        } label: {
-                            Text(undo == nil ? "关闭" : "撤销").font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(undo == nil ? Color.white : Color.black).padding(.horizontal, 17).frame(height: 32)
-                                .background(undo == nil ? Color.white.opacity(0.16) : ObiInk.yellow, in: Capsule())
-                                .frame(minHeight: 44).contentShape(Rectangle())
-                        }.buttonStyle(.plain).disabled(motion.busy)
-                    }.frame(maxHeight: .infinity)
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 22)
-                .frame(width: layout.width, height: layout.height)
-                .opacity(motion.visible ? 1 : 0)
-                .allowsHitTesting(motion.visible)
-            }
-            .frame(width: layout.width, height: layout.height)
-            .offset(x: layout.minX, y: layout.minY)
-            .accessibilityElement(children: .contain)
-        }
-        .ignoresSafeArea()
-        .onAppear {
-            withAnimation(reduced ? .easeOut(duration: 0.16) : .spring(response: 0.38, dampingFraction: 0.83)) {
-                motion.visible = true
-            }
         }
     }
 }

@@ -68,7 +68,7 @@ struct CopySummaryRows: View {
                     Text(value).obiType(.body).multilineTextAlignment(.trailing)
                         .contentTransition(.opacity).modifier(CopyTextMenu(value: copy))
                     if let term { Text(term).obiType(.detail).foregroundStyle(ObiInk.muted) }
-                    if let date { Text(size.isAccessibilitySize ? date : "· " + date).obiType(.detail).foregroundStyle(ObiInk.muted) }
+                    if let date { Text(size.isAccessibilitySize ? date : "　" + date).obiType(.detail).foregroundStyle(ObiInk.muted) }
                 }
                 if let copy = copy?.whenFilled {
                     Button {

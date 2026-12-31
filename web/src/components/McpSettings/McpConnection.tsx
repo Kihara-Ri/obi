@@ -34,8 +34,8 @@ export function McpConnection({conn, busy, act, catalog, inGroup = false, leavin
   const permission = (id: string) => catalog.permissions.find(p => p.id === id);
   const canWrite = (id: string) => id === 'app:ledger' || permission(id)?.write;
   const once = conn.kind === 'oauth' && conn.grant.expiresAt !== null;
-  const source = conn.kind === 'oauth' ? `${grantSource(conn.grant)} · ${once ? remaining(conn.grant.expiresAt!) : '长期'}`
-    : `${conn.mcpOnly ? '仅 MCP' : 'MCP 与 API'} · 签发于 ${day(conn.createdAt)}`;
+  const source = conn.kind === 'oauth' ? `${grantSource(conn.grant)}　${once ? remaining(conn.grant.expiresAt!) : '长期'}`
+    : `${conn.mcpOnly ? '仅 MCP' : 'MCP 与 API'}　签发于 ${day(conn.createdAt)}`;
   const seen = ago(conn.lastUsed);
   const gap = act.scopes ? levelGap(conn.scopes, catalog.bundles) : null;
   const lack = gap ? `比${gap.level.label}少：${gap.missing.map(s => permission(s)?.label ?? s).join('、')}` : '';
@@ -57,7 +57,7 @@ export function McpConnection({conn, busy, act, catalog, inGroup = false, leavin
         <McpMark conn={conn}/>
         <span className="mcp-conn-text">
           <strong>{inGroup ? `${stamp(conn.createdAt)} 批准` : <bdi>{conn.name}</bdi>}</strong>
-          <small>{conn.idle === 'superseded' ? '已有更新的授权' : source}{seen ? ` · ${seen}` : conn.idle ? ' · 未见使用' : ''}</small>
+          <small>{conn.idle === 'superseded' ? '已有更新的授权' : source}{seen ? `　${seen}` : conn.idle ? '　未见使用' : ''}</small>
           <span className="mcp-chips"><i className={conn.scopes.some(canWrite) ? 'is-write' : ''}>
             {accessLabel(conn.scopes, catalog.bundles)}</i></span>
         </span>
@@ -85,7 +85,7 @@ export function McpConnection({conn, busy, act, catalog, inGroup = false, leavin
             <div><dt>{conn.kind === 'oauth' ? '批准于' : '签发于'}</dt><dd>{conn.createdAt ? stamp(conn.createdAt) : '—'}</dd></div>
             <div><dt>最近活动</dt><dd>{seen || '暂无记录'}</dd></div>
             {conn.kind === 'oauth' ? <>
-              <div><dt>有效期</dt><dd>{once ? `仅本次 · ${remaining(conn.grant.expiresAt!)}` : '允许至撤销'}</dd></div>
+              <div><dt>有效期</dt><dd>{once ? `仅本次　${remaining(conn.grant.expiresAt!)}` : '允许至撤销'}</dd></div>
               <div><dt>回调来源</dt><dd><button type="button" className="quiet mcp-more" aria-expanded={full} onClick={() => setFull(!full)}>
                 <bdi>{conn.grant.source ?? '查看'}</bdi><Chevron open={full}/></button></dd></div>
             </> : null}

@@ -14,7 +14,7 @@
 .album-version{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* 元信息两层：地区（美国 / 日本…）用正文色加粗，侧标与包装用次要色；各项之间只留 8px 空白，不用分隔符（2026-12-02） */
 .album-version .am-region{color:var(--text);font-weight:600}
-.album-version>:not(:last-child)::after{content:'·';margin:0 4px;color:var(--faint);font-weight:400}
+.album-version>:not(:last-child){margin-right:10px}
 .album-version .am-pkg svg{display:inline-block;vertical-align:-2px;margin-right:3px;color:var(--faint)}
 .album-version.packaging-icon-only .am-pkg svg{margin-right:0}
 .album-artist{grid-area:artist;min-width:0;max-width:280px;border-left:1px solid var(--border);padding-left:14px}

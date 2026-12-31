@@ -7,7 +7,7 @@ import SwiftUI
 struct ShelfLabels {
     let region, obi, medium, packaging, packagingKind: String
     var tags: [String] {
-        [[region, obi].filter { !$0.isEmpty }.joined(separator: "·"), medium, packaging].filter { !$0.isEmpty }
+        [[region, obi].filter { !$0.isEmpty }.joined(separator: "　"), medium, packaging].filter { !$0.isEmpty }
     }
 
     /// 订单行的版本说明顺序：地区、介质、侧标。
@@ -55,15 +55,13 @@ struct ShelfFacts: View {
                         .padding(.horizontal, 5).frame(minHeight: 18)
                         .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(ObiInk.line) }
                 }
-                // 地区、介质、侧标、包装之间一律用「·」隔开，窄到放不下才整体换行。
-                HStack(spacing: 4) {
+                // 地区、介质、侧标、包装之间只留空隙，不用点；窄到放不下才整体换行。
+                HStack(spacing: 10) {
                     ForEach(Array(facts.orderWords.enumerated()), id: \.offset) { index, word in
-                        if index > 0 { dot }
                         let isRegion = index == 0 && !facts.region.isEmpty
                         Text(word).fontWeight(isRegion ? .bold : nil)
                             .foregroundStyle(isRegion ? ObiInk.text : ObiInk.muted)
                     }
-                    if !facts.packaging.isEmpty && !facts.orderWords.isEmpty { dot }
                     packagingMark(facts)
                 }.lineLimit(1)
             }
@@ -73,8 +71,6 @@ struct ShelfFacts: View {
             }
         }.webSize(order ? ObiType.detail.rawValue : WebMetric.meta).foregroundStyle(ObiInk.muted)
     }
-
-    private var dot: some View { Text("·").foregroundStyle(ObiInk.faint).accessibilityHidden(true) }
 
     @ViewBuilder private func packagingMark(_ facts: ShelfLabels) -> some View {
         if !facts.packaging.isEmpty {

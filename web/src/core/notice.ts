@@ -9,8 +9,8 @@ export const noticeWidth = (text: string) => [...text].reduce((n, ch) => n + (ch
 export const LEAD_FITS = 7;
 
 export function splitNotice(text: string): {lead: string; detail: string} {
-  const at = text.indexOf(' · ');
-  if (at > 0 && noticeWidth(text.slice(0, at)) <= LEAD_FITS) return {lead: text.slice(0, at), detail: text.slice(at + 3)};
+  const at = text.indexOf('　');
+  if (at > 0 && noticeWidth(text.slice(0, at)) <= LEAD_FITS) return {lead: text.slice(0, at), detail: text.slice(at + 1)};
   return noticeWidth(text) <= LEAD_FITS ? {lead: text, detail: ''} : {lead: '', detail: text};
 }
 

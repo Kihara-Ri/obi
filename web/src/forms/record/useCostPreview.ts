@@ -14,6 +14,6 @@ export function useCostPreview(v: RecordValues, acquisition: boolean, actual = '
   const known = actual !== '' || v.price !== '';
   const cost = !known || base === null ? null : base + Number(v.fees || 0);
   let text = `折合成本 ${!known ? '—' : cost === null ? '待定' : yuan(Number(cost.toFixed(2)))}`;
-  if (v.price !== '' && actual === '') text += ' · ' + quoteText(quote);
+  if (v.price !== '' && actual === '') text += '　' + quoteText(quote);
   return {hidden, text};
 }

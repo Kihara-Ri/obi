@@ -94,7 +94,7 @@ export function flowStatus(flow: Flow, offline: boolean): string {
   switch (s.phase) {
     case 'searching': return s.retry ? `资料库没有答复，第 ${s.retry + 1} 次重试…` : '';
     case 'choosing': return (s.lead === 'digital' ? `仅找到 ${s.count} 条数字参考` : `${s.lead} ${s.count} 个版本，请选择`)
-      + (s.note ? ` · ${s.note} 没连上` : '');
+      + (s.note ? `　${s.note} 没连上` : '');
     case 'missed':
       if (more) return s.kind === 'barcode' ? '条码还是查不到，可以手动录入' : '这个编号也查不到，可以手动录入';
       return s.kind === 'barcode' ? '条码查不到，试试唱片编号（侧标或背面的编号，如 SRCL-1234）' : '这个编号查不到，核对一下再查一次';

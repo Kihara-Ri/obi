@@ -71,7 +71,7 @@ function SaleCostsForm({sale}: {sale: Sale}) {
       {editPrices ? <SalePrices frozen={sale.rateQuote} day={sale.date} rs={rs} prices={prices} currency={currency}
                                 showCost={app.modules.acquisition} onPrice={onPrice}/>
         : rs.map(r => <AlbumLine key={r.id} r={r} showCost={app.modules.acquisition}/>)}
-      <p className="small-note">{dayText(sale.date)}售出 · {sale.channel} · 成交{editPrices ? '合计' : '价'} {shipFeeText(sale.currency, sale.grossOriginal, sale.gross)}</p>
+      <p className="small-note">{dayText(sale.date)}售出　{sale.channel}　成交{editPrices ? '合计' : '价'} {shipFeeText(sale.currency, sale.grossOriginal, sale.gross)}</p>
       <div className="row-group form-section sale-cost-rows">
         {FEES.filter(([k]) => !(k === 'fees' && priv && !Number(initialFees.fees))).map(([k, label]) =>
           <MoneyRow key={k} label={label} exchange={currency} day={sale.date} frozen={sale.rateQuote}
@@ -83,10 +83,10 @@ function SaleCostsForm({sale}: {sale: Sale}) {
       <div className="preview sale-preview">
         <div className="line"><b>{yuan(net)}</b><span>{shipping ? '预计到手' : '到手'}</span>
           {app.modules.acquisition && net !== null && !unknown ? <>
-            <span className="hint">· {shipping ? '预估利润' : '利润'}</span>
+            <span className="hint">　{shipping ? '预估利润' : '利润'}</span>
             <span>{yuan(net - sum(rs, 'cost'))}</span>
           </> : null}
-          {app.modules.acquisition && unknown ? <span className="hint">· 成本待补</span> : null}
+          {app.modules.acquisition && unknown ? <span className="hint">　成本待补</span> : null}
         </div>
         {net === null && jpy ? <p>暂无售出日汇率，无法预览折算金额。</p> : null}
         {rs.length > 1 ? <p>扣费、运费、打包费按张数平摊，到手与利润自动更新。</p> : null}

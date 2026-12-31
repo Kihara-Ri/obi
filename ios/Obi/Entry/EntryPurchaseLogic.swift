@@ -60,7 +60,7 @@ struct EntryRate: Equatable {
     func hint(requested: String) -> String {
         if status == "future" { return "未来汇率未知" }
         guard let rate else { return "暂无可靠汇率" }
-        let prefix = quoteDate.flatMap { $0 != requested || provisional ? LedgerDate.day($0) + "报价 · " : nil } ?? ""
+        let prefix = quoteDate.flatMap { $0 != requested || provisional ? LedgerDate.day($0) + "报价　" : nil } ?? ""
         return prefix + "100 円 = " + formatAmount(rate, currency: .cny)
     }
 }

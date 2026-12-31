@@ -44,11 +44,11 @@ function ReleaseBody({id}: {id: string}) {
   ];
   return <div className="detail-page">
     <DetailSection icon={BarcodeIco} title="身份"><Rows rows={[
-      info.unofficial === '1' && {label: '来源', value: '非官方发行（私版）· 无资料库条目'},
+      info.unofficial === '1' && {label: '来源', value: '非官方发行（私版）　无资料库条目'},
       source && {label: reference ? '数字参考' : '来源', value: <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name} ↗</a>},
       reference && releasePending(r) && {label: '实体版本', value: <button type="button" className="quiet" onClick={() => {
         queueConfirm(id); app.closeDrawerAndGo('#lookup');
-      }}>待核对 · 去查询</button>},
+      }}>待核对　去查询</button>},
       {label: info.countryOverride ? '地区（手动补录）' : '地区', value: code ? regionOption(code)
         : undeterminedRegion(info) || displayCopyRegion(info, r.pressing) || UNKNOWN_REGION},
       conflict && {label: '资料库地区', value: regionOption(catalogCountry)},

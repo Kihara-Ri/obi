@@ -54,7 +54,7 @@ struct ExportPriceChain: View {
                     }
                 }
                 .accessibilityElement(children: .combine).accessibilityLabel("算价示例")
-                Text("以「\(example.title)」为例 · 都进到整元，缺成本的写「\(missing)」")
+                Text("以「\(example.title)」为例　都进到整元，缺成本的写「\(missing)」")
                     .obiType(.caption).foregroundStyle(ObiInk.muted).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }

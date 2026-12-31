@@ -30,7 +30,7 @@ export function ModulePhone({next, nextHome, saved, savedHome}: ModuleImpactProp
   return <figure className="module-phone" aria-label="手机界面预览">
     <div className="module-phone-screen">
       <div className="module-phone-album" aria-hidden="true"><span/><div><b/><b/></div></div>
-      <ul className="module-phone-detail" aria-label="专辑详情 · 管理">
+      <ul className="module-phone-detail" aria-label="专辑详情　管理">
         {detail.length ? detail.map(r => <li key={r.id} className={`is-${r.state}`}>
           <ModuleIcon name={r.icon} size={15}/><span>{r.label}</span><Mark state={r.state}/>
         </li>) : <li className="is-empty" aria-label="无管理项"><b/><b/></li>}

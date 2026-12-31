@@ -117,7 +117,7 @@ struct GalleryGroupEditor: View {
         Task {
             defer { busy = false }
             do {
-                try await model.enqueue(path: path, body: JSONSerialization.data(withJSONObject: body), summary: "展示组 · " + group.name)
+                try await model.enqueue(path: path, body: JSONSerialization.data(withJSONObject: body), summary: "展示组　" + group.name)
                 leaving = true
             } catch { self.error = error.localizedDescription }
         }

@@ -52,7 +52,7 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
   const {error, saving, run} = useFormSubmit();
   const feedback = useFormFeedback();
   const savedChannel = delivery ? PRIVATE_CHANNEL : prefs.get('saleChannel', '闲鱼');
-  // 定好定金的按定金成交，不再问价
+  // 价格已定的（填了价格，或定金即全款）不再问价
   const paid: Prices = delivery?.prices ?? {};
   const [v, setV] = useState({
     prices: Object.fromEntries(ids.map(id => [id, paid[id] ?? ''])) as Prices,
@@ -102,14 +102,14 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
   const curLine = gross === '' ? '—' : zero ? '折合 ¥0.00' : rate === null
     ? quoteText(rateInfo.quote)
     : gc === null ? quoteText(rateInfo.quote)
-      : `折合 ${yuan(Number(gc.toFixed(2)))} · ${quoteText(rateInfo.quote)}`;
+      : `折合 ${yuan(Number(gc.toFixed(2)))}　${quoteText(rateInfo.quote)}`;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     run(app, async () => {
       if (!delivery) prefs.set('saleChannel', v.channel);
       await api('sales', {...v, ...(priv ? {fees: '0'} : {}), ids, ...(delivery ? {reservation: delivery.personId} : {}), ...newSaleProgress(progress, together.map(m => m.id), !!delivery, v.currency === 'CNY', v.date)});   // prices 逐件成交价，服务端合计为成交总价
-    }, multi ? `已记录合单售出 ${ids.length} 张` : `已记录售出 · ${rs[0]?.title ?? "专辑"}`);
+    }, multi ? `已记录合单售出 ${ids.length} 张` : `已记录售出　${rs[0]?.title ?? "专辑"}`);
   };
 
   // 日元金额不设步进限制：成交价/扣费/运费常是非整十数（如 108 円＝成交价 10%）
@@ -119,11 +119,11 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
     <form id="sale-form" onSubmit={submit} noValidate onSubmitCapture={feedback.onSubmitCapture}>
       <div className="drawer-body">
         {feedback.feedback}
-        {multi ? <SalePrices day={v.date} rs={rs} prices={v.prices} paid={paid} currency={v.currency}
+        {multi ? <SalePrices day={v.date} rs={rs} prices={v.prices} paid={paid} due={delivery?.due} currency={v.currency}
                              showCost={app.modules.acquisition} onPrice={setPrice}/>
           : rs.map(r => <AlbumLine key={r.id} r={r} showCost={app.modules.acquisition}/>)}
         <div className="row-group">
-          <SaleAmountRow ids={ids} prices={v.prices} paid={paid} gross={gross} day={v.date} currency={v.currency}
+          <SaleAmountRow ids={ids} prices={v.prices} paid={paid} due={delivery?.due} gross={gross} day={v.date} currency={v.currency}
                          onPrice={setPrice} onCurrency={switchCurrency}/>
           <DateChipsRow label="售出日期" value={v.date} onChange={d => set({date: d})}/>
           {SHARED_FEES.map(([key, label]) => {
@@ -167,11 +167,11 @@ function SaleForm({ids, delivery}: {ids: string[]; delivery?: Delivery}) {
           <div className="line">
             <b>{net === null ? '—' : yuan(net)}</b><span>预计到手</span>
             {app.modules.acquisition && net !== null && !unknown ? <>
-              <span className="hint">· 预估利润</span>
+              <span className="hint">　预估利润</span>
               <span className={profit! < 0 ? 'negative' : 'positive'}>{yuan(profit)}</span>
             </> : null}
-            {app.modules.acquisition && unknown ? <span className="hint">· 成本待补，利润稍后自动补齐</span> : null}
-            {multi ? <span className="hint">· 扣费、运费、打包费按张数平摊</span> : null}
+            {app.modules.acquisition && unknown ? <span className="hint">　成本待补，利润稍后自动补齐</span> : null}
+            {multi ? <span className="hint">　扣费、运费、打包费按张数平摊</span> : null}
           </div>
           <p>买家签收、钱款到账后点「确认收货」转为已售出；{priv ? '运费' : '平台扣费和运费'}之后仍可修改。</p>
         </div>

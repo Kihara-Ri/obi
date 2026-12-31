@@ -45,7 +45,7 @@ test('sync and accounting grants never share a label just because they overlap',
 
 test('a grant missing a few newer permissions keeps its level name, never understating access', () => {
   const levels = [{label: '仅查看', scopes: ['a', 'b']}, {label: '完整管理', scopes: ['a', 'b', 'c', 'd', 'e']}];
-  assert.equal(accessLabel(['a', 'b', 'c', 'd'], levels), '完整管理 · 少 1 项');
+  assert.equal(accessLabel(['a', 'b', 'c', 'd'], levels), '完整管理　少 1 项');
   assert.deepEqual(levelGap(['a', 'b', 'c', 'd'], levels).missing, ['e']);
   assert.equal(accessLabel(['a', 'b', 'c', 'x'], levels), '自定义权限');   // 多出一项就不套等级名
   assert.equal(levelGap(['a', 'b'], levels), null);

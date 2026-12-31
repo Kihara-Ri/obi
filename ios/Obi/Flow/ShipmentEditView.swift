@@ -28,7 +28,7 @@ struct ShipmentEditView: View {
             ShipmentFields(draft: $form.draft, rateLine: form.rateLine(online: quote.available))
             Section {} header: {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("包内专辑 · \(form.count) 张").obiSectionTitle().contentTransition(.numericText())
+                    Text("包内专辑　\(form.count) 张").obiSectionTitle().contentTransition(.numericText())
                     ForEach(StockLots.groups(members, scope: .shipment)) { group in
                         if group.records.count == 1, let id = group.representative.id {
                             let out = form.removed.contains(id)

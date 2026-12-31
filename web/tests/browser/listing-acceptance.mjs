@@ -48,7 +48,7 @@ try {
   await website.waitFor();
   assert.equal(await panel.getByRole('heading', {name: '上架', exact: true}).count(), 1);
   const rows = listingSection(panel);
-  await rows.getByText('示例二手平台 · 已上架').waitFor();
+  await rows.getByText('示例二手平台　已上架').waitFor();
   assert.equal(await rows.locator('.shop-mark-inline[aria-hidden="true"] .shop-letter').textContent(), '示');
   const savedUrl = 'https://example.com/listing/1002';
   assert.equal(await website.getAttribute('href'), savedUrl);
@@ -101,7 +101,7 @@ try {
   await url.fill(newUrl);
   await form.getByRole('button', {name: '保存', exact: true}).click();
   await unlisted.getByRole('heading', {name: '管理', exact: true}).waitFor();
-  await unlistedSection.getByText('示例二手平台 · 已上架').waitFor();
+  await unlistedSection.getByText('示例二手平台　已上架').waitFor();
   assert.equal(await unlistedSection.getByRole('link', {name: '打开商品页面 ↗', exact: true}).getAttribute('href'), newUrl);
   const updated = await latestCopy();
   assert.deepEqual([updated.listed, updated.listingOrder, updated.listingChannel, updated.listingUrl],

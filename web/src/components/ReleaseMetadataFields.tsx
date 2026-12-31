@@ -26,7 +26,7 @@ export function ReleaseMetadataFields({info, omit = [], labels = [], onChange}: 
   const catalogCountry = isDigitalReference(info) ? '' : regionCode(info.country);
   const override = regionCode(info.countryOverride);
   const conflict = !!(catalogCountry && override && catalogCountry !== override);
-  const regionHint = conflict ? `手动补录 · 资料库是 ${regionOption(catalogCountry)}` : override ? '手动补录' : '留空沿用资料库';
+  const regionHint = conflict ? `手动补录　资料库是 ${regionOption(catalogCountry)}` : override ? '手动补录' : '留空沿用资料库';
   const format = info.format || '';
   const medium = mediumOf(format);
   const pickMedium = (m: string) => { if (m !== medium) onChange('format', MEDIUM_FORMAT[m as Medium]); };

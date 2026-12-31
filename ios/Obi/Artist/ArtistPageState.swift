@@ -109,7 +109,7 @@ final class ArtistPageState {
 
     func bind(_ candidate: ArtistCandidate) {
         guard canManageIdentity else { return }
-        enqueue(.bind, subject: library.name, summary: "确认艺人 · \(candidate.name)") {
+        enqueue(.bind, subject: library.name, summary: "确认艺人　\(candidate.name)") {
             try ArtistWrite.bind(name: self.library.name, id: candidate.id, expected: self.library.expectedIdentity)
         }
     }
@@ -117,14 +117,14 @@ final class ArtistPageState {
     func link(_ copy: ArtistCopy, to work: ArtistWork) {
         guard canEdit(copy) else { return }
         let expected = ArtistWrite.expectedWork(for: copy.id, snapshot: ledger.snapshot, checks: library.verification)
-        enqueue(.link, subject: copy.id, summary: "关联作品 · \(copy.title)") {
+        enqueue(.link, subject: copy.id, summary: "关联作品　\(copy.title)") {
             try ArtistWrite.link(name: self.library.name, copy: copy, workID: work.id, expected: expected)
         }
     }
 
     func unlink(_ copy: ArtistCopy, from link: ArtistWorkLink) {
         guard canEdit(copy), link.state == "confirmed", let id = link.workID else { return }
-        enqueue(.unlink, subject: copy.id, summary: "取消关联 · \(copy.title)") {
+        enqueue(.unlink, subject: copy.id, summary: "取消关联　\(copy.title)") {
             try ArtistWrite.unlink(copyID: copy.id, expected: id)
         }
     }

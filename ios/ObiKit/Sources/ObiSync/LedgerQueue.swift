@@ -22,7 +22,7 @@ public extension LedgerModel {
             phase = failurePhase(for: error)
             throw error
         }
-        if !isSigningOut { lastWriteNotice = LedgerWriteNotice(id: entry.id, summary: entry.summary, path: entry.path, undoUntil: entry.undoUntil) }
+        if !isSigningOut { lastWriteNotice = LedgerWriteNotice(id: entry.id, summary: entry.summary, path: entry.path, undoUntil: entry.undoUntil, body: entry.body) }
         scheduleRefresh()
     }
 
@@ -45,7 +45,7 @@ public extension LedgerModel {
             items.remove(at: index)
             items.append(replacement)
         }
-        if !isSigningOut { lastWriteNotice = LedgerWriteNotice(id: replacement.id, summary: replacement.summary, path: replacement.path) }
+        if !isSigningOut { lastWriteNotice = LedgerWriteNotice(id: replacement.id, summary: replacement.summary, path: replacement.path, body: replacement.body) }
         scheduleRefresh()
     }
 
@@ -86,7 +86,7 @@ public extension LedgerModel {
                     if items[index].rebase == .done { items[index].rebase = .needed }
                 }
             }
-            if !isSigningOut { lastWriteNotice = LedgerWriteNotice(id: id, summary: "重试 · " + original.summary, path: "") }
+            if !isSigningOut { lastWriteNotice = LedgerWriteNotice(id: id, summary: "重试　" + original.summary, path: "", body: original.body) }
             scheduleRefresh()
             await refreshTask?.value
         } catch {
@@ -101,7 +101,7 @@ public extension LedgerModel {
             guard sendingID != id else { throw SyncFailure(message: "正在发送，请稍后核对结果") }
             try await updateQueue { $0.removeAll { $0.id == id } }
             releaseRecordMatch(id)
-            if !isSigningOut { lastWriteNotice = LedgerWriteNotice(summary: "已放弃 · " + original.summary, path: "") }
+            if !isSigningOut { lastWriteNotice = LedgerWriteNotice(summary: "已放弃　" + original.summary, path: "", body: original.body) }
         } catch {
             phase = failurePhase(for: error)
         }

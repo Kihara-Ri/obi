@@ -160,7 +160,7 @@ export function GalleryPage() {
         <div className="gallery-filter-inputs">
           <button type="button" className="gallery-scope-trigger" onClick={chooseScope} aria-haspopup="dialog"
                   aria-label={`展示范围：${scopeLabel}，${countText}`} title={scopeLabel}>
-            <strong>{scopeLabel}</strong><span className="gallery-scope-count">· {records.length}</span>
+            <strong>{scopeLabel}</strong><span className="gallery-scope-count">　{records.length}</span>
           </button>
           <label className="gallery-search"><span className="gallery-visually-hidden">搜索收藏</span>
             <input type="search" placeholder="搜索专辑或艺人" value={query} onChange={e => setQuery(e.target.value)}/>

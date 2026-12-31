@@ -46,7 +46,7 @@ export function AlbumsField({value, onChange, withDeposit = false}: {value: Albu
     <h3 className="section-title form-group-title">要找的专辑{count ? <DepositBadges values={deposits} count={count}/> : null}</h3>
     {value.picked.length ? <ul className="reserve-picked"><ArtistGroups items={value.picked} row={(a, grouped) => <Grow key={pickKey(a)} leaving={leaving.has(pickKey(a))} as="li">
       <ReserveArtRow kind="picked" item={a}>
-        <span className="reserve-item-text"><strong>{a.title}</strong><small>{[grouped ? '' : a.artist, a.year].filter(Boolean).join(' · ')}</small></span>
+        <span className="reserve-item-text"><strong>{a.title}</strong><small>{[grouped ? '' : a.artist, a.year].filter(Boolean).join('　')}</small></span>
         {withDeposit ? <DepositInput value={a.deposit ?? ''} onValue={v => setDeposit(pickKey(a), v)} label={`《${a.title}》`}/> : null}
         <button type="button" className="reserve-remove" aria-label={`移除《${a.title}》`} onClick={() => toggle(a)}>{CloseIco}</button>
       </ReserveArtRow>

@@ -27,7 +27,7 @@ export function ShelfSummary({all, modules, page, pendingOnly, onPendingOnly}: P
     <div className="summary shelf-summary">
       {modules.acquisition ? (
         <div className="shelf-sum-main">
-          <span>总成本{modules.circulation ? null : ` · ${all.length} 张`}</span>
+          <span>总成本{modules.circulation ? null : `　${all.length} 张`}</span>
           <strong>{known.length ? yuan(sum(known, 'cost')) : '—'}</strong>
           {costTodo ? <small>另有 {costTodo} 张成本待补，未计入</small> : null}
         </div>

@@ -39,5 +39,5 @@ test('数目按卡片算：只差地区的一组算一张；附注只写资料�
   const outcome = outcomeOf(list, {musicbrainz: 'found', discogs: 'Discogs 暂时不可用'});
   assert.equal(outcome.count, 2);
   const flow = flowStep(FLOW_START, {type: 'result', kind: 'barcode', outcome});
-  assert.equal(flowStatus(flow, false), '找到 2 个版本，请选择 · Discogs 没连上');
+  assert.equal(flowStatus(flow, false), '找到 2 个版本，请选择　Discogs 没连上');
 });

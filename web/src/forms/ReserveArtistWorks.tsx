@@ -23,7 +23,7 @@ const wait = (ms: number, signal: AbortSignal) => new Promise<void>(done => {
   const id = window.setTimeout(done, ms); signal.addEventListener('abort', () => { window.clearTimeout(id); done(); });
 });
 
-export const artistLine = (a: FoundArtist) => [artistTypeText(a.type), a.area, a.disambiguation].filter(Boolean).join(' · ');
+export const artistLine = (a: FoundArtist) => [artistTypeText(a.type), a.area, a.disambiguation].filter(Boolean).join('　');
 
 export function ReserveArtistWorks({artist, chosen = new Set(), onToggle = () => {}, onBack, list}: {
   artist: FoundArtist; chosen?: Set<string>; onToggle?: (a: PickedAlbum) => void; onBack?: () => void;
@@ -89,8 +89,8 @@ export function ReserveArtistWorks({artist, chosen = new Set(), onToggle = () =>
       : shown.length ? <ul className="reserve-hits cover-zoom-group" key={category}>{shown.map(w => {
       const pick = toPick(w), art = artistsApi.artworkUrl(w.mbid);
       return <ReserveHit key={w.mbid} pick={pick} cover={art} full={art} on={chosen.has(pickKey(pick))} onToggle={onToggle}
-        meta={[pick.year || '年份不详', category === 'other' ? workTypeText(w) : null].filter(Boolean).join(' · ')}
-        facts={[w.firstReleaseDate ? `首发 ${releaseDateText(w.firstReleaseDate)}` : '首发日期不详', workTypeText(w)].filter(Boolean).join(' · ')}/>;
+        meta={[pick.year || '年份不详', category === 'other' ? workTypeText(w) : null].filter(Boolean).join('　')}
+        facts={[w.firstReleaseDate ? `首发 ${releaseDateText(w.firstReleaseDate)}` : '首发日期不详', workTypeText(w)].filter(Boolean).join('　')}/>;
     })}</ul> : <p className="reserve-hint">{loading ? '正在读取作品…' : error ? '' : `${artist.name} 没有${CATEGORY_LABELS[category]}。`}</p>}
   </div>;
 }

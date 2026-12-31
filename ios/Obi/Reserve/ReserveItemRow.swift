@@ -6,6 +6,7 @@ import SwiftUI
 struct ReserveItemRow: View {
     let target: ReserveTarget
     let grouped: Bool
+    var gain: ReserveProfit? = nil
     let record: Record?
     let covers: CoverLoader?
     let lastSynced: Date?
@@ -19,7 +20,7 @@ struct ReserveItemRow: View {
                           catalogSources: target.item.coverSources, title: record?.title ?? ReservePresentation.rowTitle(target.item),
                           side: 52, found: target.item.status == .found, subdued: target.item.isLocked) {
             HStack(spacing: 10) {
-                Button(action: open) { ReserveAlbumHeading(item: target.item, grouped: grouped) }
+                Button(action: open) { ReserveAlbumHeading(item: target.item, grouped: grouped, gain: gain) }
                     .buttonStyle(.plain)
                     .accessibilityHint("打开专辑")
                 if target.item.isUnlinked {
@@ -77,6 +78,7 @@ private struct ReserveFoundMark: View {
 struct ReserveAlbumHeading: View {
     let item: ReserveItem
     let grouped: Bool
+    var gain: ReserveProfit? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -85,7 +87,11 @@ struct ReserveAlbumHeading: View {
             let deposit = ReservePresentation.rowDeposit(item)
             if !details.isEmpty || deposit != nil {
                 let lead = Text(deposit ?? "").foregroundStyle(ObiInk.text).fontWeight(.medium)
-                Text("\(lead)\(deposit != nil && !details.isEmpty ? " · " : "")\(details)").webSize(WebMetric.artist).foregroundStyle(ObiInk.muted).entryTransition()
+                Text("\(lead)\(deposit != nil && !details.isEmpty ? "　" : "")\(details)").webSize(WebMetric.artist).foregroundStyle(ObiInk.muted).entryTransition()
+            }
+            if let gain {
+                Text("毛利 " + gain.line).webSize(WebMetric.artist).monospacedDigit()
+                    .foregroundStyle(gain.profit < 0 ? ObiInk.red : ObiInk.green).entryTransition()
             }
             if item.status == .found && item.recordID == nil {
                 Text("待入库").obiType(.caption).foregroundStyle(ObiInk.muted).entryTransition()

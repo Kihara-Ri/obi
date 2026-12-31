@@ -87,7 +87,7 @@ struct EntryRecoveryModifier: ViewModifier {
                                     if !text.isEmpty { Text(text).textSelection(.enabled) }
                                 }
                                 if !input.price.isEmpty { Text(input.price + " " + input.currency.rawValue) }
-                                if !saved.photos.isEmpty { Text("实物照片 · \(saved.photos.count)") }
+                                if !saved.photos.isEmpty { Text("实物照片　\(saved.photos.count)") }
                             }
                             Section {
                                 if compatible {

@@ -92,7 +92,7 @@ export function useCoverSearch(ctx: FormCtx, hadCover: boolean) {
       if (!stillCurrent(key)) return;
       const total = result.candidates.length + own.length;
       let status = total ? `找到 ${total} 张，点一张使用` : '没找到封面，可以上传或贴网址';
-      if (result.warnings?.length) status += ' · 部分来源不可用';
+      if (result.warnings?.length) status += '　部分来源不可用';
       setCoverStatus(status);
       // 搜索结果里同一张图不重复；本版封面仍排最前
       setCandidates(prev => [...prev.filter(c => c.token.startsWith('CAAR-')), ...result.candidates.filter(c => c.thumbnail !== own[0]?.thumbnail)]);

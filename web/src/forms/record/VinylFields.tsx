@@ -35,6 +35,6 @@ export function VinylFields({ctx}: {ctx: FormCtx}) {
       <Seg ariaLabel="封套品相" value={spec.sleeveGrade || ''} options={grades}
         onValue={x => patch({sleeveGrade: (x || undefined) as VinylSpec['sleeveGrade']})}/>
     </div>
-    <p className="record-vinyl-hint">品相按 Goldmine 分级：M 全新未拆 · NM 近全新 · VG+ 轻微痕迹 · VG 明显痕迹 · G 磨损重</p>
+    <p className="record-vinyl-hint">品相按 Goldmine 分级：M 全新未拆　NM 近全新　VG+ 轻微痕迹　VG 明显痕迹　G 磨损重</p>
   </section>;
 }

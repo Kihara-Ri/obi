@@ -3,7 +3,7 @@ import {lotGroups} from '../core/stock-lots';
 import {useAmountTransition} from '../hooks/useAmountTransition';
 import {useState} from 'react';
 import {api} from '../core/api';
-import {dayText, yuan} from '../core/format';
+import {dayText, yuan, shipMethod} from '../core/format';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import {AlbumLine} from '../components/AlbumLine';
@@ -41,8 +41,8 @@ function JoinShipmentForm({ids}: {ids: string[]}) {
           {parcels.map(s => (
             <button key={s.id} type="button" className={'join-parcel' + (s.id === pick ? ' active' : '')}
                     aria-pressed={s.id === pick} onClick={() => { setPick(s.id); app.setDrawerDirty(true); }}>
-              <strong>{s.method}</strong>
-              <span>{dayText(s.date)}发货 · {s.items.length} 张 · 运输合计 {s.ratePending ? '待折算' : yuan(Number(s.cost)+Number(s.packing || 0)+Number(s.duty || 0))}</span>
+              <strong>{shipMethod(s.method)}</strong>
+              <span>{dayText(s.date)}发货　{s.items.length} 张　运输合计 {s.ratePending ? '待折算' : yuan(Number(s.cost)+Number(s.packing || 0)+Number(s.duty || 0))}</span>
             </button>
           ))}
         </div>

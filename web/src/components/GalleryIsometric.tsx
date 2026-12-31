@@ -109,7 +109,7 @@ export function GalleryIsometric({records, currentId, density, roaming = false, 
           }}>
           <button type="button" className="gallery-cover-button gallery-continuous-cover gallery-case-button"
             data-gallery-record-id={record.id}
-            aria-label={`查看封面：${record.title} · ${record.artist}`} title={record.title} onClick={event => open(record.id, event.currentTarget)}>
+            aria-label={`查看封面：${record.title}　${record.artist}`} title={record.title} onClick={event => open(record.id, event.currentTarget)}>
             <GalleryCase record={record} spatial/>
           </button>
         </div>;

@@ -4,7 +4,7 @@ import type {Hold} from '../core/reservations';
 
 export function ReserveTag({hold, kind = 'badge'}: {hold: Hold; kind?: 'badge' | 'pill'}) {
   return <>
-    <span className={`${kind} reserved`}>已预定 · {hold.name}</span>
+    <span className={`${kind} reserved`}>已预定　{hold.name}</span>
     <span className={`${kind} deposit ${hold.paid ? 'is-paid' : 'is-unpaid'}`}>{hold.paid ? '定金已结' : '定金未结'}</span>
   </>;
 }

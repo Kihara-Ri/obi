@@ -67,11 +67,11 @@ private struct EntryCandidateDisclosure<Content: View>: View {
                 EntryThumbnail(url: URL(string: candidate.coverSmall.whenFilled ?? candidate.cover), side: thumbSide)
                 EntryReleaseSummary(title: ReleaseInfo(candidate.releaseInfo).catalogNumber?.whenFilled ?? displayReleaseTitle(candidate.title),
                                     artist: "", info: candidate.releaseInfo,
-                                    sources: candidateSources(candidate).joined(separator: " · "), tag: tag)
+                                    sources: candidateSources(candidate).joined(separator: "　"), tag: tag)
             }
         } content: {
             VStack(alignment: .leading, spacing: 12) {
-                Text([displayReleaseTitle(candidate.title), candidate.artist].filter { !$0.isEmpty }.joined(separator: " · "))
+                Text([displayReleaseTitle(candidate.title), candidate.artist].filter { !$0.isEmpty }.joined(separator: "　"))
                     .obiType(.control).foregroundStyle(ObiInk.muted)
                 EntryReleaseFacts(info: candidate.releaseInfo)
                 content()

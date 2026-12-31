@@ -92,7 +92,7 @@ function ShipmentEditForm({id}: {id: string}) {
                         : costLineText('JPY', v.cost, rate, total, basis)}/>
         <TextareaField label="备注" name="edit-note" className="form-section" value={v.note} onChange={val => set({note: val})}/>
         <section className="form-section ship-items">
-          <div className="field-label"><label>包内专辑 · {count} 张</label></div>
+          <div className="field-label"><label>包内专辑　{count} 张</label></div>
           {lotGroups(inPack,'shipment').map(g=>{
             const r=g.representative, ids=g.records.map(x=>x.id), kept=ids.filter(id=>!removed.includes(id)).length;
             return <div key={g.id} className={'ship-item'+(kept===0?' removed':'')}>

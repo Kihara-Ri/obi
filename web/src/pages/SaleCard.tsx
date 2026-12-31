@@ -72,7 +72,7 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
   ].filter(Boolean);
   // 收尾款、发货、改费用后徽标、说明和按钮一起换：卡片高度平滑过渡，后面的卡片随之移动
   const card = useAmountTransition<HTMLElement>([stage, wait.text, ...info, paid, owed, s.fees, s.postage, s.packing].join('|'));
-  const count = [s.items.length > 1 ? `${s.items.length} 张` : '', s.note || ''].filter(Boolean).join(' · ');
+  const count = [s.items.length > 1 ? `${s.items.length} 张` : '', s.note || ''].filter(Boolean).join('　');
   return (
     <article className="sale-card" data-id={s.id} ref={card}>
       <div className="sale-top">
@@ -81,7 +81,7 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
           {/* 售出平台用品牌图标（与买入渠道同一套 ShopMark），读屏与长按悬停仍给出平台名 */}
           {s.channel ? <span className="shop-mark-inline" role="img" aria-label={`平台 ${s.channel}`} title={s.channel}><ShopMark name={s.channel}/></span> : null}
           {/* 每项整体不断开（单号不会被拆成两行），只在「 · 」处折行 */}
-          {info.map((x, k) => <span key={k}>{k ? ' · ' : ''}<span className="nowrap">{x}</span></span>)}
+          {info.map((x, k) => <span key={k}>{k ? '　' : ''}<span className="nowrap">{x}</span></span>)}
         </span>
         <span className="spacer"/>
         {count ? <span className="when count">{count}</span> : null}

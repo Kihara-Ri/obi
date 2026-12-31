@@ -45,7 +45,7 @@ extension ShipFormModel {
             detail = total == 0 ? "未填运费则不增加成本。"
                 : "\(kind)均摊到每张成本：+\(shipmentYuan(total / Decimal(ids.count)))，签收前可撤销或修改。"
         } else { detail = "待费用确定后按张数分摊。" }
-        return .init(title: "\(ids.count) 张 · \(name) \(amount)", detail: detail)
+        return .init(title: "\(ids.count) 张　\(name) \(amount)", detail: detail)
     }
 }
 
@@ -79,7 +79,7 @@ extension ShipmentPresentation {
     /// 选包裹时的说明行。
     public var joinDetail: String {
         [shipped, "\(count) 张", "运输合计 " + (shipment.bookedFreight.map(shipmentYuan) ?? "待折算")]
-            .compactMap { $0 }.joined(separator: " · ")
+            .compactMap { $0 }.joined(separator: "　")
     }
 
     /// 加入后每张的分摊变化，总额不变。

@@ -67,7 +67,7 @@ export function McpSettings() {
   const idle = list.filter(c => c.idle).length;
   const latest = Math.max(0, ...list.map(c => c.lastUsed ?? 0));
   const sub = !ready ? '让 Agent 调用 Obi'
-    : list.length ? `${list.length} 个连接${latest ? ` · ${ago(latest)}活动` : ''}${idle ? ` · ${idle} 个闲置` : ''}` : '还没有连接';
+    : list.length ? `${list.length} 个连接${latest ? `　${ago(latest)}活动` : ''}${idle ? `　${idle} 个闲置` : ''}` : '还没有连接';
   const status = !state ? (error ? '' : '正在读取…') : !state.available ? state.reason : '';
   const showGuide = guide ?? !list.length;
   const copyText = how === 'claude' ? claudeCommand(url) : url;
@@ -88,7 +88,7 @@ export function McpSettings() {
         <p className="mcp-hint">客户端第一次连接会打开 Obi 的审批页，你选好权限后才生效。</p>
       </Collapse>
 
-      <h4 className="mcp-sub" aria-live="polite">{list.length ? `已连接 · ${list.length - idle}` : '还没有连接'}</h4>
+      <h4 className="mcp-sub" aria-live="polite">{list.length ? `已连接　${list.length - idle}` : '还没有连接'}</h4>
       <Collapse open={revealing}>
         {issued ? <McpTokenReveal name={issued.name} token={issued.token} url={url} onDone={() => {
           setRevealing(false); window.setTimeout(() => setIssued(null), 400); // 收起后再清掉令牌

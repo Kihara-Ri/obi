@@ -132,7 +132,7 @@ struct EntryPurchaseSection: View {
         let paid = EntryAmount.paid(price: draft.price, postage: draft.buyPostage, coupon: draft.coupon)
         let cost = paid.flatMap { amount in rate?.rate.map { amount * $0 / 100 + (EntryAmount.value(draft.fees) ?? 0) } }
         let costText = cost.map { formatAmount($0, currency: .cny) } ?? "待定"
-        return "折合成本 \(costText) · " + (rate?.hint(requested: quoteDay) ?? "查询汇率…")
+        return "折合成本 \(costText)　" + (rate?.hint(requested: quoteDay) ?? "查询汇率…")
     }
 
     private func loadRate(for day: String?) async {

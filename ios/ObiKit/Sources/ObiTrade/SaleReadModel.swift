@@ -105,7 +105,7 @@ public struct SaleCardModel: Equatable, Sendable {
     public var badge: String? {
         if let waitDays {
             switch sale.stage {
-            case .balance: return "等尾款" + (sale.due.map { " · " + LedgerDate.day($0, today: today) } ?? "")
+            case .balance: return "等尾款" + (sale.due.map { "　" + LedgerDate.day($0, today: today) } ?? "")
             case .ship: return sale.buyer == nil ? "待发货" : "待合并发货"
             case .sent: return "已 \(waitDays) 天"
             }
@@ -130,7 +130,7 @@ public struct SaleCardModel: Equatable, Sendable {
     /// 合单张数及备注，可直接用于卡片副行。
     public var countAndNote: String? {
         let count = sale.items?.count ?? 0
-        return [count > 1 ? "\(count) 张" : nil, sale.note.nonEmpty].compactMap { $0 }.joined(separator: " · ").nonEmptyValue
+        return [count > 1 ? "\(count) 张" : nil, sale.note.nonEmpty].compactMap { $0 }.joined(separator: "　").nonEmptyValue
     }
     /// 卡片可用操作。
     public var actions: [SaleAction] { sale.allowedActions }

@@ -13,7 +13,7 @@ public struct ReserveArtistGroup<Item> {
     public var items: [Item]
     public var label: String {
         let name = artist.isEmpty ? "未写艺人" : artist
-        return items.count > 1 ? "\(name) · \(items.count)" : name
+        return items.count > 1 ? "\(name)　\(items.count)" : name
     }
 }
 

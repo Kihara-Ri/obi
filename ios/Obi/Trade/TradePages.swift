@@ -84,10 +84,10 @@ struct TradePage: View {
             TagLines(gap: 5) {
                 Text(summary.countLabel).contentTransition(.opacity)
                 if let due = summary.dueLabel {
-                    Text("·  " + due).bold().foregroundStyle(ObiInk.warning).entryTransition()
+                    Text("　" + due).bold().foregroundStyle(ObiInk.warning).entryTransition()
                 }
                 if let overdue = summary.overdueLabel {
-                    Text("·  " + overdue).bold().foregroundStyle(ObiInk.warning).entryTransition()
+                    Text("　" + overdue).bold().foregroundStyle(ObiInk.warning).entryTransition()
                 }
             }
             if let deposit = summary.deposit {

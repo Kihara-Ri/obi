@@ -76,7 +76,7 @@ export function ShowcaseGroupForm({group, store, onSaved, onDeleted}: {
         return <div key={id} className="showcase-group-record">
           {r ? <GalleryArtwork record={r}/> : <span className="showcase-group-missing">—</span>}
           <div className="showcase-group-record-copy"><strong>{r?.title ?? '已不存在的副本'}</strong>
-            <span>{r ? [r.artist, ...labelTags(r)].join(' · ') : '保留的组成员'}{r && !isCollectedRecord(r) ? ' · 当前不展示' : ''}</span></div>
+            <span>{r ? [r.artist, ...labelTags(r)].join('　') : '保留的组成员'}{r && !isCollectedRecord(r) ? '　当前不展示' : ''}</span></div>
           <div className="showcase-group-reorder">
             <button type="button" className="quiet group-move-up" disabled={saving || i === 0} aria-label={`上移：${r?.title ?? '组成员'}`} onClick={() => move(i, -1)}><Chevron open/></button>
             <button type="button" className="quiet" disabled={saving || i === ids.length - 1} aria-label={`下移：${r?.title ?? '组成员'}`} onClick={() => move(i, 1)}><Chevron/></button>
@@ -91,8 +91,8 @@ export function ShowcaseGroupForm({group, store, onSaved, onDeleted}: {
              onChange={event => setQuery(event.target.value)}/>
       <div className="showcase-group-candidates">{candidates.map(r =>
         <button key={r.id} type="button" disabled={saving} className="showcase-group-add" onClick={() => change([...ids, r.id])}
-                aria-label={`添加到组：${r.title} · ${[r.artist, ...labelTags(r)].join(' · ')}`}>
-          <GalleryArtwork record={r}/><span><strong>{r.title}</strong><small>{[r.artist, ...labelTags(r)].join(' · ')}</small></span><b aria-hidden="true">＋</b>
+                aria-label={`添加到组：${r.title}　${[r.artist, ...labelTags(r)].join('　')}`}>
+          <GalleryArtwork record={r}/><span><strong>{r.title}</strong><small>{[r.artist, ...labelTags(r)].join('　')}</small></span><b aria-hidden="true">＋</b>
         </button>)}
         {!candidates.length ? <p className="gallery-scope-empty">{q ? '没有匹配的可添加专辑' : '收藏中的专辑都已加入本组'}</p> : null}
       </div>

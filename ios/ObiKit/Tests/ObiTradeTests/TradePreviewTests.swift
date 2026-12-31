@@ -114,7 +114,7 @@ import Testing
         $0.httpMethod == "GET" && $0.value(forHTTPHeaderField: "Authorization") == "Bearer trade-test-token"
     })
     let next = replacing(try #require(fixture.quote), field: "requestedDate", with: .string("2026-12-05"))
-    #expect(TradeRateQuote(next)?.label == "\(LedgerDate.day("2026-12-04"))报价 · 100 円 = ¥4.70")
+    #expect(TradeRateQuote(next)?.label == "\(LedgerDate.day("2026-12-04"))报价　100 円 = ¥4.70")
     #expect(TradeRateQuote(replacing(next, field: "status", with: .string("future")))?.label == "未来汇率未知")
     #expect(TradeRateQuote(replacing(next, field: "rate", with: .null))?.label == "暂无可靠汇率")
 }

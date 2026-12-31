@@ -30,7 +30,7 @@ export function saleBadge(s: Sale, day = today()): {text: string; urgent: boolea
   const stage = stageOf(s);
   if (stage === 'balance') {
     const urgent = !!s.due && s.due <= day;
-    return {text: `等尾款${s.due ? ` · ${dayText(s.due, day)}` : ''}`, urgent, hint: urgent ? '约定的尾款日到了，可以联系买家' : undefined};
+    return {text: `等尾款${s.due ? `　${dayText(s.due, day)}` : ''}`, urgent, hint: urgent ? '约定的尾款日到了，可以联系买家' : undefined};
   }
   if (stage === 'ship') return {text: s.buyer ? '待合并发货' : '待发货', urgent: false};
   const days = daysSince(s.shippedDate || s.date);

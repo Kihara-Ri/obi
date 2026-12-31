@@ -25,7 +25,7 @@ import UIKit
     let presenter = ExpandedUndoNotice()
     let id = UUID()
     defer { presenter.hide(immediate: true) }
-    let shown = presenter.show(id: id, text: "编辑专辑 · Sample Album", until: .now.addingTimeInterval(8),
+    let shown = presenter.show(id: id, text: "编辑专辑　Sample Album", until: .now.addingTimeInterval(8),
         reduced: true, scene: scene, undo: {}, dismiss: {})
     #expect(shown)
     try await Task.sleep(for: .milliseconds(300))

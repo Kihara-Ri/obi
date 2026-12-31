@@ -92,7 +92,7 @@ export function PackageReview({ctx}: {ctx: FormCtx}) {
   }}/>;
   const spec = v.vinyl ?? {};
   const size = spec.size || formatSize(v.releaseInfo);
-  const vinylValue = [size && size + '″', VINYL_SPEEDS.find(x => x.value === spec.speed)?.label, spec.mediaGrade].filter(Boolean).join(' · ');
+  const vinylValue = [size && size + '″', VINYL_SPEEDS.find(x => x.value === spec.speed)?.label, spec.mediaGrade].filter(Boolean).join('　');
   return <>
     <CopyField id="record-packaging" className="record-package-review" label="实物包装" value={name ? packagingDisplay(name).name : ''}
       open={!name || expanded} onOpenChange={setExpanded}>{picker}</CopyField>

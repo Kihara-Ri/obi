@@ -17,11 +17,11 @@ struct EntryRemarks: View {
 
     var body: some View {
         Section(formTitle: "备注") {
-            remark("备注 · 这张副本", text: $note, anchor: .note)
+            remark("备注　这张副本", text: $note, anchor: .note)
                 .onChange(of: note) { _, value in
                     if value != model.draft.note { model.setNote(value) }
                 }
-            remark("备注 · 这张专辑（所有副本共享）", text: $noteAlbum, anchor: .noteAlbum)
+            remark("备注　这张专辑（所有副本共享）", text: $noteAlbum, anchor: .noteAlbum)
                 .onChange(of: noteAlbum) { _, value in
                     if value != model.draft.noteAlbum { model.setNoteAlbum(value) }
                 }

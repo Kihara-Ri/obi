@@ -12,6 +12,7 @@
     "domain_listing.py",
     "domain_record.py",
     "domain_release.py",
+    "domain_reservation_money.py",
     "domain_reservation_ops.py",
     "domain_reservations.py",
     "domain_sale_progress.py",

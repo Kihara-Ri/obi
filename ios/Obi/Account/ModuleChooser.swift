@@ -65,7 +65,7 @@ struct ModuleChooser: View {
                     }
                 }
             }
-            Text((presets.contains(bits) ? "" : "自定义组合 · ") + (descriptions[bits] ?? ""))
+            Text((presets.contains(bits) ? "" : "自定义组合　") + (descriptions[bits] ?? ""))
                 .obiType(.control).frame(minHeight: 20).foregroundStyle(ObiInk.muted).contentTransition(.opacity)
             Grid(horizontalSpacing: 8, verticalSpacing: 8) {
                 GridRow { tile(1, 1, "收藏展示"); tile(8, 2, "购入记录") }

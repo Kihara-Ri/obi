@@ -46,7 +46,7 @@ struct CopyRowInfo: View {
             }
             let identifiers = [record.label?.whenFilled, CopyMetadata(record).catalogNumber].compactMap { $0 }
             if !identifiers.isEmpty {
-                Text(identifiers.joined(separator: " · "))
+                Text(identifiers.joined(separator: "　"))
                     .obiType(.control)
                     .foregroundStyle(ObiInk.muted)
             }

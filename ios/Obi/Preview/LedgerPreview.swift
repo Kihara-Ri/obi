@@ -12,8 +12,8 @@ private enum LedgerPreview {
             var snapshot = LedgerSnapshot()
             try snapshot.apply(SyncChanges(data: Data(source.utf8)))
             return LedgerModel(preview: snapshot, pending: [
-                PendingOperation(path: "/api/records", body: Data(), summary: "新增 · 海边的留声机"),
-                PendingOperation(path: "/api/records/metadata", body: Data(), summary: "更正 · 雨后的纸船",
+                PendingOperation(path: "/api/records", body: Data(), summary: "新增　海边的留声机"),
+                PendingOperation(path: "/api/records/metadata", body: Data(), summary: "更正　雨后的纸船",
                                  state: .needsAttention(status: 409, message: "服务器上的副本已更新"))
             ], phase: .offline)
         } catch {

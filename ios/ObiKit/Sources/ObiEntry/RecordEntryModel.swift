@@ -187,6 +187,6 @@ public final class RecordEntryModel {
             defaults.set(draft.location, forKey: EntryPreferences.location)
             defaults.set(draft.currency.rawValue, forKey: EntryPreferences.currency)
         }
-        return ("/api/records", body, "新增 · " + draft.title)
+        return ("/api/records", body, "新增　" + draft.title)
     }
 }

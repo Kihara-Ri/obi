@@ -22,9 +22,9 @@ struct MCPSettings: View {
     private var summary: String {
         guard access?.available == true else { return "让 Agent 调用 Obi" }
         guard !list.isEmpty else { return "还没有连接" }
-        let activity = list.compactMap(\.lastUsed).max().map { " · \(MCPAccess.ago($0))活动" } ?? ""
+        let activity = list.compactMap(\.lastUsed).max().map { "　\(MCPAccess.ago($0))活动" } ?? ""
         let idle = list.filter { !$0.idleReason.isEmpty }.count
-        return "\(list.count) 个连接" + activity + (idle > 0 ? " · \(idle) 个闲置" : "")
+        return "\(list.count) 个连接" + activity + (idle > 0 ? "　\(idle) 个闲置" : "")
     }
 
     var body: some View {

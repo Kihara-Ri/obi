@@ -17,7 +17,7 @@ test('等尾款 → 待发货 → 已发出，尾款日到了才提醒', () => {
   const s = sale({awaitingShip: true, deposit: '40.00', due: '2027-02-10'});
   assert.equal(stageOf(s), 'balance');
   assert.equal(owedOf(s), 110);
-  assert.deepEqual([saleBadge(s, '2027-02-09').text, saleBadge(s, '2027-02-09').urgent, saleBadge(s, '2027-02-10').urgent], ['等尾款 · 2月10日', false, true]);
+  assert.deepEqual([saleBadge(s, '2027-02-09').text, saleBadge(s, '2027-02-09').urgent, saleBadge(s, '2027-02-10').urgent], ['等尾款　2月10日', false, true]);
   const paid = {...s, balancePaid: '2027-02-10'};
   assert.deepEqual([stageOf(paid), saleBadge(paid).text], ['ship', '待发货']);
   assert.equal(saleBadge({...paid, buyer: {personId: 'p', name: '客户'}}).text, '待合并发货');

@@ -7,8 +7,8 @@ import {AmountInput, MoneyRow} from './fields';
 import {PaidPrice} from './PaidPrice';
 import type {Prices} from './SalePrices';
 
-export function SaleAmountRow({ids, prices, paid, gross, day, currency, onPrice, onCurrency}: {
-  ids: string[]; prices: Prices; /** 按定金成交的几张 */ paid: Prices; gross: string; day: string;
+export function SaleAmountRow({ids, prices, paid, due, gross, day, currency, onPrice, onCurrency}: {
+  ids: string[]; prices: Prices; /** 价格已定的几张 */ paid: Prices; due?: Prices; gross: string; day: string;
   currency: Currency; onPrice: (id: string, value: string) => void; onCurrency: (c: Currency) => void;
 }) {
   const locked = Object.keys(paid).length > 0, id = ids[0], jpy = currency === 'JPY';
@@ -26,7 +26,7 @@ export function SaleAmountRow({ids, prices, paid, gross, day, currency, onPrice,
   return <div className="row amount-row">
     <label htmlFor="f-gross">成交价</label>
     <div className="row-value amount">
-      <PaidPrice amount={paid[id]} title="成交价"><AmountInput {...input} exchange="CNY" day={day} currencyLabel="成交价币种"/></PaidPrice>
+      <PaidPrice amount={paid[id]} due={due?.[id]} title="成交价"><AmountInput {...input} exchange="CNY" day={day} currencyLabel="成交价币种"/></PaidPrice>
     </div>
   </div>;
 }

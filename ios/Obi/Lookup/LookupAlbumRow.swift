@@ -59,7 +59,7 @@ struct LookupAlbumRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(album.title).obiType(.body, .semibold).foregroundStyle(ObiInk.text)
                         Text(album.artist).obiType(.caption, .medium).foregroundStyle(ObiInk.text)
-                        Text([album.year, album.kindLabel, album.sourceLabel].filter { !$0.isEmpty }.joined(separator: " · "))
+                        Text([album.year, album.kindLabel, album.sourceLabel].filter { !$0.isEmpty }.joined(separator: "　"))
                             .obiType(.caption).foregroundStyle(ObiInk.muted)
                     }
                     .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)

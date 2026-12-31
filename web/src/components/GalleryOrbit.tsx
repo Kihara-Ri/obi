@@ -76,7 +76,7 @@ export function GalleryOrbit({records, mode, currentId, roaming = false, roaming
         button.tabIndex = active ? 0 : -1;
         button.setAttribute('aria-pressed', String(active));
         const record = recordAt(recordIndex);
-        if (record) button.setAttribute('aria-label', `${active ? '放大展示' : '选择'}：${record.title} · ${record.artist}`);
+        if (record) button.setAttribute('aria-label', `${active ? '放大展示' : '选择'}：${record.title}　${record.artist}`);
       }
     }
   };
@@ -170,7 +170,7 @@ export function GalleryOrbit({records, mode, currentId, roaming = false, roaming
       }}>
       <button type="button" className="gallery-cover-button gallery-case-button" tabIndex={active ? 0 : -1}
         data-gallery-record-id={record.id}
-        aria-pressed={active} aria-label={`${active ? '放大展示' : '选择'}：${record.title} · ${record.artist}`}
+        aria-pressed={active} aria-label={`${active ? '放大展示' : '选择'}：${record.title}　${record.artist}`}
         title={record.title} onClick={event => choose(recordIndex, event.currentTarget)}><GalleryCase record={record} spatial/></button>
     </div>;
   });

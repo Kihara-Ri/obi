@@ -1,0 +1,20 @@
+.reserve-chips{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 0 12px;padding:2px 0}
+.reserve-chips::-webkit-scrollbar{display:none}
+.reserve-chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;max-width:12em;padding:0 13px;border-radius:99px;border:1px solid var(--border);
+  background:var(--surface);color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  animation:reserve-fade var(--dur) var(--ease-out);transition:background-color var(--dur) var(--ease-soft),color var(--dur) var(--ease-soft)}
+.reserve-chip b{font-size:11px;font-weight:600;background:var(--surface-3);border-radius:99px;padding:0 6px}
+.reserve-chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:650}
+.reserve-chip[aria-pressed=true] b{background:var(--nav-active-badge-bg)}
+/* 手机：吸在页头下面，翻到哪都能换人 */
+@media (max-width:840px),(max-height:500px) and (pointer:coarse){
+  .reserve-chips{position:sticky;top:calc(var(--head-top) + 50px);z-index:19;margin:-4px calc(-1 * var(--edge-r)) 10px calc(-1 * var(--edge-l));padding:2px var(--edge-r) 2px var(--edge-l)}
+}
+.reserve-view{animation:reserve-fade var(--dur) var(--ease-out)}
+.reserve-summary-head{width:100%;display:flex;align-items:center;gap:8px;padding:0;border:0;background:none;text-align:left;min-height:0}
+.reserve-summary-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.reserve-summary-name strong{font-size:16px}
+.reserve-summary-name span{font-size:12px;color:var(--muted)}
+.reserve-summary-covers{display:flex;gap:6px;pointer-events:none}
+.reserve-summary-covers .reserve-cover{width:36px;height:36px}
+.reserve-summary-head i{font-style:normal;color:var(--muted)}

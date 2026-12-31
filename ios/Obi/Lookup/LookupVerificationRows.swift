@@ -53,7 +53,7 @@ struct LookupPendingRows: View {
                         .entryTransition()
                     }
                 } header: {
-                    LookupHeading("未核对版本 · \(pending.count) 张")
+                    LookupHeading("未核对版本　\(pending.count) 张")
                 }
                 .entryTransition()
             }

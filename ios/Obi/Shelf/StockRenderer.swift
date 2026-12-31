@@ -59,12 +59,12 @@ import UIKit
                 UIGraphicsPushContext(document)
                 text(heading, 32, 24, 430, 22)
                 text(date, 470, 30, 110, 13)
-                text("\(section.id) · \(section.rows.count) 张", 32, 62, 500, 15)
+                text("\(section.id)　\(section.rows.count) 张", 32, 62, 500, 15)
                 for (i, row) in rows.enumerated() {
                     let y = CGFloat(98 + i * (step == 5 ? 130 : 81))
                     text(row.title ?? "", 108, y, 340, 15)
                     text(row.artist ?? "", 108, y+22, 340, 13)
-                    let meta = ShelfLabels(row).tags.filter { !$0.contains("待核对") }.joined(separator: " · ")
+                    let meta = ShelfLabels(row).tags.filter { !$0.contains("待核对") }.joined(separator: "　")
                     let key = row.id ?? row.json["reserveItem"]?.stringValue ?? ""
                     let description = customer?.requirements[key] ?? meta
                     text(description, 108, y+44, 340, 11)

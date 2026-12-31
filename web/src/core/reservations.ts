@@ -1,7 +1,7 @@
 // 预定（服务端 domain_reservations.py）：自己想要的专辑（mine）+ 客户 › 委托 › 专辑。随 state.settings['reservations-v1'] 下发，
 // 写入走 /api/reservations。客户长期保留；每次委托有自己的约定日期，定金按张记（价格没定的先空着），
 // 这张交付时抵扣；委托上的 deposit 是旧版整次定金，仍计入合计，第一次交付时抵扣。
-// 条目没有价格：待找 wanted → 已找到 found（关联库存副本）→ 已交付 delivered（记在销售单上）。
+// 价格与利润见 core/reserve-profit。待找 wanted → 已找到 found（关联库存副本）→ 已交付 delivered（记在销售单上）。
 // 自己想要的只有 wanted → found（已入手）；条目操作用 personId / orderId = ME，不挡上架、不交付。
 import {api} from './api';
 import type {AlbumRecord} from '../types';
@@ -16,6 +16,10 @@ export interface ReserveItem {
   lastRecordId?: string;
   /** 这张收的定金；没有 = 还没定 */
   deposit?: string;
+  /** 价格：只有定金占一部分时才填，留空按全款（core/reserve-profit 的 itemPrice） */
+  price?: string;
+  /** 寄出运费、包装费的预估，只用来算预计毛利 */
+  postage?: string; packing?: string;
   /** 从专辑搜索里选的：MusicBrainz release group / Discogs master；手动填写的没有 */
   albumId?: string; source?: 'musicbrainz' | 'discogs'; year?: string; cover?: string;
 }
@@ -29,8 +33,9 @@ export interface ReservePerson {id: string; name: string; note: string; createdA
 export interface Reservations {revision: number; mine: ReserveItem[]; people: ReservePerson[]}
 export const ME = 'me';
 /** 交付（记录售出）时带进售出表单的客户；deposit = 本次交付这几张的定金，加涉及委托还没抵扣的旧版整次定金；
- * prices = 定好定金的几张，按定金成交不再问价。所在委托还有旧版整次定金的分不到单张，照常填 */
-export interface Delivery {personId: string; name: string; deposit: string; prices: Record<string, string>}
+ * prices = 价格已定的几张（填了价格，或定金即全款），不再问价；due = 其中还要收尾款的几张。
+ * 没填价格且所在委托还有旧版整次定金的分不到单张，照常填 */
+export interface Delivery {personId: string; name: string; deposit: string; prices: Record<string, string>; due: Record<string, string>}
 
 export function reservationsOf(settings: Record<string, unknown>): Reservations {
   const raw = settings['reservations-v1'] as Partial<Reservations> | undefined;
@@ -75,16 +80,22 @@ export function matchWanted(doc: Reservations, title: string, artist: string): {
 export function deliveryOf(person: ReservePerson, recordIds: string[]): Delivery {
   const ids = new Set(recordIds);
   let deposit = 0;
-  const prices: Record<string, string> = {};
+  const prices: Record<string, string> = {}, due: Record<string, string> = {};
   for (const o of person.orders) {
     const hits = o.items.filter(i => i.status === 'found' && ids.has(i.recordId!));
     if (!hits.length) continue;
     deposit += hits.reduce((sum, i) => sum + Number(i.deposit ?? 0), 0);
     const whole = o.depositSaleId ? 0 : Number(o.deposit) || 0;
     deposit += whole;
-    if (!whole) for (const i of hits) if (Number(i.deposit) > 0) prices[i.recordId!] = i.deposit!;
+    for (const i of hits) {
+      const price = i.price ?? (!whole && Number(i.deposit) > 0 ? i.deposit : undefined);
+      if (price === undefined) continue;
+      prices[i.recordId!] = price;
+      const rest = Number(price) - Number(i.deposit ?? 0);
+      if (i.price !== undefined && rest > 0) due[i.recordId!] = rest.toFixed(2);
+    }
   }
-  return {personId: person.id, name: person.name, deposit: deposit.toFixed(2), prices};
+  return {personId: person.id, name: person.name, deposit: deposit.toFixed(2), prices, due};
 }
 
 /** 库存里选中的副本按客户分开：已预定的归各自客户交付，其余照常售出。组按首次出现，组内保持勾选顺序。 */

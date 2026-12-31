@@ -33,7 +33,7 @@ test('尺寸优先副本填写，没填从格式认；规格与品相拼成一�
   assert.equal(vinyl.vinylSize(null, info), '12');
   assert.equal(vinyl.vinylSize({size: '10'}, info), '10');
   assert.equal(vinyl.vinylSize(null, {media: [{position: 1, format: '7"', title: ''}]}), '7');
-  assert.equal(vinyl.vinylSpecText({speed: '33', color: '红'}, info), '12″ · 33⅓ 转 · 彩胶（红）');
+  assert.equal(vinyl.vinylSpecText({speed: '33', color: '红'}, info), '12″　33⅓ 转　彩胶（红）');
   assert.equal(vinyl.gradeText({mediaGrade: 'NM', sleeveGrade: 'VG+'}), '唱片 NM / 封套 VG+');
   assert.equal(vinyl.gradeText({}), '');
   assert.equal(vinyl.vinylTag(null, {format: 'Vinyl'}), '黑胶');

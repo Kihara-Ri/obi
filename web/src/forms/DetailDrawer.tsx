@@ -71,7 +71,7 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
   const titleTail = cut > 0 ? shownTitle.slice(cut + 1) : shownTitle;
   const reference = isDigitalReference(info);
   const year = (physicalReleaseDate(info) || r.releaseYear || '').slice(0, 4);
-  const sub = [displayCopyRegion(info, r.pressing), /^\d{4}$/.test(year) ? year : '', info.unofficial === '1' ? '非官方' : ''].filter(Boolean).join(' · ');
+  const sub = [displayCopyRegion(info, r.pressing), /^\d{4}$/.test(year) ? year : '', info.unofficial === '1' ? '非官方' : ''].filter(Boolean).join('　');
   const pkg = info.packaging || formatPackagingName(r.version, r.packaging);
   const obi = obiShown(displayCopyRegion(info, r.pressing), r.obi);
   const catalog = reference ? '' : dedupeCatalog(info.catalogNumber);
@@ -88,7 +88,7 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
     {/* 实付（金额 + 买入运费 − 优惠）；明细在管理页 */}
     {r.currency === 'JPY' ? fmtJPY(String(paidOf(r.price, r.buyPostage, r.coupon))) + ' 円' : fmt(String(paidOf(r.price, r.buyPostage, r.coupon))) + ' 元'}
     {approx ? <> <span className="rmb">{rmb(approx)}</span></> : null}
-    {r.date ? <span className="rmb"> · {dayText(r.date)}</span> : null}</>;
+    {r.date ? <span className="rmb">　{dayText(r.date)}</span> : null}</>;
   return (
     <div className="detail-summary">
       <div className={expand.big ? 'record-detail is-big' : 'record-detail'} ref={expand.head}>

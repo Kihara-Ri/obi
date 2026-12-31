@@ -76,7 +76,7 @@
     try { await run(); } catch (e) { fail(e); }
   }
   const head = (eyebrow, a) => `<p class="eyebrow">${esc(eyebrow)}</p>
-    <p class="album">${esc(a.title)} <small>· ${esc(a.artist)}</small></p>${a.requirement ? `<p class="need">${esc(a.requirement)}</p>` : ''}`;
+    <p class="album">${esc(a.title)} <small>　${esc(a.artist)}</small></p>${a.requirement ? `<p class="need">${esc(a.requirement)}</p>` : ''}`;
   const owner = o => o.kind === 'mine' ? '我自己想要' : `${o.name}的委托`;
   const initial = name => esc([...(name || '?')][0]);
 
@@ -100,7 +100,7 @@
       <span class="main"><span class="name">${esc(owner(m.owner))}</span><span class="sub">${esc(m.requirement || '不限版本')}</span></span>
       <span class="chip ${m.status === 'found' ? 'found' : ''}">${m.status === 'found' ? '已找到' : '在找'}</span></button>`).join('');
     const people = d.people.flatMap((p, i) => [...p.orders, null].map((o, j) => {
-      const sub = o ? `加到 ${esc(o.createdAt.slice(0, 16))} 的委托 · ${o.wanted} 张在找` : '开一次新委托';
+      const sub = o ? `加到 ${esc(o.createdAt.slice(0, 16))} 的委托　${o.wanted} 张在找` : '开一次新委托';
       return `<button class="opt" data-person="${i}" data-order="${j}"><span class="avatar">${initial(p.name)}</span>
         <span class="main"><span class="name">${esc(p.name)}</span><span class="sub">${esc(sub)}</span></span><span class="go">选择</span></button>`;
     })).join('');
@@ -126,7 +126,7 @@
     root.querySelectorAll('[data-match]').forEach(b => b.onclick = () => {
       const m = d.matches[b.dataset.match];
       tell(`就是委托里已有的这条：${owner(m.owner)}的《${m.title}》（itemId ${m.id}），不用再加。`);
-      paint(`<div class="done"><span class="tick">✓</span><div><p class="album">就是这条</p><p class="need">${esc(owner(m.owner))} · 没有重复添加</p></div></div>`);
+      paint(`<div class="done"><span class="tick">✓</span><div><p class="album">就是这条</p><p class="need">${esc(owner(m.owner))}　没有重复添加</p></div></div>`);
     });
     const more = root.querySelector('.more'), field = more.querySelector('input');
     root.querySelector('[data-new]').onclick = () => { more.classList.toggle('open'); if (more.classList.contains('open')) setTimeout(() => field.focus(), 200); };
@@ -139,8 +139,8 @@
     data.revision = r.revision;
     const where = r.target ? owner(r.target) : label;
     const n = r.added.length, names = [...r.added, ...r.existing].map(i => `《${i.title}》`).join('');
-    paint(`<div class="done"><span class="tick">✓</span><div><p class="album">${n ? '已加入' : '已经在里面了'} · ${esc(where)}</p>
-      <p class="need">${esc(names)}${r.created?.person ? ' · 新建了客户' : ''}</p></div></div>
+    paint(`<div class="done"><span class="tick">✓</span><div><p class="album">${n ? '已加入' : '已经在里面了'}　${esc(where)}</p>
+      <p class="need">${esc(names)}${r.created?.person ? '　新建了客户' : ''}</p></div></div>
       ${r.undo ? '<div class="actions"><button class="btn link" data-undo>撤销</button></div>' : ''}`);
     if (chosen) tell(`选好了：${names}${n ? '已加入' : '原本就在'}${where}。`);
     const undo = root.querySelector('[data-undo]');
@@ -183,7 +183,7 @@
   }
 
   function foundDone(i) {
-    paint(`<div class="done"><span class="tick">✓</span><div><p class="album">已标记找到 · ${esc(owner(i.owner))}</p>
+    paint(`<div class="done"><span class="tick">✓</span><div><p class="album">已标记找到　${esc(owner(i.owner))}</p>
       <p class="need">《${esc(i.title)}》</p></div></div><div class="actions"><button class="btn link" data-undo>撤回待找</button></div>`);
     tell(`《${i.title}》已标记为找到（${owner(i.owner)}）。`);
     root.querySelector('[data-undo]').onclick = () => act(async () => {

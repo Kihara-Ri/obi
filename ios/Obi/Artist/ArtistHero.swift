@@ -74,7 +74,7 @@ struct ArtistHero: View {
         }
         let line = [note.whenFilled.map { AttributedString($0) }, link].compactMap { $0 }
         if let first = line.first {
-            Text(line.dropFirst().reduce(first) { $0 + AttributedString(" · ") + $1 })
+            Text(line.dropFirst().reduce(first) { $0 + AttributedString("　") + $1 })
                 .obiType(.caption).foregroundStyle(ObiInk.muted).tint(ObiInk.link)
                 .contentTransition(.opacity).padding(.top, -4).entryTransition()
         }

@@ -58,7 +58,7 @@ function ShipForm({ids}: {ids: string[]}) {
         <ShipCostLine pending={future} show={hasYen} text={costLineText('JPY', v.cost, rate, estimate, rateInfo.quote)}/>
         <TextareaField label="备注" name="ship-note" className="form-section" value={v.note} onChange={val => set({note: val})}/>
         <div className="preview" ref={preview}>
-          <strong>{rs.length} 张 · {Number(v.duty) || Number(v.packing) ? '运输合计' : '运费'} {estimate === null
+          <strong>{rs.length} 张　{Number(v.duty) || Number(v.packing) ? '运输合计' : '运费'} {estimate === null
             ? [v.cost + (v.currency === 'JPY' ? ' 円' : ' 元'), Number(v.packing) ? v.packing + (v.packingCurrency === 'JPY' ? ' 円' : ' 元') : '',
               Number(v.duty) ? v.duty + (v.dutyCurrency === 'JPY' ? ' 円' : ' 元') : ''].filter(Boolean).join(' + ') : yuan(estimate)}</strong>
           <p>{future ? '折算后按张数均摊到成本。' : share === null ? '待费用确定后按张数分摊。' : share === 0 ? '未填运费则不增加成本。'

@@ -169,7 +169,7 @@ public func flowStatus(_ flow: Flow, offline: Bool) -> String {
     case .searching(_, let retry): return retry == 0 ? "" : "资料库没有答复，第 \(retry + 1) 次重试…"
     case .choosing(let count, let note, let lead):
         let result = lead == "digital" ? "仅找到 \(count) 条数字参考" : "\(lead) \(count) 个版本，请选择"
-        return result + (note.isEmpty ? "" : " · \(note) 没连上")
+        return result + (note.isEmpty ? "" : "　\(note) 没连上")
     case .missed(let kind, _):
         if manualOffered(flow, offline: offline) {
             return kind == .barcode ? "条码还是查不到，可以手动录入" : "这个编号也查不到，可以手动录入"

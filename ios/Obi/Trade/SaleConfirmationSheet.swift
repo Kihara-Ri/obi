@@ -91,7 +91,7 @@ struct SaleConfirmationSheet: View {
             Text(card.charges.map { "\(TradePresentation.chargeTitle($0.label)) \(TradePresentation.originalAmount(yen: $0.yen, cny: $0.cny))" }
                 .joined(separator: " − ")).obiType(.metadata)
             Text(([card.sale.channel?.whenFilled, card.sale.date?.whenFilled.map { "\(LedgerDate.day($0))售出" }])
-                .compactMap { $0 }.joined(separator: " · ")).obiType(.metadata)
+                .compactMap { $0 }.joined(separator: "　")).obiType(.metadata)
         }
         .monospacedDigit().foregroundStyle(ObiInk.muted)
         .fixedSize(horizontal: false, vertical: true)

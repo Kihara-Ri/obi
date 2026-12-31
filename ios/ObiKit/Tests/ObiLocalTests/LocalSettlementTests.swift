@@ -132,7 +132,7 @@ private func sent(_ step: LocalMergeStep?) throws -> JSONValue {
     let waiting = Record(parcel.record)
     #expect(waiting.cost == nil)
     #expect(waiting.buyCost?.decimal == 105)
-    #expect(waiting.costLabel.hasSuffix(" · 运费待折算"))
+    #expect(waiting.costLabel.hasSuffix("　运费待折算"))
     let settled = Record(parcel.settled.records[0])
     #expect(settled.cost != nil)
     #expect(settled.buyCost == nil)

@@ -73,7 +73,7 @@ public func packagingName(_ kind: String, spec: JSONValue? = nil) -> String {
     if (kind == "gatefold" || kind == "digipak"), panels > 2 {
         name = "\(Decimal(panels) * 2)-panel " + name
     }
-    if spec?["miniLP"]?.boolValue == true { name = kind == "card-sleeve" ? "Mini LP Sleeve" : name + " · Mini LP" }
+    if spec?["miniLP"]?.boolValue == true { name = kind == "card-sleeve" ? "Mini LP Sleeve" : name + "　Mini LP" }
     if spec?["slipcase"]?.boolValue == true { name += " + Slipcase" }
     return name
 }

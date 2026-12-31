@@ -95,7 +95,7 @@ struct SaleCostsSheet: View {
                                                        cny: sale.gross?.decimal)
         let price = form.canEditPrices ? "成交合计" : "成交价"
         return [sale.date?.whenFilled.map { "\(LedgerDate.day($0))售出" }, sale.channel?.whenFilled, "\(price) \(amount)"]
-            .compactMap { $0 }.joined(separator: " · ")
+            .compactMap { $0 }.joined(separator: "　")
     }
 
     private func request() throws -> TradeRequest {

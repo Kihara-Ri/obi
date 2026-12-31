@@ -11,7 +11,7 @@ export function quoteText(quote: RateQuote | null): string {
   if (!quote) return '查询汇率…';
   if (quote.status === 'future') return '未来汇率未知';
   if (quote.rate === null) return '暂无可靠汇率';
-  const date = quote.quoteDate !== quote.requestedDate || quote.provisional ? `${dayText(quote.quoteDate)}报价 · ` : '';
+  const date = quote.quoteDate !== quote.requestedDate || quote.provisional ? `${dayText(quote.quoteDate)}报价　` : '';
   return `${date}100 円 = ¥${Number(quote.rate).toFixed(2)}`;
 }
 

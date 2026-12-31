@@ -39,17 +39,17 @@ function ReceiveSummary({sale: s}: {sale: Sale}) {
       <div className="line">
         <b>{yuan(net)}</b><span>到手</span>
         {app.modules.acquisition && !unknown ? <>
-          <span className="hint">· 利润</span>
+          <span className="hint">　利润</span>
           <span className={Number(profit) < 0 ? 'negative' : 'positive'}>{yuan(profit)}</span>
         </> : null}
-        {app.modules.acquisition && unknown ? <span className="hint">· 利润待补</span> : null}
-        {s.items.length > 1 ? <span className="hint">· {s.items.length} 张合计</span> : null}
+        {app.modules.acquisition && unknown ? <span className="hint">　利润待补</span> : null}
+        {s.items.length > 1 ? <span className="hint">　{s.items.length} 张合计</span> : null}
       </div>
       <p>{[`成交价 ${shipFeeText(s.currency, s.grossOriginal, s.gross)}`,
         Number(s.fees || 0) ? `平台扣费 ${shipFeeText(s.currency, s.feesOriginal, s.fees)}` : '',
         Number(s.postage || 0) ? `寄出运费 ${shipFeeText(s.currency, s.postageOriginal, s.postage || '0')}` : '',
         Number(s.packing || 0) ? `打包费 ${shipFeeText(s.currency, s.packingOriginal, s.packing || '0')}` : ''].filter(Boolean).join(' − ')}</p>
-      <p>{[s.channel, `${dayText(s.date)}售出`].filter(Boolean).join(' · ')}</p>
+      <p>{[s.channel, `${dayText(s.date)}售出`].filter(Boolean).join('　')}</p>
     </div>
   );
 }
@@ -129,8 +129,8 @@ export function ConfirmForm({kind, id, arriveCount, sale, restoreData, restoreFi
         {kind === 'refund' && (
           <>
             <Seg className="refund-mode" ariaLabel="退款场景" value={mode} onValue={v => { setMode(v as typeof mode); if (received) setRefund(v === 'kept' ? '' : sale.gross); }}
-                 options={received ? [{value: 'returned', label: '退货 · 专辑寄回'}, {value: 'kept', label: '仅退款 · 买家留着'}]
-                   : [{value: 'unshipped', label: '还没发货 · 退款'}, {value: 'returned', label: '已发货 · 退货'}]}/>
+                 options={received ? [{value: 'returned', label: '退货　专辑寄回'}, {value: 'kept', label: '仅退款　买家留着'}]
+                   : [{value: 'unshipped', label: '还没发货　退款'}, {value: 'returned', label: '已发货　退货'}]}/>
             <p className="help">{mode === 'unshipped'
               ? '专辑没离手，回到售出前的库存；平台扣费与寄出运费清零，不计损失。'
               : mode === 'returned'

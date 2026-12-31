@@ -37,7 +37,7 @@ def lines(value, depth=0, clearing=False):
 def describe(kind, review):
     preview, values = review['preview'], review['values']
     if kind == 'save_listing_copy':
-        return '\n\n'.join('\n'.join([' · '.join(filter(None, (t.get('artist'), t.get('title'), t.get('label')))),
+        return '\n\n'.join('\n'.join(['　'.join(filter(None, (t.get('artist'), t.get('title'), t.get('label')))),
                                       row['id'], '', row['title'], '', row['body']])
                            for t, row in zip(preview['targets'], values.get('items', [values])))
     if kind == 'update_edition':

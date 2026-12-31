@@ -86,7 +86,7 @@ struct RejectedEditComparison: View {
             ForEach(differences) { field in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(field.id.split(separator: ".").map { Self.labels[String($0)] ?? String($0) }
-                        .joined(separator: " · ")).obiType(.body, .semibold)
+                        .joined(separator: "　")).obiType(.body, .semibold)
                     Text("上次输入　\(field.original)")
                     Text("同步值　\(field.current)").foregroundStyle(ObiInk.muted)
                 }

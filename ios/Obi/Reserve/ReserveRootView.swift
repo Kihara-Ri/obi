@@ -20,10 +20,15 @@ struct ReserveRootView: View {
     @State private var feedback: ReserveFeedback?
     @State private var confirmation: ReserveMatch?
     @State private var deferredEntry: ReserveEntryContext?
+    /// 离开页面再回来还停在刚才那位客户。
+    @SceneStorage("reserve.person") private var pickedID = ""
 
     private var trading: Bool { LedgerModules(modules: model.tables.modules).trading }
     private var doc: ReserveLedger { ReserveLedger(model.snapshot) }
     private var records: [Record] { model.tables.copies }
+    /// 删掉了的客户回到「全部」。
+    private var picked: String? { doc.people.contains { $0.id == pickedID } ? pickedID : nil }
+    private var showsChips: Bool { tab != .mine && doc.people.count > 1 }
     private var waiting: Bool { saving || ReserveQueue.reserve(model) != nil }
 
     private var reserveOperations: [PendingOperation] {
@@ -50,7 +55,8 @@ struct ReserveRootView: View {
                     else {
                         ReserveCustomerList(exportPerson: $exportPerson, doc: doc, records: records, model: model, covers: covers,
                                             waiting: waiting, open: open, toggle: toggle, delete: { deletion = $0 },
-                                            showPending: { showsPending = true })
+                                            showPending: { showsPending = true }, picked: picked,
+                                            pick: { pickedID = $0 ?? "" })
                             .entryTransition()
                     }
                 }.obiCardRows()
@@ -58,22 +64,17 @@ struct ReserveRootView: View {
             .listStyle(.plain)
             .contentMargins(.top, 8, for: .scrollContent).navigationTitle(tab.title)
             .safeAreaInset(edge: .top, spacing: 0) {
-                ZStack {
-                    Text(tab.title).obiType(.page, .semibold).headerLabel()
-                    HStack {
-                        Button(action: back) {
-                            HStack(spacing: 4) { Image(systemName: "chevron.left"); Text("更多") }.obiType(.row, .medium).headerLabel().frame(height: 44)
-                        }
-                        Spacer()
-                        Button(tab.action) { open(tab == .mine ? .addMine : .newOrder(nil)) }
-                            .disabled(waiting).contentTransition(.opacity)
-                            .padding(.horizontal, 14).frame(height: 40).obiFloating()
+                ReserveHeader(title: tab.title, action: tab.action, waiting: waiting, back: back,
+                              add: { open(tab == .mine ? .addMine : .newOrder(nil)) }) {
+                    if showsChips {
+                        ReserveChips(people: doc.customers, picked: picked, pick: { pickedID = $0 ?? "" }).entryTransition()
                     }
-                }.buttonStyle(.plain).obiType(.body, .medium).padding(.horizontal, 16).frame(height: 64)
-                    .foregroundStyle(ObiInk.text).headerShield()
+                }
+                .ledgerAnimation(value: showsChips)
             }
             .refreshable { await model.refresh() }
             .ledgerAnimation(value: doc)
+            .ledgerAnimation(value: pickedID)
             .ledgerAnimation(value: feedback)
             .ledgerAnimation(value: model.pending)
             .sensoryFeedback(trigger: feedback) { _, new in new?.error == nil ? .success : .error }

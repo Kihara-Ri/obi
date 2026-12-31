@@ -480,7 +480,7 @@
 },
 "name": "save_item",
 "path": "/api/reservations",
-"request": "{\"action\":\"save_item\",\"expectedRevision\":3,\"item\":{\"artist\":\"King Crimson\",\"deposit\":\"\",\"id\":\"0000000000004000800000000000002a\",\"note\":\"\",\"requirement\":\"初回限定\",\"title\":\"Discipline\"},\"orderId\":\"00000000000040008000000000000028\",\"personId\":\"00000000000040008000000000000027\"}",
+"request": "{\"action\":\"save_item\",\"expectedRevision\":3,\"item\":{\"artist\":\"King Crimson\",\"deposit\":\"\",\"id\":\"0000000000004000800000000000002a\",\"note\":\"\",\"packing\":\"\",\"postage\":\"\",\"price\":\"\",\"requirement\":\"初回限定\",\"title\":\"Discipline\"},\"orderId\":\"00000000000040008000000000000028\",\"personId\":\"00000000000040008000000000000027\"}",
 "status": 200
 },
 {

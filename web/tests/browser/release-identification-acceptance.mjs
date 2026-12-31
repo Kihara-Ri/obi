@@ -102,7 +102,7 @@ try {
   await form.locator('.release-candidates').getByRole('button', {name: /Illinois/}).first().waitFor();
   await choose('使用作品资料');
   await form.locator('#record-medium').getByRole('button', {name: 'CD', exact: true}).click();
-  await form.getByText(/作品已找到 · 实体版本待核对/).waitFor();
+  await form.getByText(/作品已找到　实体版本待核对/).waitFor();
   assert.ok(!searches.includes(codes.wrong));
 
   // 数字参考按「待核对」手动录入：地区在「这一张」里选，只有具体地区（D-064 去掉了「地区待核对」）
@@ -146,7 +146,7 @@ try {
   await lookup(codes.outside);
   await form.locator('.release-candidates').getByRole('button', {name: /EMI-0004/}).first().waitFor();
   await choose('选用此版本');
-  await form.getByText('已确认 ·', {exact: false}).first().waitFor();
+  await form.getByText('已确认', {exact: false}).first().waitFor();
   const physical = await save();
   assert.equal(physical.releaseInfo.discogsReleaseId, '7714607');
   assert.equal(physical.releaseInfo.barcode, codes.outside);

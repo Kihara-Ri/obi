@@ -29,7 +29,7 @@ private func history(_ entry: JSONValue) throws -> CopyHistory {
         for (group, expected) in zip(result.groups, groups) {
             let lines = group.steps.map { step in
                 (step == now ? "*" : "") + (step.undone ? "!" : "") + (step.next ? ">" : "") + step.date + " " + step.title
-                    + "｜" + step.details.joined(separator: " · ")
+                    + "｜" + step.details.joined(separator: "　")
             }
             #expect(lines == expected["steps"]?.arrayValues?.compactMap(\.stringValue), name)
         }

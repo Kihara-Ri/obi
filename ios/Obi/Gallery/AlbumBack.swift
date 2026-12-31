@@ -22,7 +22,7 @@ struct AlbumBackFacts {
         let number = pending ? "" : info?.catalogNumber ?? ""
         catalog = number.components(separatedBy: CharacterSet(charactersIn: "/／,，")).first?.whenFilled ?? ""
         barcode = pending ? "" : info?.barcode?.whenFilled ?? ""
-        imprint = pending ? "" : [number.whenFilled, info?.label?.whenFilled].compactMap { $0 }.joined(separator: " · ")
+        imprint = pending ? "" : [number.whenFilled, info?.label?.whenFilled].compactMap { $0 }.joined(separator: "　")
         let discs = pending ? [] : info?.trackDiscs ?? []
         tracks = discs.flatMap { disc in
             disc.tracks.map {
@@ -43,7 +43,7 @@ struct AlbumBackFacts {
                              : String(format: "%d:%02d", seconds / 60, seconds % 60))
             }
         }
-        summary = parts.joined(separator: " · ")
+        summary = parts.joined(separator: "　")
     }
     var sides: [Side] {
         guard vinyl else { return [] }
@@ -91,7 +91,7 @@ struct AlbumBack: View {
                     VStack(alignment: .leading) {
                         if !facts.barcode.isEmpty { Text(facts.barcode).monospacedDigit().tracking(1) }
                         if !facts.imprint.isEmpty { Text(facts.imprint) }
-                        if facts.pending { Text((facts.vinyl ? "黑胶" : "CD") + " · " + ShelfLabels(record).packaging) }
+                        if facts.pending { Text((facts.vinyl ? "黑胶" : "CD") + "　" + ShelfLabels(record).packaging) }
                         Text(facts.summary)
                     }.obiType(.detail)
                     Spacer()
@@ -106,7 +106,7 @@ struct AlbumBack: View {
         }.obiType(.caption).frame(width: size, height: size).background(ObiInk.panel)
     }
     private func spine(_ degrees: Double) -> some View {
-        Text([record.artist, record.title].compactMap { $0 }.joined(separator: " · "))
+        Text([record.artist, record.title].compactMap { $0 }.joined(separator: "　"))
             .obiType(.detail, .semibold).lineLimit(1).frame(width: size - 14)
             .rotationEffect(.degrees(degrees)).frame(width: 17, height: size).background(ObiInk.track)
     }

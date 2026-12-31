@@ -12,7 +12,7 @@ public enum SaleCostsPayload {
         guard let id = sale.id else { throw TradeIssue(.sale, "找不到销售单") }
         let body = Body(id: id, fees: costs.fees, postage: costs.postage, packing: costs.packing,
                         prices: sale.canEditPrices ? prices : nil)
-        return try tradeRequest("/api/sale-update", body, "修改费用 · \(title)")
+        return try tradeRequest("/api/sale-update", body, "修改费用　\(title)")
     }
 
     static func issues(sale: Sale, costs: SaleFees, prices: [String: String]) -> [TradeIssue] {

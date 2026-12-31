@@ -52,7 +52,7 @@ def build_reserve(data_dir):
     act('save_order', 'save_order', personId=pid, order={'id': oid, 'due': '2026-12-19', 'note': '',
                                                        'deposit': '10.00', 'deposits': {red: '21.50', extra: ''}})
     act('save_item', 'save_item', personId=pid, orderId=oid,
-        item={'id': extra, **item('Discipline', requirement='初回限定')})
+        item={'id': extra, **item('Discipline', requirement='初回限定'), 'price': '', 'postage': '', 'packing': ''})
     act('found_without_copy', 'found', personId=pid, itemId=red, recordId=None)
     act('unlink_without_copy', 'unlink', personId=pid, itemId=red)
     act('found', 'found', personId=pid, itemId=red, recordId=ids['red'])
