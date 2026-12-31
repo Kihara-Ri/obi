@@ -32,6 +32,7 @@ const cols = [0, 1, 2].map((i) => wall.covers.filter((_, n) => n % 3 === i).map(
           下载安卓版
         </a>
       </div>
+      <a class="try" href="#ledger">试记一单 · 从采购到到账 ↓</a>
     </div>
 
     <div class="case" aria-hidden="true">
@@ -52,6 +53,7 @@ const cols = [0, 1, 2].map((i) => wall.covers.filter((_, n) => n % 3 === i).map(
   .facts{ display:flex; flex-wrap:wrap; gap:var(--s-2) var(--s-5); margin:var(--s-5) 0 0; padding:0; list-style:none; }
   .facts li{ display:flex; align-items:center; gap:var(--s-1); color:var(--muted); font-size:var(--fs-sm); }
   .facts svg{ flex:none; color:var(--accent-deep); }
+  .try{ display:inline-block; padding-block:var(--s-3); font-size:var(--fs-sm); color:var(--muted); text-decoration:underline; text-underline-offset:var(--s-1); }
   .cta{ display:flex; flex-wrap:wrap; gap:var(--s-3); margin-top:var(--s-6); }
   .btn{
     display:inline-flex; align-items:center; gap:var(--s-2); min-height:2.75rem; padding-inline:var(--s-5);

@@ -1,0 +1,25 @@
+---
+// 介绍站演示的离散加减控件，初始显示与客户端共用同一组边界和金额。
+import { canChange, controls, initial, receipt } from '../lib/ledger-demo';
+interface Props { index: number }
+const { index } = Astro.props;
+const data = initial();
+const key = 'v' + index;
+---
+<div class="step">
+  {[-1, 1].map(dir => (
+    <>
+      {dir === 1 && <b data-value={key}>{receipt(data).text[key]}</b>}
+      <button type="button" data-adjust={index} data-dir={dir} disabled={!canChange(data, index, dir)}
+        aria-label={(dir < 0 ? '减少' : '增加') + controls[index].name}>{dir < 0 ? '−' : '＋'}</button>
+    </>
+  ))}
+</div>
+<style>
+  .step{ display:grid; grid-template-columns:2.5rem 2.5rem 2.5rem; align-items:center; text-align:center; background:var(--surface-2); border-radius:var(--radius-sm); }
+  button{ padding:0; border:none; background:transparent; cursor:pointer; min-height:2.5rem; border-radius:var(--radius-sm); font-size:var(--fs-lg); line-height:1; transition:opacity var(--dur) ease,background var(--dur) ease,transform var(--dur) ease; }
+  button:disabled{ opacity:.32; cursor:default; }
+  button:enabled:active{ transform:scale(.9); background:var(--accent-wash); }
+  @media (hover:hover){button:enabled:hover{ background:var(--accent-wash); }}
+  @media (prefers-reduced-motion:reduce){ button{ transition:none; } }
+</style>

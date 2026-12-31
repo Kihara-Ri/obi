@@ -43,6 +43,7 @@ jobs:
         env:
           SITE_BASE: ${{ steps.pages.outputs.base_path || '/' }}
       - run: npm --prefix site run check
+      - run: node --experimental-strip-types site/tests/ledger-demo.test.mjs
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
