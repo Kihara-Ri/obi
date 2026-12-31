@@ -49,6 +49,8 @@ extension LocalStore {
             let cost = unpriced.contains(row.id) ? nil : LocalMoney.cost(row, rate: rate.flatMap(LocalMoney.parse))
             costs[row.id] = cost
             records[index]["cost"] = cost.map(LocalMoney.json) ?? .null
+            let buy = unpriced.contains(row.id) ? LocalMoney.cost(row, rate: rate.flatMap(LocalMoney.parse)) : nil
+            if let buy { records[index]["buyCost"] = LocalMoney.json(buy) } else { records[index].remove("buyCost") }
             if let quote { records[index]["rateQuote"] = quote.json }
             if let item = ListingRules.itemID(row) { records[index]["xianyuItemId"] = .string(item) }
             records[index].remove("original", "listingPreparation")

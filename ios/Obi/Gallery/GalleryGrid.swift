@@ -74,7 +74,7 @@ struct GalleryGrid: View {
                     let center = mode == .film ? (visible.width - size) / 2 : 0
                     let line = max(0, Int((((horizontal ? offset.x : offset.y) + center) / (size + gap)).rounded()))
                     let i = ids[min(ids.count - 1, line * (split ? 1 : columns))]
-                    if mode == .film { ObiHaptics.selection(from: stage.index, to: i) }
+                    if mode == .film { ObiHaptics.selection(from: stage.index, to: i, emit: ObiHaptics.scrub) }
                     local = stage.entries[i].id
                     stage.pick(i)
                 }

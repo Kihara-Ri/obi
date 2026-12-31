@@ -117,6 +117,7 @@ extension RecordEntryModel {
 
     /// 设置已准备好的封面及其来源。
     public func setCover(_ cover: String?, source: JSONValue? = nil) {
+        coverAuto = false
         draft.cover = cover
         draft.coverSource = source
     }

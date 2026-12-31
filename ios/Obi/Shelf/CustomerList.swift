@@ -103,7 +103,7 @@ struct IndividualPrices: View {
         let rows = records.compactMap(ShelfEntry.init)
         let custom = records.count { !text($0).isEmpty }
         Section {
-            Button { withAnimation(reduced ? nil : LedgerMotion.layout) { expanded.toggle() } } label: {
+            Button { ObiHaptics.tick(); withAnimation(reduced ? nil : LedgerMotion.layout) { expanded.toggle() } } label: {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("调整个别价格").obiType(.body, .semibold).foregroundStyle(ObiInk.text)

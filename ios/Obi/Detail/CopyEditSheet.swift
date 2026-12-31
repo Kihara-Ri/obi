@@ -171,7 +171,7 @@ struct CopyEditView: View {
         Button("保存草稿并退出") {
             recovery.finish(checkpoint, then: leave)
         }.disabled(busy)
-        Button("放弃修改", role: .destructive, action: close)
+        Button("放弃修改", role: .destructive) { ObiHaptics.press(); close() }
         Button("取消", role: .cancel) {}
     }
 

@@ -24,7 +24,8 @@ public struct PendingRecordPreview: Equatable, Identifiable, Sendable {
 
     fileprivate init?(_ operation: PendingOperation) {
         guard !operation.state.recordAlreadySaved, operation.path == "/api/records",
-              let payload = try? JSONDecoder().decode(NewRecordBody.self, from: operation.body)
+              let data = try? operation.fields?.encoded(),
+              let payload = try? JSONDecoder().decode(NewRecordBody.self, from: data)
         else { return nil }
         id = operation.id
         createdAt = operation.createdAt
@@ -101,7 +102,7 @@ private struct NewRecordBody: Decodable {
         artist = try fields.decodeIfPresent(String.self, forKey: .artist) ?? ""
         status = try fields.decodeIfPresent(String.self, forKey: .status) ?? ""
         info = try fields.decodeIfPresent(ReleaseInfo.self, forKey: .releaseInfo)
-        // 只读取数组长度，避免为库存预览解码照片的 base64 字符串。
+        // 预览只要张数。
         photoCount = fields.contains(.photos) ? try fields.nestedUnkeyedContainer(forKey: .photos).count ?? 0 : 0
     }
 }

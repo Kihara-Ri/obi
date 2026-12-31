@@ -10,7 +10,7 @@ import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import type {AlbumRecord, Sale} from '../types';
 import {SALE_NAMES} from '../types';
-import {dayText, shipFeeText, sum, yuan} from '../core/format';
+import {costLabel, dayText, shipFeeText, sum, yuan} from '../core/format';
 import {AlbumSummary} from '../components/AlbumSummary';
 import {ShipmentStack} from '../components/ShipmentStack/ShipmentStack';
 import {ShopMark} from '../components/ShopField';
@@ -93,7 +93,7 @@ export function SaleCard({s, onArtist, onEditCosts, onDetail}: {s: Sale; onArtis
           if (!r) return null;
           return (
             <AlbumSummary key={i.recordId} r={r} onDetail={() => onDetail ? onDetail(r.id) : openDetail(app, r.id)} onArtist={onArtist} packagingIconOnly={shipping} money={<>
-              {app.modules.acquisition ? <small>{r.cost === null ? '成本待补' : `成本 ${yuan(r.cost)}`}</small> : null}
+              {app.modules.acquisition ? <small>{costLabel(r)}</small> : null}
               <div className="album-money-main">
                 <small>{shipping ? '预计到手' : '到手'}</small>
                 <b>{yuan(i.net)}</b>

@@ -46,7 +46,7 @@ struct PendingOperationsView: View {
                             Button("刷新现值") { Task { await model.refresh() } }
                                 .buttonStyle(.borderless).disabled(model.phase == .syncing)
                         } else {
-                            Button("重试") { Task { await retry(operation.id) } }
+                            Button("重试") { ObiHaptics.tick(); Task { await retry(operation.id) } }
                                 .buttonStyle(.borderless).disabled(retrying.contains(operation.id))
                         }
                     }
@@ -72,7 +72,7 @@ struct PendingOperationsView: View {
             get: { discardCandidate != nil },
             set: { if !$0 { discardCandidate = nil } }
         ), titleVisibility: .visible, presenting: discardCandidate) { operation in
-            Button("放弃", role: .destructive) { Task { await model.discard(operation.id) } }
+            Button("放弃", role: .destructive) { ObiHaptics.press(); Task { await model.discard(operation.id) } }
             Button("取消", role: .cancel) {}
         } message: { operation in
             Text(operation.state == .waiting && operation.undoUntil == nil && !model.isLocalSample

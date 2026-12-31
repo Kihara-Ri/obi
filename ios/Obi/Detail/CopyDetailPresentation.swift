@@ -59,7 +59,10 @@ enum CopyDetailPresentation {
         return [created, record.storage?.whenFilled.map { "存放 " + $0 }].compactMap { $0 }.joined(separator: " · ")
     }
 
-    static func purchaseCost(_ record: Record) -> String { record.cost?.formatted(as: .cny) ?? "待补" }
+    static func purchaseCost(_ record: Record) -> String { (record.cost ?? record.buyCost)?.formatted(as: .cny) ?? "待补" }
+    static func purchaseCostCaption(_ record: Record) -> String {
+        record.cost == nil && record.buyCost != nil ? "买入成本 · 运费待折算" : "折合成本"
+    }
 
     private static func purchaseExtras(_ record: Record) -> (postage: Money?, coupon: Money?) {
         (record.buyPostage.flatMap { $0.decimal > 0 ? $0 : nil }, record.coupon.flatMap { $0.decimal > 0 ? $0 : nil })

@@ -103,7 +103,7 @@
 | GET | `/api/covers/artwork?url=…` | 读和缓存 | 当前登录账户读取受支持的 HTTPS 目录封面。只接受封面来源和图片路径，逐跳校验，返回 JPEG、PNG 或 WebP。无图 404，暂不可用 503。 |
 | POST | `/api/covers/search`、`/api/covers/fallback` | 读和缓存 | 搜索封面或按版本和专辑查找备用封面。`fallback` 可带 `medium`，借同专辑封面时优先同介质版本。 |
 | POST | `/api/covers/download` | 读，可缓存封面 | 下载已选封面，`stash: true` 时保存封面文件。 |
-| POST | `/api/catalog/barcode`、`/api/catalog/barcode/verify`、`/api/catalog/number` | 读和缓存 | 精确查找条码或唱片编号，核对选择的发行版是否对应条码。查找可带 `medium`（`auto` 跨介质，或 `cd` / `vinyl` / `other`，缺省 `cd`），见 D-053。 |
+| POST | `/api/catalog/barcode`、`/api/catalog/barcode/verify`、`/api/catalog/number` | 读和缓存 | 精确查找条码或唱片编号，核对选择的发行版是否对应条码。查找可带 `medium`（`auto` 跨介质，或 `cd` / `vinyl` / `other`，缺省 `cd`），见 D-053。查找可带 `source`（响应 `sources` 里的某个键），10 分钟内只重查这个资料库，其余沿用上次结果；没有可沿用的记录时全部重查，名称不认识返回 400。 |
 | POST | `/api/reservations` | 写账本 | 按版本更新委托。 |
 | POST | `/api/purchase-drafts/discard` | 写草稿 | 丢弃待确认的买入草稿。 |
 | POST | `/api/catalog/about` | 读和缓存 | 按来源和作品编号查询风格、评分和简介。 |

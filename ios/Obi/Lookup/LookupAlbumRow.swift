@@ -19,7 +19,7 @@ struct LookupAlbumRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            if open {
+            ObiReveal(open: open) {
                 VStack(alignment: .leading, spacing: 12) {
                     if !confirming && album.supportsAbout {
                         LookupAlbumAboutRows(album: album, service: context.session.service)
@@ -38,7 +38,7 @@ struct LookupAlbumRow: View {
                         .buttonStyle(.plain).entryTransition()
                     }
                 }
-                .padding(.top, 12).entryTransition()
+                .padding(.top, 12)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 10).obiPanel(14, fill: ObiInk.track)
@@ -52,7 +52,7 @@ struct LookupAlbumRow: View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading))
             : AnyLayout(HStackLayout(spacing: 10))
         return layout {
-            Button { open.toggle() } label: {
+            Button { ObiHaptics.tick(); open.toggle() } label: {
                 HStack(spacing: 14) {
                     LookupAlbumArtwork(album: album, model: context.session.ledger, side: 52)
                         .modifier(ShelfCoverSource(id: match.copies.first?.id, place: place))

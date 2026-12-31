@@ -32,7 +32,7 @@ def api_barcode_lookup(h, svc, body):
     else:
         candidates, sources = catalog_queries.lookup_sources(svc, barcode, '', lambda found: [c for c in found if c['identifierMatch']
             and re.sub(r'\D', '', c['releaseInfo'].get('barcode', '')).lstrip('0') == barcode.lstrip('0')],
-            medium=medium)
+            medium=medium, only=catalog_queries.retry_source(body))
     candidates = [{**c, 'releaseInfo': {**c['releaseInfo'], 'barcode': barcode}} for c in candidates]
     h.send({'barcode': barcode, 'candidates': candidates, 'sources': sources})
 

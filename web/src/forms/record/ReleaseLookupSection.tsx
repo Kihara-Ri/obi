@@ -16,6 +16,7 @@ import {LOOKUP_MEDIUM_OPTIONS} from '../../core/medium';
 import {ENTRY_KINDS, flowPhase, flowStatus, type Phase} from '../../core/release-flow';
 import {useLatched} from '../../hooks/useLatched';
 import {CoverPanel} from './CoverPanel';
+import {SourceRows, sourceFailed} from './SourceRows';
 import {CandidateList} from './RegionGroup';
 import {ReleaseChoice} from './ReleaseChoice';
 import {usePhotoLookup, type PhotoLookupSource} from './usePhotoLookup';
@@ -43,6 +44,7 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
   const field = useRef<HTMLInputElement>(null);
   const statusId = useId();
   const [scanning, setScanning] = useState(false);
+  const [coverOpen, setCoverOpen] = useState(false);
   const text = L.mode === 'barcode' ? L.barcode : L.catalogNumber;
   // 条码查不到后输入框换成唱片编号：此时输入一律按编号，避免把记下的条码改掉
   const change = (raw: string) => {
@@ -90,12 +92,17 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
     : reference ? <>作品已找到 · 实体版本待核对 · {linkTo}</>
     : phase === 'entry' ? `手动录入 · ${entryLabel}` : flowStatus(L.flow, L.offline);
   const offerManual = L.manualOffered && !L.entry && (phase === 'missed' || phase === 'unavailable' || phase === 'idle' || phase === 'invalid');
-  const actions = !checking && (phase === 'unavailable' || offerManual || (phase === 'entry' && !!canLeaveManual && !reference));
+  const detailMissing = L.message === '曲目详情暂不可用';
+  const actions = !checking && (detailMissing || phase === 'unavailable' || offerManual || (phase === 'entry' && !!canLeaveManual && !reference));
   const shownStatus = useLatched({status, phase, actions}, !!status && !searching);
   const choices = useLatched(L.candidates, phase === 'choosing');
   const progress = useLatched({kind: L.flow.state.phase === 'searching' ? L.flow.state.kind : 'barcode' as const, retry}, searching);
   const summary = (phase === 'bound' || phase === 'entry') && !!(v.title && (v.artist || info.ndlBibId)) && !checking;
   const mark = checking ? '' : MARK[shownStatus.phase];
+  const partial = !searching && (phase === 'choosing' || phase === 'missed' || phase === 'unavailable')
+    && Object.values(L.sources).some(sourceFailed);
+  const rows = useLatched(L.sources, partial);
+  const canBack = !!L.previous && phase === 'bound' && !checking;
   return (
     <section className="record-barcode-entry form-section">
       <div className="lookup-head">
@@ -128,6 +135,7 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
           <Collapse open={shownStatus.actions}>
             <div className="lookup-actions">
               {phase === 'unavailable' ? <button type="button" onClick={() => void L.lookup()}>重试</button> : null}
+              {detailMissing ? <button type="button" onClick={() => void L.retryDetail()}>重读曲目</button> : null}
               {offerManual ? <button type="button" className="lookup-manual" onClick={() => L.enterManual('pending')}>
                 手动录入<Chevron dir="right"/></button> : null}
               {phase === 'entry' && canLeaveManual && !reference ? <button type="button" className="quiet" onClick={L.leaveManual}>改回查询</button> : null}
@@ -135,15 +143,21 @@ export function ReleaseLookupSection({v, lookup: L, cover, coverSrc, coverOrigin
           </Collapse>
         </div>
       </Collapse>
+      <Collapse open={partial}><SourceRows sources={rows} retrying={L.retrying} onRetry={s => void L.retrySource(s)}/></Collapse>
+      <Collapse open={canBack}><div className="lookup-back"><button type="button" className="quiet" onClick={L.back}>
+        ‹ 返回 {L.previous?.list.length ?? 0} 个结果</button></div></Collapse>
       <Collapse open={phase === 'choosing'}>
-        <CandidateList choices={choices} busy={L.busy} onGroup={(c, group) => void L.chooseRelease(c, group)}
+        {L.previous ? <div className="lookup-back"><button type="button" className="quiet" onClick={L.keepPicked}>保留刚才选的</button></div> : null}
+        <CandidateList choices={choices} busy={L.busy} chosen={L.previous?.chosen} onGroup={(c, group) => void L.chooseRelease(c, group)}
           choice={c => <ReleaseChoice candidate={c} lookup={L}/>}/>
       </Collapse>
       <Collapse open={summary} className="lookup-confirmed collapse-overflow"><div className="rcc is-confirmed">
         <ReleaseSummary title={v.title} artist={v.artist} info={info} art={coverSrc} origin={coverOrigin} copy legacyPressing={v.pressing}
-          source={phase === 'entry' && !reference ? entryLabel : undefined} url={phase === 'bound' || reference ? link : undefined}/>
-        <CoverPanel cover={cover} busy={cover.busy} tools={fix?.show ? <button type="button" className="release-fix-toggle"
-          aria-expanded={fix.open} aria-controls="record-fix" onClick={fix.onToggle}>更正资料<Chevron open={fix.open}/></button> : null}/>
+          source={phase === 'entry' && !reference ? entryLabel : undefined} url={phase === 'bound' || reference ? link : undefined}
+          onArt={() => { const next = !coverOpen; setCoverOpen(next); if (next) void cover.findCover(); else cover.dismiss(); }}
+          action={fix?.show ? <button type="button" className="quiet rcc-title-action" aria-expanded={fix.open} aria-controls="record-fix"
+            onClick={fix.onToggle}>更正资料<Chevron open={fix.open}/></button> : null}/>
+        <CoverPanel cover={cover} busy={cover.busy || cover.searching} open={coverOpen} onClose={() => setCoverOpen(false)}/>
         {fix ? <Collapse id="record-fix" className="collapse-overflow" open={fix.show && fix.open}>{fix.body}</Collapse> : null}
       </div></Collapse>
       {scanning ? <BarcodeScanner onDetect={scanned} onClose={() => setScanning(false)}/> : null}

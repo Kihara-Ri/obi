@@ -137,6 +137,7 @@ struct ReserveHistory<Rows: View>: View {
                 // 原生列表折叠自带位移动画，减少动态效果时让相邻行直接到位。
                 var transaction = Transaction(animation: nil)
                 transaction.disablesAnimations = true
+                ObiHaptics.tick()
                 withTransaction(transaction) { expanded.toggle() }
             } label: {
                 HStack {

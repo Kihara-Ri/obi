@@ -1,4 +1,4 @@
-// 已确认版本卡：摘要、换封面和更正资料，对照 web/src/forms/record/{CoverPanel,useCoverSearch,ReleaseDetails}。
+// 已确认版本卡：摘要、封面区和更正资料，对照 web/src/forms/record/{CoverPanel,useCoverSearch,ReleaseDetails}。
 import ObiCore
 import ObiEntry
 import PhotosUI
@@ -19,27 +19,30 @@ struct EntryCoverPanel<Fix: View>: View {
     @FocusState private var urlFocused: Bool
     @State private var urlOpen = false
     @State private var url = ""
-    @State private var expanded = false
+    /// 查找只是列候选、不改草稿，所以不记进挡保存的 editing。
+    @State private var searching = false
     @State private var fixing = false
     @State private var candidates: [CoverChoice] = []
     @State private var status: String?
     @State private var fault = 0
     @Environment(\.accessibilityReduceMotion) private var reduced
 
-    private var busy: Bool { model.coverBusy || editing }
+    private var busy: Bool { model.coverBusy || editing || searching }
     private var caption: String { status ?? (model.coverStatus.whenFilled ?? "还没有封面") }
     private var draft: RecordDraft { model.draft }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            EntryConfirmedHead(model: model, covers: covers)
-            EntryReleaseFacts(info: draft.releaseInfo, copy: true)
-            bar
-            if ways { wayRow.entryTransition() }
-            if urlOpen { urlRow.entryTransition() }
-            if !candidates.isEmpty {
-                EntryCoverChoices(candidates: candidates, expanded: $expanded, busy: busy) { start(.download($0)) }.entryTransition()
+            EntryConfirmedHead(model: model, covers: covers, changeCover: toggleCover, fixing: canFix ? fixing : nil) {
+                animate { fixing.toggle() }
             }
+            EntryReleaseFacts(info: draft.releaseInfo, copy: true)
+            if busy || choosing { barStatus.entryTransition() }
+            if !candidates.isEmpty {
+                EntryCoverGrid(candidates: candidates, busy: busy) { start(.download($0)) }.entryTransition()
+            }
+            if choosing && !busy { wayRow.entryTransition() }
+            if urlOpen { urlRow.entryTransition() }
             if canFix && fixing {
                 VStack(spacing: 0) { Rectangle().fill(ObiInk.line).frame(height: 1); fix() }.entryTransition()
             }
@@ -52,19 +55,17 @@ struct EntryCoverPanel<Fix: View>: View {
             if canFix, model.originalRecord != nil, draft.title.whenFilled == nil || draft.artist.whenFilled == nil { fixing = true }
         }
         .sensoryFeedback(.error, trigger: fault)
+        .onChange(of: model.coverWanted, initial: true) { if model.takeCoverRequest() { start(.search) } }
+        .onChange(of: identityOf(draft.releaseInfo)) { candidates = []; status = nil; ways = false }
+        .ledgerAnimation(value: ways)
         .ledgerAnimation(value: caption)
         .ledgerAnimation(value: busy)
         .ledgerAnimation(value: candidates)
-        .ledgerAnimation(value: expanded)
         .ledgerAnimation(value: canFix)
     }
 
-    private var bar: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { barStatus; Spacer(minLength: 0); barButtons }
-            VStack(alignment: .leading, spacing: 8) { barStatus; HStack(spacing: 8) { barButtons } }
-        }
-    }
+    /// 换封面的方式摆出来：点开了、有候选，或还没有封面。
+    private var choosing: Bool { ways || !candidates.isEmpty || (draft.cover?.isEmpty ?? true) }
 
     private var barStatus: some View {
         HStack(spacing: 6) {
@@ -73,16 +74,26 @@ struct EntryCoverPanel<Fix: View>: View {
         }
     }
 
-    @ViewBuilder private var barButtons: some View {
-        EntryBarButton(title: "换封面", open: ways) { animate { ways.toggle() } }
-        if canFix { EntryBarButton(title: "更正资料", open: fixing) { animate { fixing.toggle() } }.entryTransition() }
+    private func toggleCover() {
+        if ways || !candidates.isEmpty { dismissCover() }
+        else {
+            animate { ways = true }
+            start(.search)
+        }
+    }
+
+    private func dismissCover() {
+        animate { ways = false; candidates = []; status = nil }
     }
 
     private var wayRow: some View {
         HStack(spacing: 8) {
-            Button("自动查找") { animate { ways = false }; start(.search) }
-            Button("上传图片") { animate { ways = false }; library = true }
-            Button("从网址") { animate { ways = false; urlOpen = true; urlFocused = true } }
+            if candidates.isEmpty { Button("自动查找") { start(.search) } }
+            Button("上传图片") { library = true }
+            Button("从网址") { animate { urlOpen = true; urlFocused = true } }
+            if !candidates.isEmpty {
+                Button(draft.cover?.isEmpty ?? true ? "先不要封面" : "不换了", action: dismissCover)
+            }
         }
         .buttonStyle(DrawerButton()).disabled(busy)
     }
@@ -129,14 +140,14 @@ private enum CoverWork: Equatable {
 extension EntryCoverPanel {
     fileprivate func start(_ action: CoverWork) {
         guard !busy else { return }
-        editing = true
+        if action == .search { searching = true } else { editing = true }
         // 原生 Form 会卸载滚出视口的行，封面操作仍要阻止保存直到完成。
         Task { await finish(action) }
     }
 
     fileprivate func finish(_ action: CoverWork) async {
         let before = [draft.title, draft.artist, identityOf(draft.releaseInfo)]
-        defer { editing = false }
+        defer { if action == .search { searching = false } else { editing = false } }
         do {
             let result = try await run(action)
             guard !Task.isCancelled, before == [draft.title, draft.artist, identityOf(draft.releaseInfo)] else { return }
@@ -144,10 +155,10 @@ extension EntryCoverPanel {
             case .chosen(let cover, let source, let message):
                 model.setCover(cover, source: source)
                 candidates = []
+                ways = false
                 status = message
             case .matches(let list, let message):
                 candidates = list
-                expanded = false
                 status = message
             }
         } catch {

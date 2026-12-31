@@ -460,6 +460,10 @@ class Store:
             if rate: r['rate']=str(rate)
             c=None if r['id'] in unpriced else cost(r, rate)
             r['cost']=money(c) if c is not None else None
+            # 运费还没汇率时整张成本仍缺失（不进合计），另给不含运费的买入成本供单张显示
+            buy=cost(r, rate) if r['id'] in unpriced else None
+            if buy is not None: r['buyCost']=money(buy)
+            else: r.pop('buyCost',None)
             r.pop('original',None)
         costs={r['id']:r['cost'] for r in b['records']}
         for s in b['sales']:

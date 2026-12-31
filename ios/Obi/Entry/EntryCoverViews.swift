@@ -1,4 +1,4 @@
-// 已确认版本的头部、封面候选和换封面按钮，对照 web/src/forms/record/CoverPanel.tsx 与 components/ReleaseCandidateCard/ReleaseSummary.tsx。
+// 已确认版本的头部和封面候选网格，对照 web/src/forms/record/CoverPanel.tsx 与 components/ReleaseCandidateCard/ReleaseSummary.tsx。
 import ObiCore
 import ObiEntry
 import SwiftUI
@@ -7,6 +7,11 @@ import SwiftUI
 struct EntryConfirmedHead: View {
     let model: RecordEntryModel
     let covers: CoverLoader?
+    /// 点封面换图。
+    let changeCover: () -> Void
+    /// 有值时标题右侧出现「更正资料」，值是展开状态。
+    var fixing: Bool? = nil
+    var toggleFix: () -> Void = {}
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var side = 76.0
 
@@ -16,9 +21,28 @@ struct EntryConfirmedHead: View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(spacing: 12))
         layout {
-            art
+            Button { ObiHaptics.tick(); changeCover() } label: {
+                art.allowsHitTesting(false)
+                    .overlay(alignment: .topTrailing) {
+                        Image(systemName: "pencil").obiType(.caption).foregroundStyle(ObiInk.text)
+                            .padding(4).background(ObiInk.panel, in: .circle).padding(3).accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityLabel("换封面")
             VStack(alignment: .leading, spacing: 2) {
-                Text(draft.title.whenFilled ?? "未命名专辑").obiType(.page, .semibold).foregroundStyle(ObiInk.text)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(draft.title.whenFilled ?? "未命名专辑").obiType(.page, .semibold).foregroundStyle(ObiInk.text)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let fixing {
+                        Button { ObiHaptics.tick(); toggleFix() } label: {
+                            HStack(spacing: 4) { Text("更正资料"); ObiFoldMark(open: fixing) }
+                                .obiType(.filter, .medium).foregroundStyle(ObiInk.text)
+                                .fixedSize().frame(minHeight: 34).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).accessibilityValue(fixing ? "已展开" : "已收起")
+                    }
+                }
                 if !draft.artist.isEmpty { Text(draft.artist).obiType(.body).foregroundStyle(ObiInk.muted) }
                 source.obiType(.caption, .semibold).foregroundStyle(ObiInk.muted)
             }
@@ -75,70 +99,32 @@ struct EntryConfirmedHead: View {
     }
 }
 
-/// 封面候选。多于一张先收成一叠。
-struct EntryCoverChoices: View {
+/// 查到的封面三列铺开，点一张使用。
+struct EntryCoverGrid: View {
     let candidates: [CoverChoice]
-    @Binding var expanded: Bool
     let busy: Bool
     let pick: (String) -> Void
-    @ScaledMetric(relativeTo: .body) private var side = 56.0
 
     var body: some View {
-        if candidates.count > 1 {
-            ObiFold(open: $expanded) {
-                HStack(spacing: 12) {
-                    HStack(spacing: -24) {
-                        ForEach(candidates.prefix(5)) { EntryThumbnail(url: $0.thumbnail, side: 44) }
-                    }
-                    .accessibilityHidden(true)
-                    Text(expanded ? "收起候选" : "\(candidates.count) 张候选，点开选择")
-                        .obiType(.control).foregroundStyle(ObiInk.text).contentTransition(.opacity)
-                }
-            } content: { rows }
-                .padding(.horizontal, 12).padding(.vertical, 8).obiPanel()
-        } else { rows }
-    }
-
-    private var rows: some View {
-        VStack(spacing: 8) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 8) {
             ForEach(candidates) { cover in
-                Button { pick(cover.id) } label: {
-                    HStack(spacing: 12) {
-                        EntryThumbnail(url: cover.thumbnail, side: side)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(cover.title).obiType(.album, .semibold).foregroundStyle(ObiInk.text).lineLimit(2)
-                            Text(cover.subtitle).obiType(.caption).foregroundStyle(ObiInk.muted)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        Text("使用").obiType(.filter, .semibold).foregroundStyle(ObiInk.black)
-                            .padding(.horizontal, 12).padding(.vertical, 6).background(ObiInk.yellow, in: Capsule())
+                Button { ObiHaptics.tick(); pick(cover.id) } label: {
+                    VStack(spacing: 4) {
+                        Color.clear.aspectRatio(1, contentMode: .fit)
+                            .overlay { GeometryReader { EntryThumbnail(url: cover.thumbnail, side: $0.size.width) } }
+                        Text(origin(cover)).obiType(.caption).foregroundStyle(ObiInk.muted).lineLimit(1)
                     }
-                    .padding(8).obiPanel().contentShape(Rectangle())
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).disabled(busy).entryTransition()
+                .accessibilityLabel("使用封面：\(cover.title) \(cover.subtitle)")
             }
         }
     }
-}
 
-/// 状态行右侧的小按钮，open 有值时带展开箭头。
-struct EntryBarButton: View {
-    let title: String
-    var open: Bool? = nil
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Text(title)
-                if let open { ObiFoldMark(open: open) }
-            }
-            .obiType(.filter, .medium).foregroundStyle(ObiInk.text)
-            .padding(.horizontal, 10).frame(minHeight: 34)
-            .obiPanel().contentShape(Rectangle())
-        }
-        .buttonStyle(.plain).fixedSize()
-        .accessibilityValue(open.map { $0 ? "已展开" : "已收起" } ?? "")
-        .ledgerAnimation(value: open)
+    private func origin(_ cover: CoverChoice) -> String {
+        if cover.id.hasPrefix("CAAR-") { return "此版本" }
+        if cover.subtitle.localizedCaseInsensitiveContains("iTunes") { return "iTunes" }
+        return cover.subtitle.components(separatedBy: " · ").last?.whenFilled ?? "同专辑"
     }
 }

@@ -123,7 +123,7 @@ public extension PendingOperation {
         guard case .needsAttention(let status, _) = state, status == 400 || status == 409,
               reservationLink == nil,
               ["/api/records/metadata", "/api/records/correction", "/api/records"].contains(path),
-              let json = try? JSONValue(data: body), json["revision"]?.intValue != nil,
+              let json = fields, json["revision"]?.intValue != nil,
               path != "/api/records" || json["price"] != nil else { return nil }
         return json["id"]?.stringValue
     }

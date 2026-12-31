@@ -46,7 +46,14 @@ export async function pickRelease(candidate: ReleaseCandidate, d: PickDeps, grou
   const changed = candidate.id !== identityOf(v.releaseInfo);
   // 封面只依赖候选的标题与艺人，与曲目详情并行查找，不必等详情返回。
   // 已有封面（含旧记录里本来就正确的封面）一律保留：只在没有封面时自动匹配，想换封面由用户点「重新匹配」。
-  const coverTask = !cover.hasCover
+  // 上一版自动配的图不代表这一版：改选时换掉。用户自己点选或上传的保留。
+  const replace = changed && cover.auto.current;
+  if (replace) {
+    cover.auto.current = false;
+    ctx.base.current = {...ctx.base.current, cover: '', coverSource: undefined};
+    cover.setHasCover(false);
+  }
+  const coverTask = !cover.hasCover || replace
     ? matchReleaseCover(candidate, () => seq === sequence.current) : null;
   d.setBusy(true); d.setMessage('读取曲目与资料…');
   let releaseInfo: ReleaseInfo = {...candidate.releaseInfo, ...identity, ...(observedBarcode ? {barcode: observedBarcode} : {})};
@@ -83,16 +90,16 @@ export async function pickRelease(candidate: ReleaseCandidate, d: PickDeps, grou
 }
 
 /** 旧记录「从 MusicBrainz 补全缺失发行资料」：只补空字段，人工修改保持不变；不核对介质（资料已是这一版的）。 */
-export async function refreshRelease(d: PickDeps) {
+export async function refreshRelease(d: PickDeps, retryId?: string) {
   const {v, set, live, dirty, formRef} = d.ctx;
-  const id = v.releaseInfo.musicBrainzReleaseId;
+  const id = retryId || v.releaseInfo.musicBrainzReleaseId;
   if (!id) return;
   const seq = ++d.sequence.current;
   const current = () => seq === d.sequence.current && !!formRef.current?.isConnected;
   d.setBusy(true); d.setMessage('补全资料中…');
   try {
     const result = await api<{releaseInfo: ReleaseInfo}>('release-details?id=' + encodeURIComponent(id));
-    if (!current() || live.current.releaseInfo.musicBrainzReleaseId !== id) return;
+    if (!current() || identityOf(live.current.releaseInfo) !== id) return;
     const merged = fillMissing(live.current.releaseInfo, result.releaseInfo);
     d.setBarcode(merged.barcode || '');
     d.setCatalogNumber(merged.catalogNumber || '');
@@ -118,9 +125,11 @@ export async function applyCover(task: ReturnType<typeof matchReleaseCover>, ctx
   if (found) {
     if (found.cover) {
       ctx.base.current = {...ctx.base.current, cover: found.cover, coverSource: found.coverSource};
+      cover.auto.current = true;
       cover.setHasCover(true);
     }
     cover.setCoverStatus(found.status);
+    if (!found.cover) cover.requestFind();
   }
   return true;
 }

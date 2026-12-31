@@ -1,5 +1,6 @@
 // ObiSync 对外的值类型：写操作队列项、同步阶段、账户信息。App 界面只依赖这里和 LedgerModel。
 import Foundation
+import ObiCore
 import ObiLocal
 import ObiNetwork
 
@@ -23,6 +24,15 @@ public struct PendingOperation: Codable, Identifiable, Equatable, Sendable {
     public let reservationLink: PendingReservationLink?
     /// 离线期间按手机上的版本号写成的操作，发送前要换成服务器当前的版本号（D-074）。
     var rebase: PendingRebase?
+    private var parsed = ParsedBody()
+
+    /// 落盘的字段；`parsed` 只在内存里。
+    private enum CodingKeys: String, CodingKey {
+        case id, path, body, summary, createdAt, state, undoUntil, reservationLink, rebase
+    }
+
+    /// 解析好的请求正文，图片内容缩为 `data:`。发送仍用原始 `body`。
+    public var fields: JSONValue? { parsed.fields(of: body) }
 
     /// 创建一项新的待发送操作。
     public init(id: UUID = UUID(), path: String, body: Data, summary: String,

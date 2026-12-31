@@ -63,6 +63,21 @@ class RateBoundaryTests(unittest.TestCase):
         self.assertEqual(Decimal(record()['fees']),fees+Decimal('117.50'))
         self.assertNotIn('ratePending',package())
 
+    def test_pending_shipment_still_shows_purchase_cost_without_freight(self):
+        rates = self.store.rates = RateService(fetch=lambda a,b:{'2026-08-07':'4'})
+        rates.warm({'2026-08-08'})
+        rid = self.ids['spiderland']
+        def record():
+            return next(r for r in self.store.state()['records'] if r['id']==rid)
+        booked = record()['cost']
+        self.assertIsNotNone(booked)
+        self.assertNotIn('buyCost',record())
+        sid = self.store.ship({'ids':[rid], 'method':'EMS', 'cost':'2250', 'currency':'JPY', 'date':'2099-01-01'})['id']
+        self.assertIsNone(record()['cost'])
+        self.assertEqual(record()['buyCost'], booked)
+        self.store.shipment_action({'id':sid,'action':'cancel'})
+        self.assertNotIn('buyCost',record())
+
     def test_future_edit_reverses_booking_and_allows_membership_and_cancel(self):
         s=self.transit()
         sid=s['id']

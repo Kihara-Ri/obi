@@ -12,7 +12,7 @@ struct CopyPurchaseDetails: View {
 
     var body: some View {
         let updates = model.pending.filter {
-            RecordChanges.purchaseTarget(path: $0.path, body: $0.body) == record.id && record.id != nil
+            RecordChanges.purchaseTarget(path: $0.path, fields: $0.fields) == record.id && record.id != nil
         }
         ObiSection("买入", icon: .web(.moduleReceipt), edit: edit) {
             if updates.isEmpty {
@@ -34,7 +34,7 @@ struct CopyPurchaseDetails: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(CopyDetailPresentation.purchaseCost(record)).obiType(.amount, .bold).foregroundStyle(ObiInk.text)
                 .monospacedDigit().contentTransition(.numericText())
-            Text("折合成本").obiType(.caption).foregroundStyle(ObiInk.muted)
+            Text(CopyDetailPresentation.purchaseCostCaption(record)).obiType(.caption).foregroundStyle(ObiInk.muted)
         }
         .padding(.bottom, 2)
         .accessibilityElement(children: .combine)

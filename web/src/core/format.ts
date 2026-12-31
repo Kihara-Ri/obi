@@ -23,6 +23,11 @@ export const fmtJPY = (v: unknown): string =>
 export const yuan = (v: unknown): string =>
   v === null || v === undefined || v === '' ? '—' : `¥${fmt(v)}`;
 
+// 单张专辑上的成本文字；buyCost 不含待折算的运费，不参与利润和合计
+export const costLabel = (r: Pick<AlbumRecord, 'cost' | 'buyCost'>): string =>
+  r.cost !== null && r.cost !== '' ? `成本 ${yuan(r.cost)}`
+    : r.buyCost ? `成本 ${yuan(r.buyCost)} · 运费待折算` : '成本待补';
+
 // 日元成本近似值（精确到 0.1），列表中显示在日元价格右侧
 export const rmb = (v: unknown): string =>
   v === null || v === undefined || v === '' ? '' : `≈ ¥${Number(Number(v).toFixed(1))}`;

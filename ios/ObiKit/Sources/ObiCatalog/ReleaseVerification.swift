@@ -33,8 +33,11 @@ public enum ReleaseVerification {
     }
 
     public static func target(path: String, body: Data) -> String? {
-        guard path == "/api/records", let body = try? JSONValue(data: body),
-              body["releaseInfo"]?.objectMembers != nil else { return nil }
+        target(path: path, fields: path == "/api/records" ? try? JSONValue(data: body) : nil)
+    }
+
+    public static func target(path: String, fields body: JSONValue?) -> String? {
+        guard path == "/api/records", let body, body["releaseInfo"]?.objectMembers != nil else { return nil }
         return body["id"]?.stringValue
     }
 }

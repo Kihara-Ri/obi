@@ -94,32 +94,18 @@ details.adv:not([open]) > :not(summary){display:none}
 
 /* 表单内封面搜索 */
 .cover-search{min-width:0}
-/* 版本卡底部一条：状态一句话占剩余宽度，右侧「换封面」「更正资料」两个小按钮 */
-.cover-bar{display:flex;align-items:center;gap:8px;min-width:0}
-.cover-status{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.cover-status{margin:0;padding-top:10px;min-width:0;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
 .cover-status.is-busy{color:var(--text)}
-.cover-bar>button{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:5px 10px;font-size:12.5px;color:var(--text);background:var(--surface);border-color:var(--border)}
-.cover-bar>button[aria-expanded=true]{border-color:var(--border-strong)}
-.cover-bar .chev{color:var(--faint)}
-.cover-ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:10px}
+.cover-grid{list-style:none;margin:0;padding:10px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:46vh;overflow-y:auto}
+.cover-grid>li{min-width:0}
+.cover-grid button{display:block;width:100%;padding:0;border:0;background:none;min-height:0}
+.cover-grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--radius-sm)}
+.cover-grid span{display:block;padding-top:4px;font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
+.cover-ways{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding-top:10px}
 .cover-ways>button{min-height:40px;padding:6px 8px;font-size:13px}
 .cover-url{display:flex;gap:8px;padding-top:10px}
 .cover-url>input{flex:1;min-width:0;font-size:16px}
 .cover-url>button{flex:none;padding:6px 14px;font-size:13px}
-.cover-deck{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);text-align:left;color:var(--text);font-size:13.5px}
-.cover-deck>span:nth-child(2){flex:1;min-width:0}
-.cover-deck-stack{display:flex;flex:none}
-.cover-deck-stack img{width:44px;height:44px;object-fit:cover;border-radius:6px;border:2px solid var(--surface);box-shadow:var(--shadow-sm)}
-.cover-deck-stack img+img{margin-left:-24px}
-.cover-list{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-height:46vh;overflow-x:hidden;overflow-y:auto}
-.cover-list>li{min-width:0}
-.cover-pick{white-space:normal;display:flex;align-items:center;gap:12px;width:100%;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);text-align:left;color:var(--text)}
-.cover-pick:hover{border-color:var(--accent-deep)}
-.cover-pick img{flex:none;width:56px;height:56px;border-radius:6px;object-fit:cover}
-.cover-pick .cover-pick-text{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
-.cover-pick b{font-size:13.5px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.cover-pick small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-.cover-pick em{flex:none;font-style:normal;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--accent);color:var(--accent-ink)}
 
 @media (max-width:840px),(max-height:500px) and (pointer:coarse){
   /* 轨道要能收缩：裸 1fr 的最小宽取内容固有宽，iOS 日期输入的固有宽度撑破抽屉
@@ -165,7 +151,6 @@ details.adv:not([open]) > :not(summary){display:none}
 #record-form .row-group .row{min-height:40px;padding-top:4px;padding-bottom:4px}
 #record-form textarea{min-height:56px}
 
-.cover-pick .cover-src{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--surface-3);color:var(--muted);font-style:normal;font-size:11px;line-height:16px}
 /* 退款抽屉：场景二选一（还没发货 · 退款 / 已发货 · 退货）与下方说明留出间距 */
 .refund-mode{margin-bottom:10px}
 

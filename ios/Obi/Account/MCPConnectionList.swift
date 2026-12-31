@@ -54,7 +54,7 @@ struct MCPConnectionList: View {
 
     @ViewBuilder private func idleSection(_ idle: [MCPAccess.Connection]) -> some View {
         let chosen = idle.filter { picked.contains($0.id) }
-        Button { idleOpen.toggle() } label: {
+        Button { ObiHaptics.tick(); idleOpen.toggle() } label: {
             HStack {
                 Text("闲置 · \(idle.count)").bold()
                 Image(systemName: "chevron.down").rotationEffect(.degrees(idleOpen ? 180 : 0))

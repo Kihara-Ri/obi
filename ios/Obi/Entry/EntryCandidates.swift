@@ -20,7 +20,8 @@ struct EntryCandidates: View {
     }
 
     private func card(_ candidate: ReleaseCandidate) -> some View {
-        EntryCandidateDisclosure(candidate: candidate, tag: candidate.folded.map { "已合并 \($0 + 1) 条" }, open: model.candidates.count == 1) {
+        EntryCandidateDisclosure(candidate: candidate, tag: candidate.id == model.previous?.chosen ? "刚才选的"
+                                    : candidate.folded.map { "已合并 \($0 + 1) 条" }, open: model.candidates.count == 1) {
             EntryCandidateDetails(candidate: candidate, catalog: catalog, medium: model.lookupMedium)
             if let code = model.confirmationBarcode(for: candidate) {
                 Button("确认条码 \(code) 并选用") { Task { await model.choose(candidate, confirmBarcode: true) } }

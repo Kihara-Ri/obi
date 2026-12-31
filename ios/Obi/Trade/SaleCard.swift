@@ -108,7 +108,7 @@ struct SaleCard: View {
                         .obiType(.body, .bold).foregroundStyle(ObiInk.text)
                         .accessibilityLabel(card.netLabel + TradePresentation.amount(detail.item.net?.decimal))
                     if card.showsProfit {
-                        Text(record.cost.map { "成本 \($0.formatted(as: .cny))" } ?? "成本待补")
+                        Text(record.costLabel)
                         let profit = detail.item.profit
                         Text(profit.map { card.profitLabel + " " + $0.formatted(as: .cny) } ?? "利润待补")
                             .foregroundStyle(profit.map { $0.decimal < 0 ? ObiInk.red : ObiInk.green } ?? ObiInk.muted)
@@ -177,13 +177,14 @@ struct SaleCard: View {
         // 收货后只剩退款和修改费用，直接列出来。
         let more = card.sale.status == "complete" ? [] : actions.filter { [.refund, .cancel].contains($0) }
         if !more.isEmpty {
-            Button { moreOpen = true } label: {
+            Button { ObiHaptics.tick(); moreOpen = true } label: {
                 Label("更多操作", systemImage: "ellipsis").labelStyle(.iconOnly)
                     .frame(width: 42, height: 42).obiPanel(10, fill: ObiInk.track)
             }
         }
         ForEach(actions.filter { !more.contains($0) && $0 != .terms }, id: \.self) { action in
             Button(TradePresentation.actionTitle(action, card: card)) {
+                ObiHaptics.tick()
                 sheet = ActionSheet(action: action)
             }
             .buttonStyle(ObiActionStyle(primary: [.payBalance, .ship, .receive].contains(action), quiet: [.undoRefund, .refund].contains(action)))

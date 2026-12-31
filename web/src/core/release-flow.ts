@@ -136,7 +136,7 @@ export function failureOf(error: unknown, timedOut: boolean): Outcome {
   return {kind: 'invalid', message};
 }
 
-const SOURCE_NAME: Record<string, string> = {...SOURCE_LABEL, local: '本地'};
+export const SOURCE_NAME: Record<string, string> = {...SOURCE_LABEL, local: '本地'};
 /** 出错的来源与原因；原因里已带来源名（「Discogs 暂时不可用」）时不再加前缀。都正常返回空串。 */
 export function failedSources(sources: Record<string, string> = {}): string {
   return Object.entries(sources).filter(([, s]) => s !== 'none' && s !== 'found').map(([key, s]) => {

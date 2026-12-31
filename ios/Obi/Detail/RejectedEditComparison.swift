@@ -28,7 +28,7 @@ struct RejectedEditComparison: View {
     ]
 
     var differences: [Difference] {
-        guard let body = try? JSONValue(data: operation.body) else { return [] }
+        guard let body = operation.fields else { return [] }
         return (body.objectMembers ?? []).flatMap { member -> [Difference] in
             let key = member.key
             guard !["id", "revision", "actual", "coverSource"].contains(key) else { return [] }

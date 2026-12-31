@@ -29,11 +29,11 @@ struct CopyFavoriteButton: View {
     var body: some View {
         let cache = cachedKey == key ? cached : nil
         let pending = model.pending.filter { operation in
-            guard let intent = CopyFavoriteState.intent(path: operation.path, body: operation.body) else { return false }
+            guard let intent = CopyFavoriteState.intent(path: operation.path, fields: operation.fields) else { return false }
             return cache?.includes(intent.recordID, copy: recordID) ?? (intent.recordID == recordID)
         }
         let waiting = pending.last { $0.state == .waiting }
-        let liked = waiting.flatMap { CopyFavoriteState.intent(path: $0.path, body: $0.body)?.liked }
+        let liked = waiting.flatMap { CopyFavoriteState.intent(path: $0.path, fields: $0.fields)?.liked }
             ?? cache.map { $0.favorites[recordID] == true }
         let read = Read(key: key, client: model.apiClient.map(ObjectIdentifier.init),
                         synced: model.lastSynced, pending: pending)

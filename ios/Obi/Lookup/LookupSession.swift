@@ -29,7 +29,7 @@ final class LookupSession {
 
     var records: [Record] { ledger.tables.copies }
     var operations: [PendingOperation] {
-        ledger.pending.filter { ReleaseVerification.target(path: $0.path, body: $0.body) != nil }
+        ledger.pending.filter { ReleaseVerification.target(path: $0.path, fields: $0.fields) != nil }
     }
 
     var verificationLocked: Bool {
@@ -37,7 +37,7 @@ final class LookupSession {
         guard let target else { return false }
         guard let id = target.id, target.revision != nil else { return true }
         // 已经排队的核对仍由同一副本 revision 和待处理队列负责。
-        return operations.contains { ReleaseVerification.target(path: $0.path, body: $0.body) == id }
+        return operations.contains { ReleaseVerification.target(path: $0.path, fields: $0.fields) == id }
     }
 
     func search(_ raw: String, medium: LookupMedium, fallback: String? = nil,

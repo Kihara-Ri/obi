@@ -154,7 +154,7 @@ struct AddRecordView: View {
                         Button("保存草稿并退出") {
                             recovery.finish(EntryCheckpoint(model)) { model.cancelSearch(); dismiss() }
                         }.disabled(batch != nil || photoImporting || model.photos.contains { $0.state == .processing })
-                        Button("放弃录入", role: .destructive, action: abandon)
+                        Button("放弃录入", role: .destructive) { ObiHaptics.press(); abandon() }
                         Button("继续录入", role: .cancel) {}
                     }
                 Button(saving ? "正在保存…" : batch != nil ? "加入本批" : "保存并入库") {

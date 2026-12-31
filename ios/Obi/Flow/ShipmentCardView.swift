@@ -74,7 +74,7 @@ struct ShipmentCardView: View {
 
     @ViewBuilder private func actionControls(_ actions: [ShipmentReadModel.CardAction], waiting: Bool) -> some View {
         ForEach(actions, id: \.self) { action in
-            Button { open(action) } label: {
+            Button { ObiHaptics.tick(); open(action) } label: {
                 Text(action.label).obiType(.control, action == .arrive ? .semibold : .medium).fixedSize()
                     .frame(maxWidth: .infinity, minHeight: 42)
                     .foregroundStyle(action == .arrive ? ObiInk.black : action == .cancel ? ObiInk.muted : ObiInk.text)

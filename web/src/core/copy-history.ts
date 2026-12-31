@@ -2,7 +2,7 @@
 // 单据上看不出的步骤（手动调库、移除、撤销过的退款和签收）由服务端随副本附上 moves（domain_copy_moves.py）。
 // iOS 同口径见 ObiTrade/CopyHistory.swift，两端用 contracts/copy-history.json 核对。
 import type {AlbumRecord, Sale, SaleItem, Shipment} from '../types';
-import {fmtJPY, shipFeeText, yuan} from './format';
+import {costLabel, fmtJPY, shipFeeText, yuan} from './format';
 import {paidOf} from './purchase';
 import {stageOf} from './sale-progress';
 
@@ -94,7 +94,7 @@ const order = (a: HistoryStep, b: HistoryStep) => a.next ? 1 : b.next ? -1 : a.d
 
 /** 按发生先后的分组：入手在前，之后每次售出一组。一次售出退回之后再调库、再运输，仍算在那一组里 */
 export function copyHistory(r: AlbumRecord, sales: Sale[], shipments: Shipment[], modules: HistoryModules): HistoryGroup[] {
-  const cost = r.cost === null || r.cost === '' ? '成本待补' : `成本 ${yuan(r.cost)}`;
+  const cost = costLabel(r);
   const first: HistoryGroup = {key: 'start', title: '入手', note: modules.acquisition ? cost : '', steps: [buyStep(r, modules.acquisition)]};
   const mine = modules.trading ? sales.filter(s => itemOf(s.items, r.id)) : [];
   const live = mine.filter(s => s.status !== 'cancelled').sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));

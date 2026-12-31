@@ -31,7 +31,7 @@ extension CatalogService {
                 ? "借用同专辑的封面，包装可能不同" : "借用 iTunes 数字封面，包装可能不同"
             if let image = await downloadMatch(found.text("token"), status: status) { return image }
         }
-        return .init(cover: nil, coverSource: nil, status: "没找到封面，可以换一张或上传")
+        return .init(cover: nil, coverSource: nil, status: "没找到封面，可以上传或贴网址")
     }
 
     private func downloadMatch(_ token: String, status: String) async -> MatchedCover? {

@@ -27,7 +27,7 @@ struct LookupCandidateRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            if open { expanded.entryTransition() }
+            ObiReveal(open: open) { expanded }
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
         .obiPanel(16, fill: album == nil ? ObiInk.track : ObiInk.panel)
@@ -62,7 +62,7 @@ struct LookupCandidateRow: View {
             URL(string: "https://coverartarchive.org/release/\(candidate.id)/front-250")
         }
         let fallback = publicArt.flatMap(URL.init(string:)).flatMap { $0.scheme == "https" ? $0 : nil } ?? album?.caaURL
-        return Button { open.toggle() } label: {
+        return Button { ObiHaptics.tick(); open.toggle() } label: {
             HStack(spacing: 12) {
                 LookupThumbnailFallback(primary: own, fallback: fallback, side: 48).accessibilityHidden(true)
                 EntryReleaseSummary(title: summary.catalogNumber?.whenFilled ?? candidate.title, artist: "",

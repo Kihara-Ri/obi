@@ -41,3 +41,11 @@
 .region-group-each{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:10px 12px;font-size:13px;
   background:none;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text)}
 .region-group-list{margin-top:8px}
+/* 各资料库结果（有库没连上时）与返回上次结果 */
+.lookup-sources{list-style:none;margin:0 0 8px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);font-size:12.5px}
+.lookup-sources li{display:flex;align-items:center;gap:8px;min-height:30px;min-width:0}
+.lookup-sources span{flex:1;min-width:0;overflow-wrap:anywhere}
+.lookup-sources b{color:var(--green)}
+.lookup-sources .is-failed b{color:var(--amber)}
+.lookup-sources button{flex:none;min-height:30px;padding:2px 8px}
+.lookup-back{display:flex;justify-content:flex-end;padding-bottom:6px}

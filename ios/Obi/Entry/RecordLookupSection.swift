@@ -45,9 +45,8 @@ struct RecordLookupSection: View {
             if !model.isSearching && !checking && (model.phase == .unavailable || model.canEnterManual || (model.canLeaveManual && model.originalRecord == nil)) {
                 actions.entryTransition()
             }
-            if model.phase == .choosing {
-                EntryCandidates(model: model, catalog: catalog).entryTransition()
-            }
+            EntryResultRows(model: model)
+            if model.phase == .choosing { EntryCandidates(model: model, catalog: catalog).entryTransition() }
             if showSummary {
                 EntryCoverPanel(model: model, catalog: catalog, covers: covers, editing: $coverEditing,
                                 canFix: boundSource(model.draft.releaseInfo) != nil) {

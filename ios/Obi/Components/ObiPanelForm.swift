@@ -55,7 +55,7 @@ struct ObiPanelForm<Fields: View, Extra: View>: View {
                 extra()
                 Button(closeTitle) { if edited { discard = true } else { leaving = true } }
                     .confirmationDialog("放弃未保存的修改？", isPresented: $discard, titleVisibility: .visible) {
-                        Button("放弃修改", role: .destructive) { leaving = true }
+                        Button("放弃修改", role: .destructive) { ObiHaptics.press(); leaving = true }
                         Button("继续编辑", role: .cancel) {}
                     }
                 if let submitTitle {

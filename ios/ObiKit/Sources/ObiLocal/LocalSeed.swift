@@ -25,7 +25,7 @@ struct LocalImage: Sendable {
 
 enum LocalSeed {
     static func record(_ json: JSONValue) -> LocalRow {
-        LocalRow(LocalRow(json)?.without("cost", "rate", "rateQuote", "listingOrder", "xianyuItemId", "moves")) ?? [:]
+        LocalRow(LocalRow(json)?.without("cost", "buyCost", "rate", "rateQuote", "listingOrder", "xianyuItemId", "moves")) ?? [:]
     }
 
     static func sale(_ json: JSONValue) -> LocalRow {

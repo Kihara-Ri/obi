@@ -2,7 +2,6 @@
 import Foundation
 import Observation
 import ObiCore
-import Network
 
 /// 条码与当前绑定发行版的核对状态。
 public enum EntryVerification: String, Sendable {
@@ -20,22 +19,6 @@ public struct EntryAsk: Equatable, Sendable {
     public let medium: Bool
     /// 需要确认实物地区。
     public let region: Bool
-}
-
-@MainActor @Observable
-private final class EntryReachability {
-    private let monitor = NWPathMonitor()
-    private(set) var offline = false
-
-    init() {
-        monitor.pathUpdateHandler = { [weak self] path in
-            let offline = path.status == .unsatisfied
-            Task { @MainActor [weak self] in self?.offline = offline }
-        }
-        monitor.start(queue: DispatchQueue(label: "obi.entry.reachability"))
-    }
-
-    deinit { monitor.cancel() }
 }
 
 /// 一次新增副本的录入会话，所有可观察状态从主 actor 更新。
@@ -76,6 +59,21 @@ public final class RecordEntryModel {
         else { return nil }
         return url
     }
+    /// 最近一次查询里各资料库的结果。
+    public internal(set) var sourceStates = JSONValue.emptyObject
+    /// 正在单独重试的资料库。
+    public internal(set) var retryingSource = ""
+    /// 选定版本前的那批结果。
+    public internal(set) var previous: PreviousResults?
+    /// 版本自带的图都没拿到时加一，界面据此自动查找封面。
+    public internal(set) var coverWanted = 0
+    @ObservationIgnored private var coverTaken = 0
+    /// 每次请求只自动查一次（表单行滚出视口会重建）。
+    public func takeCoverRequest() -> Bool {
+        guard coverWanted > coverTaken else { return false }
+        coverTaken = coverWanted
+        return draft.cover?.isEmpty ?? true
+    }
     /// 照片槽及处理状态。
     public internal(set) var photos: [EntryPhoto] = []
     /// 最近的照片数量提示。
@@ -95,6 +93,9 @@ public final class RecordEntryModel {
     @ObservationIgnored var keptIdentity = JSONValue.emptyObject
     @ObservationIgnored var searchedBarcode = ""
     @ObservationIgnored var lastQuery: (kind: QueryKind, value: String)?
+    @ObservationIgnored var queried: (kind: QueryKind, value: String)?
+    /// 当前封面是程序配的：改选版本时跟着换，用户点选或上传的保留。
+    @ObservationIgnored var coverAuto = false
     var selectedRelease: ReleaseCandidate?
     @ObservationIgnored var photoJobs: [(UUID, Data)] = []
     @ObservationIgnored var failedPhotoInputs: [UUID: Data] = [:]

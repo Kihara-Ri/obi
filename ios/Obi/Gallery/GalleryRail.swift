@@ -88,7 +88,7 @@ struct GalleryRail: View {
                     commit(point)
                 } else {
                     let target = bound((point + speed / 5.8).rounded(), n)
-                    ObiHaptics.selection(from: stage.index, to: wrapped(target))
+                    ObiHaptics.selection(from: stage.index, to: wrapped(target), emit: ObiHaptics.scrub)
                     move(target)
                 }
             })

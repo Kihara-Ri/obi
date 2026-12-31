@@ -63,6 +63,14 @@ public struct Record: Equatable, Sendable {
     public var actual: Money? { json["actual"]?.moneyValue }
     /// 服务器派生的人民币成本。
     public var cost: Money? { json["cost"]?.moneyValue }
+    /// 运费等日元费用待折算时，服务器另给的不含运费买入成本；不参与利润和合计。
+    public var buyCost: Money? { json["buyCost"]?.moneyValue }
+    /// 单张专辑上的成本文字。
+    public var costLabel: String {
+        if let cost { return "成本 " + cost.formatted(as: .cny) }
+        if let buyCost { return "成本 " + buyCost.formatted(as: .cny) + " · 运费待折算" }
+        return "成本待补"
+    }
     /// 封面引用。
     public var cover: String? { json["cover"]?.stringValue }
     /// 购买渠道。

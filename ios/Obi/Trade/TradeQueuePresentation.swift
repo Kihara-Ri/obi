@@ -22,7 +22,7 @@ struct TradeQueuePresentation: Equatable {
 
     init(_ operations: [PendingOperation]) {
         entries = operations.compactMap { operation in
-            TradeRequestTarget(path: operation.path, body: operation.body).map {
+            TradeRequestTarget(path: operation.path, fields: operation.fields).map {
                 Entry(operation: operation, target: $0)
             }
         }

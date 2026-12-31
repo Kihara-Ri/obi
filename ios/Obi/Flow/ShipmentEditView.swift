@@ -55,7 +55,7 @@ struct ShipmentEditView: View {
                             }.entryTransition()
                         }
                     }
-                    Button { form.isPicking.toggle() } label: {
+                    Button { ObiHaptics.tick(); form.isPicking.toggle() } label: {
                         Text(form.isPicking ? "收起" : "＋ 添加专辑").obiType(.control, .medium).foregroundStyle(ObiInk.text)
                             .contentTransition(.opacity).frame(maxWidth: .infinity, minHeight: 42)
                             .obiPanel(10, fill: ObiInk.track).contentShape(Rectangle())

@@ -10,7 +10,7 @@ struct ManualFilm: View {
         Binding(get: { stage.entries[stage.index].id }, set: { id in
             // 直接接收滚动系统选中的副本，避免结束回调早于最后一次位置更新。
             guard let id, id != stage.selection, stage.entries.contains(where: { $0.id == id }) else { return }
-            ObiHaptics.tick()
+            ObiHaptics.scrub()
             stage.selection = id
         })
     }

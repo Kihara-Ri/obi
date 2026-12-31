@@ -1,6 +1,6 @@
 // 封面状态与「换一张封面」：封面随确认的发行版自动匹配（pickRelease → releaseCover），
 // 这里只管状态（status / busy / hasCover）和用户主动换封面时的候选点选；不再在标题 / 艺人失焦时自动搜。
-import {useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {api} from '../../core/api';
 import {compressPhoto} from '../../core/photos';
 import type {FormCtx} from './context';
@@ -18,6 +18,9 @@ export function useCoverSearch(ctx: FormCtx, hadCover: boolean) {
   const [candidates, setCandidates] = useState<CoverCandidate[]>([]);
   const [hasCover, setHasCover] = useState(hadCover);
   const [busy, setBusy] = useState(false);
+  const [searching, setSearching] = useState(false); // 只是列候选，不改表单，所以不挡保存
+  const auto = useRef(false);                       // 当前封面是程序配的（改选版本时跟着换）；用户点选 / 上传的不动
+  const [wanted, setWanted] = useState(false);      // 版本自带的图都没拿到：等表单写入后自动查找
 
   const coverKey = () => `${v.title.trim()}\n${v.artist.trim()}`;
   const stillCurrent = (key: string) => formRef.current?.isConnected && coverKey() === key;
@@ -29,6 +32,7 @@ export function useCoverSearch(ctx: FormCtx, hadCover: boolean) {
         'covers/download', {token, ...(stashCovers() ? {stash: true} : {})});
       if (!stillCurrent(key)) return;
       base.current = {...base.current, cover: result.cover, coverSource: result.coverSource};
+      auto.current = false;
       setHasCover(true);
       setCoverStatus('已换成所选封面');
       setCandidates([]);
@@ -56,6 +60,7 @@ export function useCoverSearch(ctx: FormCtx, hadCover: boolean) {
       if (data.length > 2_900_000) throw new Error('图片太大，请换一张较小的');
       // 来源只记「自己上传」，供封面角标显示；不带第三方来源
       base.current = {...base.current, cover: data, coverSource: {title: '', artist: '', provider: 'upload'}};
+      auto.current = false;
       setHasCover(true);
       setCandidates([]);
       setCoverStatus('已用你上传的封面');
@@ -72,7 +77,7 @@ export function useCoverSearch(ctx: FormCtx, hadCover: boolean) {
     const key = coverKey();
     const title = v.title.trim(), artist = v.artist.trim();
     if (!title || !artist) {setCoverStatus('先填专辑名和艺人'); return;}
-    setBusy(true);
+    setSearching(true);
     setCoverStatus('查找中…');
     // 已确认发行版：它自己的正面图不用等搜索，浏览器直取缩略图，先摆出来供点选（没有图时缩略图加载失败会自动撤下）
     const rid = v.releaseInfo.musicBrainzReleaseId;
@@ -85,7 +90,8 @@ export function useCoverSearch(ctx: FormCtx, hadCover: boolean) {
       const result = await api<{candidates: CoverCandidate[]; warnings?: string[]}>(
         'covers/search', {title, artist, country: 'AUTO', releaseId: v.releaseInfo.musicBrainzReleaseId || undefined});
       if (!stillCurrent(key)) return;
-      let status = result.candidates.length ? `找到 ${result.candidates.length} 张封面` : '未找到封面';
+      const total = result.candidates.length + own.length;
+      let status = total ? `找到 ${total} 张，点一张使用` : '没找到封面，可以上传或贴网址';
       if (result.warnings?.length) status += ' · 部分来源不可用';
       setCoverStatus(status);
       // 搜索结果里同一张图不重复；本版封面仍排最前
@@ -93,11 +99,15 @@ export function useCoverSearch(ctx: FormCtx, hadCover: boolean) {
     } catch (err) {
       if (stillCurrent(key)) setCoverStatus(own.length ? '此版本的封面已列出；其他来源暂时查不到' : err instanceof Error ? err.message : String(err));
     } finally {
-      setBusy(false);
+      setSearching(false);
     }
   }
 
-  return {coverStatus, setCoverStatus, candidates, setCandidates, hasCover, setHasCover,
-    busy, setBusy, coverKey, chooseCover, coverFromUrl, findCover, uploadCover};
+  useEffect(() => { if (wanted) { setWanted(false); void findCover(); } }, [wanted]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const requestFind = () => setWanted(true);
+  const dismiss = () => { setCandidates([]); setCoverStatus(hasCover ? '使用现有封面' : '先不要封面'); };
+
+  return {auto, requestFind, dismiss, coverStatus, setCoverStatus, candidates, setCandidates, hasCover, setHasCover,
+    busy, setBusy, searching, coverKey, chooseCover, coverFromUrl, findCover, uploadCover};
 }
 export type CoverSearch = ReturnType<typeof useCoverSearch>;

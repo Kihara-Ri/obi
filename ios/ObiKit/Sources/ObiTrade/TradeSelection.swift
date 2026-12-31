@@ -35,8 +35,13 @@ public enum TradeRequestTarget: Equatable, Sendable {
     }
 
     public init?(path: String, body: Data) {
+        let trade = ["/api/sales", "/api/sale-update", "/api/sale-action"].contains(path)
+        self.init(path: path, fields: trade ? try? JSONValue(data: body) : nil)
+    }
+
+    public init?(path: String, fields: JSONValue?) {
         guard ["/api/sales", "/api/sale-update", "/api/sale-action"].contains(path),
-              let json = try? JSONValue(data: body) else { return nil }
+              let json = fields else { return nil }
         switch path {
         case "/api/sales":
             guard let values = json["ids"]?.arrayValues, !values.isEmpty else { return nil }

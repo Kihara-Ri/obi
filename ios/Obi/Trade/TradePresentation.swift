@@ -12,7 +12,7 @@ enum TradePresentation {
     /// 售出表单专辑名下方的一行：艺人、版本标签、成本。
     static func albumLine(_ record: Record?, showsCost: Bool) -> String {
         var parts = [record?.artist?.whenFilled].compactMap { $0 } + (record.map { ShelfLabels($0).tags } ?? [])
-        if showsCost { parts.append(record?.cost.map { "成本 \($0.formatted(as: .cny))" } ?? "成本待补") }
+        if showsCost { parts.append(record?.costLabel ?? "成本待补") }
         return parts.joined(separator: " · ")
     }
 

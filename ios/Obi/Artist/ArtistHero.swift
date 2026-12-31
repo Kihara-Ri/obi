@@ -54,7 +54,7 @@ struct ArtistHero: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Button { sourceOpen.toggle() } label: {
+            Button { ObiHaptics.tick(); sourceOpen.toggle() } label: {
                 Image(systemName: "ellipsis").obiType(.page, .semibold)
                     .foregroundStyle(sourceOpen ? ObiInk.text : ObiInk.muted)
                     .frame(width: 44, height: 44)
@@ -116,7 +116,7 @@ struct ArtistHero: View {
                         .foregroundStyle(ObiInk.text)
                 }
                 if !profile.aliases.isEmpty {
-                    Button { aliasesOpen.toggle() } label: {
+                    Button { ObiHaptics.tick(); aliasesOpen.toggle() } label: {
                         tag("别名 \(profile.aliases.count)").foregroundStyle(aliasesOpen ? ObiInk.text : ObiInk.muted)
                             .overlay { Capsule().strokeBorder(ObiInk.strongLine, style: .init(dash: aliasesOpen ? [] : [3])) }
                             .contentShape(Capsule())

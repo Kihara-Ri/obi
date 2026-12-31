@@ -1,5 +1,6 @@
 // 委托的持久队列与表单提交反馈，对照 web/src/forms/ReservationForms.tsx。
 import Foundation
+import ObiCore
 import ObiReserve
 import ObiSync
 import SwiftUI
@@ -16,19 +17,14 @@ import SwiftUI
         model.pending.last { operation in
             switch operation.path {
             case ReserveRequest.discardPath:
-                return (try? JSONDecoder().decode(DraftReference.self, from: operation.body))?.id == id
+                return operation.fields?["id"]?.stringValue == id
             case "/api/records":
-                let body = try? JSONDecoder().decode(DraftReference.self, from: operation.body)
-                return body?.purchaseDraft == id || body?.items?.contains(where: { $0.purchaseDraft == id }) == true
+                let body = operation.fields
+                return body?["purchaseDraft"]?.stringValue == id
+                    || body?["items"]?.arrayValues?.contains(where: { $0["purchaseDraft"]?.stringValue == id }) == true
             default: return false
             }
         }
-    }
-
-    private struct DraftReference: Decodable {
-        let id: String?
-        let purchaseDraft: String?
-        let items: [DraftReference]?
     }
 
     static func label(_ operation: PendingOperation) -> String {

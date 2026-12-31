@@ -7,7 +7,7 @@ import {useRef} from 'react';
 import type {ReserveItem} from '../core/reservations';
 import type {AlbumRecord} from '../types';
 import {labelTags} from '../types';
-import {yuan} from '../core/format';
+import {costLabel} from '../core/format';
 import {CopyButton} from '../components/CopyButton';
 import {useCoverFly} from '../components/useCoverFly';
 import {BarcodeIco, CheckIco, SearchIco} from '../components/icons';
@@ -33,8 +33,8 @@ export function ReserveItemHead({item, rec, mine, showCost}: {
       <span className="reserve-badges">
         <b className={`reserve-badge reserve-state is-${item.status}`}>{item.status === 'wanted' ? SearchIco : CheckIco}{state}</b>
         {tags.map(t => <b key={t} className="reserve-badge">{t}</b>)}
-        {rec && showCost ? <b className="reserve-badge is-money" aria-label={rec.cost === null ? '成本待补' : `成本 ${yuan(rec.cost)}`}>
-          {rec.cost === null ? '成本待补' : yuan(rec.cost)}</b> : null}
+        {rec && showCost ? <b className="reserve-badge is-money" aria-label={costLabel(rec)}>
+          {costLabel(rec).replace(/^成本 /, '')}</b> : null}
         {!rec && item.status === 'wanted' && item.albumId
           ? <b className="reserve-badge is-unset" aria-label="版本等买到后扫条码确定">{BarcodeIco}到手扫码</b> : null}
       </span>

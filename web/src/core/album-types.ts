@@ -102,6 +102,7 @@ export interface AlbumRecord {
   fees: string;
   actual: string;
   cost: string | null;      // null = 成本待补
+  buyCost?: string;         // 仅运费待折算时下发：不含运费的买入成本，只用于单张显示
   cover: string;            // 封面引用（/api/cover/<内容哈希>.<ext>）或 ''
   coverSource?: CoverSource;
   location: string;

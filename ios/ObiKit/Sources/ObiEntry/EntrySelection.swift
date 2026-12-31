@@ -18,6 +18,14 @@ extension RecordEntryModel {
     /// 确认候选，可一并采纳同版分组或人工确认 NDL 的实物条码。
     public func choose(_ candidate: ReleaseCandidate, group: [ReleaseCandidate]? = nil,
                        confirmBarcode: Bool = false) async {
+        holdResults(chosen: candidate.id)
+        retryingSource = ""
+        // 上一版自动配的图不代表这一版。
+        if coverAuto && candidate.id != identityOf(draft.releaseInfo) {
+            draft.cover = nil
+            draft.coverSource = nil
+            coverAuto = false
+        }
         let explicit = confirmBarcode ? confirmationBarcode(for: candidate) : nil
         sequence += 1
         searching?.task.cancel()
@@ -74,8 +82,10 @@ extension RecordEntryModel {
                 if let cover = found.cover {
                     draft.cover = cover
                     draft.coverSource = found.coverSource
+                    coverAuto = true
                 }
                 coverStatus = found.status
+                if found.cover == nil { coverWanted += 1 }
             } else {
                 coverStatus = "保留现有封面"
             }

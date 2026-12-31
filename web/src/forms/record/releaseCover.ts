@@ -43,5 +43,5 @@ export async function matchReleaseCover(candidate: ReleaseCandidate, isCurrent: 
         status: found.kind === 'album' ? '借用同专辑的封面，包装可能不同' : '借用 iTunes 数字封面，包装可能不同'};
     } catch { /* 网络或封面错误不影响已确认的发行版 */ }
   }
-  return {status: '没找到封面，可以换一张或上传'};
+  return {status: '没找到封面，可以上传或贴网址'};
 }

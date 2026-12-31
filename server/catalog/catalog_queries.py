@@ -1,6 +1,7 @@
 """目录查询共用逻辑，返回业务数据。"""
 import re
 from .catalog_numbers import catalog_number_key, catalog_number_keys, catalog_number_text
+from .partial_lookup import recall, remember
 from server.inventory.record_release import release_catalog as releases
 from domain import ValidationError, clean_medium
 
@@ -13,11 +14,12 @@ def artists(svc):
     return svc.artists
 
 
-def lookup_sources(svc, barcode, catno, exact, deadline=LOOKUP_DEADLINE, medium='cd'):
+def lookup_sources(svc, barcode, catno, exact, deadline=LOOKUP_DEADLINE, medium='cd', only=None):
     """同时查所有适用来源（条码：MusicBrainz / Discogs / Deezer / iTunes；编号：MusicBrainz / Discogs / NDL），总等待只取最慢的一个，
     且不超过 deadline 秒：到点仍没答复的来源记为超时、先返回已有结果；它的线程在后台跑完，结果进各来源缓存，下次直接命中。
     MusicBrainz 结果经 exact 精确过滤，其余来源本身只做精确匹配；再由 release_merge.merge 按条码 / 编号去重排序
-    （日本 JAN 只影响顺序）。sources 如实列出每个来源的结果；全部来源都不可用才报错。"""
+    （日本 JAN 只影响顺序）。sources 如实列出每个来源的结果；全部来源都不可用才报错。
+    only 指定一个来源时只重查它，其余沿用上次拿到的结果（server/catalog/partial_lookup）。"""
     import time
     from concurrent.futures import ThreadPoolExecutor, TimeoutError as Slow
     from .release_merge import merge
@@ -25,6 +27,15 @@ def lookup_sources(svc, barcode, catno, exact, deadline=LOOKUP_DEADLINE, medium=
     jobs = [('musicbrainz', lambda: exact(catalog.catalog({'title': '', 'artist': '',
             'releaseInfo': {'barcode': barcode, 'catalogNumber': catno}}, medium)))] + catalog.backups(barcode, catno, medium)
     sources, found = {}, {}
+    key = (barcode, catno, medium)
+    if only is not None:
+        if only not in [name for name, _ in jobs]: raise ValidationError('没有这个资料库')
+        kept = recall(svc, key)
+        if kept:
+            found, sources = kept
+            found.pop(only, None); sources.pop(only, None)
+            # 上次没成功、这次也不重试的库保持原状
+            jobs = [(name, job) for name, job in jobs if name == only]
     pool = ThreadPoolExecutor(max_workers=len(jobs))
     try:
         futures = [(name, pool.submit(job)) for name, job in jobs]
@@ -41,10 +52,19 @@ def lookup_sources(svc, barcode, catno, exact, deadline=LOOKUP_DEADLINE, medium=
             sources[name] = 'found' if found[name] else 'none'
     finally:
         pool.shutdown(wait=False)   # 不等超时的来源
+    remember(svc, key, found, sources)
     candidates = merge(found, barcode)
     if not candidates and all(v not in ('none', 'found') for v in sources.values()):
         raise ValidationError('发行资料库暂时不可用，请稍后重试（' + '；'.join(sources.values()) + '）')
     return candidates, sources
+
+def retry_source(body):
+    """请求里的 source：只重试这一个资料库；不带返回 None。"""
+    source = body.get('source')
+    if source is None or source == '': return None
+    if not isinstance(source, str) or len(source) > 20: raise ValidationError('没有这个资料库')
+    return source
+
 
 def catalog_number_lookup(svc, body):
     """Catalog number search; exact label catalog-number required, not a title guess."""
@@ -58,7 +78,7 @@ def catalog_number_lookup(svc, body):
     wanted = catalog_number_key(number)
     candidates, sources = lookup_sources(svc, '', number, lambda found: [item for item in found
         if wanted in catalog_number_keys(item.get('releaseInfo', {}).get('catalogNumber'))],
-        medium=clean_medium(body.get('medium')))
+        medium=clean_medium(body.get('medium')), only=retry_source(body))
     exact = candidates
     return ({'catalogNumber': number, 'candidates': exact, 'sources': sources})
 

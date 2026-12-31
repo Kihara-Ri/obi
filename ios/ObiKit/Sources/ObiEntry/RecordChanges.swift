@@ -79,13 +79,21 @@ public enum RecordChanges {
     }
 
     public static func purchaseTarget(path: String, body: Data) -> String? {
-        guard path == purchasePath, let json = try? JSONValue(data: body), json["price"] != nil else { return nil }
+        purchaseTarget(path: path, fields: path == purchasePath ? try? JSONValue(data: body) : nil)
+    }
+
+    public static func purchaseTarget(path: String, fields json: JSONValue?) -> String? {
+        guard path == purchasePath, let json, json["price"] != nil else { return nil }
         return json["id"]?.stringValue
     }
 
     public static func metadataTarget(path: String, body: Data) -> String? {
-        guard path == metadataPath || path == "/api/records/correction",
-              let json = try? JSONValue(data: body) else { return nil }
+        let ours = path == metadataPath || path == "/api/records/correction"
+        return metadataTarget(path: path, fields: ours ? try? JSONValue(data: body) : nil)
+    }
+
+    public static func metadataTarget(path: String, fields json: JSONValue?) -> String? {
+        guard path == metadataPath || path == "/api/records/correction", let json else { return nil }
         return json["id"]?.stringValue
     }
 

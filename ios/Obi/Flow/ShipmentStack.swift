@@ -27,7 +27,7 @@ struct ShipmentStack<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             // 封面、箭头和列表共用一条曲线，高度不会先缩后涨。
-            Button { withAnimation(reduceMotion ? nil : LedgerMotion.layout) { stack.toggle() } } label: {
+            Button { ObiHaptics.tick(); withAnimation(reduceMotion ? nil : LedgerMotion.layout) { stack.toggle() } } label: {
                 HStack {
                     ShipmentPile(records: Array(records.prefix(5)), page: page, small: stack.expanded,
                                  covers: covers, lastSynced: lastSynced)
@@ -42,11 +42,7 @@ struct ShipmentStack<Content: View>: View {
             .accessibilityLabel(stack.expanded ? "收起专辑列表" : "展开 \(records.count) 张专辑")
             .accessibilityValue(stack.expanded ? "已展开" : "已收起")
             // 保持同一个内容树，让反向操作直接从当前高度收放。
-            content
-                .geometryGroup()
-                .frame(height: stack.expanded ? nil : 0, alignment: .top)
-                .clipped().opacity(stack.expanded ? 1 : 0)
-                .allowsHitTesting(stack.expanded).accessibilityHidden(!stack.expanded)
+            ObiReveal(open: stack.expanded, keepsContent: true) { content }
         }
         .ledgerAnimation(value: records.map(\.id))
     }

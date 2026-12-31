@@ -42,8 +42,8 @@ struct ReserveItemHead: View {
         if let record {
             ForEach(ShelfLabels(record).tags, id: \.self) { ReserveBadge(text: $0) }
             if showsCost {
-                ReserveBadge(text: record.cost?.formatted(as: .cny) ?? "成本待补", tone: .money)
-                    .accessibilityLabel(record.cost.map { "成本 \($0.formatted(as: .cny))" } ?? "成本待补")
+                ReserveBadge(text: record.costLabel.replacingOccurrences(of: "成本 ", with: ""), tone: .money)
+                    .accessibilityLabel(record.costLabel)
             }
         } else if item.status == .wanted, item.albumID?.isEmpty == false {
             ReserveBadge(text: "到手扫码", icon: "barcode.viewfinder", tone: .unset)

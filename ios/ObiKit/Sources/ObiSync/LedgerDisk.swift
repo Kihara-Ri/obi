@@ -63,6 +63,7 @@ actor LedgerDisk {
         do {
             pending = try read([PendingOperation].self, "outbox.json") ?? []
             try QuarantinedOutbox.validate(pending)
+            prepare(pending)
             if let archive = try QuarantinedOutbox.archives(in: directory).sorted().last {
                 outboxFailure = "待发队列已损坏，原文件保留为 \(archive)"
             }
@@ -143,6 +144,7 @@ actor LedgerDisk {
         if let outboxFailure { throw SyncFailure(message: outboxFailure) }
         var updated = pending
         try edit(&updated)
+        prepare(updated)
         if updated != pending {
             try write(updated, "outbox.json")
             pending = updated
@@ -150,6 +152,9 @@ actor LedgerDisk {
         }
         return QueueUpdate(items: pending, revision: revision)
     }
+
+    /// 在磁盘 actor 上解析正文，界面读 `fields` 时已经有结果。
+    private func prepare(_ items: [PendingOperation]) { for item in items { _ = item.fields } }
 
     func requireFullPull() throws {
         try write(true, "full-sync.json")

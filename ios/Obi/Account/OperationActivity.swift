@@ -31,6 +31,7 @@ struct OperationActivity: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button(open ? "收起活动" : connection.isEmpty ? "全部活动" : "活动记录") {
+                ObiHaptics.tick()
                 open.toggle()
                 if open { Task { await load() } }
             }.foregroundStyle(ObiInk.link)

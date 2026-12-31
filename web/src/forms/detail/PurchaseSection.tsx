@@ -31,7 +31,8 @@ export function PurchaseSection({r}: {r: AlbumRecord}) {
   ];
   return <DetailSection icon={<ModuleIcon name="receipt" size={18}/>} title="买入"
       edit={{label: '编辑买入信息', run: () => openPurchaseForm(app, r.id)}}>
-    <p className="detail-figure"><b>{r.cost === null ? '待补' : yuan(r.cost)}</b><span>折合成本</span></p>
+    <p className="detail-figure"><b>{r.cost !== null ? yuan(r.cost) : r.buyCost ? yuan(r.buyCost) : '待补'}</b>
+      <span>{r.cost === null && r.buyCost ? '买入成本 · 运费待折算' : '折合成本'}</span></p>
     <Rows rows={[
       {label: extras ? '实付' : '金额', value: r.price === '' ? '待补' : <>
         {extras ? money(String(paidOf(r.price, r.buyPostage, r.coupon))) : money(r.price)}{converted ? <> {converted}</> : null}

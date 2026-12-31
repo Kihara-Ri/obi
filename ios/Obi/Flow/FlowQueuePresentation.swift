@@ -18,7 +18,7 @@ enum FlowQueuePresentation: Equatable {
         pending.filter { operation in
             guard paths.contains(operation.path) else { return false }
             guard id != nil || action != nil else { return true }
-            guard let body = try? JSONValue(data: operation.body),
+            guard let body = operation.fields,
                   action == nil || body["action"]?.stringValue == action else { return false }
             guard let id else { return true }
             return body["id"]?.stringValue == id || body["ids"]?.arrayValues?.contains(.string(id)) == true

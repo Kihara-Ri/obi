@@ -25,7 +25,11 @@ struct CopyFavoriteState: Codable, Equatable {
     }
 
     static func intent(path: String, body: Data) -> (recordID: String, liked: Bool)? {
-        guard path == "/api/album-favorites", let json = try? JSONValue(data: body),
+        intent(path: path, fields: path == "/api/album-favorites" ? try? JSONValue(data: body) : nil)
+    }
+
+    static func intent(path: String, fields json: JSONValue?) -> (recordID: String, liked: Bool)? {
+        guard path == "/api/album-favorites", let json,
               let id = json["recordId"]?.stringValue, let liked = json["liked"]?.boolValue else { return nil }
         return (id, liked)
     }

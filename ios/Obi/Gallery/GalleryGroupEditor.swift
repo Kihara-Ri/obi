@@ -40,7 +40,7 @@ struct GalleryGroupEditor: View {
             if !group.id.isEmpty {
                 Button("删除组") { deleting = true }.disabled(pending)
                     .confirmationDialog("删除这个展示组？专辑将保留。", isPresented: $deleting, titleVisibility: .visible) {
-                        Button("删除展示组", role: .destructive) { save(true) }
+                        Button("删除展示组", role: .destructive) { ObiHaptics.press(); save(true) }
                     }
             }
         }) {

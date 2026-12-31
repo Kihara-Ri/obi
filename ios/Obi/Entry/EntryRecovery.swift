@@ -111,7 +111,7 @@ struct EntryRecoveryModifier: ViewModifier {
                                 Button("保留草稿并返回") { recovery.saved = nil; recovery.closed = true; dismiss() }
                                 Button("删除草稿", role: .destructive) { deleting = true }
                                     .confirmationDialog("删除本机草稿和其中的新照片？", isPresented: $deleting, titleVisibility: .visible) {
-                                        Button("删除草稿", role: .destructive) { recovery.saved = nil; recovery.write(nil) }
+                                        Button("删除草稿", role: .destructive) { ObiHaptics.press(); recovery.saved = nil; recovery.write(nil) }
                                         Button("取消", role: .cancel) {}
                                     }
                             }

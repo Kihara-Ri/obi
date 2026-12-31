@@ -1,74 +1,56 @@
-// 版本卡底部一条：封面状态 + 「换封面」（展开三种方式：自动查找 / 上传图片 / 从网址）+ 调用方的工具按钮（「更正资料」）。
-// 方式、网址输入、候选列表的出现 / 收起都走 Collapse。候选缩略图点选抓取。
+// 版本卡的封面区：状态一句话 + 查到的几张直接铺开点选 + 上传 / 网址 / 先不要。
+// 平时收着，点卡片上的封面展开；没有封面时直接摆出来。出现与收起走 Collapse。
 import {revealInput} from '../revealInput';
-import {useRef, useState, type ReactNode} from 'react';
+import {useRef, useState} from 'react';
 import {isPlainEnter} from '../../core/ime';
-import {Chevron, Collapse} from '../../components/ui';
+import {Collapse} from '../../components/ui';
 import {SpinIco} from '../../components/icons';
-import {useArtExpand} from '../../components/ReleaseCandidateCard/useArtExpand';
-import {dropCandidate, type CoverSearch} from './useCoverSearch';
+import {dropCandidate, type CoverCandidate, type CoverSearch} from './useCoverSearch';
 
-export function CoverPanel({cover, busy, tools}: {cover: CoverSearch; busy: boolean; tools?: ReactNode}) {
-  const [open, setOpen] = useState(false);
-  const [ways, setWays] = useState(false);
+const originOf = (c: CoverCandidate) => c.token.startsWith('CAAR-') ? '此版本'
+  : /itunes/i.test(c.provider ?? '') ? 'iTunes' : c.provider || '同专辑';
+
+export function CoverPanel({cover, busy, open, onClose}: {cover: CoverSearch; busy: boolean; open: boolean; onClose: () => void}) {
   const [urlOpen, setUrlOpen] = useState(false);
   const [url, setUrl] = useState('');
   const file = useRef<HTMLInputElement>(null);
-  const many = cover.candidates.length > 1;
+  const found = cover.candidates.length > 0;
+  const ways = open || found || !cover.hasCover;
   const applyUrl = () => {
     if (!url.trim()) return;
     void cover.coverFromUrl(url);
-    setUrl('');
+    setUrl(''); setUrlOpen(false);
   };
-  const way = (run: () => void) => () => { setWays(false); run(); };
   return (
     <section className="cover-search">
-      <div className="cover-bar">
-        <span className={`cover-status${busy ? ' is-busy' : ''}`} role="status">{busy ? SpinIco : null}{cover.coverStatus}</span>
-        <button type="button" className="cover-bar-btn" aria-expanded={ways} onClick={() => setWays(!ways)}>换封面<Chevron open={ways}/></button>
-        {tools}
-      </div>
-      <Collapse open={ways}><div className="cover-ways">
-        <button type="button" disabled={busy} onClick={way(() => cover.findCover())}>自动查找</button>
-        <button type="button" disabled={busy} onClick={way(() => file.current?.click())}>上传图片</button>
-        <button type="button" disabled={busy} onClick={e =>
-          revealInput(e.currentTarget.form!, '.cover-url input', way(() => setUrlOpen(true)))}>从网址</button>
+      <Collapse open={ways || busy}>
+        <p className={`cover-status${busy ? ' is-busy' : ''}`} role="status">{busy ? SpinIco : null}{found && cover.coverStatus.startsWith('找到') ? `找到 ${cover.candidates.length} 张，点一张使用` : cover.coverStatus}</p>
+      </Collapse>
+      <Collapse open={found}><ul className="cover-grid" aria-label="封面候选">
+        {cover.candidates.map(c => <li key={c.token}>
+          <button type="button" disabled={busy} title={[c.title, c.artist, c.year].filter(Boolean).join(' · ')}
+            onClick={() => { onClose(); void cover.chooseCover(c.token, cover.coverKey()); }}>
+            <img src={c.thumbnail} alt={c.title} onError={() => cover.setCandidates(list => dropCandidate(list, c.token))}/>
+            <span>{originOf(c)}</span>
+          </button>
+        </li>)}
+      </ul></Collapse>
+      <Collapse open={ways && !busy}><div className="cover-ways">
+        {found ? null : <button type="button" onClick={() => void cover.findCover()}>自动查找</button>}
+        <button type="button" onClick={() => file.current?.click()}>上传图片</button>
+        <button type="button" onClick={e => revealInput(e.currentTarget.form!, '.cover-url input', () => setUrlOpen(true))}>从网址</button>
+        {found ? <button type="button" className="quiet" onClick={() => { cover.dismiss(); onClose(); }}>{cover.hasCover ? '不换了' : '先不要封面'}</button> : null}
       </div></Collapse>
       <input ref={file} type="file" accept="image/*,.heic,.heif" hidden
-        onChange={e => {const f = e.target.files?.[0]; e.target.value = ''; if (f) void cover.uploadCover(f);}}/>
+        onChange={e => {const f = e.target.files?.[0]; e.target.value = ''; if (f) { onClose(); void cover.uploadCover(f); }}}/>
       <Collapse open={urlOpen}><div className="cover-url">
         <input type="url" inputMode="url" autoComplete="off" aria-label="封面图片地址"
           placeholder="粘贴封面图片地址（专辑页右键封面 → 复制图片地址）"
           value={url} onChange={e => setUrl(e.target.value)}
-          onKeyDown={e => { if (isPlainEnter(e)) { e.preventDefault(); applyUrl(); setUrlOpen(false); } }}/>
-        <button type="button" disabled={busy || !url.trim()} onClick={() => { applyUrl(); setUrlOpen(false); }}>使用</button>
+          onKeyDown={e => { if (isPlainEnter(e)) { e.preventDefault(); applyUrl(); } }}/>
+        <button type="button" disabled={busy || !url.trim()} onClick={applyUrl}>使用</button>
         <button type="button" className="quiet" onClick={() => { setUrlOpen(false); setUrl(''); }}>取消</button>
       </div></Collapse>
-      {cover.candidates.length ? <>
-        {many ? <button type="button" className="cover-deck" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <span className="cover-deck-stack" aria-hidden="true">
-            {cover.candidates.slice(0, 5).map(c => <img key={c.token} src={c.thumbnail} alt=""/>)}</span>
-          <span>{open ? '收起候选' : `${cover.candidates.length} 张候选，点开选择`}</span>
-          <Chevron open={open}/>
-        </button> : null}
-        <Collapse open={open || !many}>
-        <ul className="cover-list" aria-label="封面候选">
-          {cover.candidates.map(c => <li key={c.token}><CoverPick c={c} cover={cover}/></li>)}
-        </ul></Collapse>
-      </> : null}
     </section>
   );
-}
-
-// 候选行：点缩略图放大（同查询页的 useArtExpand），点行其余部分「使用」
-function CoverPick({c, cover}: {c: CoverSearch['candidates'][number]; cover: CoverSearch}) {
-  const x = useArtExpand<HTMLButtonElement>('.cover-pick-text,.cover-pick-use');
-  return <button type="button" ref={x.head} className={'cover-pick' + (x.big ? ' is-big' : '')}
-    onClick={e => { if (!(e.target as Element).closest('.rcc-art-zoom')) cover.chooseCover(c.token, cover.coverKey()); }}>
-    <img className="rcc-art-zoom" ref={x.art} src={c.thumbnail} alt="" onClick={x.toggle}
-         onError={() => cover.setCandidates(list => dropCandidate(list, c.token))}/>
-    <span className="rcc-break" aria-hidden="true"/>
-    <span className="cover-pick-text"><b>{c.title}</b><small>{[c.artist, c.year].filter(Boolean).join(' · ')}{c.provider ? <em className="cover-src">{c.provider}</em> : null}</small></span>
-    <em className="cover-pick-use">使用</em>
-  </button>;
 }

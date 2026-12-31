@@ -58,7 +58,7 @@ final class ArtistPageState {
         let name = library.name
         return ledger.pending.filter { operation in
             guard ArtistWrite.allCases.contains(where: { $0.path == operation.path }),
-                  let json = try? JSONValue(data: operation.body) else { return false }
+                  let json = operation.fields else { return false }
             return json["artist"]?.stringValue?.utf8.elementsEqual(name.utf8) == true
                 || json["recordId"]?.stringValue.map(ids.contains) == true
         }
@@ -67,7 +67,7 @@ final class ArtistPageState {
     var visibleQueue: [PendingOperation] { queue + acknowledged }
 
     func queueEntry(for copy: ArtistCopy) -> PendingOperation? {
-        visibleQueue.first { (try? JSONValue(data: $0.body))?["recordId"]?.stringValue == copy.id }
+        visibleQueue.first { $0.fields?["recordId"]?.stringValue == copy.id }
     }
 
     func canEdit(_ copy: ArtistCopy) -> Bool {

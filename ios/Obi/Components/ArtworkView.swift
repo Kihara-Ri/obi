@@ -63,7 +63,7 @@ struct ArtworkView: View {
             .clipShape(.rect(cornerRadius: radius))
         Group {
             if let expansion {
-                Button { expansion.wrappedValue.toggle() } label: { tile }
+                Button { ObiHaptics.tick(); expansion.wrappedValue.toggle() } label: { tile }
                 .buttonStyle(.plain)
                 .disabled(item == nil)
                 .accessibilityHidden(item == nil)

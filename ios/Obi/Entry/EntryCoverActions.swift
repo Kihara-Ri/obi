@@ -45,10 +45,11 @@ enum CoverChange {
             let response = try await catalog.searchCovers(title: title, artist: artist, releaseID: id)
             let choices = (response["candidates"]?.arrayValues ?? []).compactMap(CoverChoice.init)
             let warnings = !(response["warnings"]?.arrayValues ?? []).isEmpty
-            let status = choices.isEmpty ? "未找到封面" : "找到 \(choices.count) 张封面"
             let otherChoices = choices.filter { choice in
                 !own.contains { $0.id == choice.id || ($0.thumbnail != nil && $0.thumbnail == choice.thumbnail) }
             }
+            let total = own.count + otherChoices.count
+            let status = total == 0 ? "没找到封面，可以上传或贴网址" : "找到 \(total) 张，点一张使用"
             return .matches(own + otherChoices, status + (warnings ? " · 部分来源不可用" : ""))
         } catch {
             guard !own.isEmpty, !(error is CancellationError) else { throw error }

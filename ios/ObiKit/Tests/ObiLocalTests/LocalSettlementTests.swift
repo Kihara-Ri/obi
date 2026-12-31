@@ -125,3 +125,15 @@ private func sent(_ step: LocalMergeStep?) throws -> JSONValue {
         ("audit", .array([])), ("service", .object([]))).json))
     guard case .conflict = try await parcel.next(edited) else { Issue.record("应当放进待处理"); return }
 }
+
+@Test func pendingFreightKeepsPurchaseCostForDisplayOnly() async throws {
+    let parcel = try await Parcel.make()
+    defer { try? FileManager.default.removeItem(at: parcel.folder) }
+    let waiting = Record(parcel.record)
+    #expect(waiting.cost == nil)
+    #expect(waiting.buyCost?.decimal == 105)
+    #expect(waiting.costLabel.hasSuffix(" · 运费待折算"))
+    let settled = Record(parcel.settled.records[0])
+    #expect(settled.cost != nil)
+    #expect(settled.buyCost == nil)
+}

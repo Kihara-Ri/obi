@@ -14,6 +14,7 @@ import {initialPackaging, type FormCtx} from './context';
 import {identityOf, pickRelease, refreshRelease} from './pickRelease';
 import type {CoverSearch} from './useCoverSearch';
 import {barcodeError, useBarcodeRecheck} from './useBarcodeRecheck';
+import {useLookupResults} from './useLookupResults';
 import {useOffline} from './useOffline';
 
 interface LookupResult {candidates: ReleaseCandidate[]; sources?: Record<string, string>}
@@ -42,6 +43,7 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
   const searchedBarcode = useRef('');
   // 修改条码后，只有旧发行版 ID 经校验通过、或用户从新候选中确认，才有可信身份。
   const verified = useRef(identityOf(initial));
+  const results = useLookupResults();
   const kept = useRef<Partial<ReleaseInfo>>({});  // 同版多地区字段随身份清掉；原版本复核通过时还原
   const entry = entryKindOf(v.releaseInfo);
   const searching = flow.state.phase === 'searching';
@@ -49,6 +51,7 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
   const reset = () => {
     ++sequence.current; abort.current?.abort(); inflight.current = null; searchedBarcode.current = '';
     setBusy(false); cover.setBusy(false); setCandidates([]); setMessage('');
+    results.clear();
     if (searching || flow.state.phase === 'choosing' || flow.state.phase === 'invalid') dispatch({type: 'reset'});
   };
   const setMode = (next: QueryKind) => { if (next !== mode) { reset(); setModeState(next); setVerification('verified'); } };
@@ -71,14 +74,16 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
   };
 
   /** 一次请求（不含重试）；迟到或被取消的返回 null。 */
-  const request = async (kind: QueryKind, value: string, seq: number): Promise<{outcome: Outcome; candidates: ReleaseCandidate[]} | null> => {
+  const request = async (kind: QueryKind, value: string, seq: number, source?: string): Promise<{outcome: Outcome; candidates: ReleaseCandidate[]} | null> => {
     const controller = abort.current = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), TIMEOUT);
     try {
       const result = await api<LookupResult>(kind === 'barcode' ? 'catalog/barcode' : 'catalog/number',
-        kind === 'barcode' ? {barcode: value, medium} : {catalogNumber: value, medium}, {signal: controller.signal});
+        {...(kind === 'barcode' ? {barcode: value} : {catalogNumber: value}), medium, ...(source ? {source} : {})},
+        {signal: controller.signal});
       // 同一版本的重复条目先合并（core/release-merge），数目与列表都按合并后的算
       const list = collapseSame(result.candidates);
+      if (seq === sequence.current) results.record(kind, value, result.sources ?? {});
       return seq === sequence.current ? {outcome: outcomeOf(list, result.sources), candidates: list} : null;
     } catch (error) {
       return seq === sequence.current ? {outcome: failureOf(error, controller.signal.aborted), candidates: []} : null;
@@ -152,10 +157,12 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
   /** 新增时退出手动录入回到查询：已填名称 / 艺人保留，已查过的次数也保留。 */
   const leaveManual = () => { set({releaseInfo: {...live.current.releaseInfo, manualRelease: '', pendingRelease: '', unofficial: ''}}); dirty(); };
 
-  const picked = (info: ReleaseInfo) => { dispatch({type: 'reset'}); setAsk(asks(info)); };
+  const picked = (info: ReleaseInfo) => { dispatch({type: 'reset'}); results.settle(); setAsk(asks(info)); };
   const deps = {ctx, cover, sequence, verified, setBusy, setMessage, setBarcode, setCatalogNumber, setCandidates, setVerification, medium, picked};
-  const chooseRelease = (c: ReleaseCandidate, group?: ReleaseCandidate[], code?: string) =>
-    pickRelease(c, deps, group, code, searchedBarcode.current);
+  const chooseRelease = (c: ReleaseCandidate, group?: ReleaseCandidate[], code?: string) => {
+    results.hold(flow.state, candidates, c.id);
+    return pickRelease(c, deps, group, code, searchedBarcode.current);
+  };
   const refreshReleaseMetadata = () => refreshRelease(deps);
 
   /** 检索筛选的介质：查过的号码按新筛选重查。 */
@@ -178,6 +185,9 @@ export function useReleaseLookup(ctx: FormCtx, cover: CoverSearch, r: AlbumRecor
   return {flow, offline, manualOffered: manualOffered(flow, offline), entry, ask, medium, setMedium, chooseMedium,
     mode, setMode, barcode, catalogNumber, setCatalogNumber, candidates, busy, message, verification,
     changeBarcode, changeCatalogNumber, lookup, search, cancelSearch,
-    enterManual, setEntryKind, leaveManual, chooseRelease, refreshReleaseMetadata};
+    enterManual, setEntryKind, leaveManual, chooseRelease, refreshReleaseMetadata,
+    sources: results.sources, retrying: results.retrying, previous: results.previous,
+    ...results.actions({sequence, request, mode, setCandidates, dispatch}),
+    retryDetail: () => refreshRelease(deps, identityOf(live.current.releaseInfo))};
 }
 export type ReleaseLookup = ReturnType<typeof useReleaseLookup>;

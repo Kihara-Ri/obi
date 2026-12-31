@@ -1,5 +1,6 @@
 // 发行版摘要：头部（封面 + 来源角标、名称、艺人、资料来源小字）+ 关键信息网格。
 // 版本卡片展开后与专辑表单里的已确认版本共用。
+import type {ReactNode} from 'react';
 import {dedupeCatalog, displayCopyRegion, regionName, UNKNOWN_REGION} from '../../core/release-metadata';
 import {MEDIUM_LABEL, reportedMedium} from '../../core/medium';
 import {undeterminedRegion} from '../../core/release-group';
@@ -24,9 +25,9 @@ export const SourceTags = ({names}: {names: string[]}) => {
 };
 
 /** 头部（封面、名称、艺人，来源作为艺人下的一行小字链接）+ 关键信息网格；表单里已确认的版本直接用它。 */
-export function ReleaseSummary({title, artist, info, source, url, art, origin, headless, alsoIn, copy, legacyPressing}: {
+export function ReleaseSummary({title, artist, info, source, url, art, origin, headless, alsoIn, copy, legacyPressing, action, onArt}: {
   title: string; artist: string; info: ReleaseInfo; source?: string; url?: string; art?: string;
-  origin?: CoverOrigin | null; headless?: boolean; alsoIn?: ReleaseCandidate['alsoIn']; copy?: boolean; legacyPressing?: string;
+  origin?: CoverOrigin | null; headless?: boolean; action?: ReactNode; onArt?: () => void; alsoIn?: ReleaseCandidate['alsoIn']; copy?: boolean; legacyPressing?: string;
 }) {
   const expand = useArtExpand<HTMLElement>();
   const link = (label: string, href?: string) => href
@@ -50,11 +51,14 @@ export function ReleaseSummary({title, artist, info, source, url, art, origin, h
     ['介质', !headless && medium ? MEDIUM_LABEL[medium] : undefined]];
   return <>
     {headless ? null : <header className={'rcc-head' + (expand.big ? ' is-big' : '')} ref={expand.head}>
-      {art ? <span className="rcc-art-frame">
-        <img className="rcc-art rcc-art-zoom" ref={expand.art} src={art} alt="封面" onClick={expand.toggle}/>
-        <OriginTag origin={origin}/></span> : null}
+      {onArt ? <button type="button" className="rcc-art-frame rcc-art-change" aria-label="换封面" onClick={onArt}>
+        {art ? <img className="rcc-art" src={art} alt="封面"/> : <span className="rcc-art is-none">无封面</span>}
+        <OriginTag origin={art ? origin : null}/><em aria-hidden="true">✎</em></button>
+        : art ? <span className="rcc-art-frame">
+          <img className="rcc-art rcc-art-zoom" ref={expand.art} src={art} alt="封面" onClick={expand.toggle}/>
+          <OriginTag origin={origin}/></span> : null}
       <span className="rcc-break" aria-hidden="true"/>
-      <div className="rcc-main"><strong>{title}</strong><span>{artist}</span>
+      <div className="rcc-main"><strong>{title}</strong>{action}<span>{artist}</span>
         {source ? url ? <a className="rcc-source" href={url} target="_blank" rel="noopener noreferrer"
           aria-label={`在 ${source} 查看`}>{source} ↗</a> : <small className="rcc-source">{source}</small> : null}
         {also ? <small className="rcc-source rcc-also">另见 {also}</small> : null}</div>

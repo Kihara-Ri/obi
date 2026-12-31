@@ -29,7 +29,7 @@ struct CopySummaryRows: View {
             row("条码", info?.barcode, copy: info?.barcode)
             if LedgerModules(modules: model.tables.modules).acquisition {
                 if model.pending.contains(where: {
-                    record.id != nil && RecordChanges.purchaseTarget(path: $0.path, body: $0.body) == record.id
+                    record.id != nil && RecordChanges.purchaseTarget(path: $0.path, fields: $0.fields) == record.id
                 }) {
                     CopyPurchaseDetails(record: record, model: model)
                 } else {

@@ -117,7 +117,7 @@ func matchCoverTriesTheNextEligibleSource(_ expected: String) async throws {
     let image = await stub.catalog.matchCover(for: candidate)
     let expectedText = ["own": "此版本自己的封面", "candidate": "此版本自己的封面",
                         "album": "借用同专辑的封面，包装可能不同", "digital": "借用 iTunes 数字封面，包装可能不同",
-                        "missing": "没找到封面，可以换一张或上传"]
+                        "missing": "没找到封面，可以上传或贴网址"]
     #expect(image.status == expectedText[expected])
     #expect((image.cover == nil) == (expected == "missing"))
     let downloads = stub.requests("/api/covers/download").map { $0.body?.text("token") }

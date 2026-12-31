@@ -25,6 +25,10 @@ extension RecordEntryModel {
         coverBusy = false
         candidates = []
         message = ""
+        sourceStates = .emptyObject
+        retryingSource = ""
+        previous = nil
+        queried = nil
         switch flow.state {
         case .searching, .choosing, .invalid: flow = flowStep(flow, .reset)
         default: break
@@ -147,6 +151,7 @@ extension RecordEntryModel {
                 let response = try await (kind == .barcode ? catalog.barcode(value, medium: medium)
                                           : catalog.catalogNumber(value, medium: medium))
                 list = collapseSame(response.candidates)
+                if sequence == stamp { sourceStates = response.sources; queried = (kind, value) }
                 outcome = outcomeOf(list, sources: response.sources)
             } catch {
                 list = []

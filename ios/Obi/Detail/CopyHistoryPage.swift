@@ -28,7 +28,7 @@ struct CopyHistoryPage: View {
                         .entryTransition()
                 }
                 if undone > 0 {
-                    Button { withAnimation(reduced ? nil : LedgerMotion.layout) { showUndone.toggle() } } label: {
+                    Button { ObiHaptics.tick(); withAnimation(reduced ? nil : LedgerMotion.layout) { showUndone.toggle() } } label: {
                         Text(showUndone ? "收起已撤销的记录" : "已撤销的记录 \(undone) 条").contentTransition(.opacity)
                             .obiType(.control).foregroundStyle(ObiInk.muted)
                             .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())

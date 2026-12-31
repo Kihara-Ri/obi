@@ -39,7 +39,7 @@ private struct ReserveCatalogResultRow: View {
             HStack(spacing: 10) {
                 Button(action: zoom) { LookupAlbumArtwork(album: album, model: model) }
                     .accessibilityLabel("查看《\(album.title)》封面")
-                Button { expanded.toggle() } label: {
+                Button { ObiHaptics.tick(); expanded.toggle() } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(album.title).obiType(.body, .semibold)
                         Text([album.artist, album.year, album.kindLabel].filter { !$0.isEmpty }.joined(separator: " · "))

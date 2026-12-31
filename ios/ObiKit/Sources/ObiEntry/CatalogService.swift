@@ -37,13 +37,13 @@ public actor CatalogService {
     }
 
     /// 精确查条码。
-    public func barcode(_ barcode: String, medium: LookupMedium = .auto) async throws -> CatalogLookup {
-        try await lookup("/api/catalog/barcode", field: "barcode", value: barcode, medium: medium)
+    public func barcode(_ barcode: String, medium: LookupMedium = .auto, source: String = "") async throws -> CatalogLookup {
+        try await lookup("/api/catalog/barcode", field: "barcode", value: barcode, medium: medium, source: source)
     }
 
     /// 精确查唱片编号。
-    public func catalogNumber(_ number: String, medium: LookupMedium = .auto) async throws -> CatalogLookup {
-        try await lookup("/api/catalog/number", field: "catalogNumber", value: number, medium: medium)
+    public func catalogNumber(_ number: String, medium: LookupMedium = .auto, source: String = "") async throws -> CatalogLookup {
+        try await lookup("/api/catalog/number", field: "catalogNumber", value: number, medium: medium, source: source)
     }
 
     /// 读取指定发行版的完整资料。
@@ -87,8 +87,11 @@ public actor CatalogService {
         try await get("/api/rate", query: [.init(name: "date", value: date)])
     }
 
-    private func lookup(_ path: String, field: String, value: String, medium: LookupMedium) async throws -> CatalogLookup {
-        let result = try await post(path, textFields([field: value, "medium": medium.rawValue]))
+    private func lookup(_ path: String, field: String, value: String, medium: LookupMedium,
+                        source: String) async throws -> CatalogLookup {
+        var fields = [field: value, "medium": medium.rawValue]
+        if !source.isEmpty { fields["source"] = source }
+        let result = try await post(path, textFields(fields))
         guard let items = result["candidates"]?.arrayValues,
               items.allSatisfy({ !$0.text("id").isEmpty && $0["releaseInfo"]?.objectMembers != nil })
         else { throw APIError.invalidResponse }

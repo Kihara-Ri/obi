@@ -9,7 +9,7 @@ struct CopyEditQueue: View {
 
     var body: some View {
         let entries = model.pending.filter {
-            RecordChanges.metadataTarget(path: $0.path, body: $0.body) == id
+            RecordChanges.metadataTarget(path: $0.path, fields: $0.fields) == id
         }
         if !entries.isEmpty { FlowQueueStatus(ledger: model, operations: entries).entryTransition() }
     }
