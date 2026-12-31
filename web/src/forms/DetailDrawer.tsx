@@ -8,6 +8,7 @@ import {useCoverFly} from '../components/useCoverFly';
 import {Chevron} from '../components/ui/Chevron';
 import {ArtistButton} from '../components/ArtistButton';
 import {openArtistDrawer} from './ArtistDrawer';
+import {obiShown} from '../core/copy-edition';
 import {useApp} from '../state/AppContext';
 import type {AppCtx} from '../state/AppContext';
 import {dayText, fmt, fmtJPY, jpyCost, rmb} from '../core/format';
@@ -72,6 +73,7 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
   const year = (physicalReleaseDate(info) || r.releaseYear || '').slice(0, 4);
   const sub = [displayCopyRegion(info, r.pressing), /^\d{4}$/.test(year) ? year : '', info.unofficial === '1' ? '非官方' : ''].filter(Boolean).join(' · ');
   const pkg = info.packaging || formatPackagingName(r.version, r.packaging);
+  const obi = obiShown(displayCopyRegion(info, r.pressing), r.obi);
   const catalog = reference ? '' : dedupeCatalog(info.catalogNumber);
   const vinyl = recordMedium(info) === 'vinyl';
   const approx = jpyCost(r);
@@ -116,7 +118,7 @@ function DetailBody({id, back}: {id: string; back?: DetailBack}) {
       </div> : null}
       <Rows rows={[
         !!pkg && {label: '包装', value: pkg === '待核对' ? '包装待核对' : <PackagingLabel text={pkg}/>},
-        !!r.obi && {label: '侧标', value: r.obi},
+        !!obi && {label: '侧标', value: obi},
         vinyl && !!vinylSpecText(r.vinyl, info) && {label: '规格', value: vinylSpecText(r.vinyl, info)},
         vinyl && !!gradeText(r.vinyl) && {label: '品相', value: gradeText(r.vinyl)},
         !!catalog && {label: '唱片编号', value: catalog, copy: info.catalogNumber},

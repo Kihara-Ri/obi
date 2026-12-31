@@ -31,7 +31,7 @@ class WebClient(OAuthFixture, unittest.TestCase):
 
         item = tools['record_purchases']['inputSchema']['properties']['input']['properties']['items']['items']
         album = item['properties']['album']['properties']
-        self.assertEqual(album['obi']['enum'], ['带侧标', '无侧标'])
+        self.assertEqual(album['obi']['enum'], ['带侧标', '无侧标', '原无侧标'])
         self.assertIn('JP', album['countryOverride']['description'])
         for key in ('save_listing_copy', 'manage_sale', 'show_choices', 'choose_wanted_target', 'show_find'):
             self.assertNotIn('_meta', tools[key])

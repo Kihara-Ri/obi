@@ -115,7 +115,7 @@ def edition(h, svc, a, old):
         parts = info['releaseDate'].split('-')
         date.fromisoformat('-'.join(parts + ['01']*(3-len(parts))))
     if 'obi' in a and a['obi'] not in OBI_CHOICES:
-        raise ValidationError('请按实物填写带侧标或无侧标')
+        raise ValidationError('请按实物填写带侧标、无侧标或原无侧标')
     if 'coverCandidate' in a:
         token = resolve(h, svc, 'art', a['coverCandidate'])['token']
         item['coverToken'] = token

@@ -51,7 +51,7 @@ export function reviewedPackaging(v: Pick<RequiredValues, 'version' | 'packaging
   return kind === 'other' || VINYL_PACKAGING.some(p => p.value === kind) ? name : '';
 }
 
-export const obiChosen = (obi: string) => obi === '带侧标' || obi === '无侧标';
+export const obiChosen = (obi: string) => obi === '带侧标' || obi === '无侧标' || obi === '原无侧标';
 /** 可能是日版（地区里含 JP）：侧标必须明确选。 */
 export const maybeJapan = (info: ReleaseInfo) => copyRegion(info).split('/').includes('JP');
 /** 这张副本的侧标：选过按选的；地区已知且不是日版默认「无侧标」（少数外版也带侧标，可改）；否则未定。 */

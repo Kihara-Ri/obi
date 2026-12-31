@@ -20,7 +20,7 @@ struct CopySummaryRows: View {
                 row("包装", text == "待核对" ? "包装待核对" : package.name, term: package.term.whenFilled,
                     icon: text == "待核对" ? nil : .packaging(package.kind))
             }
-            row("侧标", record.obi)
+            row("侧标", obiShown(displayCopyRegion(info?.json, legacy: record.pressing), record.obi).whenFilled)
             if recordMedium(info?.json ?? .object([])) == .vinyl {
                 row("规格", vinylSpecText(record.vinyl, info?.json))
                 row("品相", gradeText(record.vinyl))

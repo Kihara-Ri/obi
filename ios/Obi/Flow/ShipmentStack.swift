@@ -87,9 +87,22 @@ private struct ShipmentPile: View {
                     .zIndex(Double(5 - index))
             }
         }
-        .frame(width: side + CGFloat(max(0, records.count - 1)) * step, height: side, alignment: .topLeading)
+        .frame(width: side + CGFloat(max(0, records.count - 1)) * step, alignment: .topLeading)
+        .modifier(PileHeight(height: side))
         .accessibilityHidden(true)
     }
+}
+
+/// 头部高度和下面的列表一样逐帧进布局。直接写 `frame(height:)` 时，列表量行高拿到的是缩小后的终值，
+/// 而列表还是 0，整行先矮 32 点再长高，卡片会向上跳一下。
+private struct PileHeight: ViewModifier, @MainActor Animatable {
+    var height: CGFloat
+    var animatableData: CGFloat {
+        get { height }
+        set { height = newValue }
+    }
+
+    func body(content: Content) -> some View { content.frame(height: height, alignment: .top) }
 }
 
 /// 不接收展开状态，收放时整列原样保留。

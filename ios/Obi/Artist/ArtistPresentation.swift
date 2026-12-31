@@ -165,7 +165,7 @@ extension ArtistPresentation {
         let r = copy.record
         let info = r.releaseInfo?.json
         let region = displayCopyRegion(info, legacy: r.pressing)
-        let edition = [region.whenFilled, r.obi?.whenFilled].compactMap { $0 }.joined(separator: "·")
+        let edition = [region.whenFilled, obiShown(region, r.obi).whenFilled].compactMap { $0 }.joined(separator: "·")
         let vinyl = recordMedium(info) == .vinyl ? vinylTag(r.vinyl, info) : ""
         let package = formatPackagingName(r.version ?? "", r.packaging)
         let packaging = package == "待核对" ? "包装待核对" : packagingDisplay(package).name

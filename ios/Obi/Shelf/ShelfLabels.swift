@@ -19,7 +19,7 @@ struct ShelfLabels {
                               candidates: info?.regionCandidates, legacy: r.pressing,
                               pending: info?.countryOverride?.whenFilled == nil &&
                                 (CopyMetadata(r).isDigitalReference || info?.pendingRelease == "1"))
-        obi = r.obi?.whenFilled ?? ""
+        obi = obiShown(region, r.obi)
         let release = r.json["releaseInfo"]
         medium = recordMedium(release) == .vinyl ? vinylTag(r.vinyl, release) : ""
         let raw = formatPackagingName(r.version ?? "", r.packaging)
@@ -55,23 +55,17 @@ struct ShelfFacts: View {
                         .padding(.horizontal, 5).frame(minHeight: 18)
                         .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(ObiInk.line) }
                 }
-                if order {
-                    // 订单行把版本说明压成一组，用「·」隔开，窄到放不下才整体换行。
-                    HStack(spacing: 4) {
-                        ForEach(Array(facts.orderWords.enumerated()), id: \.offset) { index, word in
-                            if index > 0 { Text("·").foregroundStyle(ObiInk.faint).accessibilityHidden(true) }
-                            let isRegion = index == 0 && !facts.region.isEmpty
-                            Text(word).fontWeight(isRegion ? .bold : nil)
-                                .foregroundStyle(isRegion ? ObiInk.text : ObiInk.muted)
-                        }
-                        packagingMark(facts)
-                    }.lineLimit(1)
-                } else {
-                    if !facts.region.isEmpty { Text(facts.region).bold().foregroundStyle(ObiInk.text) }
-                    if !facts.medium.isEmpty { Text(facts.medium) }
-                    if !facts.obi.isEmpty { Text(facts.obi) }
+                // 地区、介质、侧标、包装之间一律用「·」隔开，窄到放不下才整体换行。
+                HStack(spacing: 4) {
+                    ForEach(Array(facts.orderWords.enumerated()), id: \.offset) { index, word in
+                        if index > 0 { dot }
+                        let isRegion = index == 0 && !facts.region.isEmpty
+                        Text(word).fontWeight(isRegion ? .bold : nil)
+                            .foregroundStyle(isRegion ? ObiInk.text : ObiInk.muted)
+                    }
+                    if !facts.packaging.isEmpty && !facts.orderWords.isEmpty { dot }
                     packagingMark(facts)
-                }
+                }.lineLimit(1)
             }
             if LookupOwnership.needsVerification(record) {
                 Text("未核对").obiType(.tag, .medium).padding(.horizontal, 4).padding(.vertical, 2)
@@ -79,6 +73,8 @@ struct ShelfFacts: View {
             }
         }.webSize(order ? ObiType.detail.rawValue : WebMetric.meta).foregroundStyle(ObiInk.muted)
     }
+
+    private var dot: some View { Text("·").foregroundStyle(ObiInk.faint).accessibilityHidden(true) }
 
     @ViewBuilder private func packagingMark(_ facts: ShelfLabels) -> some View {
         if !facts.packaging.isEmpty {

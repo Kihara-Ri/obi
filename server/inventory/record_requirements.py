@@ -13,7 +13,7 @@ from domain import ValidationError, medium_of
 
 IDENTITY_KEYS = ('musicBrainzReleaseId', 'discogsReleaseId', 'deezerId', 'itunesId', 'ndlBibId')
 UNKNOWN_PACKAGING = ('', 'unknown', '[unknown]', '待核对', '不清楚')
-OBI_CHOICES = ('带侧标', '无侧标')
+OBI_CHOICES = ('带侧标', '无侧标', '原无侧标')
 PURCHASE_KEYS = ('price', 'date', 'location', 'currency', 'fees', 'buyPostage', 'coupon')
 NO_PHYSICAL = re.compile(r'\b(?:digital|file|mp3|flac|wav|download|unknown|unspecified|none)\b', re.I)
 

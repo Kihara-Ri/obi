@@ -90,7 +90,7 @@ public func maybeJapan(_ info: JSONValue) -> Bool { copyRegion(info).split(separ
 
 /// 实际保存的侧标，明确的非日版地区默认无侧标。
 public func copyObi(_ obi: String, _ info: JSONValue) -> String {
-    if obi == "带侧标" || obi == "无侧标" { return obi }
+    if ["带侧标", "无侧标", "原无侧标"].contains(obi) { return obi }
     return !copyRegion(info).isEmpty && !maybeJapan(info) ? "无侧标" : ""
 }
 

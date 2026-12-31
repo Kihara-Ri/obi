@@ -1,7 +1,7 @@
 // API 数据模型：与 storage.py 的 state() 输出一一对应。
 // 金额一律是字符串（服务端 Decimal 量化到分），显示时再转 Number。
 import {formatPackagingName, packagingDisplay} from './core/album-packaging';
-import {copyEditionLabel} from './core/copy-edition';
+import {copyEditionLabel, obiShown} from './core/copy-edition';
 import {recordMedium} from './core/medium';
 import {vinylTag} from './core/vinyl';
 import {displayCopyRegion} from './core/release-metadata';
@@ -164,7 +164,8 @@ export const SALE_NAMES: Record<SaleStatus, string> = {
 
 // 实物版次和侧标独立于 MusicBrainz 发行资料；未填写不代表无侧标。
 export function labelTags(r: Pick<AlbumRecord, 'releaseInfo' | 'pressing' | 'obi' | 'version' | 'packaging' | 'vinyl'>): string[] {
-  const p = copyEditionLabel(displayCopyRegion(r.releaseInfo, r.pressing), r.obi);
+  const region = displayCopyRegion(r.releaseInfo, r.pressing);
+  const p = copyEditionLabel(region, obiShown(region, r.obi));
   return [p, mediumTag(r), packagingText(formatPackagingName(r.version, r.packaging))].filter(Boolean);
 }
 
@@ -181,9 +182,10 @@ function packagingText(pkg: string): string {
 /** 列表行的地区、文字元信息与包装图标分开。待核对的包装提供文字状态。 */
 export function metaTokens(r: AlbumRecord): {region: string; details: string[]; packaging: {kind: string; name: string} | null} {
   const pkg = formatPackagingName(r.version, r.packaging);
+  const region = displayCopyRegion(r.releaseInfo, r.pressing);
   return {
-    region: displayCopyRegion(r.releaseInfo, r.pressing),
-    details: [mediumTag(r), r.obi?.trim(), pkg === '待核对' ? '包装待核对' : ''].filter((x): x is string => !!x),
+    region,
+    details: [mediumTag(r), obiShown(region, r.obi), pkg === '待核对' ? '包装待核对' : ''].filter((x): x is string => !!x),
     packaging: pkg && pkg !== '待核对' ? packagingDisplay(pkg) : null,
   };
 }

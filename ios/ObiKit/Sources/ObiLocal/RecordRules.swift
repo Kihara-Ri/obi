@@ -99,7 +99,7 @@ enum RecordRules {
     private static func metadataNeeds(_ row: LocalRow) -> [String] {
         let info = LocalRow(row["releaseInfo"])?.json ?? .object([])
         let region = copyRegion(info)
-        let obi = ["带侧标", "无侧标"].contains(row.text("obi"))
+        let obi = ["带侧标", "无侧标", "原无侧标"].contains(row.text("obi"))
             || !region.isEmpty && !region.split(separator: "/").contains("JP")
         return [releaseSettled(info) ? nil : "发行版", reportedMedium(info) == nil ? "介质" : nil,
                 row.text("title").stripped.isEmpty ? "专辑名" : nil, row.text("artist").stripped.isEmpty ? "艺人" : nil,

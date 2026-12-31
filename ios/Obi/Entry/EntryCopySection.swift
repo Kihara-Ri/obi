@@ -94,7 +94,7 @@ struct EntryCopySection: View {
         EntryCopyField(title: "侧标（OBI）",
                        hint: model.requiresExplicitObi ? "日本发行必选" : "其他地区如有侧标，选「带侧标」",
                        value: model.effectiveObi) {
-            EntryChoice(title: "侧标状态", options: ["带侧标", "无侧标"].map { ($0, $0) },
+            EntryChoice(title: "侧标状态", options: (model.requiresExplicitObi ? ["带侧标", "无侧标", "原无侧标"] : ["带侧标", "无侧标"]).map { ($0, $0) },
                         selection: model.effectiveObi, pick: model.setObi)
         }
         .focusable()

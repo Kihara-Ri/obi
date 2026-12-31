@@ -42,6 +42,13 @@ public func displayRegion(_ country: String? = nil, legacy: String? = nil, candi
     return legacy == "外版" ? "地区待核对" : ""
 }
 
+/// 侧标只在会带侧标的地区写明有无；别处本来就没有，只写确实带的。地区不明时照实写。
+public func obiShown(_ region: String, _ obi: String?) -> String {
+    let value = obi?.trimmed ?? ""
+    if value.isEmpty || value == "带侧标" || region.isEmpty || region.contains("待核对") { return value }
+    return region.contains(/日本|韩国|俄罗斯|中国(?!澳门)/) ? value : ""
+}
+
 /// 根据副本自身的资料显示地区。
 public func displayCopyRegion(_ info: JSONValue?, legacy: String? = nil) -> String {
     if let override = info?["countryOverride"]?.stringValue, !override.isEmpty { return displayRegion(override) }
