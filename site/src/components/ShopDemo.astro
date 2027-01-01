@@ -1,0 +1,83 @@
+---
+// 唱片店双面演示。只展示虚构的盒脊、同码候选与示例库存。
+---
+<article id="shop-demo" tabindex="-1" aria-labelledby="shop-title">
+  <div class="top">
+    <span class="disc">A</span><h3 id="shop-title">逛店查重</h3><strong data-shop="count">已查 0 张</strong>
+  </div>
+  <p class="hint">点选店里的唱片，再扫背面条码。这里模拟 iPhone 查重，不用相机。</p>
+  <div class="shelf" role="group" aria-label="选择店内示例唱片">
+    {['委托盘','库存盘','售出记录'].map((name,i) => (
+      <button type="button" data-disc={i} aria-pressed={i===0}>
+        <img width="64" height="64" alt="" /><span>{name}</span>
+      </button>
+    ))}
+  </div>
+  <div class="case">
+    <b data-shop="album"></b>
+    <div class="scanner" aria-hidden="true">
+      <svg viewBox="0 0 106 32" preserveAspectRatio="none">
+        <path data-bars fill="currentColor" />
+      </svg>
+      <i></i>
+    </div>
+    <code data-shop="barcode"></code>
+    <span data-shop="spine"></span>
+  </div>
+  <div class="answer" role="status">
+    <b data-shop="answer">等待扫码</b>
+    <span data-shop="detail">查一下本机有没有同码唱片。</span>
+  </div>
+  <button type="button" class="primary" data-scan><span data-shop="scan">模拟扫码</span></button>
+</article>
+<article id="edition-demo" tabindex="-1" aria-labelledby="edition-title">
+  <div class="top">
+    <span class="disc">B</span><h3 id="edition-title">扫码核版</h3><strong data-shop="check">待扫码</strong>
+  </div>
+  <p class="hint">同一条码可能有多个版本。对照盒脊选一张，侧标另看实物。编号和版次均为示例。</p>
+  <div class="target">
+    <img data-art width="56" height="56" alt="" />
+    <div class="meta"><b data-value="title">One Last Kiss</b><span data-shop="target"></span></div>
+  </div>
+  <div class="versions" role="group" aria-label="选择与盒脊相符的发行版">
+    {['标准塑料盒','纸套'].map((type,i) => (
+      <button type="button" data-version={i} aria-pressed="false" disabled>
+        <span>日本 CD<small>{type}</small></span><code data-shop={'code'+i}></code>
+      </button>
+    ))}
+  </div>
+  <b class="label">这张实物的侧标</b>
+  <div class="sides" role="group" aria-label="实物侧标">
+    {['带侧标','无侧标','原无侧标'].map((v,i) => <button type="button" data-obi={i} aria-pressed="false" disabled>{v}</button>)}
+  </div>
+  <div class="answer" role="status"><span data-shop="message">先扫委托盘，再核对发行版。</span></div>
+  <button type="button" class="primary" data-confirm disabled><span data-shop="confirm">确认版本，去采购 →</span></button>
+</article>
+<style>
+  button{ border:0; background:transparent; cursor:pointer; }
+  button:disabled{ cursor:default; opacity:.58; }
+  button[aria-pressed]{ border:1px solid var(--hairline); border-radius:var(--radius-sm); transition:background var(--dur),border-color var(--dur),opacity var(--dur); }
+  button[aria-pressed=true]{ font-weight:700; border-color:var(--accent-deep); background:var(--accent-wash); }
+  .shelf,.sides{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s-2); }
+  .shelf button,.sides button{ min-height:2.75rem; padding:var(--s-2) 0; font-size:var(--fs-xs); }
+  .shelf img{ margin:0 auto var(--s-2); }
+  .shelf [aria-pressed=true] span::before,.sides [aria-pressed=true]::before{ content:'✓ '; }
+  .case{ background:var(--surface-2); border-radius:var(--radius-sm); text-align:center; padding:var(--s-4) var(--s-2); margin-top:var(--s-4); }
+  .case b{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .case code{ display:block; font-size:var(--fs-xs); letter-spacing:.14em; }
+  .case span{ display:block; margin-top:var(--s-2); font-size:var(--fs-xs); }
+  .scanner{ position:relative; width:min(90%,14rem); margin:var(--s-3) auto var(--s-1); border-inline:solid var(--accent) var(--s-1); padding-inline:var(--s-3); }
+  .scanner svg{ width:100%; height:3.5rem; }
+  .scanner i{ position:absolute; inset:0 0 auto; height:var(--s-1); background:var(--accent); opacity:0; }
+  .target,.versions button{ display:flex; align-items:center; text-align:left; gap:var(--s-3); }
+  .target{ border-block:1px solid var(--hairline); padding-block:var(--s-3); }
+  .versions{ display:grid; gap:var(--s-2); margin-block:var(--s-4); }
+  .versions button{ min-height:4rem; padding:var(--s-2) var(--s-3); }
+  .versions button::before{ content:'○'; width:1em; }
+  .versions [aria-pressed=true]::before{ content:'✓'; }
+  .versions code{ margin-left:auto; }
+  .label{ margin-bottom:var(--s-2); }
+  .answer{ display:flex; flex-direction:column; justify-content:center; min-height:5.25rem; margin-top:auto; }
+  .answer span{ color:var(--muted); }
+  @media (prefers-reduced-motion:reduce){ button[aria-pressed]{ transition:none; } }
+</style>

@@ -1,0 +1,81 @@
+---
+// 找盘与委托示例共用官网封面墙，示例报价不连接真实商店。
+import wall from '../covers.json';
+import DemoAmount from './DemoAmount.astro';
+import { offers, money, records } from '../lib/ledger-demo';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const sorted = [...wall.covers].sort((a,b) => Number(b.file === records[0].cover) - Number(a.file === records[0].cover));
+---
+<article id="find-demo" tabindex="-1" aria-labelledby="find-title">
+  <div class="top">
+    <span class="disc">A</span><h3 id="find-title">找盘</h3><strong data-matches>{sorted.length} 张</strong>
+  </div>
+  <p class="hint"><span data-value="searchHint">帮小林找盘，不限版本。试试搜「陈奕迅」。</span></p>
+  <input type="search" aria-label="搜索示例专辑或艺人" placeholder="搜专辑或艺人" maxlength="80" autocomplete="off" />
+  <div class="results" role="group" aria-label="封面墙示例目录">
+    {sorted.map(r => (
+      <button type="button" data-album={r.file} aria-pressed={r.file === records[0].cover} disabled={r.file === records[1].cover}>
+        <img src={base + 'covers/' + r.file} alt="" width="48" height="48" loading="lazy" />
+        <span class="info"><b>{r.title}</b><small>{r.artist}</small></span>
+        <span class="check" aria-hidden="true">{r.file === records[1].cover ? '已订' : ''}</span>
+      </button>
+    ))}
+    <p hidden data-empty>示例目录里没有这张。换个关键词试试。</p>
+  </div>
+  <div class="quote"><b data-value="title">One Last Kiss</b><span>示例货源</span></div>
+  <div class="choices" role="group" aria-label="模拟货源">
+    {offers.map((v,i) => <button type="button" data-offer={i} aria-pressed={i === 0}>{i ? '带侧标' : '版次未核'} {money(v)}</button>)}
+  </div>
+  <button type="button" class="primary" data-found><span data-value="pick">标记已找到 →</span></button>
+</article>
+<article id="customer-demo" tabindex="-1" aria-labelledby="customer-title">
+  <div class="top">
+    <span class="disc">B</span><h3 id="customer-title">客户委托</h3><strong data-value="status">待找</strong>
+  </div>
+  <p class="hint">客户已付清第二张。为第一张填上约定价和定金，一起寄出。</p>
+  <div class="choices" role="group" aria-label="示例客户">
+    {['小林','阿岚'].map((name,i) => <button type="button" data-person={i} aria-pressed={i === 0}>{name}</button>)}
+  </div>
+  <div class="chosen">
+    <img data-art src={base + 'covers/one-last-kiss.png'} width="56" height="56" alt="" />
+    <div class="info"><b data-value="title">One Last Kiss</b><small data-artist>宇多田ヒカル</small></div>
+    <b data-value="remainder">尾款 ¥70</b>
+  </div>
+  <div class="price"><span>约定价</span><DemoAmount index={5} /></div>
+  <div class="price"><span>已收定金</span><DemoAmount index={6} /></div>
+  <div class="chosen">
+    <img src={base + 'covers/life-continues.png'} width="56" height="56" alt="" />
+    <div class="info"><b>Life Continues</b><small>陳奕迅</small></div>
+    <b>已付 ¥128</b>
+  </div>
+  <div class="quote"><b data-value="estimate">各 1 张，入库后计算毛利</b><button type="button" data-edit data-value="edit">重新找盘</button></div>
+  <button type="button" class="primary" data-forward><span data-value="next">确认货源，去采购 →</span></button>
+</article>
+<style>
+  input{ width:100%; padding:var(--s-3); font:inherit; font-size:var(--fs-md); color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
+  .results{ height:14rem; overflow:auto; margin-top:var(--s-2); }
+  button{ border:none; background:none; cursor:pointer; }
+  button:disabled{ opacity:.55; cursor:default; }
+  [data-album],.chosen,.price,.quote{ display:flex; align-items:center; justify-content:space-between; gap:var(--s-3); }
+  [data-album]{ text-align:left; width:100%; padding:var(--s-2); border-radius:var(--radius-sm); min-height:4.5rem; transition:background var(--dur) ease; }
+  [data-album]:focus-visible{ outline-offset:-.15rem; }
+  [data-album] img{ width:3rem; }
+  .info{ flex:1; min-width:0; }
+  .info b,.quote b{ display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .check{ width:2rem; text-align:center; }
+  button[aria-pressed]{ transition:background var(--dur),color var(--dur); }
+  button[aria-pressed=true]{ background:var(--accent-wash); font-weight:700; }
+  .check:empty::before{ content:'＋'; font-size:var(--fs-md); }
+  [aria-pressed=true] .check::before{ content:'✓'; }
+  .chosen{ min-height:5rem; border-block:1px solid var(--hairline); }
+  .price{ min-height:3.125rem; }
+  .quote{ min-height:3.25rem; margin-top:auto; }
+  .quote span,.quote button,small{ color:var(--muted); font-size:var(--fs-xs); white-space:nowrap; }
+  .quote button{ min-height:2.75rem; text-decoration:underline; padding:0; }
+  .choices{ display:grid; grid-template-columns:1fr 1fr; gap:var(--s-1); background:var(--surface-2); padding:var(--s-1); margin-bottom:var(--s-4); border-radius:var(--radius); }
+  .choices button{ border-radius:var(--radius-sm); min-height:2.75rem; padding:0; }
+  .choices [aria-pressed=true]{ background:var(--surface); box-shadow:var(--shadow-sm); }
+  .choices [aria-pressed=true]::before{ content:'✓ '; }
+  @media (max-width:26rem){ .chosen,.quote{ gap:var(--s-2); } .choices button{ font-size:var(--fs-xs); } }
+  @media (prefers-reduced-motion:reduce){ button[aria-pressed]{ transition:none; } }
+</style>
