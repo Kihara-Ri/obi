@@ -24,11 +24,13 @@ struct ObiSection<Content: View>: View {
     let title: String
     let icon: ObiGlyph
     let edit: ObiSectionEdit?
+    let action: AnyView?
     @ViewBuilder let content: () -> Content
 
-    init(_ title: String, icon: ObiGlyph, edit: ObiSectionEdit? = nil, @ViewBuilder content: @escaping () -> Content) {
+    init(_ title: String, icon: ObiGlyph, edit: ObiSectionEdit? = nil, action: AnyView? = nil, @ViewBuilder content: @escaping () -> Content) {
         self.title = title
         self.icon = icon
+        self.action = action
         self.edit = edit
         self.content = content
     }
@@ -40,6 +42,7 @@ struct ObiSection<Content: View>: View {
                     .background(ObiInk.surface3, in: .rect(cornerRadius: 8))
                 Text(title).obiType(.body, .semibold).foregroundStyle(ObiInk.text)
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                action
                 if let edit { ObiEditLink(edit, title: "编辑").entryTransition() }
             }
             .padding(.bottom, 6)

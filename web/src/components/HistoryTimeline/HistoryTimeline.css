@@ -19,7 +19,7 @@ li:last-child .history-step::before{content:none}
 .is-next .history-main b{font-weight:500;color:var(--muted)}
 .is-undone .history-main b{font-weight:500;color:var(--muted);text-decoration:line-through}
 .is-undone .history-main em{display:inline-block;margin-left:8px;font-size:12px;font-style:normal;text-decoration:none}
-.history-main small{display:block;font-size:12.5px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums}
+.history-details{grid-column:2/-1;display:flex;flex-wrap:wrap;column-gap:1em;white-space:normal;overflow-wrap:anywhere;font-size:12.5px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums}
 .history-date{display:inline-flex;align-items:center;gap:4px;font-size:13px;line-height:28px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 button.history-step{cursor:pointer}
 button.history-step:hover,button.history-step:active{background:none;border-color:transparent}
@@ -28,3 +28,20 @@ button.history-step:active{opacity:.6}
 .history-undone{align-self:center;min-height:44px;padding:0 14px;border:0;background:none;box-shadow:none;font-size:13px;color:var(--muted)}
 .history-entry-value{animation:history-entry-in var(--dur-fast) var(--ease-out)}
 @keyframes history-entry-in{from{opacity:0}to{opacity:1}}
+/* 文字不占用计时长度。短间隔用灰线补足可读空间，金色线段共用全页比例尺。 */
+.history-step.has-interval{padding-bottom:0}
+.history-interval{position:relative;grid-column:1/-1;display:grid;grid-template-columns:28px 1fr;align-items:center;
+  gap:10px;min-height:34px;padding:6px 0;color:var(--accent-text);font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums}
+.history-wait svg,.history-interval svg{justify-self:center;fill:var(--accent-deep);transition:height var(--dur) var(--ease-out)}
+.history-main{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.history-step.is-next .history-date{color:var(--accent-text);font-weight:500}
+.history-step.is-next.has-interval::before{content:none}
+.history-wait{grid-column:1/-1;display:grid;width:28px;padding:6px 0;stroke:var(--accent-deep)}
+.history-total-wrap{margin-bottom:-12px}
+.history-total-wrap .collapse-inner{padding:0;margin:0}
+.history-total{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;margin-bottom:12px;
+  background:var(--accent-wash);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px}
+.history-total small{display:block;font-size:12.5px;color:var(--muted);margin-top:4px}
+.history-total strong{white-space:nowrap;font-size:24px;font-variant-numeric:tabular-nums;color:var(--accent-text);
+  animation:history-entry-in var(--dur-fast) var(--ease-out)}
+.history-total strong span{font-size:14px}

@@ -33,6 +33,7 @@
 [pages/BulkBar.tsx](../../web/src/pages/BulkBar.tsx) | [Flow/InventoryBulkBar.swift](../Obi/Flow/InventoryBulkBar.swift) | 多选和退出，批量操作
 [components/Cover.tsx](../../web/src/components/Cover.tsx) | [Components/ArtworkView.swift](../Obi/Components/ArtworkView.swift) | 库存与找专辑共用缩略图、占位和已读图片
 [components/ReleaseCandidateCard/useArtExpand.ts](../../web/src/components/ReleaseCandidateCard/useArtExpand.ts) | [Detail/CopyDetailHeader.swift](../Obi/Detail/CopyDetailHeader.swift) | 库存详情和找专辑共用封面原地开合。横排信息移到图下，再点复原
+[forms/ReserveSections.tsx](../../web/src/forms/ReserveSections.tsx) | [Reserve/ReserveSectionRows.swift](../Obi/Reserve/ReserveSectionRows.swift) | 委托清单按状态分段，待找展开，已找到与已交付收起
 [forms/ReserveArtRow.tsx](../../web/src/forms/ReserveArtRow.tsx) | [Reserve/ReserveItemRow.swift](../Obi/Reserve/ReserveItemRow.swift) | 委托与想要列表。放大封面、点文字编辑、行尾勾选互不触发
 [forms/ReserveItemHead.tsx](../../web/src/forms/ReserveItemHead.tsx) | [Reserve/ReserveItemForm.swift](../Obi/Reserve/ReserveItemForm.swift) | 编辑页有无关联副本均原地展开，优先用副本封面
 [forms/ReserveAlbums.tsx](../../web/src/forms/ReserveAlbums.tsx) | [Reserve/ReserveCatalogSearch.swift](../Obi/Reserve/ReserveCatalogSearch.swift) | 已选作品原地开合，移除与定金跟随行高移动
@@ -53,11 +54,14 @@
 [forms/DetailDrawer.tsx](../../web/src/forms/DetailDrawer.tsx) | [Browsing/CopyDetailView.swift](../Obi/Browsing/CopyDetailView.swift) | 详情摘要、已上架标记、发行资料与管理入口、底部三个操作
 [forms/detail/ManagePage.tsx](../../web/src/forms/detail/ManagePage.tsx) | [Detail/CopyManagePage.swift](../Obi/Detail/CopyManagePage.swift) | 管理页分组与顺序，最上面一行编号和录入时间
 [forms/detail/HistoryPage.tsx](../../web/src/forms/detail/HistoryPage.tsx) | [Detail/CopyHistoryPage.swift](../Obi/Detail/CopyHistoryPage.swift) | 流转记录页与专辑详情里的入口行
-[components/HistoryTimeline/HistoryTimeline.tsx](../../web/src/components/HistoryTimeline/HistoryTimeline.tsx) | [Detail/CopyHistoryPage.swift](../Obi/Detail/CopyHistoryPage.swift) | 流转记录时间线。实心点现在，虚线接下来，删除线已撤销
+[components/HistoryTimeline/HistoryTimeline.tsx](../../web/src/components/HistoryTimeline/HistoryTimeline.tsx) | [Detail/CopyHistoryPage.swift](../Obi/Detail/CopyHistoryPage.swift) | 顶部显示买入到售出或持有天数。金色线段按自然日跨组等比，撤销不计时。等待虚线与完成实线按天等比，跨日更新。实心点现在，虚线接下来，删除线已撤销
+[forms/detail/ListingCopyPage.tsx](../../web/src/forms/detail/ListingCopyPage.tsx) | [Detail/CopyListingTextPage.swift](../Obi/Detail/CopyListingTextPage.swift) | 标题与逐项正文、分组复制和底栏复制全文，检查复核提示和复制反馈
 [forms/detail/DetailSection.tsx](../../web/src/forms/detail/DetailSection.tsx) | [Components/ObiDetailPage.swift](../Obi/Components/ObiDetailPage.swift) | 带图标的分组卡片，编辑入口在右上角
 [forms/detail/PurchaseSection.tsx](../../web/src/forms/detail/PurchaseSection.tsx) | [Detail/CopyPurchaseDetails.swift](../Obi/Detail/CopyPurchaseDetails.swift) | 买入卡片。折合成本大字，日期、渠道、汇率一行
 [forms/detail/FlowSection.tsx](../../web/src/forms/detail/FlowSection.tsx) | [Flow/RecordFlowSection.swift](../Obi/Flow/RecordFlowSection.swift) | 海外与国内分段、说明和移除
 [forms/detail/Rows.tsx](../../web/src/forms/detail/Rows.tsx) | [Components/ObiDetailPage.swift](../Obi/Components/ObiDetailPage.swift) | 标签与值的行列表。大字号改竖排
+[forms/BatchPurchaseForm.tsx](../../web/src/forms/BatchPurchaseForm.tsx) | [Entry/BatchPurchaseView.swift](../Obi/Entry/BatchPurchaseView.swift) | 批量采购，共用订单字段、逐张核对、整数尾差及一次写入
+[forms/BatchPurchaseForm.tsx](../../web/src/forms/BatchPurchaseForm.tsx) | [Entry/BatchOrderSection.swift](../Obi/Entry/BatchOrderSection.swift) | 批量采购的整单购买信息，渠道与金额输入同单张录入
 [forms/record/MoneySection.tsx](../../web/src/forms/record/MoneySection.tsx) | [Entry/PurchaseDayPicker.swift](../Obi/Entry/PurchaseDayPicker.swift) | 买入日期。iOS 点选即收起，重复点原日期也收起，翻月不提交
 [forms/PurchaseForm.tsx](../../web/src/forms/PurchaseForm.tsx) | [Entry/EntryPurchaseSection.swift](../Obi/Entry/EntryPurchaseSection.swift) | 买入金额、运费、优惠、日期、额外费用和渠道。与添加专辑共用
 [forms/RecordCorrectionForm.tsx](../../web/src/forms/RecordCorrectionForm.tsx) | [Detail/CopyEditSheet.swift](../Obi/Detail/CopyEditSheet.swift) | 更正、买入和编辑专辑共用的面板内容、必填提示与底栏
@@ -75,7 +79,7 @@
 [forms/SaleProgressForm.tsx](../../web/src/forms/SaleProgressForm.tsx) | [Trade/SaleProgressSheet.swift](../Obi/Trade/SaleProgressSheet.swift) | 定金与发货、发货两张面板。收到尾款在 SaleConfirmationSheet
 [forms/ReservationForms.tsx](../../web/src/forms/ReservationForms.tsx) | [Reserve/ReserveSheet.swift](../Obi/Reserve/ReserveSheet.swift) | 委托各面板的提交、删除与排队状态
 [forms/ReservationOrderForm.tsx](../../web/src/forms/ReservationOrderForm.tsx) | [Reserve/ReserveOrderDeposits.swift](../Obi/Reserve/ReserveOrderDeposits.swift) | 客户输入与逐张定金
-[pages/ReserveMoney.tsx](../../web/src/pages/ReserveMoney.tsx) | [Reserve/ReserveMoneyStrip.swift](../Obi/Reserve/ReserveMoneyStrip.swift) | 应收、定金已收、毛利三格
+[pages/ReserveMoney.tsx](../../web/src/pages/ReserveMoney.tsx) | [Reserve/ReserveMoneyStrip.swift](../Obi/Reserve/ReserveMoneyStrip.swift) | 应收、定金已收、毛利三格；切换胶囊与客户摘要卡在同一 iOS 文件
 [pages/ReserveSwitcher.tsx](../../web/src/pages/ReserveSwitcher.tsx) | [Reserve/ReserveMoneyStrip.swift](../Obi/Reserve/ReserveMoneyStrip.swift) | 全部与每位客户的横向胶囊、摘要卡
 [forms/ReserveProfitRows.tsx](../../web/src/forms/ReserveProfitRows.tsx) | [Reserve/ReserveProfitSections.swift](../Obi/Reserve/ReserveProfitSections.swift) | 价格、定金、尾款与成本、预估费用、毛利
 [forms/ReserveFound.tsx](../../web/src/forms/ReserveFound.tsx) | [Reserve/ReserveCopyPicker.swift](../Obi/Reserve/ReserveCopyPicker.swift) | 从库存或在途选实际副本，整行可点
@@ -85,8 +89,8 @@
 [forms/ListingForm.tsx](../../web/src/forms/ListingForm.tsx) | [Flow/BulkListingView.swift](../Obi/Flow/BulkListingView.swift) | 单张与批量上架登记
 [forms/RecordForm.tsx](../../web/src/forms/RecordForm.tsx) | [Entry/AddRecordView.swift](../Obi/Entry/AddRecordView.swift) | 添加专辑的分区顺序、缺项提示与底栏
 [forms/record/ReleaseLookupSection.tsx](../../web/src/forms/record/ReleaseLookupSection.tsx) | [Entry/RecordLookupSection.swift](../Obi/Entry/RecordLookupSection.swift) | 检索介质、查询框、状态行与候选
-forms/record/CoverPanel.tsx | Entry/EntryCoverPanel.swift | 已确认版本卡，点封面换图、候选三列点选，更正资料原地展开
-forms/record/SourceRows.tsx | Entry/EntryResultViews.swift | 单库重试、返回上次结果与重读曲目
+[forms/record/CoverPanel.tsx](../../web/src/forms/record/CoverPanel.tsx) | [Entry/EntryCoverPanel.swift](../Obi/Entry/EntryCoverPanel.swift) | 已确认版本卡，点封面换图、候选三列点选，更正资料原地展开
+[forms/record/SourceRows.tsx](../../web/src/forms/record/SourceRows.tsx) | [Entry/EntryResultViews.swift](../Obi/Entry/EntryResultViews.swift) | 单库重试、返回上次结果与重读曲目
 [forms/record/CopyCard.tsx](../../web/src/forms/record/CopyCard.tsx) | [Entry/EntryCopySection.swift](../Obi/Entry/EntryCopySection.swift) | 「这一张」的实物字段，必选项默认展开
 [components/CopyField/CopyField.tsx](../../web/src/components/CopyField/CopyField.tsx) | [Entry/EntryCopyField.swift](../Obi/Entry/EntryCopyField.swift) | 单行实物确认，点开选、选完收起
 [components/ShopField.tsx](../../web/src/components/ShopField.tsx) | [Entry/EntryShopField.swift](../Obi/Entry/EntryShopField.swift) | 购买渠道两层选择。店铺图标只用内置的，见日志

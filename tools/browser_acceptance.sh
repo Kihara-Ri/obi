@@ -76,12 +76,16 @@ fail() {
   echo "  服务日志：${server_log}    单独重跑：tools/browser_acceptance.sh" >&2
   exit 1
 }
+step "流转记录时间比例与撤销展开验收"
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/history-interval-acceptance.mjs || fail "流转记录时间比例"
 step "流转记录运输批次自动定位验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/shipment-focus-acceptance.mjs || fail "运输批次自动定位验收"
 step "封面缓存跨重启与预取验收"
 node web/tests/browser/cover-disk-acceptance.mjs || fail "封面持久化验收"
 step "库存跨搜索多选验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/shelf-selection-acceptance.mjs || fail "库存跨搜索多选验收"
+step "上架文案分行与复制验收"
+LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/listing-copy-acceptance.mjs || fail "上架文案分行与复制验收"
 step "上架记录与照片下载验收"
 LISTING_ACCEPTANCE_URL="$url" node web/tests/browser/listing-acceptance.mjs || fail "上架记录与照片下载验收"
 step "商品入口与上架排序验收"

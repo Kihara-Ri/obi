@@ -26,9 +26,11 @@ public struct CopyHistoryStep: Equatable, Sendable {
     public let undone: Bool
     /// 接下来要发生的。
     public let next: Bool
+    /// 未完成阶段的起算日，不作事件日期。
+    public let waitingSince: String?
 
     init(_ kind: Kind, _ title: String, _ brief: String, _ date: String?, _ details: [String?] = [],
-         source: Source? = nil, undone: Bool = false, next: Bool = false) {
+         source: Source? = nil, undone: Bool = false, next: Bool = false, waitingSince: String? = nil) {
         self.kind = kind
         self.title = title
         self.brief = brief
@@ -37,6 +39,7 @@ public struct CopyHistoryStep: Equatable, Sendable {
         self.source = source
         self.undone = undone
         self.next = next
+        self.waitingSince = waitingSince
     }
 }
 
@@ -143,7 +146,7 @@ public struct CopyHistory: Equatable, Sendable {
                                    source: source, undone: cancelled)
         if cancelled { return [sent] }
         guard let arrived = shipment.arrivedDate.nonEmpty else {
-            return [sent, CopyHistoryStep(.wait, "等国内签收", "", nil, source: source, next: true)]
+            return [sent, CopyHistoryStep(.wait, "等国内签收", "", nil, source: source, next: true, waitingSince: shipment.date)]
         }
         let days = shipment.date.flatMap(TradeRules.dateValue).flatMap { from in
             TradeRules.dateValue(arrived).map { Int(($0.timeIntervalSince(from) / 86400).rounded()) }
@@ -172,7 +175,8 @@ public struct CopyHistory: Equatable, Sendable {
             steps.append(CopyHistoryStep(.refund, unshipped ? "没发货就退款，专辑没有寄出" : "退款，专辑留给买家", "已退款", on, [refund]))
         case "shipping":
             let title = switch sale.stage { case .balance: "等买家付尾款"; case .ship: "等着发货"; case .sent: "等买家确认收货" }
-            steps.append(CopyHistoryStep(.wait, title, "", nil, next: true))
+            let start = sale.stage == .sent ? sale.shippedDate : sale.stage == .ship ? sale.balancePaid : nil
+            steps.append(CopyHistoryStep(.wait, title, "", nil, next: true, waitingSince: start ?? sale.date))
         default: break
         }
         return steps

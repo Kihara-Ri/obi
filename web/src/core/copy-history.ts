@@ -2,7 +2,7 @@
 // 单据上看不出的步骤（手动调库、移除、撤销过的退款和签收）由服务端随副本附上 moves（domain_copy_moves.py）。
 // iOS 同口径见 ObiTrade/CopyHistory.swift，两端用 contracts/copy-history.json 核对。
 import type {AlbumRecord, Sale, SaleItem, Shipment} from '../types';
-import {costLabel, fmtJPY, shipFeeText, yuan, shipMethod} from './format';
+import {costLabel, fmtJPY, shipFeeText, yuan, shipMethod, today} from './format';
 import {paidOf} from './purchase';
 import {stageOf} from './sale-progress';
 
@@ -23,6 +23,7 @@ export interface HistoryStep {
   undone?: true;
   /** 接下来要发生的 */
   next?: true;
+  waitingSince?: string;
 }
 
 export interface HistoryGroup {
@@ -58,7 +59,7 @@ function shipmentSteps(s: Shipment, id: string): HistoryStep[] {
   const fee = item.fee === null ? '' : `分摊 ${shipFeeText(s.currency, item.feeOriginal, item.fee)}`;
   const sent = step('send', '海外发出', '海外发出', s.date, [s.batch ? `批次 ${s.batch} 第 ${at + 1} 张` : '', shipMethod(s.method), fee], link);
   if (s.status === 'cancelled') return [sent];
-  if (!s.arrivedDate) return [sent, step('wait', '等国内签收', '', '', [], {next: true, shipmentId: s.id})];
+  if (!s.arrivedDate) return [sent, step('wait', '等国内签收', '', '', [], {next: true, shipmentId: s.id, waitingSince: s.date})];
   const days = Math.round((Date.parse(s.arrivedDate) - Date.parse(s.date)) / 86400000);
   return [sent, step('arrive', '到国内', '到国内', s.arrivedDate, [days >= 0 ? `路上 ${days} 天` : ''], link)];
 }
@@ -78,7 +79,8 @@ function saleSteps(s: Sale, item: SaleItem): HistoryStep[] {
     : step('refund', '退款，专辑留给买家', '已退款', on, [refund]));
   if (s.status === 'shipping') {
     const stage = stageOf(s);
-    steps.push(step('wait', stage === 'balance' ? '等买家付尾款' : stage === 'ship' ? '等着发货' : '等买家确认收货', '', '', [], {next: true}));
+    const start = stage === 'sent' ? s.shippedDate : stage === 'ship' ? s.balancePaid : '';
+    steps.push(step('wait', stage === 'balance' ? '等买家付尾款' : stage === 'ship' ? '等着发货' : '等买家确认收货', '', '', [], {next: true, waitingSince: start || s.date}));
   }
   return steps;
 }
@@ -130,4 +132,50 @@ export function currentStep(groups: HistoryGroup[]): HistoryStep | undefined {
     if (hit) return hit;
   }
   return undefined;
+}
+
+export interface HistoryInterval {days: number; length: number; label: string; transit: boolean}
+
+/** 按自然日跨组计算；撤销和预告不打断有效时间轴。整页共用一个比例尺。 */
+export function historyIntervals(groups: HistoryGroup[], asOf = today()) {
+  const result = new Map<HistoryStep, HistoryInterval>();
+  let previous: HistoryStep | undefined, longest = 0;
+  for (const group of groups) for (const s of group.steps) {
+    if (s.undone) continue;
+    if (s.next) {
+      const days = day(asOf) - day(s.waitingSince ?? '');
+      if (!Number.isFinite(days) || days < 0) continue;
+      result.set(s, {days, length: 0, label: days === 0 ? '今天开始' : `已等 ${days} 天`, transit: false});
+      longest = Math.max(longest, days);
+      continue;
+    }
+    const from = previous;
+    previous = s;
+    if (!from) continue;
+    const days = day(s.date) - day(from.date);
+    if (!Number.isFinite(days) || days < 0) continue;
+    const transit = from.kind === 'send' && s.kind === 'arrive' && !!s.shipmentId && s.shipmentId === from.shipmentId;
+    const prefix = transit ? '路上' : from.title.length <= 7 ? from.title + '后' : '相隔';
+    result.set(s, {days, length: 0, label: days ? prefix + ' ' + days + ' 天' : from.title + '当天', transit});
+    longest = Math.max(longest, days);
+  }
+  const scale = Math.min(10, 112 / Math.max(1, longest));
+  for (const gap of result.values()) gap.length = gap.days * scale;
+  return result;
+}
+
+function day(date: string) {
+  const ms = Date.parse(date);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === date ? ms / 86400000 : NaN;
+}
+
+/** 从原始买入日计到当前有效售出日，退回在库的副本计到今天。 */
+export function holdingDuration(record: Pick<AlbumRecord, 'date' | 'status'>, groups: HistoryGroup[], asOf: string) {
+  if (!record.date || record.status === 'trash') return null;
+  const sold = record.status === 'shipping' || record.status === 'sold';
+  const sale = sold ? groups.at(-1)?.steps.find(s => s.kind === 'sold' && !s.undone)?.date : undefined;
+  if (sold && !sale) return null;
+  const end = day(sale ?? asOf), days = end - day(record.date);
+  if (!Number.isFinite(days) || days < 0 || !(end <= day(asOf))) return null;
+  return {purchase: record.date, sale, days};
 }

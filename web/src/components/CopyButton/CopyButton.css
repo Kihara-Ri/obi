@@ -3,3 +3,10 @@
 .copy-btn:hover,.copy-btn:focus{background:transparent;color:var(--text)}
 .copy-btn.is-done{color:var(--green)}
 .copy-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.copy-action{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+button.copy-action.section{background:transparent;border:none;color:var(--accent-deep);font-weight:600;margin:-8px -8px;padding:0 8px}
+button.copy-action.primary{width:100%}
+.copy-action>span{display:grid}
+.copy-action svg{grid-area:1/1;width:16px;height:16px;transition:opacity var(--dur-fast) var(--ease-soft)}
+.copy-action svg:last-child,.copy-action .is-done svg:first-child{opacity:0}
+.copy-action .is-done svg:last-child{opacity:1}

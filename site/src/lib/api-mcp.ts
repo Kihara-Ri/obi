@@ -125,7 +125,7 @@ export const toolGroups: ToolGroup[] = [
         args: [{ k: 'q', v: '1–200 字', need: true }, by, { k: 'offset', v: '分页位置' }],
         ret: 'copies[]（id、版本、条码、账本上架标记）· nextOffset' },
       { name: 'get_listing_package', title: '取上架资料', scope: 'listing:read', http: 'GET /api/listing/agent/package?id=…',
-        does: '发行与实物资料、照片顺序和 revision，另给 10 分钟有效的 ZIP 链接（不需令牌）。不含成本、渠道和私人备注。按个人卖家口吻介绍作品与版本价值，核实日版侧标、附件和品相，不复述照片。',
+        does: '发行与实物资料、照片顺序和 revision，另给 10 分钟有效的 ZIP 链接（不需令牌）。不含成本、渠道和私人备注。按个人卖家口吻介绍作品与版本价值，正文一项一行，核实日版侧标、附件和品相，不复述照片。',
         args: [id, { k: 'photos', v: 'false 只要资料，默认 true' }, { k: 'order', v: '照片序号数组，需同时给 photoRevision' }, { k: 'photoRevision', v: '当前照片版本' }],
         ret: '清单（photoOrder、分碟曲目）· download.url · expiresAt' },
       { name: 'prepare_listing', title: '准备发布', scope: 'listing:read trading:write', write: true, http: '仅 MCP',

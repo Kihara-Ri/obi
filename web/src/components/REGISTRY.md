@@ -22,7 +22,7 @@
 | `UnverifiedTag` | 「未核对」虚线小标记：副本还没绑定发行版（`releasePending`）。用在列表行信息尾、卡片标签、详情「发行资料」行 | `r` | 不可交互；标记关闭时 `aria-hidden` | 虚线框 + 文字（不靠颜色）；状态变化时宽度 0fr↔1fr 过渡收起 |
 | `LikeHeart` | 专辑「我喜欢」爱心：空心 / 实心，点一下立即保存，只有图标 | `id` | 空心 vs 实心形状 + `aria-pressed` | 色变 + 轻微按压缩放 |
 | `useCoverFly` | 抽屉里的大封面从页面上的来源封面飞入、整个抽屉关闭时飞回（`core/cover-fly`）；来源是库存卡片、售出中 / 交易记录 / 海外在途的专辑行（`.album-summary[data-id]`）或标了 `data-fly` 的元素（委托 / 想要条目 `item:条目 id`、查询页的库里已有） | `DetailDrawer`、`ReserveItemHead` | 飞行 480 ms 打开 / 340 ms 关闭；减少动态效果下不飞 |
-| `CopyButton` | 一键复制：专辑详情的专辑名、唱片编号、条码旁的图标按钮，复制后图标变对勾并弹提示 | `text` `label` | 复制图标 → 对勾，`aria-label` | 图标变色 |
+| `CopyButton` | 一键复制：专辑详情的专辑名、唱片编号、条码旁的图标按钮，复制后图标变对勾并弹提示 | `text` `label` `variant`（图标、分组或主按钮） | 复制图标 → 对勾，`aria-label` | 图标变色 |
 | `ShipmentStack` | 包裹内专辑（运输批次，以及售出中多张发给客户的包裹）：默认收起为叠放封面（≤5 张 + `+N`），点击展开为列表；批次抽屉里 `defaultOpen` 直接展开 | `records` `children`（展开后的列表） `defaultOpen?` | 叠放 vs 列表 + 箭头朝向，`aria-expanded` | 封面收成小缩略、箭头翻转 |
 | `ShipmentCosts` | 包裹头部金额区：运费 / 打包 / 每张分摊并排成格，小标签 + 粗体主金额，日元附「≈¥」折合，窄时折合换行；每张取服务器逐张分摊，有尾差时取多数档并标「每张约」 | `s`（Shipment）；导出 `perCopyShare` | 每格 `role=group` 带完整读屏文字 | 新格与变化的金额淡入 |
 | `Disclosure` | 折叠说明：把解释性文字收起来，主界面只留控件和数字 | `summary?`（默认「说明」） `children` | 原生 details，键盘/读屏开箱可用 | 前置箭头旋转 |
@@ -67,7 +67,7 @@
 | `ReservationForms` | 客户表单、已有条目的编辑表单（封面 + 专辑名、艺人、版本要求、价格与利润 `ReserveProfitRows`、备注）、交付时的定金说明 `DeliveryNote`，以及共用的提交钩子 `useReserveSubmit`（数据与匹配在 `core/reservations`） | 「想要」「委托」两页 `ReservationsPage`（`WantedList` / `ReservationCard`）用；委托表单在 `ReservationOrderForm`；添加专辑的「为 X 找」与匹配提示在 `forms/record/ReserveLink` |
 | `ReservationOrderForm` | 委托表单：新委托（客户称呼 + 约定日期、备注 + `AlbumsField` 选专辑并逐张填定金）、编辑委托（逐张定金 `OrderDeposits`，旧版整次定金有金额时才显示），以及给已有委托添加专辑 `openAddAlbumsForm` | 预定页页头「新委托」、客户卡片「＋ 新委托」、委托标题行、「＋ 添加专辑」 |
 | `ReserveSwitcher` | 委托页的客户切换：`ReserveChips`（全部 + 每位客户，带未交付张数，手机吸在页头下）与「全部」里的 `ReserveSummaryCard`（进度、封面、金额）；两位以上客户才出现 | `ReservationsPage` |
-| `ListingCopyEntry` `openListingCopyPage`（`forms/detail/ListingCopyPage`） | 专辑详情的「上架文案」入口行与二级页，只看和复制 | `DetailDrawer` |
+| `ListingCopyEntry` `openListingCopyPage`（`forms/detail/ListingCopyPage`） | 专辑详情的「上架文案」入口行与二级页，逐项阅读、分别复制标题和正文、底栏复制全文 | `DetailDrawer` |
 | `ReserveMoney` | 三格金额：应收 / 定金已收 / 毛利 · 利润率，加尾款与未算张数的一行（计算在 `core/reserve-profit`） | `ReservationsPage` 总览卡、`ReserveSummaryCard`、`ReservationCard` |
 | `ReserveProfitRows` | 条目表单里的价格 / 定金 / 尾款与买入成本 / 预估运费、包装费 / 毛利润两组行 | `ReservationForms`（`ItemForm`） |
 | `WantedList` | 「想要」页（`#wanted`，与 `#reserve` 委托页分开入口）：自己想找的专辑逐条（封面、「找到了」），已入手的收进「已入手 N 张」（`Collapse`）；添加、编辑复用 `openAddAlbumsForm` / `openItemForm`（`mineOwner` 包成一位客户一次委托） | `ReservationsPage` 的 `mine` |
@@ -112,7 +112,7 @@
 | `BulkBar`（`pages/`，要打开表单） | 库存页底部悬浮的批量操作条；清空选择时先播放退出动画再卸载 | `page` `ids` `isTrash` | role=toolbar | 已选数量 |
 | `useActionFlip`（`pages/`） | 一排操作按钮增减、改字时的过渡：留下的滑到新位置和宽度，新的淡入 | `(root, layout)`，按钮带 `data-act` | 减少动态效果时直接切换 | — |
 | `openShipmentDrawer`（`pages/ShipmentDrawer`，要挂卡片） | 运输批次抽屉（复用 `ShipmentCard`，可签收 / 回滚），从流转记录点开 | `id` `backLabel?` `focusCopyId?` | 返回钮写明回到哪里；当前副本有文字标记 | 抽屉下钻完成后平滑定位，颜色高亮退为描边 |
-| `HistoryTimeline`（`components/HistoryTimeline`） | 流转记录的时间线，每组一张卡片，新的在上；只展示，步骤由 `core/copy-history` 推出 | `groups` `showUndone` `onOpen` | 当前一步 `aria-current="step"`；能点开的步骤是按钮 | 撤销的步骤走 `Collapse`，其余变化走 `useAmountTransition` |
+| `HistoryTimeline`（`components/HistoryTimeline`） | 顶部显示买入到售出或持有天数，等待虚线按已等天数与完成实线等比显示，跨日平滑伸缩，每组一张卡片，新的在上；只展示，步骤由 `core/copy-history` 推出 | `groups` `purchase` `showUndone` `onOpen` | 当前一步 `aria-current="step"`；能点开的步骤是按钮 | 撤销的步骤走 `Collapse`，其余变化走 `useAmountTransition` |
 | `HistoryEntry` / `openHistoryPage`（`forms/detail/HistoryPage`） | 专辑详情的「流转记录」入口行（右侧写最近一步）与二级页 | `r` / `id` | 基于 `NavRow`，`aria-label` 带最近一步 | 文字变化淡入 |
 | `RollbackBlocked` / `rollbackStuck` / `rollbackTitle`（`forms/RollbackBlockers`） | 「回滚签收」被挡时的弹窗正文（方案 A 精简列表）：灰字「这批 N 张里有 M 张不在国内库存」、卡住的专辑逐行（小封面 + 专辑名 / 艺人 + 状态标签 + 箭头，最多 5 行，再多写「等 N 张」）、按状态的解决提示；标题换成「还不能回滚签收」，底部只有「知道了」。售出中的行打开售出单，其余打开专辑详情，都带「返回回滚签收」 | `shipmentId` `stuck` / `(app, shipmentId)` | 基于 `NavRow`；`aria-label` 带专辑名、状态和去向；列表是 `role=group` | 状态标签写文字（售出中 / 回收站…），回收站虚线框；行逐个淡入上移 |
 | `openSaleDrawer` / `shippingSaleOf`（`pages/SaleDrawer`，要挂卡片） | 单独打开一笔售出单的抽屉，复用 `SaleCard`（修改费用 / 确认收货 / ⋯ 退款退货、撤销售出）；`shippingSaleOf` 找专辑当前挂着的售出中交易 | `(app, id, back)` / `(app, recordId)` | 抽屉自带返回按钮；卡片里的专辑和艺人带「返回售出单」 | 沿用 `SaleCard` 的天数徽标与按钮 |

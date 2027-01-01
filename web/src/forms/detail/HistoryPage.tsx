@@ -30,7 +30,7 @@ function HistoryBody({id}: {id: string}) {
   const back = {label: '返回流转记录', run: () => { app.backDrawer(); }};
   const open = (s: HistoryStep) => s.shipmentId ? openShipmentDrawer(app, s.shipmentId, back.label, id) : openSaleDrawer(app, s.saleId!, back);
   return <div className="detail-page">
-    <HistoryTimeline groups={groups} showUndone={showUndone} onOpen={open}/>
+    <HistoryTimeline groups={groups} purchase={app.modules.acquisition ? r : undefined} showUndone={showUndone} onOpen={open}/>
     {undone ? <button type="button" className="history-undone" aria-expanded={showUndone} onClick={() => setShowUndone(v => !v)}>
       {showUndone ? '收起已撤销的记录' : `已撤销的记录 ${undone} 条`}</button> : null}
   </div>;

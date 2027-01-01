@@ -10,6 +10,8 @@ struct CopyHistoryPage: View {
     let record: Record?
     let model: LedgerModel
     let covers: CoverLoader?
+    @State private var today = TradeRules.today()
+    @Environment(\.scenePhase) private var phase
     @State private var showUndone = false
     @State private var pendingShown = false
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -23,8 +25,13 @@ struct CopyHistoryPage: View {
                 if let queued {
                     TradeQueueRow(entry: queued, showSummary: false) { pendingShown = true }.entryTransition()
                 }
-                ForEach(history.groups.reversed()) { group in
-                    CopyHistoryCard(group: group, current: history.current, showUndone: showUndone, focus: record.id.map(CopyLink.init))
+                if LedgerModules(model.snapshot).acquisition,
+                   let duration = HoldingDuration(record: record, history: history, today: today) {
+                    summary(duration).entryTransition()
+                }
+                let gaps = HistoryInterval.timeline(history.groups, today: today)
+                ForEach(history.groups.enumerated().reversed(), id: \.element.id) { index, group in
+                    CopyHistoryCard(group: group, today: today, gaps: gaps[index], current: history.current, showUndone: showUndone, focus: record.id.map(CopyLink.init))
                         .entryTransition()
                 }
                 if undone > 0 {
@@ -38,12 +45,37 @@ struct CopyHistoryPage: View {
             } else { ContentUnavailableView("记录不存在", systemImage: "opticaldisc") }
         }
         .toolbar(.hidden, for: .tabBar)
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in today = TradeRules.today() }
+        .onChange(of: phase, initial: true) { _, value in
+            if value == .active { today = TradeRules.today() }
+        }
+        .ledgerAnimation(value: today)
         .refreshable { await model.refresh() }
         .ledgerAnimation(value: record)
         .ledgerAnimation(value: model.tables.sales)
         .ledgerAnimation(value: model.tables.shipments)
         .ledgerAnimation(value: model.pending)
         .sheet(isPresented: $pendingShown) { NavigationStack { PendingOperationsView(model: model) } }
+    }
+
+    private func summary(_ duration: HoldingDuration) -> some View {
+        let start = LedgerDate.day(duration.purchase, today: today)
+        let end = duration.sale.map { LedgerDate.day($0, today: today) } ?? "今天"
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(duration.sale == nil ? "已持有" : "买入到售出").obiType(.body, .semibold)
+                Text("\(start) → \(end)").obiType(.caption).foregroundStyle(ObiInk.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(String(duration.days)).obiType(.amount, .bold).monospacedDigit().contentTransition(.numericText())
+                Text("天").obiType(.body, .semibold)
+            }
+            .fixedSize().foregroundStyle(ObiInk.highlight)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12).obiPanel(fill: ObiInk.wash)
+        .accessibilityElement(children: .combine).ledgerAnimation(value: duration)
     }
 
     /// 详情页入口行右侧的短语：现在停在哪一步。
@@ -55,6 +87,8 @@ struct CopyHistoryPage: View {
 
 private struct CopyHistoryCard: View {
     let group: CopyHistoryGroup
+    let today: String
+    let gaps: [HistoryInterval?]
     let current: CopyHistoryStep?
     let showUndone: Bool
     let focus: CopyLink?
@@ -63,11 +97,12 @@ private struct CopyHistoryCard: View {
     private struct Row: Identifiable {
         let id: String
         let step: CopyHistoryStep
+        let gap: HistoryInterval?
     }
 
     var body: some View {
         let rows = group.steps.enumerated().reversed().filter { showUndone || !$0.element.undone }
-            .map { Row(id: "\($0.element.kind.rawValue)\($0.element.title)\($0.offset)", step: $0.element) }
+            .map { Row(id: "\($0.element.kind.rawValue)\($0.element.title)\($0.offset)", step: $0.element, gap: gaps[$0.offset]) }
         VStack(alignment: .leading, spacing: 10) {
             heading {
                 Text(group.title).obiType(.body, .semibold).foregroundStyle(ObiInk.text)
@@ -77,7 +112,7 @@ private struct CopyHistoryCard: View {
             }
             VStack(spacing: 0) {
                 ForEach(rows) { row in
-                    step(row.step, last: row.id == rows.last?.id).entryTransition()
+                    step(row.step, gap: row.gap, last: row.id == rows.last?.id).entryTransition()
                 }
             }
         }
@@ -85,6 +120,7 @@ private struct CopyHistoryCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .obiPanel(fill: ObiInk.track)
         .ledgerAnimation(value: group)
+        .ledgerAnimation(value: gaps)
     }
 
     /// 标题与右侧金额，大字号改竖排。
@@ -94,8 +130,8 @@ private struct CopyHistoryCard: View {
         return layout { content() }
     }
 
-    @ViewBuilder private func step(_ step: CopyHistoryStep, last: Bool) -> some View {
-        let row = CopyHistoryRow(step: step, now: step == current, last: last)
+    @ViewBuilder private func step(_ step: CopyHistoryStep, gap: HistoryInterval?, last: Bool) -> some View {
+        let row = CopyHistoryRow(step: step, today: today, gap: gap, now: step == current, last: last)
         switch step.undone ? nil : step.source {
         case .shipment(let id):
             RouteLink(value: LedgerRoute.shipment(id, focus: focus)) { row }.buttonStyle(.plain).accessibilityHint("查看运输批次")
@@ -104,92 +140,5 @@ private struct CopyHistoryCard: View {
                 .buttonStyle(.plain).accessibilityHint("查看售出单")
         case nil: row
         }
-    }
-}
-
-/// 实心点是现在这一步，虚线点是接下来的，删除线是已撤销的。
-private struct CopyHistoryRow: View {
-    let step: CopyHistoryStep
-    let now: Bool
-    let last: Bool
-    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 28
-    @Environment(\.dynamicTypeSize) private var size
-
-    var body: some View {
-        let quiet = step.next || step.undone
-        let line = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
-        HStack(alignment: .top, spacing: 10) {
-            dot
-            VStack(alignment: .leading, spacing: 2) {
-                line {
-                    HStack(spacing: 8) {
-                        Text(step.title).strikethrough(step.undone).fontWeight(quiet ? .medium : .semibold)
-                            .foregroundStyle(quiet ? ObiInk.muted : ObiInk.text).fixedSize(horizontal: false, vertical: true)
-                        if step.undone { Text("已撤销").obiType(.caption).foregroundStyle(ObiInk.muted).fixedSize() }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    HStack(spacing: 4) {
-                        Text(step.date.isEmpty ? step.next ? "" : "日期待补" : LedgerDate.day(step.date))
-                            .contentTransition(.numericText())
-                        if !step.undone, step.source != nil { Image(systemName: "chevron.right").imageScale(.small).accessibilityHidden(true) }
-                    }
-                    .obiType(.caption).foregroundStyle(ObiInk.muted).fixedSize()
-                }
-                .obiType(.body).frame(minHeight: side)
-                if !step.details.isEmpty {
-                    // 每项内部不断开，只在两项之间换行。
-                    TagLines(gap: 4) {
-                        ForEach(step.details.indices, id: \.self) { index in
-                            Text((index > 0 ? "　" : "") + step.details[index])
-                        }
-                    }
-                    .obiType(.caption).foregroundStyle(ObiInk.muted)
-                }
-            }
-            .monospacedDigit()
-        }
-        .padding(.bottom, last ? 2 : 14)
-        .background(alignment: .topLeading) {
-            if !last {
-                CopyHistoryLine().stroke(ObiInk.strongLine, style: StrokeStyle(lineWidth: 2, dash: step.next ? [4, 4] : []))
-                    .frame(width: 2).padding(.top, side).padding(.leading, side / 2 - 1).entryTransition()
-            }
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(now ? .isSelected : [])
-    }
-
-    private var dot: some View {
-        ObiIcon(icon, 15).foregroundStyle(now ? ObiInk.panel : ObiInk.muted)
-            .frame(width: side, height: side)
-            .background(now ? ObiInk.text : step.next || step.undone ? .clear : ObiInk.panel, in: .circle)
-            .overlay {
-                Circle().strokeBorder(now ? ObiInk.text : ObiInk.strongLine,
-                                      style: StrokeStyle(lineWidth: 1.5, dash: step.next || step.undone ? [3, 3] : []))
-            }
-            .ledgerAnimation(value: now)
-            .accessibilityHidden(true)
-    }
-
-    private var icon: ObiGlyph {
-        switch step.kind {
-        case .buy: .web(.moduleReceipt)
-        case .send: .web(.modulePlane)
-        case .arrive, .move: .web(.box)
-        case .trash: "trash"
-        case .sold: .web(.moduleTag)
-        case .ship: .web(.moduleTruck)
-        case .received, .wait: "checkmark"
-        case .back: .web(.refund)
-        case .refund: "arrow.uturn.backward"
-        }
-    }
-}
-
-private struct CopyHistoryLine: Shape {
-    func path(in rect: CGRect) -> Path {
-        Path { $0.move(to: CGPoint(x: rect.midX, y: 0)); $0.addLine(to: CGPoint(x: rect.midX, y: rect.maxY)) }
     }
 }
