@@ -70,6 +70,9 @@ try {
   await page.screenshot({path: join(output, 'reserve-item-copy.png')});
   await drawer.getByRole('button', {name: '取消'}).tap();
   await drawer.waitFor({state: 'detached'});
+  // 还有待找时「已找到」是收起的一行，点开才列出
+  await page.locator('.reserve-order[data-id="o1"] .reserve-fold', {hasText: '已找到'}).tap();
+  await settle(page, ['.reserve-card']);
   // 已找到的条目：头部换成库里那一份，封面同样飞
   await expectFlight(page, () => page.locator('.reserve-item[data-id="i2"] .reserve-item-main').tap(), '#panel .reserve-head-cover');
   // 已找到的绿圈画在封面内侧（框外阴影在 iOS 飞入后常常只重画一部分）

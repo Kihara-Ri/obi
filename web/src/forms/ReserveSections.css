@@ -1,0 +1,12 @@
+/* 委托清单分段：待找的大标题，已找到 / 已交付的收起行（张数、一句话、封面叠）。颜色只用 token。 */
+.reserve-section-title{margin:12px 0 0;font-size:15px;font-weight:700}
+.reserve-section-title b,.reserve-fold strong b{margin-left:6px;font-variant-numeric:tabular-nums}
+.reserve-fold{width:100%;display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 0;border:0;border-top:1px solid var(--border);
+  border-radius:0;background:none;text-align:left;color:var(--text)}
+.reserve-fold-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.reserve-fold strong{font-size:14px;font-weight:600}
+.reserve-fold small{font-size:12px;color:var(--muted)}
+.reserve-fold-covers{display:flex;pointer-events:none}
+.reserve-fold-covers>.reserve-cover{width:30px;height:30px;margin-left:-8px;box-sizing:border-box;border:2px solid var(--surface)}
+.reserve-fold-covers .cover{width:100%;height:100%;object-fit:cover;font-size:12px}
+.reserve-fold>.chev{flex:none;color:var(--muted)}

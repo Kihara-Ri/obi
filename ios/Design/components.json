@@ -28,6 +28,7 @@
  ["pages/BulkBar.tsx","Flow/InventoryBulkBar.swift","多选和退出，批量操作"],
  ["components/Cover.tsx","Components/ArtworkView.swift","库存与找专辑共用缩略图、占位和已读图片"],
  ["components/ReleaseCandidateCard/useArtExpand.ts","Detail/CopyDetailHeader.swift","库存详情和找专辑共用封面原地开合。横排信息移到图下，再点复原"],
+ ["forms/ReserveSections.tsx","Reserve/ReserveSectionRows.swift","委托清单按状态分段，待找展开，已找到与已交付收起"],
  ["forms/ReserveArtRow.tsx","Reserve/ReserveItemRow.swift","委托与想要列表。放大封面、点文字编辑、行尾勾选互不触发"],
  ["forms/ReserveItemHead.tsx","Reserve/ReserveItemForm.swift","编辑页有无关联副本均原地展开，优先用副本封面"],
  ["forms/ReserveAlbums.tsx","Reserve/ReserveCatalogSearch.swift","已选作品原地开合，移除与定金跟随行高移动"],

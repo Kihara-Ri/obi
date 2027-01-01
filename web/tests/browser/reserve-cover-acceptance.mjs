@@ -159,6 +159,8 @@ try {
   assert.equal(await open.evaluate(el => el.getBoundingClientRect().width),420);
   await open.click();
   // 在已展开时失去最后一个图源，也能收回占位。
+  await page.locator('.reserve-fold', {hasText: '已找到'}).click();   // 还有待找时它是收起的
+  await settle(page, ['.reserve-list']);
   const lost = page.locator('[data-id="i2"] .reserve-cover');
   await lost.locator('button').click();
   await lost.locator('img').dispatchEvent('error');

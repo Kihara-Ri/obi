@@ -107,7 +107,8 @@ struct ReserveCustomerList: View {
             ReserveOrderHeader(order: order, waiting: waiting, edit: { open(.order(person, order)) },
                                add: { open(.add(person, order)) })
                 .listRowSeparator(.visible, edges: .top)
-            ReserveGroupedRows(items: order.items) { item, grouped in
+            ReserveSectionRows(items: order.items, records: records, covers: covers,
+                               lastSynced: model.lastSynced, showsProfit: showsProfit) { item, grouped in
                 let target = ReserveTarget(personID: person.id, orderID: order.id, name: person.name, item: item)
                 let record = records.first { item.recordID != nil && $0.id == item.recordID }
                 ReserveItemRow(target: target, grouped: grouped,

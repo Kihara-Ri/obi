@@ -8,7 +8,7 @@
 // 销售单确认收货、撤销、退款，包裹签收、撤销运输都把封面飞向专辑的新去处。
 // 2026-12-08：量的时候页面还在动（滑入、进场），动画结束后重量一次，免得下一次从半路位置起飞。
 // orderKey 变化才触发；scopeKey（页面 / 视图）变化说明是整页切换，由别处负责，这里只刷新记录。
-import {useLayoutEffect, useRef} from 'react';
+import {useEffect, useLayoutEffect, useRef} from 'react';
 import {durationToken, easingToken} from '../core/flip';
 import {flyGhost, measureCovers, navTarget, type Pos} from './cardFly';
 export {destOfStatus} from './cardFly';
@@ -43,6 +43,17 @@ function measure(root: HTMLElement, selector: string, destOf?: (id: string) => s
 export function useListFlip(root: React.RefObject<HTMLElement | null>, orderKey: string, scopeKey: string,
                             {selector = '.card[data-id]', resizeKey, destOf}: ListFlipOpts = {}) {
   const last = useRef<{map: Map<string, Pos>; order: string; scope: string; resizeKey?: string} | null>(null);
+
+  // 分段、历史这类原地开合不经过这里的重排，收放完重量一次，免得下一次从旧位置起飞。
+  useEffect(() => {
+    const page = root.current;
+    if (!page) return;
+    const remeasure = (e: TransitionEvent) => {
+      if (e.propertyName === 'grid-template-rows' && last.current) last.current = {...last.current, map: measure(page, selector, destOf)};
+    };
+    page.addEventListener('transitionend', remeasure);
+    return () => page.removeEventListener('transitionend', remeasure);
+  }, [root, selector, destOf]);
 
   useLayoutEffect(() => {
     const page = root.current;

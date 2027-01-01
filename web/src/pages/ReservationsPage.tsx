@@ -37,7 +37,9 @@ export function ReservationsPage({mine = false}: {mine?: boolean}) {
     if (window.scrollY > 0) window.scrollTo({top: 0, behavior: 'smooth'});
   };
   useListFlip(pageRef, `${doc.mine.map(i => i.id + i.status + (i.recordId ? '' : '?')).join('.')}/` + people.map(p => `${p.id}:${p.orders.map(o => o.id + ':' + o.items.map(i => i.id + i.status + (i.recordId ? '' : '?')).join('.')).join('|')}`).join(','),
-    mine ? 'wanted' : `reserve:${one?.id ?? ''}`, {selector: '.reserve-item[data-id]'});
+    mine ? 'wanted' : `reserve:${one?.id ?? ''}`,
+    // 收起的分段里那几行不算在页面上：挪进去的条目原地淡出，而不是凭空消失
+    {selector: '.reserve-item[data-id]:not(.collapse:not(.is-open) .reserve-item)'});
   const addMine = () => { const {person, order} = mineOwner(doc); openAddAlbumsForm(app, person, order); };
   return <div className="reserve-page" ref={pageRef}>
     <PageHead title={mine ? '想要' : '委托'} label={mine ? 'WANTED' : 'ORDERS'}

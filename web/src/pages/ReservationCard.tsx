@@ -1,5 +1,5 @@
 // 预定页的一位客户：称呼、备注，进行中的委托逐个列出（日期、约定、定金合计与未定张数、进度、逐条专辑及各自定金），
-// 委托里的专辑按艺人自动整理（ArtistGroups）。交付完的委托折叠在「已完成 N 次委托」里。待找的条目点「找到了」打开添加专辑表单，保存后自动关联；
+// 委托里的专辑按状态分段、段内按艺人整理（ReserveSections）。交付完的委托折叠在「已完成 N 次委托」里。待找的条目点「找到了」打开添加专辑表单，保存后自动关联；
 // 已找到且在库的专辑不分委托汇总成「交付 N 张」（记录售出，渠道固定「私人」，抵扣这几张的定金）。
 import {useRef, useState, type ReactNode} from 'react';
 import {useApp} from '../state/AppContext';
@@ -9,7 +9,7 @@ import {Collapse} from '../components/ui/Collapse/Collapse';
 import {openItemForm, openPersonForm} from '../forms/ReservationForms';
 import {openAddAlbumsForm, openOrderForm} from '../forms/ReservationOrderForm';
 import {ReserveArtRow} from '../forms/ReserveArtRow';
-import {ArtistGroups} from '../forms/ReserveGroups';
+import {ReserveSections} from '../forms/ReserveSections';
 import {FoundToggle, StateMark} from '../forms/ReserveStatus';
 import {markFound, unmarkFound} from '../forms/ReserveFound';
 import '../forms/ReserveFound.css';
@@ -93,9 +93,8 @@ function OrderBlock({person, order}: {person: ReservePerson; order: ReserveOrder
       <span className="waiting">待找 <b>{waiting}</b></span>
     </p>
     {money ? <p className="reserve-money">{money}</p> : null}
-    <ul className="reserve-items">
-      <ArtistGroups items={order.items} row={(item, grouped) => <ItemRow key={item.id} person={person} order={order} item={item} grouped={grouped}/>}/>
-    </ul>
+    <ReserveSections items={order.items} rec={app.rec} profit={app.modules.acquisition}
+      row={(item, grouped) => <ItemRow key={item.id} person={person} order={order} item={item} grouped={grouped}/>}/>
   </section>;
 }
 
