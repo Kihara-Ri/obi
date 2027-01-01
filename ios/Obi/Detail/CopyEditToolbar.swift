@@ -32,8 +32,9 @@ struct CopyDetailFooter: View {
     @State private var actions = ListingActions()
     @State private var sale: StockSale?
     @State private var saleQueued = false
+    @State private var listingQueued = false
     @AppStorage("saleChannel") private var lastChannel = "闲鱼"
-    var onSaleCompleted: () -> Void = {}
+    var onOperationCompleted: () -> Void = {}
 
     var body: some View {
         @Bindable var actions = actions
@@ -54,10 +55,14 @@ struct CopyDetailFooter: View {
                 }
             }
         }
-        .sheet(item: $actions.form) { $0.content(ledger: ledger) }
+        .sheet(item: $actions.form, onDismiss: {
+            if listingQueued { listingQueued = false; onOperationCompleted() }
+        }) { route in
+            route.content(ledger: ledger, onListed: { listingQueued = true })
+        }
         // 表单归详情底栏持有，不能随库存状态更新导致的按钮消失而丢掉 onDismiss。
         .sheet(item: $sale, onDismiss: {
-            if saleQueued { saleQueued = false; onSaleCompleted() }
+            if saleQueued { saleQueued = false; onOperationCompleted() }
         }) { selection in
             SaleSheet(records: selection.records, ledger: ledger, lastChannel: lastChannel,
                       fromBulkBar: false, delivery: selection.delivery) { saleQueued = true }

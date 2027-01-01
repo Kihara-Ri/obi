@@ -35,7 +35,7 @@ struct CopyDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let current, current.revision != nil, current.status != .trash {
-                CopyDetailFooter(record: current, ledger: model, route: $edit, onSaleCompleted: { dismiss() }).entryTransition()
+                CopyDetailFooter(record: current, ledger: model, route: $edit, onOperationCompleted: { dismiss() }).entryTransition()
             }
         }
         .toolbar(.hidden, for: .tabBar)

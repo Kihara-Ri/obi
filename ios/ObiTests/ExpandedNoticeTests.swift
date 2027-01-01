@@ -1,4 +1,7 @@
 import Foundation
+import ObiCore
+import ObiFlow
+import ObiSync
 import SwiftUI
 import Testing
 import UIKit
@@ -39,4 +42,17 @@ import UIKit
     #expect(overlay.isHidden)
     #expect(scene.keyWindow === key)
     #expect(overlay.rootViewController?.prefersStatusBarHidden == true)
+}
+
+// 按真实标记上架请求取出对应副本封面，而不是误用两枚勾选图标。
+@Test func listingNoticeResolvesExactCover() throws {
+    let cover = "/api/cover/0123456789abcdef.jpg"
+    let source = #"{"epoch":"test","cursor":"test:1","version":1,"reset":true,"put":{"records":[{"id":"a","title":"Sample Album","status":"domestic","revision":1,"cover":"/api/cover/0123456789abcdef.jpg"},{"id":"b","title":"Other Album","status":"domestic","revision":1,"cover":"/api/cover/fedcba9876543210.jpg"}],"sales":[],"shipments":[]},"drop":{"records":[],"sales":[],"shipments":[]},"settings":{},"modules":{},"audit":[],"service":{}}"#
+    var snapshot = LedgerSnapshot()
+    try snapshot.apply(SyncChanges(data: Data(source.utf8)))
+    let record = try #require(snapshot.records.first.map(Record.init))
+    let request = try FlowPayload.markListed(records: [record], channel: "闲鱼")
+    let notice = LedgerWriteNotice(summary: request.summary, path: request.path, body: request.body)
+    #expect(notice.refs == ["a"])
+    #expect(NoticeArt.find(notice.refs, in: snapshot) == [.cover(cover)])
 }

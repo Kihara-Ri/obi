@@ -58,10 +58,16 @@ public struct LedgerWriteNotice: Equatable, Identifiable, Sendable {
     public let undoUntil: Date?
     /// 请求正文里提到的副本、销售单编号和封面路径，界面按它们找封面；找不到就用图标。
     public let refs: [String]
+    /// 售出或上架表单离场后再显示反馈，其他记录及时显示。
+    public let presentationDelay: Duration
 
     public init(id: UUID = UUID(), summary: String, path: String, savedAt: Date = .now, undoUntil: Date? = nil,
                 body: Data = Data()) {
         refs = Self.refs(in: body)
+        let isListing = path == "/api/listing/details"
+            && (try? JSONValue(data: body))?["mode"]?.stringValue == "list"
+        let leavesDetail = path == "/api/sales" || path == "/api/sales/bundle" || isListing
+        presentationDelay = leavesDetail ? .milliseconds(650) : .milliseconds(120)
         self.id = id
         self.summary = summary
         self.path = path
@@ -71,15 +77,13 @@ public struct LedgerWriteNotice: Equatable, Identifiable, Sendable {
 
     public static func refs(in body: Data) -> [String] {
         guard let json = try? JSONValue(data: body) else { return [] }
-        let rows = [json] + (json["items"]?.arrayValues ?? [])
+        let rows = [json] + (json["items"]?.arrayValues ?? []) + (json["entries"]?.arrayValues ?? [])
         var out = rows.flatMap { row in ["id", "recordId", "saleId", "cover"].compactMap { row[$0]?.stringValue } }
         for key in ["ids", "recordIds"] { out += json[key]?.arrayValues?.compactMap(\.stringValue) ?? [] }
         var seen = Set<String>()
         return out.filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
-    /// 表单已离场后再显示出售反馈；其他记录及时显示。
-    public var presentationDelay: Duration { path == "/api/sales" || path == "/api/sales/bundle" ? .milliseconds(650) : .milliseconds(120) }
 }
 
 /// 版本号改写的进度。改写后先落盘再发送，断线重发时正文不变。

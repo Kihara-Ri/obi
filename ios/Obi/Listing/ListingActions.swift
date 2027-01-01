@@ -15,9 +15,9 @@ enum ListingFormRoute: Identifiable {
         }
     }
 
-    @MainActor @ViewBuilder func content(ledger: LedgerModel) -> some View {
+    @MainActor @ViewBuilder func content(ledger: LedgerModel, onListed: @escaping () -> Void = {}) -> some View {
         switch self {
-        case .list(let id): BulkListingView(ledger: ledger, ids: [id], onQueue: {})
+        case .list(let id): BulkListingView(ledger: ledger, ids: [id], onQueue: onListed)
         case .edit(let record):
             if let id = record.id {
                 BulkListingView(ledger: ledger, ids: [id], editing: record, onQueue: {})

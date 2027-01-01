@@ -8,3 +8,13 @@ import Testing
     #expect(LedgerWriteNotice.refs(in: body) == ["a", "b", "/api/cover/x", "c"])
     #expect(LedgerWriteNotice.refs(in: Data("x".utf8)).isEmpty)
 }
+
+@Test func listingNoticeKeepsAlbumReferencesAndWaitsForNavigation() {
+    let body = Data(#"{"mode":"list","entries":[{"id":"album-a"},{"id":"album-b"},{"id":"album-a"}]}"#.utf8)
+    let notice = LedgerWriteNotice(summary: "标记上架", path: "/api/listing/details", body: body)
+    #expect(notice.refs == ["album-a", "album-b"])
+    #expect(notice.presentationDelay == .milliseconds(650))
+    let edit = LedgerWriteNotice(summary: "编辑上架信息", path: "/api/listing/details", body: Data(#"{"mode":"edit","entries":[{"id":"album-a"}]}"#.utf8))
+    #expect(edit.refs == ["album-a"])
+    #expect(edit.presentationDelay == .milliseconds(120))
+}

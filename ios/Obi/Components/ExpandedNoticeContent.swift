@@ -54,7 +54,7 @@ struct ExpandedUndoContent: View {
         HStack(spacing: 14) {
             Button(action: dismiss) {
                 HStack(spacing: 14) {
-                    NoticeCover(art: art, loader: loader, side: 48, fallback: status.icon, tone: status.color)
+                    NoticeCover(art: art, loader: loader, side: 48, fallback: status == .attention ? status.icon : "opticaldisc", tone: status == .attention ? status.color : .white.opacity(0.65))
                     VStack(alignment: .leading, spacing: 1) {
                         Text(caption).font(.system(size: 13, weight: .medium))
                             .foregroundStyle(status == .attention ? Color.orange : Color.white.opacity(0.55))
